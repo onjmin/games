@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" width="320" height="180">
+	<title>ふわふわポム</title>
+	<defs>
+		<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+			<stop offset="0" stop-color="#7cc8ff" />
+			<stop offset="1" stop-color="#e0f6ff" />
+		</linearGradient>
+	</defs>
+	<rect width="320" height="180" fill="url(#sky)" />
+	<!-- 雲 -->
+	<g fill="#fff">
+		<ellipse cx="60" cy="34" rx="22" ry="9" />
+		<ellipse cx="76" cy="28" rx="14" ry="10" />
+		<ellipse cx="250" cy="22" rx="18" ry="7" />
+		<ellipse cx="262" cy="17" rx="11" ry="8" />
+	</g>
+	<!-- 山と 丘 -->
+	<path d="M0 118 Q40 70 90 100 T190 92 T320 104 V180 H0Z" fill="#b4e4d0" />
+	<path d="M0 138 Q50 108 110 132 T230 124 T320 132 V180 H0Z" fill="#7cd08e" stroke="#5aae6e" stroke-width="2" />
+	<!-- 地面 -->
+	<rect y="148" width="320" height="32" fill="#d08a50" />
+	<rect y="148" width="320" height="7" fill="#6cc84a" />
+	<rect y="148" width="320" height="2" fill="#a6e86a" />
+	<g fill="#b06e3a">
+		<rect x="20" y="164" width="6" height="3" />
+		<rect x="90" y="170" width="6" height="3" />
+		<rect x="170" y="162" width="6" height="3" />
+		<rect x="250" y="168" width="6" height="3" />
+	</g>
+	<!-- 吸いこみの 風 -->
+	<g stroke="#fff" stroke-width="3" stroke-linecap="round" opacity="0.9">
+		<path d="M150 104 H178" />
+		<path d="M156 120 H196" />
+		<path d="M150 136 H174" />
+	</g>
+	<!-- ドングリン（すいこまれ中） -->
+	<g transform="translate(216 112) rotate(-14)">
+		<ellipse cx="0" cy="6" rx="13" ry="11" fill="#e0a868" stroke="#3b2414" stroke-width="2.5" />
+		<path d="M-15 0 A15 9 0 0 1 15 0 Z" fill="#7b4a2a" stroke="#3b2414" stroke-width="2.5" />
+		<rect x="-1.5" y="-14" width="3" height="6" fill="#5e3820" />
+		<rect x="-7" y="4" width="3" height="5" fill="#2a1a10" />
+		<rect x="-1" y="4" width="3" height="5" fill="#2a1a10" />
+	</g>
+	<!-- ポム（すいこみ中） -->
+	<g stroke="#1d3b35" stroke-width="3">
+		<ellipse cx="96" cy="146" rx="12" ry="6" fill="#2d3a6b" />
+		<ellipse cx="132" cy="146" rx="12" ry="6" fill="#2d3a6b" />
+		<ellipse cx="114" cy="118" rx="36" ry="30" fill="#8ff0cf" />
+	</g>
+	<ellipse cx="104" cy="104" rx="10" ry="6" fill="#e2fff4" />
+	<ellipse cx="136" cy="122" rx="12" ry="15" fill="#6a1f3a" />
+	<ellipse cx="134" cy="132" rx="7" ry="4" fill="#ff6f8e" />
+	<g fill="none" stroke="#1c2440" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+		<path d="M108 98 L114 103 L108 108" />
+		<path d="M128 96 L122 101 L128 106" />
+	</g>
+	<ellipse cx="96" cy="116" rx="6" ry="3" fill="#ff9ec4" />
+	<!-- 若葉の 芽 -->
+	<g stroke="#1d3b35" stroke-width="2.5">
+		<path d="M114 89 V76" fill="none" stroke="#3e9c4a" stroke-width="3" />
+		<ellipse cx="104" cy="76" rx="9" ry="4.5" fill="#6fd36a" transform="rotate(20 104 76)" />
+		<ellipse cx="125" cy="70" rx="10" ry="5" fill="#6fd36a" transform="rotate(-25 125 70)" />
+	</g>
+	<!-- 星 -->
+	<path d="M276 56 l5 11 12 1 -9 8 3 12 -11 -6 -11 6 3 -12 -9 -8 12 -1z" fill="#ffe14d" stroke="#c47a10" stroke-width="2.5" stroke-linejoin="round" />
+</svg>

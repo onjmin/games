@@ -1,0 +1,78 @@
+// 効果音（その場で 合成。ファイルは 使わない）。名前で 引く。
+
+import { jingle, noise, tone } from "../shared/audio";
+
+export const se = {
+	jump: () => tone({ freq: 380, to: 760, dur: 0.1, vol: 0.1 }),
+	puff: () =>
+		tone({ freq: 540, to: 360, dur: 0.09, type: "triangle", vol: 0.22 }),
+	exhale: () => noise({ dur: 0.18, freq: 1400, to: 500, vol: 0.22 }),
+	inhale: () => noise({ dur: 0.24, freq: 500, to: 2400, q: 2, vol: 0.16 }),
+	gulp: () => tone({ freq: 240, to: 110, dur: 0.12, vol: 0.14 }),
+	spit: () => {
+		tone({ freq: 900, to: 300, dur: 0.14, vol: 0.12 });
+		noise({ dur: 0.12, freq: 2200, vol: 0.1 });
+	},
+	swallow: () =>
+		tone({ freq: 330, to: 140, dur: 0.22, type: "triangle", vol: 0.3 }),
+	copy: () => jingle(["c5", "e5", "g5", "c6"], 0.06, { vol: 0.1, hold: 5 }),
+	drop: () =>
+		tone({ freq: 760, to: 300, dur: 0.25, type: "triangle", vol: 0.2 }),
+	hit: () => noise({ dur: 0.1, freq: 1500, to: 400, vol: 0.22 }),
+	defeat: () => {
+		noise({ dur: 0.2, freq: 900, to: 200, vol: 0.22 });
+		tone({ freq: 600, to: 1200, dur: 0.08, vol: 0.06 });
+	},
+	hurt: () =>
+		tone({ freq: 520, to: 130, dur: 0.3, type: "sawtooth", vol: 0.14 }),
+	star: () => {
+		tone({ freq: 1320, dur: 0.06, vol: 0.06 });
+		tone({ freq: 1760, dur: 0.12, vol: 0.06, at: 0.05 });
+	},
+	heal: () => jingle(["e5", "g5", "c6"], 0.07, { type: "triangle", vol: 0.25 }),
+	land: () => noise({ dur: 0.06, freq: 300, vol: 0.1 }),
+	fire: () => noise({ dur: 0.2, freq: 500, to: 260, q: 0.7, vol: 0.18 }),
+	cutter: () =>
+		tone({ freq: 1400, to: 700, dur: 0.15, type: "triangle", vol: 0.18 }),
+	spark: () => {
+		noise({ dur: 0.08, freq: 4000, q: 3, vol: 0.1 });
+		tone({ freq: 2200, to: 1800, dur: 0.05, vol: 0.03 });
+	},
+	block: () => noise({ dur: 0.14, freq: 700, to: 260, vol: 0.22 }),
+	flag: () => jingle(["g5", "c6", "e6"], 0.07, { vol: 0.08 }),
+	door: () =>
+		tone({ freq: 300, to: 900, dur: 0.3, type: "triangle", vol: 0.2 }),
+	roar: () => {
+		noise({ dur: 0.9, freq: 200, to: 90, q: 0.8, vol: 0.4 });
+		tone({ freq: 95, to: 60, dur: 0.9, type: "sawtooth", vol: 0.12 });
+	},
+	stomp: () => {
+		noise({ dur: 0.25, freq: 140, to: 60, q: 0.7, vol: 0.45 });
+		tone({ freq: 80, to: 40, dur: 0.25, type: "sine", vol: 0.4 });
+	},
+	throwRock: () => noise({ dur: 0.12, freq: 600, to: 1300, vol: 0.14 }),
+	bossHit: () => {
+		noise({ dur: 0.12, freq: 900, to: 300, vol: 0.28 });
+		tone({ freq: 220, to: 120, dur: 0.12, vol: 0.1 });
+	},
+	boom: () => noise({ dur: 0.35, freq: 320, to: 80, q: 0.6, vol: 0.38 }),
+	miss: () =>
+		jingle(["c6", "g5", "e5", "c5", "r", "g4", "c4"], 0.1, {
+			vol: 0.1,
+			hold: 4,
+		}),
+	clear: () =>
+		jingle(["g4", "c5", "e5", "g5", "r", "e5", "g5", "c6/e6"], 0.09, {
+			vol: 0.1,
+			hold: 8,
+		}),
+	bossDown: () =>
+		jingle(["c5", "d5", "e5", "g5", "c6"], 0.08, {
+			type: "triangle",
+			vol: 0.25,
+			hold: 6,
+		}),
+	select: () => tone({ freq: 880, dur: 0.05, vol: 0.06 }),
+	confirm: () => jingle(["c6", "g6"], 0.05, { vol: 0.07 }),
+	pause: () => jingle(["e6", "c6"], 0.05, { vol: 0.07 }),
+};

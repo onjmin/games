@@ -1,0 +1,142 @@
+/* ソフト（各ゲームの ページ）の 共通の 見た目：画面いっぱいの 舞台と タッチの ボタン。 */
+
+:root {
+	color-scheme: dark;
+}
+
+* {
+	box-sizing: border-box;
+}
+
+html,
+body {
+	margin: 0;
+	height: 100%;
+	overflow: hidden;
+	overscroll-behavior: none;
+	background: #120f22;
+	-webkit-user-select: none;
+	user-select: none;
+	-webkit-touch-callout: none;
+	-webkit-tap-highlight-color: transparent;
+	touch-action: none;
+}
+
+body {
+	font-family: "DotGothic16", system-ui, sans-serif;
+	color: #fff;
+}
+
+#stage {
+	position: fixed;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: env(safe-area-inset-top) env(safe-area-inset-right)
+		env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+#stage canvas {
+	display: block;
+	image-rendering: pixelated;
+	box-shadow:
+		0 0 0 1px #ffffff14,
+		0 12px 40px #0008;
+}
+
+/* たて持ちの スマホ：画面を 上に 寄せ、下を ボタンの 場所に する */
+@media (orientation: portrait) and (pointer: coarse) {
+	#stage {
+		align-items: flex-start;
+		padding-top: max(env(safe-area-inset-top), 8vh);
+	}
+}
+
+/* ───────── タッチの ボタン ───────── */
+
+.touch-pad {
+	display: none;
+}
+
+.touch-pad.on {
+	display: block;
+}
+
+.dpad {
+	position: fixed;
+	left: calc(18px + env(safe-area-inset-left));
+	bottom: calc(22px + env(safe-area-inset-bottom));
+	width: 138px;
+	height: 138px;
+	border-radius: 50%;
+	background: #ffffff12;
+	border: 2px solid #ffffff2e;
+	touch-action: none;
+}
+
+.dpad span {
+	position: absolute;
+	width: 0;
+	height: 0;
+	border: 11px solid transparent;
+	opacity: 0.55;
+}
+
+/* 三角は 1辺だけ 色を つけた border（.dpad span より 強い .dpad .dpad-xx で 書く） */
+.dpad .dpad-up {
+	left: 58px;
+	top: 6px;
+	border-bottom: 15px solid #fff;
+	border-top-width: 0;
+}
+
+.dpad .dpad-down {
+	left: 58px;
+	bottom: 6px;
+	border-top: 15px solid #fff;
+	border-bottom-width: 0;
+}
+
+.dpad .dpad-left {
+	top: 58px;
+	left: 6px;
+	border-right: 15px solid #fff;
+	border-left-width: 0;
+}
+
+.dpad .dpad-right {
+	top: 58px;
+	right: 6px;
+	border-left: 15px solid #fff;
+	border-right-width: 0;
+}
+
+.dpad[data-dir~="up"] .dpad-up,
+.dpad[data-dir~="down"] .dpad-down,
+.dpad[data-dir~="left"] .dpad-left,
+.dpad[data-dir~="right"] .dpad-right {
+	opacity: 1;
+}
+
+.tbtn {
+	position: fixed;
+	border-radius: 50%;
+	border: 2px solid #ffffff40;
+	background: #ffffff1a;
+	color: #fff;
+	font:
+		18px "DotGothic16",
+		system-ui,
+		sans-serif;
+	touch-action: none;
+	padding: 0;
+}
+
+.tbtn.small {
+	font-size: 12px;
+}
+
+.tbtn.on {
+	background: #ffffff55;
+}

@@ -1,0 +1,34 @@
+{
+	"author": "onjmin",
+	"license": "AGPL-3.0",
+	"name": "games",
+	"private": true,
+	"version": "0.0.1",
+	"type": "module",
+	"scripts": {
+		"dev": "vite",
+		"build": "tsc --noEmit && vite build",
+		"preview": "vite preview",
+		"check": "tsc --noEmit",
+		"lint": "biome check src vite.config.ts",
+		"format": "biome check src vite.config.ts --write"
+	},
+	"pnpm": {
+		"onlyBuiltDependencies": [
+			"esbuild"
+		]
+	},
+	"volta": {
+		"node": "22.20.0",
+		"pnpm": "10.17.1"
+	},
+	"dependencies": {
+		"@onjmin/dtm": "2.1.34"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "2.5.14",
+		"@types/node": "^22.20.4",
+		"typescript": "7.0.2",
+		"vite": "8.3.0"
+	}
+}
