@@ -50,7 +50,7 @@ const bass = (a: string, b = a): string => {
  * そよかぜ そうげん — ト長調・150BPM・16小節（約26秒で 一周）。はずむ 8分の 旋律。
  * G | Em | C | D | G | Em | Am7 D | G ‖ C | D | Bm | Em | Am | C | D | D7（頭の G へ もどる）
  */
-export const STAGE_BGM = build({
+const MEADOW_BGM = build({
 	tempo: 150,
 	inst: "retro_game",
 	drum: "8beat",
@@ -124,6 +124,235 @@ export const STAGE_BGM = build({
 		},
 	],
 });
+
+/**
+ * しおかぜ みさき — ヘ長調・132BPM・8小節。スチールドラムの のんびり した 波の 歌。
+ * F | Dm | B♭ | C | F | Dm | Gm C | F
+ */
+const COVE_BGM = build({
+	tempo: 132,
+	inst: "retro_game",
+	drum: "bossa",
+	volume: 30,
+	tracks: [
+		{
+			inst: "Steel Drums",
+			v: 100,
+			bars: [
+				"o5c8f8a8f8g8a8f4",
+				"o5d8f8a8o6d8c8o5a8f4",
+				"o5d8f8b-8f8o6d4c4",
+				"o5c8e8g8o6c8o5b-4g4",
+				"o5a8o6c8f8c8o5a8g8f4",
+				"o5f8a8o6d8o5a8f8e8d4",
+				"o5d8g8b-8g8e8g8o6c4",
+				"o5a4g8a8f2",
+			],
+		},
+		{
+			inst: "Vibraphone",
+			v: 58,
+			bars: [
+				"o4a2o5c2",
+				"o4f2a2",
+				"o4f2b-2",
+				"o4e2g2",
+				"o4a2o5c2",
+				"o4f2a2",
+				"o4g2e2",
+				"o4f1",
+			],
+		},
+		{
+			inst: "Fretless Bass",
+			v: 86,
+			bars: [
+				bass("f2"),
+				bass("d2"),
+				bass("b-1"),
+				bass("c2"),
+				bass("f2"),
+				bass("d2"),
+				bass("g1", "c2"),
+				bass("f2"),
+			],
+		},
+	],
+});
+
+/**
+ * ふぶきの やま — イ短調・140BPM・8小節。オルゴールの つめたい 粒。
+ * Am | F | G | E | Am | F | Dm E | Am
+ */
+const SNOW_BGM = build({
+	tempo: 140,
+	inst: "retro_game",
+	drum: "light_backbeat",
+	volume: 30,
+	tracks: [
+		{
+			inst: "Music Box",
+			v: 104,
+			bars: [
+				"o5e8a8o6c8o5a8e8a8o6c4",
+				"o5f8a8o6c8o5a8o6d4c4",
+				"o5g8b8o6d8o5b8o6d8e8d4",
+				"o5g+4b4e2",
+				"o6e8d8c8o5b8a8b8o6c4",
+				"o6c8o5a8f8a8o6c4f4",
+				"o5f8a8o6d8o5a8g+8b8o6e4",
+				"o5a4.g+8a2",
+			],
+		},
+		{
+			inst: "Pizzicato Strings",
+			v: 62,
+			bars: [
+				"o4e2a2",
+				"o4f2a2",
+				"o4g2b2",
+				"o4g+2b2",
+				"o4e2a2",
+				"o4f2a2",
+				"o4f2g+2",
+				"o4e1",
+			],
+		},
+		{
+			inst: "Synth Bass 1",
+			v: 84,
+			bars: [
+				bass("a2"),
+				bass("f2"),
+				bass("g2"),
+				bass("e2"),
+				bass("a2"),
+				bass("f2"),
+				bass("d2", "e2"),
+				bass("a2"),
+			],
+		},
+	],
+});
+
+/**
+ * ほのおの やま — ニ短調・160BPM・8小節。ぎらぎらの のこぎり波。
+ * Dm | B♭ | C | A | Dm | B♭ | Gm A | Dm
+ */
+const VOLCANO_BGM = build({
+	tempo: 160,
+	inst: "retro_game",
+	drum: "16beat",
+	volume: 30,
+	tracks: [
+		{
+			inst: "Lead 2 (sawtooth)",
+			v: 90,
+			bars: [
+				"o5d8a8f8a8d8a8f8a8",
+				"o5d8b-8f8b-8o6d4c4",
+				"o5e8g8o6c8o5g8o6e4d4",
+				"o5c+4e4a4g4",
+				"o6d8c8o5a8f8a8o6d8f4",
+				"o6f8e8d8c8d4o5b-4",
+				"o5g8b-8o6d8o5b-8a8c+8e4",
+				"o5d2.r4",
+			],
+		},
+		{
+			inst: "Overdriven Guitar",
+			v: 52,
+			bars: [
+				"o4f2a2",
+				"o4f2b-2",
+				"o4g2o5c2",
+				"o4e2a2",
+				"o4f2a2",
+				"o4f2b-2",
+				"o4g2a2",
+				"o4d1",
+			],
+		},
+		{
+			inst: "Synth Bass 2",
+			v: 94,
+			bars: [
+				bass("d2"),
+				bass("b-1"),
+				bass("c2"),
+				bass("a1"),
+				bass("d2"),
+				bass("b-1"),
+				bass("g1", "a1"),
+				bass("d2"),
+			],
+		},
+	],
+});
+
+/**
+ * ふるい いせき — ホ短調（ときどき F）・120BPM・8小節。パンフルートの なぞめいた 旋律。
+ * Em | F | Em | D | C | B | Am B | Em
+ */
+const RUINS_BGM = build({
+	tempo: 120,
+	inst: "retro_game",
+	drum: "4beat",
+	volume: 30,
+	tracks: [
+		{
+			inst: "Pan Flute",
+			v: 100,
+			bars: [
+				"o5e4g8b8a4g4",
+				"o5f4a8o6c8o5b4a4",
+				"o5g8a8b8o6e8d4o5b4",
+				"o5a4f+8d8f+2",
+				"o5e4g8o6c8o5b4g4",
+				"o5f+4b8d+8f+2",
+				"o5a8o6c8e8c8o5b8d+8f+4",
+				"o5e2.r4",
+			],
+		},
+		{
+			inst: "Kalimba",
+			v: 64,
+			bars: [
+				"o4g2b2",
+				"o4a2o5c2",
+				"o4g2b2",
+				"o4f+2a2",
+				"o4e2g2",
+				"o4d+2f+2",
+				"o4e2d+2",
+				"o4e1",
+			],
+		},
+		{
+			inst: "Fretless Bass",
+			v: 82,
+			bars: [
+				bass("e2"),
+				bass("f2"),
+				bass("e2"),
+				bass("d2"),
+				bass("c2"),
+				bass("b1"),
+				bass("a1", "b1"),
+				bass("e2"),
+			],
+		},
+	],
+});
+
+/** ステージの 曲 */
+export const BGM = {
+	meadow: MEADOW_BGM,
+	cove: COVE_BGM,
+	snow: SNOW_BGM,
+	volcano: VOLCANO_BGM,
+	ruins: RUINS_BGM,
+};
 
 /**
  * いわの おおおとこ — ホ短調・172BPM・8小節（約11秒で 一周）。せまる 8分の リフ。

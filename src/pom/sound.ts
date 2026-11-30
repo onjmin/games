@@ -82,6 +82,59 @@ export const se = {
 		tone({ freq: 640, to: 220, dur: 0.18, type: "triangle", vol: 0.2 }),
 	helperDown: () =>
 		jingle(["e5", "c5", "a4"], 0.09, { type: "triangle", vol: 0.22 }),
+	boing: () =>
+		tone({ freq: 220, to: 880, dur: 0.18, type: "triangle", vol: 0.25 }),
+	swim: () => noise({ dur: 0.1, freq: 700, to: 400, q: 1.5, vol: 0.08 }),
+	splash: () => noise({ dur: 0.25, freq: 1200, to: 300, q: 0.8, vol: 0.18 }),
+	water: () => noise({ dur: 0.1, freq: 1600, to: 900, q: 2, vol: 0.1 }),
+	tide: () => noise({ dur: 1.2, freq: 300, to: 700, q: 0.6, vol: 0.12 }),
+	freeze: () => {
+		tone({ freq: 1800, to: 2600, dur: 0.12, type: "triangle", vol: 0.12 });
+		noise({ dur: 0.15, freq: 5000, q: 4, vol: 0.06 });
+	},
+	icebreath: () => noise({ dur: 0.18, freq: 3000, to: 1800, q: 1.5, vol: 0.1 }),
+	coldPuff: () => noise({ dur: 0.15, freq: 2600, to: 1600, q: 1.5, vol: 0.06 }),
+	kick: () => tone({ freq: 300, to: 160, dur: 0.08, vol: 0.18 }),
+	shatter: () => {
+		noise({ dur: 0.14, freq: 4200, to: 2000, q: 2, vol: 0.14 });
+		tone({ freq: 2400, to: 1800, dur: 0.06, vol: 0.05 });
+	},
+	crack: () => noise({ dur: 0.08, freq: 3000, q: 4, vol: 0.08 }),
+	thud: () => {
+		noise({ dur: 0.18, freq: 160, to: 70, q: 0.7, vol: 0.32 });
+		tone({ freq: 90, to: 50, dur: 0.16, type: "sine", vol: 0.25 });
+	},
+	stoneOn: () =>
+		tone({ freq: 160, to: 90, dur: 0.12, type: "square", vol: 0.08 }),
+	hammer: () => noise({ dur: 0.1, freq: 900, to: 500, q: 1, vol: 0.18 }),
+	whoosh: () => noise({ dur: 0.16, freq: 1600, to: 3000, q: 1, vol: 0.12 }),
+	glide: () =>
+		tone({ freq: 700, to: 900, dur: 0.08, type: "triangle", vol: 0.08 }),
+	lava: () => {
+		noise({ dur: 0.3, freq: 600, to: 200, q: 0.7, vol: 0.25 });
+		tone({ freq: 400, to: 900, dur: 0.12, vol: 0.06 });
+	},
+	steam: () => noise({ dur: 0.4, freq: 2200, to: 800, q: 0.5, vol: 0.12 }),
+	bubble: () =>
+		tone({ freq: 300, to: 600, dur: 0.08, type: "sine", vol: 0.12 }),
+	geyser: () => noise({ dur: 0.6, freq: 400, to: 1200, q: 0.6, vol: 0.28 }),
+	crumble: () => noise({ dur: 0.2, freq: 500, to: 200, q: 1, vol: 0.14 }),
+	windWarn: () => noise({ dur: 0.9, freq: 500, to: 1400, q: 1.2, vol: 0.08 }),
+	gust: () => noise({ dur: 2.2, freq: 900, to: 600, q: 0.7, vol: 0.14 }),
+	tick: () => tone({ freq: 1600, dur: 0.03, type: "square", vol: 0.04 }),
+	tock: () => tone({ freq: 1000, dur: 0.05, type: "square", vol: 0.06 }),
+	gateOpen: () =>
+		jingle(["c5", "g5", "c6"], 0.05, { type: "triangle", vol: 0.18 }),
+	gateClose: () =>
+		tone({ freq: 200, to: 120, dur: 0.2, type: "square", vol: 0.1 }),
+	seed: () =>
+		jingle(["e6", "g6", "b6", "e7"], 0.06, {
+			type: "triangle",
+			vol: 0.2,
+			hold: 4,
+		}),
+	oneUp: () =>
+		jingle(["e5", "g5", "e6", "c6", "d6", "g6"], 0.07, { vol: 0.1, hold: 3 }),
 	select: () => tone({ freq: 880, dur: 0.05, vol: 0.06 }),
 	confirm: () => jingle(["c6", "g6"], 0.05, { vol: 0.07 }),
 	pause: () => jingle(["e6", "c6"], 0.05, { vol: 0.07 }),

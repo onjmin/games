@@ -1,4 +1,13 @@
-// 遊んでいる あいだの 世界：部屋（地図）・プレイヤー・もの・粒・カメラ・HUD。
+// 遊んでいる あいだの 世界：ステージ・部屋（地図）・プレイヤー・もの・しかけ・粒・カメラ・HUD。
+//
+// しかけの 進め方（部屋ごと。roomT は 部屋に 入ってからの フレーム）：
+// - 満ち引き（flood tide）：低い 300 → 上がる 120 → 高い 300 → 下がる 120 フレームを くりかえす。
+// - せまる 溶岩（flood rise）：trigger の 行より 上に 来たら 上がりはじめる。
+// - 強風（wind）：しずか → 予告（雪の すじと 音） → 強風。風上 3マス 以内に かべが あれば 風よけ。
+// - リズム ブロック：150 フレームごとに 1 と 2 が 入れかわる（45 フレーム前から カチカチ）。
+// - 鉄の とびら：スイッチを たたくと 600 フレーム ひらく。
+// - くずれる 岩：乗ると 34 フレームで 落ち、300 フレームで もどる。
+// 出てきた ブロックに うまった ときは 上へ おしだす。
 
 import { bgm } from "../shared/audio";
 import type { Input } from "../shared/input";
@@ -16,19 +25,29 @@ import {
 import {
 	Apple,
 	Boss,
+	type Box,
 	Door,
 	ENEMY_OF,
 	type Entity,
+	FallingTile,
 	Flag,
+	Geyser,
 	GoalStar,
+	Icicle,
+	Lift,
+	OneUp,
 	overlap,
+	Raft,
+	Seed,
 	StarBit,
+	Switch,
 } from "./entities";
 import type { Helper } from "./helper";
-import { type Level, makeLevel, type RoomId, type Spawn } from "./level";
-import { BOSS_BGM, STAGE_BGM } from "./music";
+import { Level, type Spawn } from "./level";
+import { BGM, BOSS_BGM } from "./music";
 import { Player } from "./player";
 import { se } from "./sound";
+import { STAGES, type StageDef, seedKeys } from "./stages";
 import { text } from "./text";
 
 interface Body {
@@ -39,10 +58,20 @@ interface Body {
 	vx: number;
 	vy: number;
 	onGround: boolean;
+	ride: Entity | null;
 }
 
 interface Particle {
-	kind: "poof" | "sparkle" | "debris" | "dust" | "wind";
+	kind:
+		| "poof"
+		| "sparkle"
+		| "debris"
+		| "dust"
+		| "wind"
+		| "bubble"
+		| "ember"
+		| "steam"
+		| "streak";
 	x: number;
 	y: number;
 	vx: number;
@@ -77,13 +106,24 @@ interface Slot {
 	ready: boolean;
 }
 
+const TIDE = { low: 300, rise: 120, high: 300, fall: 120 };
+const TIDE_P = TIDE.low + TIDE.rise + TIDE.high + TIDE.fall;
+const RHYTHM_P = 150;
+const GATE_T = 600;
+const CRUMBLE_T = 34;
+const REGROW_T = 300;
+
+const smooth = (k: number): number => k * k * (3 - 2 * k);
+
 export class World {
+	readonly stage: StageDef;
+	room = 0;
 	level: Level;
-	room: RoomId = "stage";
 	readonly player = new Player();
 	/** なかま（ヘルパー）。いないときは null */
 	helper: Helper | null = null;
 	entities: Entity[] = [];
+	private platforms: Entity[] = [];
 	private particles: Particle[] = [];
 	private popups: Popup[] = [];
 	private slots: Slot[] = [];
@@ -97,11 +137,13 @@ export class World {
 	private flashT = 0;
 	private banner: Banner | null = null;
 	t = 0;
+	/** 部屋に 入ってからの フレーム（しかけの 拍子） */
+	roomT = 0;
 	score = 0;
 	/** 遊んだ 時間（フレーム） */
 	time = 0;
 	lives = START_LIVES;
-	private checkpoint: { room: RoomId; x: number; bottom: number } | null = null;
+	private checkpoint: { room: number; x: number; bottom: number } | null = null;
 	private fade = 0;
 	private fadeDir = 0;
 	private fadeThen: (() => void) | null = null;
@@ -111,30 +153,89 @@ export class World {
 	boss: Boss | null = null;
 	/** いま 重なっている 扉（毎フレーム 作り直す） */
 	nearDoor: Door | null = null;
+	/** この プレイで とった たね */
+	readonly gotSeeds = new Set<string>();
+	/** 1UP など 1回きりの もの */
+	private taken = new Set<string>();
+	readonly seedTotal: number;
 
-	constructor() {
-		this.level = makeLevel("stage");
-		this.load("stage");
+	// しかけの 状態
+	/** 水面・溶岩の 面（px）。ない 部屋は null */
+	floodY: number | null = null;
+	private riseOn = false;
+	windDir = 0;
+	windK = 0;
+	windWarn = false;
+	private gateT = 0;
+	private crumbles = new Map<number, number>();
+	private regrow: { tx: number; ty: number; t: number }[] = [];
+
+	constructor(
+		readonly stageIndex: number,
+		/** 前に とって セーブした たね */
+		private readonly savedSeeds: ReadonlySet<string> = new Set(),
+	) {
+		this.stage = STAGES[stageIndex];
+		this.seedTotal = seedKeys(this.stage).length;
+		this.level = new Level(this.stage.rooms[0]);
+		this.load(0);
+		this.showBanner(
+			`${stageIndex + 1}. ${this.stage.name}`,
+			this.stage.sub,
+			this.stage.color,
+			170,
+		);
 	}
 
 	get missing(): boolean {
 		return this.missT > 0;
 	}
 
+	get waterY(): number | null {
+		return this.level.def.flood?.kind === "water" ? this.floodY : null;
+	}
+
+	get lavaY(): number | null {
+		return this.level.def.flood?.kind === "lava" ? this.floodY : null;
+	}
+
+	/** とびらが ひらいている のこり（0〜1） */
+	get gateLeft(): number {
+		return this.gateT / GATE_T;
+	}
+
+	get rhythmWarn(): boolean {
+		return this.level.hasRhythm && this.roomT % RHYTHM_P >= RHYTHM_P - 45;
+	}
+
+	/** これまでに 集めた たねの 数（前の セーブも 入れる） */
+	get seedCount(): number {
+		return new Set([...this.savedSeeds, ...this.gotSeeds]).size;
+	}
+
 	// ───────── 部屋 ─────────
 
-	private load(room: RoomId, at?: { x: number; bottom: number }): void {
+	private load(room: number, at?: { x: number; bottom: number }): void {
 		this.room = room;
-		this.level = makeLevel(room);
+		const def = this.stage.rooms[room];
+		this.level = new Level(def);
 		this.entities = [];
+		this.platforms = [];
 		this.particles = [];
 		this.popups = [];
 		this.slots = [];
 		this.boss = null;
+		this.roomT = 0;
+		this.gateT = 0;
+		this.crumbles.clear();
+		this.regrow = [];
+		this.riseOn = false;
+		this.floodY = def.flood ? def.flood.low * T : null;
 		const p = this.player;
 		for (const s of this.level.spawns) {
 			const x = s.tx * T + T / 2;
 			const bottom = (s.ty + 1) * T;
+			const key = `${room}:${s.tx}:${s.ty}`;
 			switch (s.ch) {
 				case "P":
 					if (!at) p.placeAt(x, bottom);
@@ -145,8 +246,18 @@ export class World {
 				case "a":
 					this.add(new Apple(x, bottom));
 					break;
+				case "u":
+					if (!this.taken.has(key)) this.add(new OneUp(x, s.ty * T + 8, key));
+					break;
+				case "S":
+					if (!this.gotSeeds.has(key))
+						this.add(new Seed(x, s.ty * T + 8, key, this.savedSeeds.has(key)));
+					break;
 				case "D":
 					this.add(new Door(x, bottom));
+					break;
+				case "G":
+					this.add(new GoalStar(x, s.ty * T + 8, false));
 					break;
 				case "F": {
 					const cp = this.checkpoint;
@@ -154,8 +265,26 @@ export class World {
 					break;
 				}
 				case "K":
-					this.boss = new Boss(x, bottom);
+					this.boss = new Boss(x, bottom, this.stage.bossHp);
 					this.add(this.boss);
+					break;
+				case "Q":
+					this.add(new Switch(x, bottom));
+					break;
+				case "Y":
+					this.add(new Geyser(x, bottom));
+					break;
+				case "y":
+					this.add(new Icicle(x, s.ty * T));
+					break;
+				case "_":
+					this.add(new Raft(x, bottom, this.level));
+					break;
+				case "m":
+					this.add(new Lift(s.tx, s.ty, this.level, false));
+					break;
+				case "l":
+					this.add(new Lift(s.tx, s.ty, this.level, true));
 					break;
 				default:
 					if (ENEMY_OF[s.ch])
@@ -170,7 +299,7 @@ export class World {
 			this.add(h);
 		}
 		this.updateCamera(true);
-		bgm(room === "boss" ? BOSS_BGM : STAGE_BGM);
+		bgm(def.boss ? BOSS_BGM : BGM[this.stage.bgm]);
 	}
 
 	setCheckpoint(x: number, bottom: number): void {
@@ -187,9 +316,9 @@ export class World {
 		se.door();
 		bgm(null);
 		this.transition(() => {
-			this.load("boss");
+			this.load(this.room + 1);
 			this.checkpoint = {
-				room: "boss",
+				room: this.room,
 				x: this.player.cx,
 				bottom: this.player.bottom,
 			};
@@ -236,33 +365,24 @@ export class World {
 			return;
 		}
 		this.time++;
+		this.roomT++;
 		this.nearDoor = null;
 
+		this.updateGimmicks();
+		// 動く 床を 先に 動かす（乗っている ものが あとで ついていける）
+		this.platforms = this.entities.filter((e) => e.platform && !e.dead);
+		for (const e of this.platforms) e.update(this);
 		const p = this.player;
 		p.update(this, input);
 		this.updateSlots();
 		for (let i = 0, n = this.entities.length; i < n; i++) {
 			const e = this.entities[i];
-			if (!e.dead) e.update(this);
+			if (!e.dead && !e.platform) e.update(this);
 		}
-		if (this.missT === 0) {
-			const hb = p.hitbox();
-			for (const e of this.entities) {
-				if (e.dead) continue;
-				if (overlap(e, p)) e.touch(this);
-				if (e.dead || !e.harmful || e.pulledT > 0 || !overlap(e, hb)) continue;
-				// スライディングで 当てたら いたくない
-				if (p.mode === "slide" && e.enemy && p.slideHit(this, e)) continue;
-				if (p.hurt(this, e.cx) && e.breaksOnTouch) e.die(this);
-			}
-			const h = this.helper;
-			if (h && !h.dead)
-				for (const e of this.entities) {
-					if (e === h || e.dead || !e.harmful || e.pulledT > 0) continue;
-					if (overlap(e, h) && h.damage(this, e.cx) && e.breaksOnTouch)
-						e.die(this);
-				}
-		}
+		if (this.missT === 0) this.contacts();
+		// 溶岩に 落ちた 敵
+		for (const e of this.entities)
+			if (e.foe && !e.dead && !e.blocksShots && this.lavaHit(e)) e.die(this);
 		if (
 			this.nearDoor &&
 			input.pressed("up") &&
@@ -275,6 +395,47 @@ export class World {
 		if (this.shakeT > 0) this.shakeT--;
 	}
 
+	private contacts(): void {
+		const p = this.player;
+		const hb = p.hitbox();
+		for (const e of this.entities) {
+			if (e.dead) continue;
+			if (overlap(e, p)) e.touch(this);
+			// スライディングは スイッチも たたける（のうりょく なしでも ひらける）
+			if (p.mode === "slide" && e instanceof Switch && overlap(e, hb)) {
+				p.slideHit(this, e);
+				continue;
+			}
+			if (e.dead || !e.harmful || e.pulledT > 0 || !overlap(e, hb)) continue;
+			// パラソル：上から 落ちてくる ものを ふせぐ
+			if (
+				p.ability === "parasol" &&
+				p.mode === "normal" &&
+				e.vy > 0.5 &&
+				e.cy < p.y + 2
+			) {
+				e.die(this);
+				se.block();
+				continue;
+			}
+			// スライディングで 当てたら いたくない
+			if (p.mode === "slide" && e.enemy && p.slideHit(this, e)) continue;
+			// いしに なった ポムは むてき。ぶつかった 敵の ほうが こわれる
+			if (p.mode === "stone") {
+				if (e.enemy) e.hurt(this, 2, p.cx);
+				continue;
+			}
+			if (p.hurt(this, e.cx) && e.breaksOnTouch) e.die(this);
+		}
+		const h = this.helper;
+		if (h && !h.dead)
+			for (const e of this.entities) {
+				if (e === h || e.dead || !e.harmful || e.pulledT > 0) continue;
+				if (overlap(e, h) && h.damage(this, e.cx) && e.breaksOnTouch)
+					e.die(this);
+			}
+	}
+
 	add(e: Entity): void {
 		this.entities.push(e);
 	}
@@ -283,9 +444,11 @@ export class World {
 	private updateSlots(): void {
 		const L = this.camX - 40;
 		const R = this.camX + W + 40;
+		const U = this.camY - 40;
+		const D = this.camY + H + 40;
 		for (const sl of this.slots) {
 			if (sl.alive?.dead) sl.alive = null;
-			const inView = sl.x > L && sl.x < R;
+			const inView = sl.x > L && sl.x < R && sl.bottom > U && sl.bottom - T < D;
 			if (!sl.alive) {
 				if (inView && sl.ready) {
 					sl.alive = ENEMY_OF[sl.s.ch](sl.x, sl.bottom);
@@ -294,7 +457,12 @@ export class World {
 				} else if (!inView) sl.ready = true;
 			} else {
 				const e = sl.alive;
-				if (e.cx < this.camX - W * 0.75 || e.cx > this.camX + W * 1.75) {
+				if (
+					e.cx < this.camX - W * 0.75 ||
+					e.cx > this.camX + W * 1.75 ||
+					e.cy < this.camY - H ||
+					e.cy > this.camY + H * 2
+				) {
 					e.dead = true;
 					sl.alive = null;
 					sl.ready = !inView;
@@ -303,9 +471,23 @@ export class World {
 		}
 	}
 
-	/** 当たり判定つきの 移動。かべ・床・天井で 止まる。雲は 上から だけ 乗れる */
+	/** 当たり判定つきの 移動。かべ・床・天井で 止まる。雲と 動く 床は 上から だけ 乗れる */
 	moveBody(e: Body, dropThrough = false): { wallX: boolean; wallY: boolean } {
 		const L = this.level;
+		// 乗っている 床と いっしょに 動く
+		const rd = e.ride;
+		if (rd) {
+			if (
+				!rd.dead &&
+				e.x + e.w > rd.x &&
+				e.x < rd.x + rd.w &&
+				Math.abs(e.y + e.h - (rd.y - rd.dy)) < 2
+			) {
+				e.x += rd.dx;
+				e.y = rd.y - e.h;
+			}
+			e.ride = null;
+		}
 		let wallX = false;
 		let wallY = false;
 		e.x += e.vx;
@@ -358,7 +540,56 @@ export class World {
 					break;
 				}
 		}
+		if (!e.onGround && e.vy >= 0 && !dropThrough)
+			for (const pl of this.platforms) {
+				if (pl === e || pl.dead) continue;
+				if (e.x + e.w <= pl.x || e.x >= pl.x + pl.w) continue;
+				const top = pl.y;
+				if (prevBottom <= Math.max(top, top - pl.dy) + 1 && e.y + e.h >= top) {
+					e.y = top - e.h;
+					e.vy = 0;
+					e.onGround = true;
+					e.ride = pl;
+					wallY = true;
+					break;
+				}
+			}
 		return { wallX, wallY };
+	}
+
+	/** 箱が かたい マスに 重なっているか */
+	private stuck(b: Box): boolean {
+		const L = this.level;
+		const ty1 = Math.floor((b.y + b.h - 0.01) / T);
+		const tx1 = Math.floor((b.x + b.w - 0.01) / T);
+		for (let ty = Math.floor(b.y / T); ty <= ty1; ty++)
+			for (let tx = Math.floor(b.x / T); tx <= tx1; tx++)
+				if (L.solid(tx, ty)) return true;
+		return false;
+	}
+
+	/** 出てきた ブロックに うまったら 上（だめなら 横）へ おしだす */
+	private unstick(b: Box): void {
+		if (!this.stuck(b)) return;
+		const y0 = b.y;
+		const x0 = b.x;
+		for (let d = 1; d <= 40; d++) {
+			b.y = y0 - d;
+			if (!this.stuck(b)) return;
+		}
+		b.y = y0;
+		for (let d = 1; d <= 24; d++)
+			for (const s of [1, -1]) {
+				b.x = x0 + d * s;
+				if (!this.stuck(b)) return;
+			}
+		b.x = x0;
+	}
+
+	private unstickAll(): void {
+		this.unstick(this.player);
+		const h = this.helper;
+		if (h && !h.flies) this.unstick(h);
 	}
 
 	private updateCamera(snap: boolean): void {
@@ -366,7 +597,7 @@ export class World {
 		const tx = p.cx - W / 2 + p.dir * (p.dashing ? 34 : 18);
 		const ty = p.cy - H * 0.56;
 		this.cx += (tx - this.cx) * (snap ? 1 : 0.1);
-		this.cy += (ty - this.cy) * (snap ? 1 : 0.1);
+		this.cy += (ty - this.cy) * (snap ? 1 : 0.12);
 		this.cx = Math.max(0, Math.min(this.level.pw - W, this.cx));
 		this.cy = Math.max(0, Math.min(this.level.ph - H, this.cy));
 		let sx = 0;
@@ -379,13 +610,195 @@ export class World {
 		this.camY = Math.round(this.cy) + sy;
 	}
 
-	onScreen(e: { x: number; y: number; w: number; h: number }): boolean {
+	onScreen(e: Box): boolean {
 		return (
 			e.x + e.w > this.camX &&
 			e.x < this.camX + W &&
 			e.y + e.h > this.camY &&
 			e.y < this.camY + H
 		);
+	}
+
+	// ───────── しかけ ─────────
+
+	private updateGimmicks(): void {
+		this.updateFlood();
+		this.updateWind();
+		const L = this.level;
+		// リズム ブロック
+		if (L.hasRhythm) {
+			const k = this.roomT % RHYTHM_P;
+			if (k === RHYTHM_P - 45 || k === RHYTHM_P - 30 || k === RHYTHM_P - 15)
+				se.tick();
+			if (k === 0) {
+				L.rhythmPhase ^= 1;
+				se.tock();
+				this.unstickAll();
+			}
+		}
+		// 鉄の とびら
+		if (this.gateT > 0) {
+			this.gateT--;
+			if (this.gateT % (this.gateT < 180 ? 15 : 30) === 0) se.tick();
+			if (this.gateT === 0) {
+				L.gateOpen = false;
+				se.gateClose();
+				this.unstickAll();
+			}
+		}
+		this.updateCrumbles();
+	}
+
+	private updateCrumbles(): void {
+		const L = this.level;
+		const h = this.helper;
+		const feet: (Box & { onGround: boolean })[] = [this.player];
+		if (h && !h.flies && !h.dead) feet.push(h);
+		for (const b of feet) {
+			if (!b.onGround) continue;
+			for (const x of [b.x + 1, b.x + b.w - 1]) {
+				const tx = Math.floor(x / T);
+				const ty = Math.floor((b.y + b.h + 1) / T);
+				const i = ty * L.w + tx;
+				if (L.get(tx, ty) === TILE.CRUMBLE && !this.crumbles.has(i)) {
+					this.crumbles.set(i, 0);
+					se.crack();
+				}
+			}
+		}
+		for (const [i, t] of this.crumbles) {
+			if (t < CRUMBLE_T) {
+				this.crumbles.set(i, t + 1);
+				continue;
+			}
+			const tx = i % L.w;
+			const ty = Math.floor(i / L.w);
+			this.crumbles.delete(i);
+			L.set(tx, ty, TILE.EMPTY);
+			this.add(new FallingTile(tx, ty));
+			this.regrow.push({ tx, ty, t: 0 });
+			if (this.onScreen({ x: tx * T, y: ty * T, w: T, h: T })) se.crumble();
+		}
+		this.regrow = this.regrow.filter((r) => {
+			r.t++;
+			if (r.t < REGROW_T) return true;
+			const box = { x: r.tx * T, y: r.ty * T, w: T, h: T };
+			if (overlap(box, this.player) || (h && overlap(box, h))) return true;
+			L.set(r.tx, r.ty, TILE.CRUMBLE);
+			this.debris(r.tx * T + 8, r.ty * T + 8, "#a8826a", 3);
+			return false;
+		});
+	}
+
+	private updateFlood(): void {
+		const f = this.level.def.flood;
+		if (!f) {
+			this.floodY = null;
+			return;
+		}
+		const lowY = f.low * T;
+		const highY = f.high * T;
+		if (f.mode === "tide") {
+			const k = this.roomT % TIDE_P;
+			let a: number;
+			if (k < TIDE.low) a = 0;
+			else if (k < TIDE.low + TIDE.rise) a = smooth((k - TIDE.low) / TIDE.rise);
+			else if (k < TIDE.low + TIDE.rise + TIDE.high) a = 1;
+			else a = 1 - smooth((k - TIDE.low - TIDE.rise - TIDE.high) / TIDE.fall);
+			this.floodY = lowY + (highY - lowY) * a;
+			if (k === TIDE.low || k === TIDE.low + TIDE.rise + TIDE.high) se.tide();
+			return;
+		}
+		// せまる 溶岩
+		if (!this.riseOn && this.player.y < (f.trigger ?? 0) * T) {
+			this.riseOn = true;
+			this.showBanner(
+				"ようがんが あがってくる！",
+				"うえへ いそげ",
+				"#ff7a3d",
+				100,
+			);
+			se.lava();
+			this.shake(30, 2);
+		}
+		if (this.riseOn && this.floodY !== null) {
+			this.floodY = Math.max(highY, this.floodY - (f.speed ?? 0.3));
+			if (this.t % 4 === 0)
+				this.ember(this.camX + Math.random() * W, this.floodY - 2);
+		}
+	}
+
+	private updateWind(): void {
+		this.windK = 0;
+		this.windWarn = false;
+		this.windDir = 0;
+		const wd = this.level.def.wind;
+		if (!wd) return;
+		const ptx = this.player.cx / T;
+		const zone = wd.zones.find(([a, b]) => ptx >= a && ptx <= b + 1);
+		if (!zone) return;
+		this.windDir = zone[2];
+		const cyc = wd.calm + wd.warn + wd.gust;
+		const k = this.roomT % cyc;
+		if (k >= wd.calm && k < wd.calm + wd.warn) {
+			this.windWarn = true;
+			if (k === wd.calm) se.windWarn();
+		} else if (k >= wd.calm + wd.warn) {
+			const g = k - wd.calm - wd.warn;
+			this.windK = Math.max(0, Math.min(1, g / 20, (wd.gust - g) / 20));
+			if (g === 0) se.gust();
+		}
+		const rate = this.windK > 0 ? 1 : this.windWarn ? 6 : 0;
+		if (rate && this.t % rate === 0) {
+			const from = this.windDir > 0 ? this.camX - 10 : this.camX + W + 10;
+			this.particles.push({
+				kind: "streak",
+				x: from - Math.random() * 40 * this.windDir,
+				y: this.camY + Math.random() * H,
+				vx: this.windDir * (this.windK > 0 ? 5 + Math.random() * 3 : 3),
+				vy: (Math.random() - 0.3) * 0.6,
+				life: 80,
+				max: 80,
+			});
+		}
+	}
+
+	/** 風に おされる 強さ（-1〜1）。風上 3マスに かべが あれば 0（風よけ） */
+	windPush(b: { cx: number; cy: number }): number {
+		if (this.windK <= 0) return 0;
+		for (let k = 1; k <= 3; k++) {
+			const tx = Math.floor((b.cx - this.windDir * k * T) / T);
+			const ty = Math.floor(b.cy / T);
+			if (this.level.solid(tx, ty)) return 0;
+		}
+		return this.windDir * this.windK;
+	}
+
+	/** 溶岩に さわっているか（溶岩の マス・せまる 溶岩） */
+	lavaHit(b: Box): boolean {
+		const ly = this.lavaY;
+		if (ly !== null && b.y + b.h > ly + 3) return true;
+		const ty = Math.floor((b.y + b.h - 4) / T);
+		for (const x of [b.x + 2, b.x + b.w - 2])
+			if (this.level.get(Math.floor(x / T), ty) === TILE.LAVA) return true;
+		return false;
+	}
+
+	/** 溶岩を こおりで かためる */
+	coolLava(tx: number, ty: number): void {
+		this.level.set(tx, ty, TILE.COOLED);
+		for (let i = 0; i < 3; i++) this.steam(tx * T + 4 + i * 4, ty * T);
+		se.steam();
+	}
+
+	openGates(): void {
+		if (!this.level.hasGate) return;
+		if (!this.level.gateOpen) {
+			se.gateOpen();
+			this.flash(3);
+		}
+		this.level.gateOpen = true;
+		this.gateT = GATE_T;
 	}
 
 	// ───────── できごと ─────────
@@ -421,7 +834,7 @@ export class World {
 		this.fade = 1;
 		this.fadeDir = -1;
 		if (cp) this.load(cp.room, cp);
-		else this.load("stage");
+		else this.load(0);
 	}
 
 	bossDying(): void {
@@ -446,7 +859,34 @@ export class World {
 		p.mode = "normal";
 		p.vx = 0;
 		this.showBanner("ステージクリア！", "", "#ffe14d", 9999);
+		bgm(null);
 		se.clear();
+	}
+
+	gotSeed(s: Seed): void {
+		if (s.ghost) {
+			this.addScore(1000, s.cx, s.y);
+			se.star();
+			return;
+		}
+		this.gotSeeds.add(s.key);
+		this.freeze(16);
+		this.sparkle(s.cx, s.cy, 10);
+		this.showBanner(
+			"ひみつの たね！",
+			`${this.seedCount} / ${this.seedTotal}`,
+			"#ffd84a",
+			90,
+		);
+		se.seed();
+	}
+
+	oneUp(e: OneUp): void {
+		this.taken.add(e.key);
+		this.lives++;
+		this.say("1UP", e.cx, e.y);
+		this.sparkle(e.cx, e.cy, 6);
+		se.oneUp();
 	}
 
 	freeze(n: number): void {
@@ -481,25 +921,40 @@ export class World {
 	}
 
 	breakTile(tx: number, ty: number): void {
+		const t = this.level.get(tx, ty);
 		this.level.set(tx, ty, TILE.EMPTY);
-		this.debris(tx * T + 8, ty * T + 8, "#ffd98a", 6);
+		const color =
+			t === TILE.ICEBLOCK
+				? "#c8ecff"
+				: t === TILE.CRACK
+					? "#a0a8bc"
+					: t === TILE.STAKE
+						? "#b0703a"
+						: "#ffd98a";
+		this.debris(tx * T + 8, ty * T + 8, color, 6);
 		this.addScore(10, tx * T + 8, ty * T);
-		se.block();
+		if (t === TILE.ICEBLOCK) {
+			this.steam(tx * T + 8, ty * T + 4);
+			se.shatter();
+		} else se.block();
 	}
 
 	// ───────── 粒 ─────────
 
+	private push(q: Omit<Particle, "max">): void {
+		this.particles.push({ ...q, max: q.life });
+	}
+
 	poof(x: number, y: number): void {
 		for (let i = 0; i < 6; i++) {
 			const a = (i / 6) * Math.PI * 2;
-			this.particles.push({
+			this.push({
 				kind: "poof",
 				x,
 				y,
 				vx: Math.cos(a) * 1.2,
 				vy: Math.sin(a) * 1.2,
 				life: 16,
-				max: 16,
 			});
 		}
 		this.sparkle(x, y, 2);
@@ -520,46 +975,68 @@ export class World {
 
 	debris(x: number, y: number, color: string, n: number): void {
 		for (let i = 0; i < n; i++)
-			this.particles.push({
+			this.push({
 				kind: "debris",
 				x,
 				y,
 				vx: (Math.random() - 0.5) * 3,
 				vy: -1.5 - Math.random() * 2.5,
 				life: 40,
-				max: 40,
 				color,
 			});
 	}
 
 	dust(x: number, y: number): void {
 		for (const d of [-1, 1])
-			this.particles.push({
+			this.push({
 				kind: "dust",
 				x: x + d * 4,
 				y: y - 2,
 				vx: d * 0.6,
 				vy: -0.2,
 				life: 14,
-				max: 14,
 			});
 	}
 
 	wind(x: number, y: number, tx: number, ty: number): void {
-		this.particles.push({
-			kind: "wind",
+		this.push({ kind: "wind", x, y, vx: 0, vy: 0, life: 12, tx, ty });
+	}
+
+	bubble(x: number, y: number): void {
+		this.push({
+			kind: "bubble",
 			x,
 			y,
-			vx: 0,
-			vy: 0,
-			life: 12,
-			max: 12,
-			tx,
-			ty,
+			vx: (Math.random() - 0.5) * 0.4,
+			vy: -0.6 - Math.random() * 0.4,
+			life: 40,
+		});
+	}
+
+	ember(x: number, y: number): void {
+		this.push({
+			kind: "ember",
+			x,
+			y,
+			vx: (Math.random() - 0.5) * 0.6,
+			vy: -0.8 - Math.random() * 0.8,
+			life: 30,
+		});
+	}
+
+	steam(x: number, y: number): void {
+		this.push({
+			kind: "steam",
+			x,
+			y,
+			vx: (Math.random() - 0.5) * 0.4,
+			vy: -0.5 - Math.random() * 0.4,
+			life: 30,
 		});
 	}
 
 	private updateParticles(): void {
+		const wy = this.waterY;
 		for (const q of this.particles) {
 			q.life--;
 			if (q.kind === "wind" && q.tx !== undefined && q.ty !== undefined) {
@@ -574,6 +1051,7 @@ export class World {
 				q.vx *= 0.9;
 				q.vy *= 0.9;
 			}
+			if (q.kind === "bubble" && (wy === null || q.y < wy)) q.life = 0;
 		}
 		this.particles = this.particles.filter((q) => q.life > 0);
 		for (const pu of this.popups) pu.t++;
@@ -593,6 +1071,7 @@ export class World {
 		this.player.draw(c, this);
 		for (const e of this.entities) if (e.layer === 2) e.draw(c, this);
 		this.drawParticles(c);
+		this.drawFlood(c);
 		c.restore();
 		if (this.flashT > 0) {
 			c.fillStyle = `rgba(255,255,255,${(this.flashT / 10) * 0.8})`;
@@ -600,28 +1079,70 @@ export class World {
 		}
 	}
 
+	/** 水・せまる 溶岩（手前に すけて 重ねる） */
+	private drawFlood(c: CanvasRenderingContext2D): void {
+		const fy = this.floodY;
+		if (fy === null || fy > this.camY + H) return;
+		const lava = this.level.def.flood?.kind === "lava";
+		const top = Math.round(fy);
+		const x0 = this.camX;
+		const body = lava ? "rgba(214,70,26,0.92)" : "rgba(60,140,230,0.42)";
+		c.fillStyle = body;
+		c.fillRect(x0, top + 2, W, this.camY + H - top);
+		// 水面の なみ
+		for (let x = 0; x < W; x += 2) {
+			const wx = x0 + x;
+			const h = Math.round(
+				Math.sin((wx + this.t * (lava ? 0.6 : 1.2)) * 0.12) * 1.5,
+			);
+			c.fillStyle = lava ? "#ffb03a" : "rgba(200,236,255,0.85)";
+			c.fillRect(wx, top + h, 2, 1);
+			if (h < 1) {
+				c.fillStyle = body;
+				c.fillRect(wx, top + h + 1, 2, 1 - h);
+			}
+		}
+		if (lava)
+			for (let i = 0; i < 6; i++) {
+				const bx = x0 + ((i * 59 + this.t * 0.7) % W);
+				c.fillStyle = "#ffe080";
+				c.fillRect(Math.round(bx), top + 6 + ((i * 7 + this.t) % 20), 2, 2);
+			}
+	}
+
 	private drawTiles(c: CanvasRenderingContext2D): void {
 		const L = this.level;
+		const th = L.theme;
 		const tx0 = Math.max(0, Math.floor(this.camX / T));
 		const tx1 = Math.min(L.w - 1, Math.floor((this.camX + W - 1) / T));
 		const ty0 = Math.max(0, Math.floor(this.camY / T));
 		const ty1 = Math.min(L.h - 1, Math.floor((this.camY + H - 1) / T));
+		const blink = Math.floor(this.t / 4) % 2 === 0;
+		const rw = this.rhythmWarn && blink;
+		const gateSoon = this.gateT > 0 && this.gateT < 120 && blink;
+		const lavaF = Math.floor(this.t / 16) % 2;
 		for (let ty = ty0; ty <= ty1; ty++)
 			for (let tx = tx0; tx <= tx1; tx++) {
 				const t = L.get(tx, ty);
+				if (t === TILE.EMPTY) continue;
 				let img: HTMLCanvasElement | null = null;
+				let dx = 0;
 				switch (t) {
 					case TILE.GROUND: {
 						const above = ty > 0 ? L.get(tx, ty - 1) : TILE.GROUND;
 						const covered = above === TILE.GROUND || above === TILE.STONE;
-						img = tileImg(covered ? "dirt" : "grass", (tx * 7 + ty * 3) % 4);
+						img = tileImg(
+							covered ? "dirt" : "grass",
+							(tx * 7 + ty * 3) % 4,
+							th,
+						);
 						break;
 					}
 					case TILE.STONE:
-						img = tileImg("stone", (tx + ty * 2) % 3);
+						img = tileImg("stone", (tx + ty * 2) % 3, th);
 						break;
 					case TILE.CLOUD:
-						img = tileImg("cloud");
+						img = tileImg("cloud", 0, th);
 						break;
 					case TILE.STAR:
 						img = tileImg("star");
@@ -629,8 +1150,52 @@ export class World {
 					case TILE.SPIKE:
 						img = tileImg("spike");
 						break;
+					case TILE.SPIKE_DOWN:
+						img = tileImg("spikeDown");
+						break;
+					case TILE.ICE:
+						img = tileImg("ice", tx % 2);
+						break;
+					case TILE.ICEBLOCK:
+						img = tileImg("iceblock");
+						break;
+					case TILE.CRACK:
+						img = tileImg("crack", 0, th);
+						break;
+					case TILE.CRUMBLE: {
+						img = tileImg("crumble", tx % 3, th);
+						const ct = this.crumbles.get(ty * L.w + tx);
+						if (ct !== undefined) dx = ct % 4 < 2 ? -1 : 1;
+						break;
+					}
+					case TILE.LAVA: {
+						const top = L.get(tx, ty - 1) !== TILE.LAVA;
+						img = tileImg(top ? "lavaTop" : "lava", (tx + lavaF) % 2);
+						break;
+					}
+					case TILE.STAKE:
+						img = tileImg("stake", L.get(tx, ty - 1) === TILE.STAKE ? 0 : 1);
+						break;
+					case TILE.BOUNCE:
+						img = tileImg("bounce");
+						break;
+					case TILE.RHYTHM_A:
+					case TILE.RHYTHM_B: {
+						const a = t === TILE.RHYTHM_A;
+						const show = L.solid(tx, ty) !== rw;
+						img = tileImg(
+							show ? (a ? "rhythmA" : "rhythmB") : a ? "ghostA" : "ghostB",
+						);
+						break;
+					}
+					case TILE.GATE:
+						img = tileImg(L.gateOpen && !gateSoon ? "gateOpen" : "gate");
+						break;
+					case TILE.COOLED:
+						img = tileImg("cooled", tx % 3);
+						break;
 				}
-				if (img) c.drawImage(img, tx * T, ty * T);
+				if (img) c.drawImage(img, tx * T + dx, ty * T);
 			}
 	}
 
@@ -663,6 +1228,24 @@ export class World {
 				case "wind":
 					c.fillStyle = "#ffffffcc";
 					c.fillRect(x, y, 3, 1);
+					break;
+				case "bubble":
+					c.fillStyle = "#e8f8ff";
+					c.fillRect(x, y, 2, 2);
+					c.fillStyle = "#ffffff";
+					c.fillRect(x, y, 1, 1);
+					break;
+				case "ember":
+					c.fillStyle = k > 0.5 ? "#ffe080" : "#ff7a2a";
+					c.fillRect(x, y, 1, k > 0.6 ? 2 : 1);
+					break;
+				case "steam":
+					c.fillStyle = `rgba(255,255,255,${k * 0.8})`;
+					c.fillRect(x - 1, y - 1, k > 0.5 ? 3 : 2, k > 0.5 ? 3 : 2);
+					break;
+				case "streak":
+					c.fillStyle = "rgba(255,255,255,0.75)";
+					c.fillRect(x, y, 7, 1);
 					break;
 			}
 		}
@@ -697,9 +1280,9 @@ export class World {
 			}
 		}
 
-		// 残り と 点
+		// 残り・点・たね
 		c.fillStyle = "#14112acc";
-		roundRect(c, W - 92, 4, 88, 28, 4);
+		roundRect(c, W - 92, 4, 88, 40, 4);
 		c.imageSmoothingEnabled = false;
 		const icon = pomSprite("stand", "none");
 		c.drawImage(
@@ -709,6 +1292,12 @@ export class World {
 			icon.img.width * 0.8,
 			icon.img.height * 0.8,
 		);
+		const seed = items().seed;
+		for (let i = 0; i < this.seedTotal; i++) {
+			c.globalAlpha = i < this.seedCount ? 1 : 0.25;
+			c.drawImage(seed.img, W - 84 + i * 12, 30, 10, 12);
+		}
+		c.globalAlpha = 1;
 		c.imageSmoothingEnabled = true;
 		text(c, `× ${this.lives}`, W - 66, 6, { size: 10 });
 		text(c, String(this.score).padStart(7, "0"), W - 10, 19, {
@@ -716,6 +1305,17 @@ export class World {
 			align: "right",
 			color: "#ffe14d",
 		});
+
+		// 風の 予告
+		if (this.windWarn || this.windK > 0) {
+			const on = this.windK > 0 || Math.floor(this.t / 8) % 2 === 0;
+			if (on)
+				text(c, this.windDir > 0 ? "かぜ ⇒⇒" : "⇐⇐ かぜ", W / 2, 8, {
+					size: 9,
+					align: "center",
+					color: this.windK > 0 ? "#ffffff" : "#c8e8ff",
+				});
+		}
 
 		// 点の ポップアップ
 		for (const pu of this.popups)
@@ -740,26 +1340,29 @@ export class World {
 			const bx = (W - bw) / 2;
 			c.fillStyle = "#14112acc";
 			roundRect(c, bx - 6, H - 22, bw + 12, 18, 4);
-			text(c, "ゴロンガ", bx, H - 21, { size: 7, color: "#c3c8d6" });
+			text(c, this.stage.boss ?? "ボス", bx, H - 21, {
+				size: 7,
+				color: "#c3c8d6",
+			});
 			c.fillStyle = "#3a3366";
 			roundRect(c, bx, H - 11, bw, 4, 2);
 			c.fillStyle = b.angry ? "#ff7a3d" : "#ffd84a";
 			roundRect(c, bx, H - 11, (bw * b.hp) / b.maxHp, 4, 2);
 		}
 
-		// 見出し（コピーした 能力・ボス・クリア）
+		// 見出し（ステージ名・コピーした 能力・ボス・クリア）
 		const bn = this.banner;
 		if (bn) {
 			const k = Math.min(1, bn.t / 8);
 			const y = 58 - (1 - k) * 10;
-			c.globalAlpha = Math.min(k, (bn.life - bn.t) / 10, 1);
+			c.globalAlpha = Math.max(0, Math.min(k, (bn.life - bn.t) / 10, 1));
 			text(c, bn.title, W / 2, y, {
-				size: 24,
+				size: 22,
 				align: "center",
 				color: bn.color,
 				ol: "#14112a",
 			});
-			if (bn.sub) text(c, bn.sub, W / 2, y + 30, { size: 9, align: "center" });
+			if (bn.sub) text(c, bn.sub, W / 2, y + 28, { size: 9, align: "center" });
 			c.globalAlpha = 1;
 		}
 

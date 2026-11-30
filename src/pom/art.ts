@@ -1,7 +1,8 @@
 // ドット絵（ぜんぶ コードで 描く。画像ファイルは 使わない）。
 //
 // 主人公の ポムは ミント色の まんまるに 若葉の 芽が 生えた オリジナルの キャラ。
-// コピー能力を 持つと 頭の 芽が かわる（ほのお＝火・ブーメラン＝はちまきと 刃・でんき＝電球）。
+// コピー能力を 持つと 頭の 芽が かわる（ほのお＝火・ブーメラン＝はちまきと 刃・でんき＝電球・
+// こおり＝氷の かんむり・いし＝小石の ぼうし・パラソル＝かさ・ハンマー＝赤い はちまき）。
 // 敵・ボス・道具・マス・背景も ここで 描く。色の 表を かえれば 塗りかえられる。
 // 作った 絵は 1回だけ 作って 覚えておく（pomSprite など）。
 
@@ -47,6 +48,9 @@ export type PomPose =
 	| "hurt"
 	| "spit"
 	| "attack"
+	| "swim1"
+	| "swim2"
+	| "stone"
 	| "dead";
 
 /** ポムの 絵の 大きさと 足もと（いちばん 下の 足の 行＝27、ふち＝28） */
@@ -189,8 +193,34 @@ const SHAPES: Record<PomPose, PomShape> = {
 	hurt: { rx: 6.8, ry: 6, feet: [-4, -0.6, 3.5, 0], face: "hurt", mouth: "o" },
 	spit: { rx: 7.2, ry: 5.8, feet: [-4, 0, 3.5, 0], face: "normal", mouth: "o" },
 	attack: { rx: 6.8, ry: 6, feet: [-4, 0, 3.5, 0], face: "squint", mouth: "o" },
+	swim1: {
+		rx: 7,
+		ry: 5.6,
+		feet: [-7, -1.5, -4, 0.5],
+		footR: [2.4, 1.4],
+		face: "normal",
+		mouth: "dot",
+	},
+	swim2: {
+		rx: 7,
+		ry: 5.8,
+		feet: [-7.5, 0.5, -4.5, -1.5],
+		footR: [2.4, 1.4],
+		face: "normal",
+		mouth: "dot",
+	},
+	stone: {
+		rx: 7.6,
+		ry: 6.8,
+		feet: [0, 0, 0, 0],
+		face: "closed",
+		mouth: "none",
+	},
 	dead: { rx: 6.8, ry: 6.4, feet: [-4, 0, 4, 0], face: "dead", mouth: "o" },
 };
+
+/** いしに なった ポムの 色 */
+const ROCK = { body: "#b0a8a0", sh: "#857d78", hi: "#e0dad2", ol: "#3a3530" };
 
 /** 体の 塗り：左上から 光が 当たる 陰影 */
 const bodyShade =
@@ -207,13 +237,34 @@ const makePom = (pose: PomPose, ability: Ability, flick: number): Sprite => {
 	const cx = PCX;
 	const cy = BASE - s.ry + 0.6 - (s.lift ?? 0);
 	const [frx, fry] = s.footR ?? [2.8, 1.6];
+	const rock = pose === "stone";
 	// 足（体の 後ろ）
 	const footY = BASE - fry + 0.9;
-	p.ellipse(cx + s.feet[0], footY + s.feet[1], frx, fry, POM.foot);
-	p.ellipse(cx + s.feet[2], footY + s.feet[3], frx, fry, POM.foot);
+	if (!rock) {
+		p.ellipse(cx + s.feet[0], footY + s.feet[1], frx, fry, POM.foot);
+		p.ellipse(cx + s.feet[2], footY + s.feet[3], frx, fry, POM.foot);
+	}
 	// 体
-	const shade = bodyShade(POM.body, POM.sh, POM.hi);
+	const shade = rock
+		? bodyShade(ROCK.body, ROCK.sh, ROCK.hi)
+		: bodyShade(POM.body, POM.sh, POM.hi);
 	p.ellipse(cx, cy, s.rx, s.ry, shade);
+	if (rock) {
+		// いし：ひびと こけ。顔は ねむった まま
+		p.line(cx - 5, cy + 1, cx - 3, cy + 3, ROCK.sh).line(
+			cx - 3,
+			cy + 3,
+			cx - 3,
+			cy + 5,
+			ROCK.sh,
+		);
+		p.line(cx + 3, cy - 4, cx + 5, cy - 2, ROCK.sh);
+		for (const x of [cx + 1, cx + 4]) p.rect(x - 1, cy - 1, 2, 1, ROCK.ol);
+		const top = p.topOf(cx);
+		drawHeadgear(p, cx, top, "none", 0);
+		p.outline(ROCK.ol);
+		return sprite(p, PCX, BASE + 2);
+	}
 	if (s.cheek) p.ellipse(cx + s.rx - 3.2, cy + 1.6, 4, 4.2, shade);
 
 	// 顔（右向きで 描く。左向きは 反転）
@@ -315,17 +366,7 @@ const drawHeadgear = (
 			break;
 		}
 		case "cutter": {
-			// はちまき：体の 2行を 青く
-			for (let y = top + 2; y <= top + 3; y++)
-				for (let x = 0; x < p.w; x++)
-					if (p.is(x, y, POM.body) || p.is(x, y, POM.sh) || p.is(x, y, POM.hi))
-						p.set(x, y, y === top + 2 ? "#6aa8ff" : "#3f7fd9");
-			// 結び目の はし（後ろへ なびく）
-			const back = Math.min(
-				...[...Array(p.w).keys()].filter((x) => p.get(x, top + 2)),
-			);
-			p.set(back - 1, top + 2, "#3f7fd9").set(back - 2, top + 3, "#3f7fd9");
-			p.set(back - 3, top + 3 + (flick % 2), "#6aa8ff");
+			band(p, top, "#6aa8ff", "#3f7fd9", flick);
 			// 刃
 			p.pattern(
 				["..sw", ".ssw", "ssw.", "sw.."],
@@ -351,7 +392,71 @@ const drawHeadgear = (
 			}
 			break;
 		}
+		case "ice": {
+			// 氷の かんむり
+			p.pattern(
+				["...w...", "..wcd..", "w.wcd.w", "cdwcdcd"],
+				{ w: "#ffffff", c: "#8fe3ff", d: "#3f9fd0" },
+				cx - 3,
+				top - 4,
+			);
+			if (flick % 2) p.set(cx + 4, top - 5, "#ffffff");
+			break;
+		}
+		case "stone":
+			// 小石の ぼうし
+			p.ellipse(cx, top + 1.5, 5, 3.2, (nx, ny) =>
+				ny > 0.2
+					? null
+					: nx < -0.2 && ny < -0.3
+						? ROCK.hi
+						: nx * 0.5 + ny > 0.1
+							? ROCK.sh
+							: ROCK.body,
+			);
+			p.set(cx + 3, top, ROCK.sh).set(cx - 2, top + 1, ROCK.sh);
+			break;
+		case "parasol": {
+			// 頭の 上で ひらいた かさ
+			const ccy = top - 4;
+			p.line(cx, top - 1, cx, ccy, "#7a4a2a");
+			p.ellipse(cx + 0.5, ccy, 8.5, 5, (nx, ny) =>
+				ny > 0.05
+					? null
+					: Math.floor((Math.atan2(ny, nx) + Math.PI) / (Math.PI / 4)) % 2 === 0
+						? ny < -0.7
+							? "#ffd0e4"
+							: "#ff8fc0"
+						: "#fff0f6",
+			);
+			for (let x = cx - 7; x <= cx + 8; x += 3) p.set(x, ccy, "#d05a90");
+			p.set(cx, ccy - 6, "#d05a90");
+			break;
+		}
+		case "hammer":
+			band(p, top, "#ff8a3d", "#d0502a", flick);
+			p.set(cx - 1, top + 1, "#ffffff");
+			break;
 	}
+};
+
+/** はちまき：体の 上から 2〜3行目を 塗り、結び目の はしを 後ろへ なびかせる */
+const band = (
+	p: Pix,
+	top: number,
+	light: string,
+	dark: string,
+	flick: number,
+): void => {
+	for (let y = top + 2; y <= top + 3; y++)
+		for (let x = 0; x < p.w; x++)
+			if (p.is(x, y, POM.body) || p.is(x, y, POM.sh) || p.is(x, y, POM.hi))
+				p.set(x, y, y === top + 2 ? light : dark);
+	const back = Math.min(
+		...[...Array(p.w).keys()].filter((x) => p.get(x, top + 2)),
+	);
+	p.set(back - 1, top + 2, dark).set(back - 2, top + 3, dark);
+	p.set(back - 3, top + 3 + (flick % 2), light);
 };
 
 const pomCache = new Map<string, Sprite>();
@@ -360,10 +465,7 @@ export const pomSprite = (
 	ability: Ability,
 	flick = 0,
 ): Sprite => {
-	const f =
-		ability === "fire" || ability === "spark" || ability === "cutter"
-			? flick % 2
-			: 0;
+	const f = ability === "none" || ability === "stone" ? 0 : flick % 2;
 	const key = `${pose}:${ability}:${f}`;
 	let s = pomCache.get(key);
 	if (!s) {
@@ -375,7 +477,28 @@ export const pomSprite = (
 
 // ───────────────── 敵 ─────────────────
 
-export type EnemyKind = "acorn" | "ember" | "bird" | "zap" | "burr";
+export type EnemyKind =
+	| "acorn"
+	| "ember"
+	| "bird"
+	| "zap"
+	| "burr"
+	| "yuki"
+	| "goro"
+	| "kasa"
+	| "tonten"
+	| "fish"
+	| "crab";
+
+/** かさの しま（上半分の だ円） */
+const stripes =
+	(a: string, b: string) =>
+	(nx: number, ny: number): string | null =>
+		ny > 0.05
+			? null
+			: Math.floor((Math.atan2(ny, nx) + Math.PI) / (Math.PI / 4)) % 2 === 0
+				? a
+				: b;
 
 const EW = 18;
 const EH = 18;
@@ -455,6 +578,132 @@ const makeEnemy = (kind: EnemyKind, frame: number): Sprite => {
 			p.ellipse(5, 2.6, 1.4, 1.4, tip).ellipse(13, 2.6, 1.4, 1.4, tip);
 			p.rect(11, 10, 1, 2, "#3a2a05").rect(13, 10, 1, 2, "#3a2a05");
 			p.outline("#6b5210");
+			break;
+		}
+		case "yuki": {
+			// ユキマル：青い マフラーの 雪だま。つめたい いきを はく（frame 2）
+			feet2(p, frame, "#5a7aa8");
+			p.ellipse(9, 10.6, 5.6, 5, bodyShade("#ffffff", "#c8daf0", "#ffffff"));
+			for (let x = 0; x < EW; x++)
+				for (const y of [12, 13])
+					if (p.get(x, y)) p.set(x, y, y === 12 ? "#5aa8f0" : "#3a80d0");
+			p.set(4, 14, "#3a80d0").set(3, 15, "#5aa8f0");
+			p.pattern(["..c..", ".cwc."], { c: "#8fe3ff", w: "#ffffff" }, 7, 4);
+			p.rect(11, 8, 1, 2, "#1c2440").rect(13, 8, 1, 2, "#1c2440");
+			if (frame === 2) p.rect(14, 10, 2, 2, "#3a80d0");
+			p.outline("#4a6a98");
+			break;
+		}
+		case "goro": {
+			// ゴロ：こけの 生えた 小石。いしに なる（frame 2）
+			const st = frame === 2;
+			if (!st) feet2(p, frame, "#5a5048");
+			p.ellipse(
+				9,
+				st ? 11.4 : 10.6,
+				6,
+				st ? 5.4 : 5,
+				bodyShade("#a89c90", "#7a7068", "#d8d0c4"),
+			);
+			p.line(4, 10, 6, 12, "#7a7068").line(6, 12, 6, 14, "#7a7068");
+			p.set(8, 6, "#6fbf4a").set(9, 5, "#6fbf4a").set(10, 6, "#9be06a");
+			if (st) p.rect(10, 10, 2, 1, "#3a3530").rect(13, 10, 2, 1, "#3a3530");
+			else {
+				p.rect(11, 9, 1, 2, "#1e1a16").rect(13, 9, 1, 2, "#1e1a16");
+				p.line(10, 7, 12, 8, "#3a3530");
+			}
+			p.outline("#3a3530");
+			break;
+		}
+		case "kasa": {
+			// カサッコ：しまの かさで ふわふわ 下りてくる
+			const sway = frame % 2 === 0 ? 0 : 1;
+			p.line(9, 4, 9, 10, "#7a4a2a");
+			p.ellipse(9 + sway * 0.6, 6.5, 7.5, 4.6, stripes("#5ab0ff", "#ffffff"));
+			p.set(9, 1, "#2a5a9a");
+			feet2(p, frame, "#b07a20", 15.4);
+			p.ellipse(9, 12.6, 4.4, 3.6, bodyShade("#ffd060", "#e0a030", "#fff0b0"));
+			p.rect(10, 11, 1, 2, "#3a2a05").rect(12, 11, 1, 2, "#3a2a05");
+			p.outline("#2a3a66");
+			break;
+		}
+		case "tonten": {
+			// トンテン：ヘルメットの もぐら。木づちを ふりおろす（2＝ふりあげ・3＝ふりおろし）
+			feet2(p, frame >= 2 ? 0 : frame, "#5a3a20");
+			p.ellipse(9, 11, 5.6, 4.8, bodyShade("#a8784a", "#80583a", "#d0a070"));
+			p.ellipse(9, 7.6, 5.4, 2.8, (_nx, ny) => (ny > 0.2 ? null : "#ffcf3a"));
+			p.rect(4, 8, 11, 1, "#e0a020");
+			p.rect(11, 10, 1, 1, "#1e1008").rect(13, 10, 1, 1, "#1e1008");
+			p.set(15, 12, "#ff9ec4").set(14, 12, "#ff9ec4");
+			const W0 = "#8a5228";
+			const HD = "#c8884a";
+			if (frame === 2) {
+				p.line(5, 11, 3, 4, W0);
+				p.rect(0, 1, 6, 4, HD);
+			} else if (frame === 3) {
+				p.line(12, 12, 16, 12, W0);
+				p.rect(14, 12, 4, 5, HD);
+			} else {
+				p.line(4, 12, 1, 15, W0);
+				p.rect(0, 14, 4, 3, HD);
+			}
+			p.outline("#3a2410");
+			break;
+		}
+		case "fish": {
+			// プクリ：まるい 魚。水が ひくと ぴちぴち はねる（frame 2）
+			const t2 = frame % 2 === 0;
+			p.poly(
+				t2
+					? [
+							[1, 6],
+							[6, 10],
+							[1, 14],
+						]
+					: [
+							[2, 7],
+							[6, 10],
+							[0, 13],
+						],
+				"#ff7a8a",
+			);
+			p.ellipse(10, 10, 6, 4.8, bodyShade("#ff9eb0", "#e06a80", "#ffe0e8"));
+			p.poly(
+				[
+					[8, 5],
+					[12, 5.5],
+					[10, 7],
+				],
+				"#ff7a8a",
+			);
+			p.rect(13, 8, 1, 2, "#2a1020");
+			if (frame === 2) p.rect(15, 11, 2, 2, "#c04a60");
+			else p.set(16, 11, "#c04a60");
+			p.outline("#7a2a40");
+			break;
+		}
+		case "crab": {
+			// ハサミン：よこ歩きの かに
+			const a = frame % 2 === 0 ? 0 : 1;
+			for (const [x0, x1] of [
+				[5, 2],
+				[7, 4],
+				[11, 14],
+				[13, 16],
+			])
+				p.line(x0, 13, x1, 15 - a, "#c04030");
+			p.ellipse(9, 11.6, 6.4, 4, bodyShade("#ff6a4a", "#d04a30", "#ffb0a0"));
+			p.ellipse(2.6, 8 - a, 2.2, 2, "#ff6a4a").ellipse(
+				15.4,
+				8 - a,
+				2.2,
+				2,
+				"#ff6a4a",
+			);
+			p.set(2, 6 - a, "#ffffff").set(16, 6 - a, "#ffffff");
+			p.line(7, 8, 7, 6, "#c04030").line(11, 8, 11, 6, "#c04030");
+			p.rect(7, 5, 1, 1, "#1e0a05").rect(11, 5, 1, 1, "#1e0a05");
+			p.outline("#6a1a10");
 			break;
 		}
 		case "burr": {
@@ -699,6 +948,167 @@ const makeFlag = (on: boolean): Sprite => {
 	return sprite(p, 5, 34);
 };
 
+const makeSeed = (): Sprite => {
+	const p = new Pix(12, 15);
+	p.ellipse(6, 10, 4, 4.6, bodyShade("#ffd84a", "#e0a020", "#fff6c0"));
+	p.line(6, 5, 6, 3, "#3e9c4a");
+	p.set(5, 3, "#6fd36a").set(4, 2, "#b6f0a0").set(7, 2, "#6fd36a");
+	p.set(8, 1, "#6fd36a").set(9, 1, "#b6f0a0");
+	p.set(5, 8, "#ffffff");
+	p.outline("#8a5a10");
+	return sprite(p, 6, 8);
+};
+
+const makeOneUp = (): Sprite => {
+	const p = new Pix(14, 14);
+	p.ellipse(7, 8.5, 5.4, 4.8, bodyShade(POM.body, POM.sh, POM.hi));
+	p.rect(7, 6, 1, 2, POM.eye).rect(9, 6, 1, 2, POM.eye);
+	p.set(6, 9, POM.blush).set(10, 9, POM.blush);
+	p.set(7, 3, POM.stem)
+		.set(6, 2, POM.leaf)
+		.set(8, 2, POM.leaf)
+		.set(9, 1, POM.leafHi);
+	p.outline(POM.ol);
+	return sprite(p, 7, 8);
+};
+
+/** うきいかだ（しおに のって 上がり下がり） */
+const makeRaft = (): HTMLCanvasElement => {
+	const p = new Pix(26, 10);
+	for (let i = 0; i < 3; i++) {
+		const y = 1 + i * 3;
+		p.rect(1, y, 24, 3, i % 2 ? "#c8884a" : "#b0703a");
+		p.rect(1, y, 24, 1, i % 2 ? "#e0a868" : "#c8884a");
+	}
+	for (const x of [6, 19]) p.rect(x, 1, 2, 9, "#e8d0a0");
+	p.outline("#5a3418");
+	return p.canvas();
+};
+
+/** 動く 石の 床（いせき） */
+const makeSlab = (): HTMLCanvasElement => {
+	const p = new Pix(34, 10);
+	p.rect(1, 1, 32, 8, "#c8b890");
+	p.rect(1, 1, 32, 2, "#e8c860");
+	p.rect(1, 7, 32, 2, "#a08a60");
+	for (const x of [4, 16, 29]) p.set(x, 5, "#7a6a4a");
+	p.outline("#4a3a20");
+	return p.canvas();
+};
+
+const makeSwitch = (on: boolean): Sprite => {
+	const p = new Pix(16, 16);
+	p.rect(2, 10, 12, 6, "#8a93a6");
+	p.rect(2, 10, 12, 1, "#c3c8d6");
+	p.ellipse(8, 9, 5, 4, (_nx, ny) =>
+		ny > 0.3
+			? null
+			: on
+				? ny < -0.5
+					? "#c8ffb0"
+					: "#5ad04a"
+				: ny < -0.5
+					? "#ffb0b0"
+					: "#e8402a",
+	);
+	p.outline("#2a2d3a");
+	return sprite(p, 8, 16);
+};
+
+const makeIcicle = (): Sprite => {
+	const p = new Pix(10, 16);
+	p.poly(
+		[
+			[1, 0],
+			[9, 0],
+			[5, 15],
+		],
+		"#a8e4ff",
+	);
+	p.line(4, 1, 5, 10, "#ffffff");
+	p.rect(1, 0, 8, 1, "#ffffff");
+	p.outline("#3f8fc0");
+	return sprite(p, 5, 0);
+};
+
+const makeCube = (): Sprite => {
+	const p = new Pix(16, 16);
+	p.rect(1, 1, 14, 14, "#8fd8f8");
+	p.rect(2, 2, 12, 12, "#b8ecff");
+	p.rect(2, 2, 12, 1, "#ffffff").rect(2, 2, 1, 12, "#ffffff");
+	p.line(10, 4, 12, 6, "#ffffff");
+	p.set(5, 10, "#ffffff");
+	p.outline("#3f8fc0");
+	return sprite(p, 8, 8);
+};
+
+const makeDrop = (): Sprite => {
+	const p = new Pix(9, 8);
+	p.ellipse(4, 4.5, 3.6, 2.8, "#6ac8ff");
+	p.set(3, 3, "#ffffff").set(7, 4, "#6ac8ff").set(8, 4, "#6ac8ff");
+	p.outline("#2a6aa8");
+	return sprite(p, 4.5, 4);
+};
+
+const makeShard = (r: number, cold: boolean): Sprite => {
+	const n = Math.ceil(r * 2 + 2);
+	const p = new Pix(n, n);
+	const c = n / 2;
+	p.ellipse(c, c, r, r, (nx, ny) => {
+		const d = nx * nx + ny * ny;
+		if (r <= 2) return cold ? "#6aa8e0" : "#8fe3ff";
+		return d < 0.3
+			? "#ffffff"
+			: d < 0.6
+				? "#c8f0ff"
+				: cold
+					? "#7ab0e8"
+					: "#8fe3ff";
+	});
+	return sprite(p, c, c);
+};
+
+/** ハンマー：にぎりを (11, 11) に して 3つの 向き（ふりあげ・まえ・ふりおろし） */
+const makeHammer = (ang: number): Sprite => {
+	const p = new Pix(26, 26);
+	const ox = 13;
+	const oy = 13;
+	const ca = Math.cos(ang);
+	const sa = Math.sin(ang);
+	p.line(ox, oy, ox + ca * 7, oy + sa * 7, "#8a5228");
+	const hx = ox + ca * 9;
+	const hy = oy + sa * 9;
+	// 頭（柄と 直角に 長い 四角）
+	const corner = (u: number, v: number): [number, number] => [
+		hx + ca * u - sa * v,
+		hy + sa * u + ca * v,
+	];
+	p.poly(
+		[corner(-3, -5), corner(3, -5), corner(3, 5), corner(-3, 5)],
+		"#c8884a",
+	);
+	p.poly(
+		[corner(-3, -5), corner(-1, -5), corner(-1, 5), corner(-3, 5)],
+		"#e0a868",
+	);
+	p.outline("#3a2410");
+	return sprite(p, ox, oy);
+};
+
+/** パラソルを まえに ふる */
+const makeParasolSwing = (): Sprite => {
+	const p = new Pix(12, 20);
+	p.ellipse(2, 10, 9, 9, (nx, ny) =>
+		nx < 0.05
+			? null
+			: Math.floor((Math.atan2(nx, ny) + Math.PI) / (Math.PI / 4)) % 2 === 0
+				? "#ff8fc0"
+				: "#fff0f6",
+	);
+	p.outline("#c04a80");
+	return sprite(p, 0, 10);
+};
+
 const sprites = () => {
 	const s = {
 		starBit: star(11, "#ffe14d", "#fff8c0", "#b8860b"),
@@ -709,7 +1119,28 @@ const sprites = () => {
 			fire: star(16, "#ff7a3d", "#ffe14d", "#7a2010"),
 			cutter: star(16, "#5ab0ff", "#ffffff", "#1b3a66"),
 			spark: star(16, "#ffd84a", "#ffffff", "#6b5210"),
+			ice: star(16, "#8fe3ff", "#ffffff", "#2a6aa8"),
+			stone: star(16, "#c8b48a", "#f0e8d8", "#5a4a30"),
+			parasol: star(16, "#ff8fc0", "#ffffff", "#8a2a5a"),
+			hammer: star(16, "#ffa64d", "#fff0c0", "#7a3a10"),
 		} as Record<Ability, Sprite>,
+		seed: makeSeed(),
+		oneUp: makeOneUp(),
+		raft: makeRaft(),
+		slab: makeSlab(),
+		switchOff: makeSwitch(false),
+		switchOn: makeSwitch(true),
+		icicle: makeIcicle(),
+		cube: makeCube(),
+		drop: makeDrop(),
+		ice: [makeShard(4, false), makeShard(3, false), makeShard(2, false)],
+		cold: [makeShard(3, true), makeShard(2, true)],
+		hammer: [
+			makeHammer(-Math.PI * 0.75),
+			makeHammer(-0.2),
+			makeHammer(Math.PI * 0.35),
+		],
+		parasolSwing: makeParasolSwing(),
 		goal: ["#ffe14d", "#ff9ec4", "#8ff0cf", "#9ad0ff"].map((c) =>
 			star(28, c, "#ffffff", "#4a2f70"),
 		),
@@ -744,47 +1175,153 @@ export const TILE = {
 	CLOUD: 3,
 	STAR: 4,
 	SPIKE: 5,
+	/** すべる 氷の 床 */
+	ICE: 6,
+	/** こおりの ブロック（ほのお・ハンマーで こわれる） */
+	ICEBLOCK: 7,
+	/** ひびわれ ブロック（いし・ハンマーで こわれる） */
+	CRACK: 8,
+	/** 乗ると くずれる 岩（しばらくで もどる） */
+	CRUMBLE: 9,
+	/** 溶岩（さわると いたくて はねあがる） */
+	LAVA: 10,
+	/** くい（ハンマー・いしで うちこむ） */
+	STAKE: 11,
+	/** バネキノコ */
+	BOUNCE: 12,
+	/** リズム ブロック（交互に 出たり 消えたり） */
+	RHYTHM_A: 13,
+	RHYTHM_B: 14,
+	/** スイッチで ひらく 鉄の とびら */
+	GATE: 15,
+	/** こおりで かためた 溶岩 */
+	COOLED: 16,
+	/** 天井の トゲ */
+	SPIKE_DOWN: 17,
 } as const;
 
-/** マスの 絵。地面は 上が 空いていれば 草つき。 */
-const makeTile = (kind: string, v: number): HTMLCanvasElement => {
+/** 地面の 色の くみあわせ（ステージごと） */
+export type Theme = "meadow" | "beach" | "snow" | "volcano" | "ruins";
+
+interface GroundPal {
+	top: string;
+	topHi: string;
+	topMid: string;
+	edge: string;
+	fill: string;
+	dark: string;
+	light: string;
+	brick?: boolean;
+}
+
+const GROUND_PAL: Record<Theme, GroundPal> = {
+	meadow: {
+		top: "#6cc84a",
+		topHi: "#a6e86a",
+		topMid: "#86d85e",
+		edge: "#8a5a30",
+		fill: "#d08a50",
+		dark: "#b06e3a",
+		light: "#e8a46a",
+	},
+	beach: {
+		top: "#f4e2a0",
+		topHi: "#fff6d0",
+		topMid: "#ecd690",
+		edge: "#c8a060",
+		fill: "#d8a868",
+		dark: "#b8884a",
+		light: "#ecc890",
+	},
+	snow: {
+		top: "#ffffff",
+		topHi: "#ffffff",
+		topMid: "#e6eefc",
+		edge: "#c8d8f0",
+		fill: "#8a9cc0",
+		dark: "#6f80a8",
+		light: "#a8b8d8",
+	},
+	volcano: {
+		top: "#6a5458",
+		topHi: "#8a7074",
+		topMid: "#5a464a",
+		edge: "#ff6a2a",
+		fill: "#3e3038",
+		dark: "#2a1e26",
+		light: "#a8401e",
+	},
+	ruins: {
+		top: "#7ab060",
+		topHi: "#a0d080",
+		topMid: "#68984e",
+		edge: "#5a7a40",
+		fill: "#b09070",
+		dark: "#8a6c50",
+		light: "#c8a888",
+		brick: true,
+	},
+};
+
+/** マスの 絵。地面は 上が 空いていれば 草（雪・砂）つき。 */
+const makeTile = (kind: string, v: number, theme: Theme): HTMLCanvasElement => {
 	const p = new Pix(T, T);
 	const rnd = (i: number) => {
 		const x = Math.sin(i * 12.9898 + v * 78.233) * 43758.5453;
 		return x - Math.floor(x);
 	};
+	const g = GROUND_PAL[theme];
 	switch (kind) {
 		case "dirt":
 		case "grass": {
-			p.rect(0, 0, T, T, "#d08a50");
-			for (let i = 0; i < 7; i++) {
-				const x = Math.floor(rnd(i) * 15);
-				const y = Math.floor(rnd(i + 20) * 15);
-				p.rect(x, y, 2, 1, i % 2 ? "#b06e3a" : "#e8a46a");
-			}
-			if (kind === "grass") {
-				p.rect(0, 0, T, 4, "#6cc84a");
-				for (let x = 0; x < T; x++) {
-					if ((x + v) % 3 !== 0) p.set(x, 4, "#6cc84a");
-					else p.set(x, 4, "#8a5a30");
-					if ((x * 7 + v) % 5 === 0) p.set(x, 5, "#b06e3a");
-					if ((x + v) % 4 === 1) p.set(x, 0, "#a6e86a");
+			p.rect(0, 0, T, T, g.fill);
+			if (g.brick) {
+				for (let y = 0; y < T; y += 4) {
+					p.rect(0, y, T, 1, g.dark);
+					const off = (y / 4 + v) % 2 ? 4 : 0;
+					for (let x = off; x < T; x += 8) p.rect(x, y, 1, 4, g.dark);
 				}
-				p.rect(0, 1, T, 1, "#86d85e");
+				p.set(
+					Math.floor(rnd(1) * 14) + 1,
+					Math.floor(rnd(2) * 3) * 4 + 2,
+					g.light,
+				);
+			} else
+				for (let i = 0; i < 7; i++) {
+					const x = Math.floor(rnd(i) * 15);
+					const y = Math.floor(rnd(i + 20) * 15);
+					p.rect(x, y, 2, 1, i % 2 ? g.dark : g.light);
+				}
+			if (kind === "grass") {
+				p.rect(0, 0, T, 4, g.top);
+				for (let x = 0; x < T; x++) {
+					if ((x + v) % 3 !== 0) p.set(x, 4, g.top);
+					else p.set(x, 4, g.edge);
+					if ((x * 7 + v) % 5 === 0) p.set(x, 5, g.dark);
+					if ((x + v) % 4 === 1) p.set(x, 0, g.topHi);
+				}
+				p.rect(0, 1, T, 1, g.topMid);
 			}
 			break;
 		}
-		case "stone": {
+		case "stone":
+		case "crack": {
 			p.rect(0, 0, T, T, "#a0a8bc");
 			p.rect(0, 0, T, 1, "#d0d6e2").rect(0, 0, 1, T, "#d0d6e2");
 			p.rect(0, T - 1, T, 1, "#6a7288").rect(T - 1, 0, 1, T, "#6a7288");
 			p.rect(1, 1, T - 2, 1, "#b8c0d0");
-			for (let i = 0; i < 4; i++)
-				p.set(
-					2 + Math.floor(rnd(i) * 12),
-					2 + Math.floor(rnd(i + 9) * 12),
-					"#8890a6",
-				);
+			if (kind === "crack") {
+				const k = "#3a404e";
+				p.line(3, 1, 7, 7, k).line(7, 7, 5, 14, k);
+				p.line(7, 7, 13, 9, k).line(13, 9, 14, 13, k);
+				p.line(8, 7, 11, 3, k);
+			} else
+				for (let i = 0; i < 4; i++)
+					p.set(
+						2 + Math.floor(rnd(i) * 12),
+						2 + Math.floor(rnd(i + 9) * 12),
+						"#8890a6",
+					);
 			break;
 		}
 		case "cloud": {
@@ -807,28 +1344,159 @@ const makeTile = (kind: string, v: number): HTMLCanvasElement => {
 			p.set(8, 8, "#ffcf60").set(7, 8, "#ffcf60");
 			break;
 		}
-		case "spike": {
-			const s = (x0: number) => {
+		case "spike":
+		case "spikeDown": {
+			const down = kind === "spikeDown";
+			const Y = (y: number) => (down ? 16 - y : y);
+			const sp = (x0: number) => {
 				p.poly(
 					[
-						[x0, 16],
-						[x0 + 3.5, 6],
-						[x0 + 7, 16],
+						[x0, Y(16)],
+						[x0 + 3.5, Y(6)],
+						[x0 + 7, Y(16)],
 					],
 					"#d6dbe6",
 				);
 				p.poly(
 					[
-						[x0 + 3.5, 6],
-						[x0 + 7, 16],
-						[x0 + 3.5, 16],
+						[x0 + 3.5, Y(6)],
+						[x0 + 7, Y(16)],
+						[x0 + 3.5, Y(16)],
 					],
 					"#9aa3b5",
 				);
 			};
-			s(0.5);
-			s(8.5);
+			sp(0.5);
+			sp(8.5);
 			p.outline("#4a5060");
+			break;
+		}
+		case "ice": {
+			p.rect(0, 0, T, T, "#bfe8ff");
+			p.rect(0, 0, T, 2, "#ffffff");
+			p.rect(0, T - 1, T, 1, "#7ab8e0");
+			p.line(3 + (v % 2) * 4, 12, 8 + (v % 2) * 4, 4, "#ffffff");
+			p.line(11, 13, 13, 10, "#e8f8ff");
+			break;
+		}
+		case "iceblock": {
+			p.rect(0, 0, T, T, "#5aa8e0");
+			p.rect(1, 1, T - 2, T - 2, "#8fd0f8");
+			p.rect(1, 1, T - 2, 1, "#e8f8ff").rect(1, 1, 1, T - 2, "#e8f8ff");
+			p.line(4, 11, 10, 5, "#c8ecff");
+			p.line(6, 12, 12, 6, "#c8ecff");
+			p.set(12, 3, "#ffffff").set(3, 13, "#ffffff");
+			break;
+		}
+		case "crumble": {
+			p.rect(0, 0, T, T, "#8a6a58");
+			p.rect(0, 0, T, 2, "#b08a70");
+			p.rect(0, T - 1, T, 1, "#5a4034");
+			p.line(4, 2, 6, 8, "#5a4034").line(6, 8, 3, 13, "#5a4034");
+			p.line(11, 2, 10, 7, "#5a4034").line(10, 7, 13, 12, "#5a4034");
+			for (let i = 0; i < 3; i++)
+				p.set(
+					2 + Math.floor(rnd(i) * 12),
+					4 + Math.floor(rnd(i + 5) * 10),
+					"#a8826a",
+				);
+			break;
+		}
+		case "lava":
+		case "lavaTop": {
+			p.rect(0, 0, T, T, "#d0401a");
+			for (let i = 0; i < 4; i++) {
+				const x = Math.floor(rnd(i + v * 3) * 13);
+				const y = 4 + Math.floor(rnd(i + 7) * 10);
+				p.rect(x, y, 3, 1, "#f0702a");
+			}
+			if (kind === "lavaTop") {
+				for (let x = 0; x < T; x++) {
+					const h = 2 + Math.round(Math.sin((x + v * 4) * 0.8));
+					p.rect(x, 0, 1, h + 1, "#ffb03a");
+					p.set(x, 0, "#ffe080");
+				}
+				p.set((v * 5 + 3) % T, 5, "#ffe080");
+			}
+			break;
+		}
+		case "cooled": {
+			p.rect(0, 0, T, T, "#4a3c3c");
+			p.rect(0, 0, T, 2, "#6a5656");
+			p.line(2, 6, 7, 8, "#8a3a24").line(7, 8, 9, 13, "#8a3a24");
+			p.line(10, 3, 14, 6, "#6a2a1c");
+			for (let i = 0; i < 3; i++)
+				p.set(
+					2 + Math.floor(rnd(i) * 12),
+					3 + Math.floor(rnd(i + 4) * 11),
+					"#5e4c4c",
+				);
+			break;
+		}
+		case "stake": {
+			p.rect(4, 0, 8, T, "#b0703a");
+			p.rect(4, 0, 2, T, "#d08a4a");
+			p.rect(10, 0, 2, T, "#8a5228");
+			p.rect(4, 3, 8, 2, "#9aa3b5");
+			p.rect(4, 3, 8, 1, "#d0d6e2");
+			if (v === 1) {
+				// いちばん 上：まるい 頭
+				p.clear(4, 0).clear(11, 0);
+				p.rect(5, 0, 6, 1, "#e0a060");
+			}
+			p.outline("#3a2410");
+			break;
+		}
+		case "bounce": {
+			p.rect(5, 8, 6, 8, "#f4e8d0");
+			p.rect(9, 8, 2, 8, "#d8c8a8");
+			p.ellipse(8, 7.5, 8, 7, (nx, ny) => {
+				if (ny > 0.15) return null;
+				if ((nx + 0.4) ** 2 + (ny + 0.4) ** 2 < 0.06) return "#ffffff";
+				if ((nx - 0.45) ** 2 + (ny + 0.25) ** 2 < 0.05) return "#ffffff";
+				if (nx ** 2 + (ny + 0.85) ** 2 < 0.03) return "#ffffff";
+				return nx * 0.5 + ny > -0.05 ? "#d83a5a" : "#ff5a7a";
+			});
+			p.outline("#6a1a2a");
+			break;
+		}
+		case "rhythmA":
+		case "rhythmB":
+		case "ghostA":
+		case "ghostB": {
+			const a = kind.endsWith("A");
+			const c = a
+				? ["#ff7aa8", "#ffc0d8", "#c03a6a"]
+				: ["#5ab8ff", "#c0e4ff", "#2a6ab0"];
+			if (kind.startsWith("rhythm")) {
+				p.rect(0, 0, T, T, c[2]);
+				p.rect(1, 1, T - 2, T - 2, c[0]);
+				p.rect(1, 1, T - 2, 1, c[1]).rect(1, 1, 1, T - 2, c[1]);
+				// ♪
+				p.rect(9, 4, 1, 7, c[2])
+					.rect(10, 4, 2, 1, c[2])
+					.rect(11, 5, 1, 1, c[2]);
+				p.ellipse(7.5, 11, 2, 1.6, c[2]);
+			} else
+				for (let i = 0; i < T; i += 2) {
+					p.set(i, 0, c[0]).set(i, T - 1, c[0]);
+					p.set(0, i, c[0]).set(T - 1, i, c[0]);
+				}
+			break;
+		}
+		case "gate":
+		case "gateOpen": {
+			if (kind === "gate") {
+				p.rect(0, 0, T, 2, "#5a6070").rect(0, T - 2, T, 2, "#5a6070");
+				for (const x of [1, 6, 11]) {
+					p.rect(x, 0, 3, T, "#8a93a6");
+					p.rect(x, 0, 1, T, "#c3c8d6");
+				}
+				p.set(7, 7, "#ffd84a").set(8, 8, "#ffd84a");
+			} else
+				for (let i = 0; i < T; i += 3) {
+					p.set(i, 0, "#8a93a6").set(i, T - 1, "#8a93a6");
+				}
 			break;
 		}
 	}
@@ -836,11 +1504,15 @@ const makeTile = (kind: string, v: number): HTMLCanvasElement => {
 };
 
 const tileCache = new Map<string, HTMLCanvasElement>();
-export const tileImg = (kind: string, v = 0): HTMLCanvasElement => {
-	const key = `${kind}:${v}`;
+export const tileImg = (
+	kind: string,
+	v = 0,
+	theme: Theme = "meadow",
+): HTMLCanvasElement => {
+	const key = `${kind}:${v}:${theme}`;
 	let c = tileCache.get(key);
 	if (!c) {
-		c = makeTile(kind, v);
+		c = makeTile(kind, v, theme);
 		tileCache.set(key, c);
 	}
 	return c;
@@ -848,12 +1520,24 @@ export const tileImg = (kind: string, v = 0): HTMLCanvasElement => {
 
 // ───────────────── 背景 ─────────────────
 
-export type Sky = "day" | "dusk";
+export type Sky =
+	| "day"
+	| "dusk"
+	| "sea"
+	| "snow"
+	| "volcano"
+	| "ruins"
+	| "cave";
 
-const SKY: Record<
-	Sky,
-	{ bands: string[]; far: string; farHi: string; near: string; nearOl: string }
-> = {
+interface SkyPal {
+	bands: string[];
+	far: string;
+	farHi: string;
+	near: string;
+	nearOl: string;
+}
+
+const SKY: Record<Sky, SkyPal> = {
 	day: {
 		bands: ["#7cc8ff", "#8fd3ff", "#a4dcff", "#b9e5ff", "#cdeeff", "#e0f6ff"],
 		far: "#b4e4d0",
@@ -868,29 +1552,256 @@ const SKY: Record<
 		near: "#3e3462",
 		nearOl: "#2a2448",
 	},
+	sea: {
+		bands: ["#4aa8f0", "#5cb6f4", "#70c4f8", "#88d2fa", "#a2e0fc", "#c0eeff"],
+		far: "#6aa898",
+		farHi: "#9ad4c0",
+		near: "#3a8ad0",
+		nearOl: "#2a6aa8",
+	},
+	snow: {
+		bands: ["#7a98d0", "#8aa6d8", "#9ab4e0", "#aac2e8", "#bad0f0", "#cadcf6"],
+		far: "#dce6f8",
+		farHi: "#ffffff",
+		near: "#3e5c7c",
+		nearOl: "#2a4460",
+	},
+	volcano: {
+		bands: ["#1e0c18", "#3a1220", "#5a1a24", "#802424", "#a83a24", "#d05a2a"],
+		far: "#3a1a2a",
+		farHi: "#ff7a3a",
+		near: "#24141c",
+		nearOl: "#140a10",
+	},
+	ruins: {
+		bands: ["#161e40", "#202a54", "#2e3a68", "#44527e", "#62708e", "#8e8ea0"],
+		far: "#2a3458",
+		farHi: "#46547a",
+		near: "#1a2436",
+		nearOl: "#101824",
+	},
+	cave: {
+		bands: ["#140e0c", "#1a1310", "#201814", "#261c16", "#2c2018", "#30241a"],
+		far: "#3a2c22",
+		farHi: "#4e3c2e",
+		near: "#1e1610",
+		nearOl: "#120c08",
+	},
 };
+
+/** x を W で ぐるっと まわした ときの 距離（つなぎ目を なくす） */
+const wrapDx = (x: number, px: number): number =>
+	((((x - px) % W) + W * 1.5) % W) - W / 2;
 
 /** 横に つながる 遠景（幅 W） */
 const makeFar = (sky: Sky): HTMLCanvasElement => {
+	const s = SKY[sky];
 	const p = new Pix(W, 90);
 	const k = (n: number, x: number) => Math.sin((2 * Math.PI * n * x) / W);
-	for (let x = 0; x < W; x++) {
-		const h = 46 + 16 * k(2, x) + 9 * k(5, x + 20) + 4 * k(11, x);
-		for (let y = Math.floor(90 - h); y < 90; y++) p.set(x, y, SKY[sky].far);
-		p.set(x, Math.floor(90 - h), SKY[sky].farHi);
+	switch (sky) {
+		case "sea": {
+			// 水平線の 島
+			for (let x = 0; x < W; x++) {
+				let top = 90;
+				for (const [px, w, h] of [
+					[40, 30, 12],
+					[190, 46, 22],
+					[285, 18, 8],
+				]) {
+					const dx = wrapDx(x, px);
+					if (Math.abs(dx) < w)
+						top = Math.min(top, 46 - h * Math.sqrt(1 - (dx / w) ** 2));
+				}
+				for (let y = Math.floor(top); y < 46; y++)
+					p.set(x, y, y === Math.floor(top) ? s.farHi : s.far);
+				for (let y = 46; y < 90; y++) p.set(x, y, "#5aa0d8");
+			}
+			break;
+		}
+		case "snow": {
+			// ぎざぎざの 雪山
+			const peaks = [
+				[20, 64],
+				[90, 82],
+				[160, 58],
+				[225, 78],
+				[290, 66],
+			];
+			for (let x = 0; x < W; x++) {
+				let top = 90;
+				let right = false;
+				for (const [px, h] of peaks) {
+					const dx = wrapDx(x, px);
+					const t2 = 90 - (h - Math.abs(dx) * 1.15);
+					if (t2 < top) {
+						top = t2;
+						right = dx > 0;
+					}
+				}
+				for (let y = Math.max(0, Math.floor(top)); y < 90; y++) {
+					const snowy = y - top < 12 + k(7, x) * 3;
+					p.set(
+						x,
+						y,
+						snowy
+							? right
+								? "#d8e2f4"
+								: s.farHi
+							: right
+								? "#a8b8d8"
+								: "#c0cce6",
+					);
+				}
+			}
+			break;
+		}
+		case "volcano": {
+			// まんなかの 火山と 低い 山
+			for (let x = 0; x < W; x++) {
+				const dx = wrapDx(x, 160);
+				let top = 70 + 8 * k(3, x) + 4 * k(7, x);
+				const cone = Math.abs(dx) < 12 ? 22 : 22 + (Math.abs(dx) - 12) * 1.3;
+				top = Math.min(top, cone);
+				for (let y = Math.floor(top); y < 90; y++) p.set(x, y, s.far);
+				if (Math.abs(dx) < 12) {
+					p.set(x, Math.floor(top), s.farHi);
+					p.set(x, Math.floor(top) + 1, "#c84a2a");
+				}
+				// 流れる 溶岩の すじ
+				if (Math.abs(dx - 6) < 1 && top < 60)
+					for (let y = Math.floor(top) + 2; y < 50; y++) p.set(x, y, "#a8301a");
+			}
+			break;
+		}
+		case "ruins": {
+			// くずれた 塔と 柱
+			for (let x = 0; x < W; x++) {
+				const top = 74 + 6 * k(2, x) + 3 * k(5, x);
+				for (let y = Math.floor(top); y < 90; y++) p.set(x, y, s.far);
+			}
+			const pillar = (x0: number, w: number, h: number) => {
+				for (let x = x0; x < x0 + w; x++) {
+					const jag = ((x * 7) % 5) - 2;
+					for (let y = 90 - h + jag; y < 90; y++) p.set(x % W, y, s.far);
+				}
+			};
+			pillar(30, 8, 46);
+			pillar(52, 8, 38);
+			pillar(250, 10, 52);
+			pillar(276, 8, 30);
+			// 大きな 塔（窓つき）
+			for (let x = 130; x < 166; x++)
+				for (let y = 8 + Math.abs(148 - x) * 0.2; y < 90; y++)
+					p.set(x, Math.floor(y), s.far);
+			for (const [wx, wy] of [
+				[144, 24],
+				[152, 24],
+				[148, 40],
+				[140, 56],
+				[156, 56],
+			])
+				p.rect(wx, wy, 3, 5, s.farHi);
+			break;
+		}
+		case "cave": {
+			// 上から 下まで つながる 岩の 柱
+			for (const [px, w] of [
+				[30, 14],
+				[120, 20],
+				[210, 12],
+				[280, 18],
+			])
+				for (let y = 0; y < 90; y++) {
+					const hw = w / 2 + Math.sin(y * 0.15 + px) * 2 + (90 - y) * 0.02;
+					for (let x = Math.floor(px - hw); x < px + hw; x++)
+						p.set(((x % W) + W) % W, y, s.far);
+				}
+			break;
+		}
+		default:
+			for (let x = 0; x < W; x++) {
+				const h = 46 + 16 * k(2, x) + 9 * k(5, x + 20) + 4 * k(11, x);
+				for (let y = Math.floor(90 - h); y < 90; y++) p.set(x, y, s.far);
+				p.set(x, Math.floor(90 - h), s.farHi);
+			}
 	}
 	return p.canvas();
 };
 
 const makeNear = (sky: Sky): HTMLCanvasElement => {
+	const s = SKY[sky];
 	const p = new Pix(W, 70);
-	const hills = [
-		[0, 46],
-		[70, 38],
-		[150, 50],
-		[235, 40],
-		[320, 46],
-	];
+	switch (sky) {
+		case "sea": {
+			// 海
+			for (let y = 30; y < 70; y++)
+				for (let x = 0; x < W; x++) p.set(x, y, y < 33 ? "#5aa8e8" : s.near);
+			for (let i = 0; i < 26; i++) {
+				const x = (i * 47) % W;
+				const y = 36 + ((i * 17) % 30);
+				p.rect(x, y, 4 + (i % 3) * 2, 1, "#7ac4f4");
+			}
+			return p.canvas();
+		}
+		case "snow": {
+			// 雪を かぶった もみの木
+			for (let x = 0; x < W; x++)
+				for (let y = 60; y < 70; y++) p.set(x, y, s.near);
+			for (const [tx, h] of [
+				[16, 40],
+				[44, 30],
+				[96, 46],
+				[130, 34],
+				[190, 42],
+				[236, 28],
+				[280, 44],
+				[306, 32],
+			])
+				for (let y = 0; y < h; y++) {
+					const hw = Math.floor((y / h) * (h * 0.32)) + (y % 6 < 3 ? 0 : -1);
+					const yy = 60 - h + y;
+					for (let x = tx - hw; x <= tx + hw; x++)
+						p.set(
+							((x % W) + W) % W,
+							yy,
+							y % 6 < 2 && Math.abs(x - tx) < hw ? "#ffffff" : s.near,
+						);
+				}
+			p.outline(s.nearOl);
+			return p.canvas();
+		}
+		case "volcano": {
+			// とがった 黒い 岩
+			for (let x = 0; x < W; x++) {
+				const t1 = Math.abs(((x * 13) % 37) - 18) * 1.4;
+				const top = 26 + t1 + Math.sin(x * 0.05) * 8;
+				for (let y = Math.floor(top); y < 70; y++) p.set(x, y, s.near);
+			}
+			p.outline(s.nearOl);
+			for (let i = 0; i < 12; i++) p.set((i * 61) % W, 60 + (i % 5), "#a8301a");
+			return p.canvas();
+		}
+		default:
+			break;
+	}
+	const hills =
+		sky === "ruins" || sky === "cave"
+			? [
+					[0, 24],
+					[40, 18],
+					[90, 26],
+					[150, 16],
+					[200, 28],
+					[260, 20],
+					[320, 24],
+				]
+			: [
+					[0, 46],
+					[70, 38],
+					[150, 50],
+					[235, 40],
+					[320, 46],
+				];
 	for (let x = 0; x < W; x++) {
 		let top = 70;
 		for (const [hx, r] of hills) {
@@ -898,14 +1809,14 @@ const makeNear = (sky: Sky): HTMLCanvasElement => {
 			if (Math.abs(dx) < r)
 				top = Math.min(top, 70 - Math.sqrt(r * r - dx * dx) * 1.1);
 		}
-		for (let y = Math.floor(top); y < 70; y++) p.set(x, y, SKY[sky].near);
+		for (let y = Math.floor(top); y < 70; y++) p.set(x, y, s.near);
 	}
-	p.outline(SKY[sky].nearOl);
+	p.outline(s.nearOl);
 	// 草の 点々
 	for (let i = 0; i < 40; i++) {
 		const x = (i * 37) % W;
 		const y = 40 + ((i * 13) % 26);
-		if (p.get(x, y - 3)) p.set(x, y, SKY[sky].nearOl);
+		if (p.get(x, y - 3)) p.set(x, y, s.nearOl);
 	}
 	return p.canvas();
 };
@@ -944,7 +1855,13 @@ const bgOf = (sky: Sky) => {
 	return b;
 };
 
-/** 空・雲・遠い 山・近い 丘（視差）。cam は 画面左上の 世界座標。 */
+/** 0〜1 の かんたんな 乱数（i で きまる） */
+const hash = (i: number): number => {
+	const x = Math.sin(i * 91.345) * 47453.5453;
+	return x - Math.floor(x);
+};
+
+/** 空・雲・遠い 山・近い 丘（視差）・ふる 雪や 火の粉。cam は 画面左上の 世界座標。 */
 export const drawBackground = (
 	c: CanvasRenderingContext2D,
 	sky: Sky,
@@ -960,7 +1877,7 @@ export const drawBackground = (
 	});
 	const b = bgOf(sky);
 	// 雲：ゆっくり 流れる
-	if (sky === "day") {
+	if (sky === "day" || sky === "sea") {
 		const span = W + 80;
 		[
 			[0, 18, 0],
@@ -972,6 +1889,22 @@ export const drawBackground = (
 			c.drawImage(b.clouds[k], Math.round(cx), Math.round(y - camY * 0.04));
 		});
 	}
+	// 星と 月（いせき）
+	if (sky === "ruins") {
+		for (let i = 0; i < 30; i++) {
+			if ((t + i * 13) % 90 < 8) continue;
+			c.fillStyle = i % 4 ? "#c8d0ff" : "#ffffff";
+			c.fillRect(Math.floor(hash(i) * W), Math.floor(hash(i + 50) * 70), 1, 1);
+		}
+		c.fillStyle = "#fff4c8";
+		c.beginPath();
+		c.arc(260, 30, 9, 0, Math.PI * 2);
+		c.fill();
+		c.fillStyle = s.bands[0];
+		c.beginPath();
+		c.arc(264, 27, 8, 0, Math.PI * 2);
+		c.fill();
+	}
 	const tile = (img: HTMLCanvasElement, f: number, y: number) => {
 		const ox = Math.round(-((camX * f) % W));
 		const yy = Math.round(y - camY * f * 0.5);
@@ -980,5 +1913,68 @@ export const drawBackground = (
 		c.drawImage(img, ox - W, yy);
 	};
 	tile(b.far, 0.2, H - 108);
+	// 火山の けむり
+	if (sky === "volcano") {
+		const vx = 160 - ((camX * 0.2) % W);
+		for (let i = 0; i < 6; i++) {
+			const k = ((t * 0.4 + i * 30) % 180) / 180;
+			c.fillStyle = `rgba(90,70,80,${0.5 * (1 - k)})`;
+			const r = 4 + k * 14;
+			for (const off of [0, W, -W]) {
+				c.beginPath();
+				c.arc(
+					vx + off + Math.sin(k * 6 + i) * 8 + k * 20,
+					H - 108 + 22 - camY * 0.1 - k * 70,
+					r,
+					0,
+					Math.PI * 2,
+				);
+				c.fill();
+			}
+		}
+	}
 	tile(b.near, 0.45, H - 92);
+	// 前の かざり
+	if (sky === "snow")
+		for (let i = 0; i < 50; i++) {
+			const sp = 0.35 + hash(i) * 0.5;
+			const x =
+				(((hash(i + 7) * W +
+					Math.sin(t * 0.02 + i) * 12 -
+					camX * 0.6 +
+					t * 0.25) %
+					W) +
+					W) %
+				W;
+			const y = (((hash(i + 3) * H + t * sp - camY * 0.6) % H) + H) % H;
+			c.fillStyle = "#ffffff";
+			c.fillRect(Math.floor(x), Math.floor(y), i % 3 ? 1 : 2, i % 3 ? 1 : 2);
+		}
+	if (sky === "volcano")
+		for (let i = 0; i < 24; i++) {
+			const sp = 0.3 + hash(i) * 0.6;
+			const x =
+				(((hash(i + 9) * W + Math.sin(t * 0.03 + i) * 10 - camX * 0.5) % W) +
+					W) %
+				W;
+			const y = H - ((((hash(i + 4) * H + t * sp + camY * 0.3) % H) + H) % H);
+			c.fillStyle = i % 3 ? "#ff8a3a" : "#ffd060";
+			c.fillRect(Math.floor(x), Math.floor(y), 1, 1);
+		}
+	if (sky === "cave") {
+		// つらら石
+		for (let i = 0; i < 9; i++) {
+			const len = 10 + hash(i) * 26;
+			const w = 4 + hash(i + 2) * 6;
+			const x =
+				((((i * 41 + hash(i + 5) * 20 - camX * 0.3) % (W + 40)) + W + 40) %
+					(W + 40)) -
+				20;
+			c.fillStyle = s.far;
+			for (let y = 0; y < len; y++) {
+				const hw = w * (1 - y / len);
+				c.fillRect(Math.round(x - hw), y, Math.max(1, Math.round(hw * 2)), 1);
+			}
+		}
+	}
 };

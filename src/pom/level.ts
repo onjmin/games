@@ -1,22 +1,61 @@
-// ステージの 地図。1文字＝1マス（16px）。
+// 部屋の 地図の しくみ。1文字＝1マス（16px）。地図の 中身は stages.ts。
 //
-//   . 空        # 地面       X 石        = 雲（下から すりぬけ・上に 乗れる）
-//   B ほしブロック（こわせる・すいこめる）   ^ トゲ
-//   P はじまりの 位置   F 中間の 旗   D ボスの 部屋への 扉   K ボス
-//   o 星のかけら（点）  a りんご（回復）
-//   w ドングリン  f ヒノコ（ほのお）  c キリハ（ブーメラン）  s ピリリ（でんき）  g イガグリ
-//
-// 草原は 16行の 「かたまり」を 横に つないで 作る（かたまりの 中で 行の 長さが ちがっても 右を 空きで 埋める）。
+// マス：
+//   . 空   # 地面   X 石   = 雲（下から すりぬけ・上に 乗れる）   B ほしブロック（こわせる・すいこめる）
+//   ^ トゲ   V 天井の トゲ   I すべる 氷   Z こおりブロック（ほのお・ハンマーで こわれる）
+//   C ひびわれ ブロック（いし・ハンマーで こわれる）   R 乗ると くずれる 岩（しばらくで もどる）
+//   L 溶岩   T くい（ハンマー・いしで うちこむ）   M バネキノコ   1 2 リズム ブロック（交互に 出る）
+//   H 鉄の とびら（スイッチ Q を たたくと しばらく ひらく）
+// もの：
+//   P はじまり   F 中間の 旗   D つぎの 部屋への 扉   G ゴールの 星   K ボス
+//   o 星のかけら   a りんご   u 1UP   S ひみつの たね（ステージに 3つ）   Q スイッチ
+//   Y 溶岩の ふんか（すぐ 下が 溶岩）   y つらら（すぐ 上が 天井）
+//   _ うきいかだ（しおに のって 上下）   m 横に 動く 床   l たてに 動く 床   | 動く 床の おりかえし
+// 敵：
+//   w ドングリン   f ヒノコ（ほのお）   c キリハ（ブーメラン）   s ピリリ（でんき）   g イガグリ
+//   i ユキマル（こおり）   r ゴロ（いし）   p カサッコ（パラソル）   h トンテン（ハンマー）
+//   n プクリ（魚）   k ハサミン（かに）
 
-import { type Sky, TILE } from "./art";
+import { type Sky, type Theme, TILE } from "./art";
 import { T } from "./consts";
-
-export type RoomId = "stage" | "boss";
 
 export interface Spawn {
 	ch: string;
 	tx: number;
 	ty: number;
+}
+
+/** 水・溶岩の 高さが かわる 部屋 */
+export interface FloodDef {
+	kind: "water" | "lava";
+	/** 水面の 行（低い とき・高い とき） */
+	low: number;
+	high: number;
+	/** tide：満ち引きを くりかえす　rise：プレイヤーが trigger の 行より 上に 来たら 上がりつづける */
+	mode: "tide" | "rise";
+	trigger?: number;
+	/** rise の はやさ（px／フレーム） */
+	speed?: number;
+}
+
+/** ときどき 強い 風が ふく 部屋 */
+export interface WindDef {
+	/** [左の 列, 右の 列, 向き（1＝右へ ふく・-1＝左へ ふく）] */
+	zones: [number, number, number][];
+	/** しずか → 予告 → 強風 の 長さ（フレーム） */
+	calm: number;
+	warn: number;
+	gust: number;
+}
+
+export interface RoomDef {
+	rows: string[];
+	sky: Sky;
+	theme: Theme;
+	flood?: FloodDef;
+	wind?: WindDef;
+	/** ボスの 部屋（曲を かえる） */
+	boss?: boolean;
 }
 
 const TILE_OF: Record<string, number> = {
@@ -25,6 +64,17 @@ const TILE_OF: Record<string, number> = {
 	"=": TILE.CLOUD,
 	B: TILE.STAR,
 	"^": TILE.SPIKE,
+	V: TILE.SPIKE_DOWN,
+	I: TILE.ICE,
+	Z: TILE.ICEBLOCK,
+	C: TILE.CRACK,
+	R: TILE.CRUMBLE,
+	L: TILE.LAVA,
+	T: TILE.STAKE,
+	M: TILE.BOUNCE,
+	"1": TILE.RHYTHM_A,
+	"2": TILE.RHYTHM_B,
+	H: TILE.GATE,
 };
 
 export class Level {
@@ -32,23 +82,38 @@ export class Level {
 	readonly h: number;
 	readonly tiles: Uint8Array;
 	readonly spawns: Spawn[] = [];
+	/** 動く 床の おりかえし（| の 場所） */
+	private readonly markers = new Set<number>();
+	/** リズム ブロック：0 なら 1 が、1 なら 2 が 出ている */
+	rhythmPhase = 0;
+	hasRhythm = false;
+	gateOpen = false;
+	hasGate = false;
 
-	constructor(
-		rows: string[],
-		readonly sky: Sky,
-	) {
+	constructor(readonly def: RoomDef) {
+		const rows = def.rows;
 		this.h = rows.length;
 		this.w = Math.max(...rows.map((r) => r.length));
 		this.tiles = new Uint8Array(this.w * this.h);
 		rows.forEach((row, ty) => {
 			[...row].forEach((ch, tx) => {
 				const t = TILE_OF[ch];
-				if (t !== undefined) this.tiles[ty * this.w + tx] = t;
+				if (t !== undefined) {
+					this.tiles[ty * this.w + tx] = t;
+					if (t === TILE.RHYTHM_A || t === TILE.RHYTHM_B) this.hasRhythm = true;
+					if (t === TILE.GATE) this.hasGate = true;
+				} else if (ch === "|") this.markers.add(ty * this.w + tx);
 				else if (ch !== ".") this.spawns.push({ ch, tx, ty });
 			});
 		});
 	}
 
+	get sky(): Sky {
+		return this.def.sky;
+	}
+	get theme(): Theme {
+		return this.def.theme;
+	}
 	get pw(): number {
 		return this.w * T;
 	}
@@ -68,9 +133,36 @@ export class Level {
 			this.tiles[ty * this.w + tx] = v;
 	}
 
+	isMarker(tx: number, ty: number): boolean {
+		return this.markers.has(ty * this.w + tx);
+	}
+
 	solid(tx: number, ty: number): boolean {
-		const t = this.get(tx, ty);
-		return t === TILE.GROUND || t === TILE.STONE || t === TILE.STAR;
+		return this.solidTile(this.get(tx, ty));
+	}
+
+	solidTile(t: number): boolean {
+		switch (t) {
+			case TILE.GROUND:
+			case TILE.STONE:
+			case TILE.STAR:
+			case TILE.ICE:
+			case TILE.ICEBLOCK:
+			case TILE.CRACK:
+			case TILE.CRUMBLE:
+			case TILE.STAKE:
+			case TILE.BOUNCE:
+			case TILE.COOLED:
+				return true;
+			case TILE.RHYTHM_A:
+				return this.rhythmPhase === 0;
+			case TILE.RHYTHM_B:
+				return this.rhythmPhase === 1;
+			case TILE.GATE:
+				return !this.gateOpen;
+			default:
+				return false;
+		}
 	}
 
 	/** 上に 立てる（雲も 入る）。px で 聞く */
@@ -79,147 +171,9 @@ export class Level {
 		const ty = Math.floor(y / T);
 		return this.solid(tx, ty) || this.get(tx, ty) === TILE.CLOUD;
 	}
-}
 
-const join = (chunks: string[][]): string[] => {
-	const rows: string[] = [];
-	for (const chunk of chunks) {
-		const w = Math.max(...chunk.map((r) => r.length));
-		chunk.forEach((r, i) => {
-			rows[i] = (rows[i] ?? "") + r.padEnd(w, ".");
-		});
+	/** その px の マス */
+	at(x: number, y: number): number {
+		return this.get(Math.floor(x / T), Math.floor(y / T));
 	}
-	return rows;
-};
-
-const SKYROWS = (n: number) => Array.from({ length: n }, () => "");
-
-// ───────── ステージ1「そよかぜ そうげん」 ─────────
-
-const GROUND = "################################";
-
-const CHUNKS: string[][] = [
-	// はじまり：歩く・とぶ・すいこむ
-	[
-		...SKYROWS(9),
-		"................o.o.o.......",
-		"............................",
-		"...............=======......",
-		"..P........w..........w.....",
-		GROUND.slice(0, 28),
-		GROUND.slice(0, 28),
-		GROUND.slice(0, 28),
-	],
-	// ほしブロックと ヒノコ・小さな 穴
-	[
-		...SKYROWS(9),
-		"..........ooo.................",
-		"..............................",
-		".........BBBBB................",
-		"....f.................f.......",
-		"##############...#############",
-		"##############...#############",
-		"##############...#############",
-	],
-	// 高い 石の かべ：ふくらんで こえる
-	[
-		...SKYROWS(5),
-		"...............o..............",
-		"..............................",
-		"..............XXX.............",
-		"..........c...XXX.............",
-		"..............XXX.......c.....",
-		"..............XXX.............",
-		"..............XXX.............",
-		".....w........XXX.....w.......",
-		GROUND.slice(0, 30),
-		GROUND.slice(0, 30),
-		GROUND.slice(0, 30),
-	],
-	// 大きな 穴と 雲
-	[
-		...SKYROWS(7),
-		"..............c.............",
-		"...........o....o...........",
-		"............................",
-		"..........===..===..........",
-		"............................",
-		".F..........................",
-		"#######..............#######",
-		"#######..............#######",
-		"#######..............#######",
-	],
-	// ピリリと イガグリ
-	[
-		...SKYROWS(8),
-		"...........g..................",
-		"..............................",
-		"..............................",
-		".....................XX.......",
-		"...s.......a.........XX...s...",
-		GROUND.slice(0, 30),
-		GROUND.slice(0, 30),
-		GROUND.slice(0, 30),
-	],
-	// ほしブロックの かべ：こわすか すいこむ
-	[
-		"..............XX..........",
-		"..............XX..........",
-		"..............XX..........",
-		"..............XX..........",
-		"..............BB..........",
-		"..............BB..........",
-		"..............BB..........",
-		"..............BB..........",
-		"..............BB..........",
-		"..............BB..........",
-		"..............BB..........",
-		"..............BB..........",
-		"...F...w......BB.....f....",
-		GROUND.slice(0, 26),
-		GROUND.slice(0, 26),
-		GROUND.slice(0, 26),
-	],
-	// 石の 階段と トゲ
-	[
-		...SKYROWS(7),
-		"...................o............",
-		"..............XXXX..............",
-		"..............XXXX......c.......",
-		"...........XX.XXXX..............",
-		"........XX.XX.XXXX..............",
-		".....w..XX.XX.XXXX^^^^^^.....w..",
-		GROUND.slice(0, 32),
-		GROUND.slice(0, 32),
-		GROUND.slice(0, 32),
-	],
-	// ボスの 扉
-	[
-		...SKYROWS(12),
-		"..F...a.....o.o..D......",
-		GROUND.slice(0, 24),
-		GROUND.slice(0, 24),
-		GROUND.slice(0, 24),
-	],
-];
-
-const BOSS_ROOM = [
-	"XXXXXXXXXXXXXXXXXXXX",
-	"X..................X",
-	"X..................X",
-	"X..................X",
-	"X..................X",
-	"X..................X",
-	"X..................X",
-	"X..===........===..X",
-	"X..................X",
-	"X..................X",
-	"X.P............K...X",
-	"XXXXXXXXXXXXXXXXXXXX",
-];
-
-/** 部屋を 新しく 作る（こわした ブロックも 元に もどる） */
-export const makeLevel = (room: RoomId): Level =>
-	room === "stage"
-		? new Level(join(CHUNKS), "day")
-		: new Level(BOSS_ROOM, "dusk");
+}

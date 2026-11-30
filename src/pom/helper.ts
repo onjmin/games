@@ -1,6 +1,8 @@
 // なかま（ヘルパー）：コピーした 能力を C で すてて よびだす 味方。
 //
-// - ポムの 少し 後ろを ついて歩き（キリハは 飛んで）、近くに 敵が いると 能力で こうげきする。
+// - ポムの 少し 後ろを ついて歩き（キリハは 飛んで・カサッコは ふわりと おりて）、近くに 敵が いると 能力で こうげきする。
+//   ヒノコ・ユキマルは いきを はき、ピリリは でんき、キリハは ブーメラン、カサッコは かさを ふり、
+//   トンテンは 木づちで たたき（くいも うちこむ）、ゴロは とびあがって いしに なって おちる。
 // - 敵に さわったり とげに 乗ったりすると いたい（体力 HELPER_HP）。たおれると 能力の 星を 落とす。
 // - はなれすぎたり 穴に 落ちたりすると ポムの そばへ ワープする。扉も いっしょに くぐる。
 // - ポムが 能力なしで C を おすと もどってきて、ポムが その 能力を もらう。
@@ -9,7 +11,16 @@
 import { drawSprite } from "../shared/pixel";
 import { type EnemyKind, enemySprite, TILE } from "./art";
 import { type Ability, GRAVITY, HELPER_HP, JUMP, MAX_FALL, T } from "./consts";
-import { AbilityStar, Boomerang, drawZaps, Entity, Flame } from "./entities";
+import {
+	AbilityStar,
+	Boomerang,
+	breaks,
+	drawZaps,
+	Entity,
+	Flame,
+	hitArea,
+	IceShard,
+} from "./entities";
 import { se } from "./sound";
 import type { World } from "./world";
 
@@ -45,6 +56,34 @@ const KINDS: Record<Exclude<Ability, "none">, Kind> = {
 		cool: 36,
 		reach: (dx, dy) => Math.hypot(dx, dy) < 26,
 	},
+	ice: {
+		kind: "yuki",
+		name: "ユキマル",
+		atk: 36,
+		cool: 30,
+		reach: (dx, dy) => Math.abs(dx) < 56 && Math.abs(dy) < 18,
+	},
+	stone: {
+		kind: "goro",
+		name: "ゴロ",
+		atk: 50,
+		cool: 40,
+		reach: (dx, dy) => Math.abs(dx) < 44 && dy > -40 && dy < 24,
+	},
+	parasol: {
+		kind: "kasa",
+		name: "カサッコ",
+		atk: 16,
+		cool: 24,
+		reach: (dx, dy) => Math.abs(dx) < 30 && Math.abs(dy) < 22,
+	},
+	hammer: {
+		kind: "tonten",
+		name: "トンテン",
+		atk: 24,
+		cool: 30,
+		reach: (dx, dy) => Math.abs(dx) < 32 && Math.abs(dy) < 18,
+	},
 };
 
 const HEART = [".x.x.", "xxxxx", ".xxx.", "..x.."];
@@ -59,6 +98,7 @@ export class Helper extends Entity {
 	private lostT = 0;
 	private boomerang: Boomerang | null = null;
 	private sparking = false;
+	private swingHit = new Set<Entity>();
 
 	constructor(cx: number, bottom: number, ab: Ability, dir: number) {
 		super();
@@ -81,6 +121,21 @@ export class Helper extends Entity {
 		return this.k.kind === "bird";
 	}
 
+	/** ゴロが いしに なっている */
+	get rock(): boolean {
+		return this.ability === "stone" && this.atkT > 0;
+	}
+
+	/** 前の こうげきの 箱 */
+	private front(len: number): { x: number; y: number; w: number; h: number } {
+		return {
+			x: this.dir > 0 ? this.x + this.w - 2 : this.x - len + 2,
+			y: this.y - 6,
+			w: len,
+			h: this.h + 8,
+		};
+	}
+
 	get mouthX(): number {
 		return this.dir > 0 ? this.x + this.w + 1 : this.x - 1;
 	}
@@ -96,6 +151,13 @@ export class Helper extends Entity {
 			if (foe) {
 				this.dir = foe.cx < this.cx ? -1 : 1;
 				this.atkT = this.k.atk;
+				this.swingHit.clear();
+				if (this.ability === "stone") {
+					// とびあがって いしに なる
+					this.vy = this.flies ? 0 : -4.2;
+					this.vx = this.dir * 1.1;
+					se.stoneOn();
+				}
 				if (this.ability === "cutter") {
 					if (this.boomerang && !this.boomerang.dead) this.atkT = 0;
 					else {
@@ -114,6 +176,11 @@ export class Helper extends Entity {
 				if (this.atkT % 3 === 0)
 					w.add(new Flame(this.mouthX, this.cy, this.dir, 0));
 				if (this.atkT % 12 === 0) se.fire();
+			} else if (this.ability === "ice") {
+				busy = true;
+				if (this.atkT % 3 === 0)
+					w.add(new IceShard(this.mouthX, this.cy, this.dir, 0));
+				if (this.atkT % 12 === 0) se.icebreath();
 			} else if (this.ability === "spark") {
 				busy = true;
 				this.sparking = true;
@@ -125,6 +192,42 @@ export class Helper extends Entity {
 					)
 						e.hurt(w, 1, this.cx);
 				if (this.atkT % 8 === 0) se.spark();
+			} else if (this.ability === "parasol") {
+				busy = true;
+				if (this.atkT === this.k.atk - 1) se.whoosh();
+				if (this.atkT > this.k.atk - 9)
+					hitArea(w, this.front(14), 2, this.cx, this.swingHit, this);
+			} else if (this.ability === "hammer") {
+				busy = true;
+				const k = this.k.atk - this.atkT;
+				if (k === 10) se.whoosh();
+				if (k >= 12 && k <= 16) {
+					const got = hitArea(
+						w,
+						this.front(18),
+						3,
+						this.cx,
+						this.swingHit,
+						this,
+					);
+					if (k === 12) {
+						// くいも うちこむ
+						const tx = Math.floor((this.cx + this.dir * 14) / T);
+						const ty = Math.floor((this.bottom - 3) / T);
+						let top = ty;
+						const L = w.level;
+						if (breaks("hammer", L.get(tx, ty))) {
+							if (L.get(tx, ty) === TILE.STAKE)
+								while (L.get(tx, top - 1) === TILE.STAKE) top--;
+							w.breakTile(tx, top);
+							se.hammer();
+						} else if (got.length) se.hammer();
+					}
+				}
+			} else if (this.ability === "stone") {
+				// いしの あいだは むてき。おちて 敵を つぶす
+				busy = !this.onGround || this.atkT < this.k.atk - 6;
+				hitArea(w, this, 3, this.cx, this.swingHit, this);
 			}
 			if (this.atkT === 0) this.coolT = this.k.cool;
 		}
@@ -139,7 +242,10 @@ export class Helper extends Entity {
 		const far = Math.hypot(p.cx - this.cx, p.cy - this.cy) > 220;
 		this.lostT = w.onScreen(this) ? 0 : this.lostT + 1;
 		if (far || this.lostT > 90 || this.y > w.level.ph) this.warp(w);
-		else if (this.onSpike(w)) this.damage(w, this.cx);
+		else if (!this.flies && w.lavaHit(this)) {
+			this.damage(w, this.cx);
+			this.vy = -5.4;
+		} else if (this.onSpike(w)) this.damage(w, this.cx);
 	}
 
 	/** こうげきが とどく 敵（画面の 中で いちばん 近い もの） */
@@ -168,7 +274,7 @@ export class Helper extends Entity {
 		let target = 0;
 		if (!busy && Math.abs(dx) > 8)
 			target = Math.sign(dx) * (gap > 70 || p.dashing ? 2.6 : 1.6);
-		if (this.invT > 50) target = this.vx; // ふっとび中は まかせる
+		if (this.invT > 50 || this.rock) target = this.vx; // ふっとび中・いしの あいだは まかせる
 		const a = this.onGround ? 0.25 : 0.15;
 		if (this.vx < target) this.vx = Math.min(target, this.vx + a);
 		else if (this.vx > target) this.vx = Math.max(target, this.vx - a);
@@ -187,8 +293,18 @@ export class Helper extends Entity {
 				Math.abs(p.cx - this.cx) < 48;
 			if (wall || hole || above) this.vy = -JUMP * 1.05;
 		}
-		this.vy = Math.min(this.vy + GRAVITY, MAX_FALL);
+		if (this.rock) this.vy = Math.min(this.vy + 0.5, 6);
+		else if (this.ability === "parasol" && this.vy > 0)
+			this.vy = Math.min(this.vy + GRAVITY, 1);
+		else this.vy = Math.min(this.vy + GRAVITY, MAX_FALL);
+		const wasGround = this.onGround;
 		if (w.moveBody(this).wallX) this.vx = 0;
+		if (this.rock && this.onGround && !wasGround) {
+			w.shake(5, 1);
+			se.thud();
+			w.dust(this.cx, this.bottom);
+			this.vx = 0;
+		}
 	}
 
 	/** キリハは 飛んで ついてくる（かべも すりぬける） */
@@ -232,7 +348,7 @@ export class Helper extends Entity {
 
 	/** 敵に 当たった。受けたら true */
 	damage(w: World, fromX: number): boolean {
-		if (this.invT > 0 || this.dead) return false;
+		if (this.invT > 0 || this.dead || this.rock) return false;
 		this.hp--;
 		this.invT = 70;
 		this.atkT = 0;
@@ -274,7 +390,11 @@ export class Helper extends Entity {
 	draw(c: CanvasRenderingContext2D, w: World): void {
 		if (this.invT > 0 && this.invT % 6 < 3) return;
 		const moving = Math.abs(this.vx) > 0.2 || !this.onGround;
-		const f = Math.floor(this.t / (moving ? 6 : 12)) % 2;
+		let f = Math.floor(this.t / (moving ? 6 : 12)) % 2;
+		if (this.rock && (this.vy >= 0 || this.onGround)) f = 2;
+		if (this.ability === "hammer" && this.atkT > 0)
+			f = this.k.atk - this.atkT < 12 ? 2 : 3;
+		if (this.ability === "ice" && this.atkT > 0) f = 2;
 		drawSprite(
 			c,
 			enemySprite(this.k.kind, f),
