@@ -220,7 +220,7 @@ export abstract class BossBase<S extends string = string> extends Entity {
 		return n;
 	}
 
-	/** つぎの わざ（順番に まわす）。すいこめる ものが ない ときは feed（順番は すすめない） */
+	/** つぎの わざ（順番に まわす）。ポムが 手ぶらで すいこめる ものも ない ときは feed（順番は すすめない） */
 	protected pick<M>(
 		w: World,
 		order: M[],
@@ -228,7 +228,10 @@ export abstract class BossBase<S extends string = string> extends Entity {
 		feed: M,
 	): M {
 		const m = order[this.seq % order.length];
-		if (!feeds(m) && this.ammo(w) === 0) return feed;
+		// ポムが コピーも ほおばりも もって いない ときだけ（もって いれば えさは いらない）
+		const hungry =
+			w.player.ability === "none" && !w.player.mouth && this.ammo(w) === 0;
+		if (!feeds(m) && hungry) return feed;
 		this.seq++;
 		return m;
 	}

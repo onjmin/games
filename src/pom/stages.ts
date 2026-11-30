@@ -14,7 +14,7 @@ import type { GameKind } from "./minigames";
 import {
 	type AnyBossKind,
 	type MidKind,
-	RIVAL_GATE,
+	RIVAL_ROAD,
 	RIVAL_ROOM,
 	RUSH_LOBBY,
 } from "./rivals";
@@ -66,7 +66,8 @@ interface AreaSrc {
 	bossHp: number;
 	game: GameKind;
 	/** 中ボス：[ステージ（0〜2）, 部屋, 列, しゅるい]。列から 画面 1つぶん（20マス）が たいらな 場所 */
-	mids: [number, number, number, MidKind][];
+	/** 中ボス：[ステージ（0〜2）, 部屋, 左の 列, 床の 行, しゅるい]。列から 20マスは たいらな 床 */
+	mids: [number, number, number, number, MidKind][];
 	/** おまけの さいごに まつ 大きな ボス */
 	giant?: "robo" | "roc";
 }
@@ -83,8 +84,8 @@ const SRC: AreaSrc[] = [
 		bossHp: 14,
 		game: "watage",
 		mids: [
-			[1, 0, 100, "tonten"],
-			[0, 0, 82, "kenshi"],
+			[1, 0, 100, 12, "mole"],
+			[0, 0, 82, 7, "kenshi"],
 		],
 	},
 	{
@@ -98,8 +99,8 @@ const SRC: AreaSrc[] = [
 		bossHp: 16,
 		game: "tsuri",
 		mids: [
-			[0, 0, 54, "crab"],
-			[2, 0, 80, "kenshi"],
+			[0, 0, 54, 10, "hermit"],
+			[2, 0, 80, 14, "kenshi"],
 		],
 		giant: "roc",
 	},
@@ -114,8 +115,8 @@ const SRC: AreaSrc[] = [
 		bossHp: 18,
 		game: "sori",
 		mids: [
-			[0, 0, 56, "yuki"],
-			[1, 0, 8, "kenshi"],
+			[0, 0, 56, 12, "snowman"],
+			[1, 0, 8, 12, "kenshi"],
 		],
 	},
 	{
@@ -129,8 +130,8 @@ const SRC: AreaSrc[] = [
 		bossHp: 20,
 		game: "kazan",
 		mids: [
-			[1, 0, 72, "ember"],
-			[1, 0, 4, "kenshi"],
+			[1, 0, 72, 12, "brazier"],
+			[1, 0, 4, 12, "kenshi"],
 		],
 	},
 	{
@@ -144,12 +145,34 @@ const SRC: AreaSrc[] = [
 		bossHp: 24,
 		game: "taiko",
 		mids: [
-			[2, 0, 72, "pony"],
-			[1, 2, 50, "kenshi"],
+			[2, 0, 72, 11, "tome"],
+			[1, 2, 50, 12, "kenshi"],
 		],
 		giant: "robo",
 	},
 ];
+
+/**
+ * 中ボスの 場所に 足場の 雲を おく（床から 2マス上）。地ひびき・ころがり・いっせんを よける ところ。
+ * 剣士は まん中に 1つ、ほかは 左右に 1つずつ。空いている マス（.）だけ かえる
+ */
+const arenaClouds = (
+	rows: string[],
+	x: number,
+	floor: number,
+	kind: MidKind,
+): string[] => {
+	const out = [...rows];
+	const ty = floor - 2;
+	const cols =
+		kind === "kenshi"
+			? [x + 8, x + 9, x + 10, x + 11]
+			: [x + 3, x + 4, x + 5, x + 14, x + 15, x + 16];
+	const r = [...out[ty]];
+	for (const c of cols) if (r[c] === ".") r[c] = "=";
+	out[ty] = r.join("");
+	return out;
+};
 
 const GIANT_HP = { robo: 34, roc: 28 } as const;
 
@@ -178,9 +201,10 @@ export const AREAS: AreaDef[] = SRC.map((s, area) => {
 			kind: "stage" as const,
 			rooms: rooms.map((r, ri) => {
 				const ms = s.mids.filter(([st, room]) => st === i && room === ri);
-				return ms.length
-					? { ...r, mids: ms.map(([, , x, kind]) => ({ x, kind })) }
-					: r;
+				if (!ms.length) return r;
+				let rows = r.rows;
+				for (const [, , x, y, kind] of ms) rows = arenaClouds(rows, x, y, kind);
+				return { ...r, rows, mids: ms.map(([, , x, , kind]) => ({ x, kind })) };
 			}),
 		})),
 		ex: {
@@ -214,7 +238,7 @@ export const AREAS: AreaDef[] = SRC.map((s, area) => {
 						id: "rival",
 						kind: "boss",
 						color: "#d8343e",
-						rooms: [RIVAL_GATE, RIVAL_ROOM.kenshi],
+						rooms: [...RIVAL_ROAD, RIVAL_ROOM.kenshi],
 						boss: "kenshi",
 						bossHp: 30,
 					}

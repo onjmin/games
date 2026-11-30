@@ -1,38 +1,40 @@
 // エリアの ボスとは べつの 強敵たち。
 //
 // なぞの 剣士（kenshi）：笠を かぶり 赤い えりまきを なびかせる 旅の 剣士。
-//   各エリアの ステージの とちゅうに 部下（ナイトン）を つれて あらわれ、中ボスとして たたかう。
+//   各エリアの ステージの とちゅうで、画面の はしから とびこんで くる 中ボス。その エリアの 敵を 部下に つれている
+//   （エリア1 ドングリン・2 ハサミン・3 ユキマル・4 ヒノコ・5 ナイトン）。
 //   体力が なくなると たおれずに 部下ごと 空へ とびさる（りんごを おいていく）。
-//   エリア5の 地図の おくの 道場で、本気の ボスとして まちかまえている。
-//   ・いあい：刀を かまえて 光ったら（予告）ふみこんで 切る。おこると 3れんぞく。
-//   ・つきかげ：刀を ふりあげて（予告）地面を はしる 三日月を とばす。すいこめる（のみこむと 剣）。
-//     おこると 上にも もう1つ。
-//   ・ひらり：ちぢんで とびあがり、真上から つきおろす。着地の あとに すき。
-//   ・よびだし：刀を かかげて 部下を 2人 よぶ（中ボスの ときだけ。部下は すいこめる）。
+//   会うたびに わざが 1つ ふえる。エリア5の 地図の おくの 道場で、本気の ボスとして まちかまえている。
+//   ・いあい（1回目〜）：刀を かまえて 光ったら（予告）ふみこんで 切る。4回目から 2れんぞく、おこると +1。
+//   ・つきかげ（1回目〜）：刀を ふりあげて（予告）地面を はしる 三日月。すいこめる（のみこむと 剣）。4回目から 上にも。
+//   ・ひらり（2回目〜）：とびあがり、真上から つきおろす。着地の あとに すき。
+//   ・かまえ（3回目〜）：青く 光る あいだ、前からの 攻撃を はじいて すぐ 切りかえす。うしろか 上から ねらう。
+//   ・いっせん（4回目〜）：きえて、ポムの 高さに 赤い 線（予告）→ 画面の はしから はしまで 切る。とぶか しゃがむ。
+//   ・よびだし：部下を 2人 よぶ（中ボスの ときだけ。部下は すいこめる）。
+//   ・刀の 雨（道場で おこったら）：床の しるしの 場所へ 刀が 落ちる。しるしの ない すきまに 立つ。
 // カゲポム（kage）：ポムの 影から 生まれた にせもの。ボスラッシュの さいごに まつ。
 //   すがたは ポムの 色を ぬいた 影。ポムが いま もっている コピーの 形を まねる。
 //   ・かげダッシュ：ぎゅっと ちぢんで（予告）かべまで はしる。かべで 目を まわす。
 //   ・すいこみ：口を あけて ポムを すいよせ（予告）、影の 星を はく（かべで 止まると すいこめる）。
 //   ・ふみつけ：たかく とんで 真上から おちる。着地で 影の 星が 左右へ はしる。
 //   ・かがみ：むらさきに 光ったら（予告）しばらく ポムと 左右 反対に うごき、ポムが とぶと いっしょに とぶ。
-// 大きな 敵（中ボス）：エリアの 敵の 大きい すがた。はねる・とっしん・なかまを よぶ。
-//   たおすと その 敵の コピーの 星を おとす。
-//
+// 中ボス（エリアごとの 専用の 中ボス）は midbosses.ts。
 // 中ボスの たたかいでは 画面が とまり（world.ts の lock）、たおすまで 先へ すすめない。
 
 import { noise, tone } from "../shared/audio";
 import { drawSprite, Pix, type Sprite, sprite } from "../shared/pixel";
-import { type EnemyKind, enemySprite, type PomPose, pomSprite } from "./art";
+import { type PomPose, pomSprite } from "./art";
 import { BossBase, type BossKind, spawnBoss } from "./bosses";
-import { type Ability, MAX_FALL, T } from "./consts";
+import { type Ability, MAX_FALL, T, W } from "./consts";
 import { ENEMY_OF, Entity } from "./entities";
 import { Nox, Robo, Roc } from "./giants";
 import type { RoomDef } from "./level";
+import { type MidBossKind, midBossDrop, spawnMidBoss } from "./midbosses";
 import { se } from "./sound";
 import type { World } from "./world";
 
 export type AnyBossKind = BossKind | "kenshi" | "kage" | "robo" | "roc" | "nox";
-export type MidKind = "kenshi" | "tonten" | "crab" | "yuki" | "ember" | "pony";
+export type MidKind = "kenshi" | MidBossKind;
 
 const ROAR_T = 60;
 
@@ -66,7 +68,7 @@ export const spawnAnyBoss = (
 	hp: number,
 	possessed = false,
 ): BossBase => {
-	if (kind === "kenshi") return new Kenshi(cx, bottom, hp, false);
+	if (kind === "kenshi") return new Kenshi(cx, bottom, hp, 5, false);
 	if (kind === "kage") return new Kage(cx, bottom, hp);
 	if (kind === "robo") return new Robo(cx, bottom, hp, possessed);
 	if (kind === "roc") return new Roc(cx, bottom, hp);
@@ -82,12 +84,11 @@ export const spawnMid = (
 	area: number,
 ): BossBase =>
 	kind === "kenshi"
-		? new Kenshi(cx, bottom, 8 + area * 2, true)
-		: new BigFoe(kind, cx, bottom, 8 + area * 2);
+		? new Kenshi(cx, bottom, 10 + area * 3, area, true)
+		: spawnMidBoss(kind, cx, bottom, 12 + area * 3);
 
 /** 中ボスの 戦利品（たおした あとに 出す コピー。なければ none） */
-export const midDrop = (b: Entity): Ability =>
-	b instanceof BigFoe ? BIG[b.kind].ability : "none";
+export const midDrop = (b: Entity): Ability => midBossDrop(b);
 
 /** 中ボスが すがたを けすだけ（たおれて 消えない）か */
 export const midFlees = (b: Entity): boolean => b instanceof Kenshi;
@@ -269,7 +270,15 @@ class DarkStar extends Entity {
 
 // ───────────────── 剣士の 絵 ─────────────────
 
-type KenPose = "stand" | "run1" | "run2" | "raise" | "slash" | "jump" | "stab";
+type KenPose =
+	| "stand"
+	| "run1"
+	| "run2"
+	| "raise"
+	| "slash"
+	| "jump"
+	| "stab"
+	| "guard";
 
 const KW = 48;
 const KH = 40;
@@ -347,6 +356,9 @@ const makeKenshi = (pose: KenPose, white: boolean): Sprite => {
 		case "jump":
 			sword(cx - 7, cy - 2, cx - 18, cy - 9);
 			break;
+		case "guard":
+			sword(cx - 6, cy - 4, cx - 20, cy - 9);
+			break;
 		case "stab":
 			sword(cx - 1, cy + 4, cx - 1, cy + 14);
 			break;
@@ -374,19 +386,123 @@ type KenState =
 	| "iai"
 	| "wave"
 	| "leap"
+	| "guard"
+	| "flash"
+	| "rain"
 	| "call"
 	| "rest"
 	| "leave";
+
+/** 会うたびの 部下（エリア1〜5・道場） */
+const CREW = ["w", "k", "i", "f", "j", "j"];
+
+/** その 列で 下へ さがして はじめの 立てる 床（px） */
+const floorBelow = (w: World, x: number, fromY: number): number => {
+	const L = w.level;
+	for (let ty = Math.max(0, Math.floor(fromY / T)); ty < L.h; ty++)
+		if (L.standableAt(x, ty * T + 1)) return ty * T;
+	return L.ph;
+};
+
+/** いっせんの 線（予告の 線は 剣士が 描く。これは 切った しゅんかんの 当たり） */
+class Streak extends Entity {
+	constructor(x0: number, x1: number, cy: number) {
+		super();
+		this.x = x0;
+		this.w = x1 - x0;
+		this.y = cy - 6;
+		this.h = 12;
+		this.harmful = true;
+		this.layer = 2;
+	}
+
+	update(): void {
+		this.t++;
+		this.harmful = this.t < 6;
+		if (this.t > 16) this.dead = true;
+	}
+
+	draw(c: CanvasRenderingContext2D): void {
+		const k = this.t / 16;
+		c.fillStyle = `rgba(255,255,255,${1 - k})`;
+		c.fillRect(this.x, Math.round(this.cy) - 1, this.w, 3);
+		c.fillStyle = `rgba(255,90,110,${0.7 - k * 0.7})`;
+		c.fillRect(this.x, Math.round(this.cy) - 3, this.w, 1);
+		c.fillRect(this.x, Math.round(this.cy) + 3, this.w, 1);
+	}
+}
+
+/** 空から 落ちる 刀の 雨（道場の 本気の とき） */
+class FallBlade extends Entity {
+	constructor(
+		cx: number,
+		top: number,
+		private readonly floor: number,
+		private readonly wait: number,
+	) {
+		super();
+		this.w = 6;
+		this.h = 16;
+		this.x = cx - 3;
+		this.y = top;
+		this.layer = 2;
+	}
+
+	update(w: World): void {
+		this.t++;
+		if (this.t < this.wait) return;
+		this.harmful = true;
+		this.y += 6;
+		if (this.bottom >= this.floor) {
+			this.dead = true;
+			w.sparkle(this.cx, this.floor - 4, 2);
+			// 床に 三日月の かけらを のこす（すいこめる）
+			if (Math.random() < 0.5) w.add(new Crescent(this.cx, this.floor - 8, 0));
+		}
+	}
+
+	draw(c: CanvasRenderingContext2D): void {
+		const x = Math.round(this.cx);
+		if (this.t < this.wait) {
+			if (this.t % 8 < 5) {
+				c.fillStyle = "#ff4a5a";
+				c.fillRect(x - 4, this.floor - 2, 9, 2);
+				c.fillRect(x, this.floor - 7, 1, 4);
+			}
+			return;
+		}
+		c.fillStyle = "#e8eef8";
+		c.fillRect(x - 1, Math.round(this.y), 3, 12);
+		c.fillStyle = "#5a3a22";
+		c.fillRect(x - 1, Math.round(this.y) - 4, 3, 4);
+		c.fillStyle = "#d8b046";
+		c.fillRect(x - 3, Math.round(this.y), 7, 1);
+	}
+}
 
 export class Kenshi extends BossBase<KenState> {
 	private combo = 0;
 	private thrust = false;
 	private crew: Entity[] = [];
+	private ex0 = 0;
+	private ey0 = 0;
+	private ex1 = 0;
+	private ey1 = 0;
+	private lineY = 0;
+	private lineX0 = 0;
+	private lineX1 = 0;
+	private rained = false;
 
+	/**
+	 * rank：会った 回数（0〜4＝エリア1〜5の 中ボス、5＝道場）。会うたびに わざが 1つ ふえる
+	 * 0 いあい・つきかげ　1 ＋ひらり　2 ＋かまえ（はねかえし）　3 ＋いっせん　4 いあい・つきかげが 2れんぞく
+	 * 5（道場）ぜんぶ ＋ おこると 刀の 雨
+	 */
 	constructor(
 		cx: number,
 		bottom: number,
 		hp: number,
+		readonly rank: number,
 		readonly mid: boolean,
 	) {
 		super(cx, bottom, 16, 20, hp);
@@ -398,29 +514,53 @@ export class Kenshi extends BossBase<KenState> {
 		return this.fury ? 14 : 22;
 	}
 
-	private callCrew(w: World): void {
-		const alive = this.crew.filter((e) => !e.dead);
-		this.crew = alive;
-		const L = w.level;
-		for (const side of [-1, 1]) {
-			if (this.crew.length >= 3) break;
-			const x = clamp(w.camX + W2 + side * 120, T * 1.5, L.pw - T * 1.5);
-			let bottom = this.bottom;
-			// 足もとの 地面を さがす
-			for (let ty = Math.floor((this.bottom - 1) / T) - 1; ty < L.h; ty++)
-				if (
-					L.standableAt(x, ty * T + 1) &&
-					!L.solid(Math.floor(x / T), ty - 1)
-				) {
-					bottom = ty * T;
-					break;
-				}
-			const e = ENEMY_OF.j(x, bottom);
+	private get combos(): number {
+		return (this.rank >= 4 ? 2 : 1) + (this.fury ? 1 : 0);
+	}
+
+	private callCrew(w: World, n: number): void {
+		this.crew = this.crew.filter((e) => !e.dead);
+		const ch = CREW[Math.min(this.rank, CREW.length - 1)];
+		for (let i = 0; i < n && this.crew.length < 3; i++) {
+			const side = i % 2 ? -1 : 1;
+			const x = clamp(
+				w.camX + W / 2 + side * 124,
+				T * 1.5,
+				w.level.pw - T * 1.5,
+			);
+			const e = ENEMY_OF[ch](x, floorBelow(w, x, this.y - T));
+			e.vy = -3;
 			w.add(e);
-			w.poof(x, bottom - 8);
+			w.poof(e.cx, e.cy);
 			this.crew.push(e);
 		}
 		se.roar();
+	}
+
+	private moves(): KenState[] {
+		const m: KenState[] = ["walk", "wave"];
+		if (this.rank >= 1) m.push("leap");
+		if (this.rank >= 2) m.push("guard");
+		m.push("walk");
+		if (this.rank >= 3) m.push("flash");
+		if (this.mid) m.push("call");
+		if (!this.mid && this.angry && !this.rained) m.push("rain");
+		return m;
+	}
+
+	hurt(w: World, dmg: number, fromX: number): boolean {
+		// かまえ：前からの 攻撃を はじいて すぐに 切りかえす
+		if (this.state === "guard" && this.st > 6) {
+			if (Math.sign(fromX - this.cx) === this.dir || fromX === this.cx) {
+				sfx.glint();
+				w.sparkle(this.cx + this.dir * 8, this.cy, 3);
+				this.go("iai");
+				this.st = this.wind - 2;
+				this.face(w);
+				return false;
+			}
+		}
+		return super.hurt(w, dmg, fromX);
 	}
 
 	update(w: World): void {
@@ -429,31 +569,50 @@ export class Kenshi extends BossBase<KenState> {
 		const p = w.player;
 		switch (this.state) {
 			case "sleep":
-				if (this.mid ? this.st > 20 : true) {
-					if (this.mid || Math.abs(p.cx - this.cx) < 170 || this.st > 90) {
+				if (this.mid) {
+					// 画面の はしから とびこむ（とびこむ あいだは 当たらない）
+					if (this.st === 1) {
+						this.ex1 = this.x;
+						this.ey1 = this.y;
+						const side = this.cx > w.camX + W / 2 ? 1 : -1;
+						this.ex0 = side > 0 ? w.camX + W + 8 : w.camX - this.w - 8;
+						this.ey0 = this.y - 30;
+						this.dir = -side;
+						this.hide(true);
+					}
+					const k = Math.min(1, this.st / 36);
+					this.x = this.ex0 + (this.ex1 - this.ex0) * k;
+					this.y =
+						this.ey0 + (this.ey1 - this.ey0) * k - Math.sin(Math.PI * k) * 40;
+					if (k >= 1) {
+						this.hide(false);
 						this.go("roar");
-						w.shake(20, 2);
+						w.shake(12, 2);
 						sfx.slash();
 					}
+					return;
+				}
+				if (Math.abs(p.cx - this.cx) < 150 || this.st > 120) {
+					this.go("roar");
+					w.shake(20, 2);
+					sfx.slash();
 				}
 				break;
 			case "roar":
 				this.face(w);
-				if (this.st === 20 && this.mid) this.callCrew(w);
+				if (this.st === 16 && this.mid) this.callCrew(w, 2);
 				if (this.st > ROAR_T) this.go("idle");
 				break;
 			case "idle": {
 				this.vx *= 0.7;
 				this.face(w);
 				if (this.st > (this.angry ? 16 : 30)) {
-					const order: KenState[] = this.mid
-						? ["walk", "wave", "leap", "call"]
-						: ["walk", "wave", "leap", "walk", "wave"];
-					const crewLeft = this.crew.some((e) => !e.dead);
+					this.crew = this.crew.filter((e) => !e.dead);
+					const crewLeft = this.crew.length > 0;
 					const m = this.pick(
 						w,
-						order,
-						(s) => s === "wave" || (s === "call" && !crewLeft),
+						this.moves(),
+						(s) => s === "wave" || s === "rain" || (s === "call" && !crewLeft),
 						this.mid && !crewLeft ? "call" : "wave",
 					);
 					this.combo = 0;
@@ -481,7 +640,7 @@ export class Kenshi extends BossBase<KenState> {
 				} else {
 					this.vx *= 0.86;
 					if (this.st > k + 22) {
-						if (this.fury && ++this.combo < 3) {
+						if (++this.combo < this.combos) {
 							this.st = this.wind - 6;
 							this.face(w);
 							sfx.glint();
@@ -508,7 +667,8 @@ export class Kenshi extends BossBase<KenState> {
 						),
 					);
 				}
-				if (this.fury && this.st === k + 14)
+				// 4回目 いじょう：上にも もう1つ
+				if (this.rank >= 4 && this.st === k + 14)
 					this.shoot(
 						w,
 						new Crescent(
@@ -538,18 +698,81 @@ export class Kenshi extends BossBase<KenState> {
 					sfx.slash();
 				}
 				break;
+			case "guard":
+				this.vx = 0;
+				this.face(w);
+				if (this.st === 1) sfx.glint();
+				if (this.st > (this.fury ? 60 : 80)) this.go("idle");
+				break;
+			case "flash": {
+				// いっせん：きえて、ポムの 高さに 赤い 線（予告）→ 画面の はしから はしまで 切る
+				const warn = this.fury ? 28 : 40;
+				if (this.st === 1) {
+					this.vx = 0;
+					this.hide(true);
+					w.poof(this.cx, this.cy);
+					sfx.whoosh();
+					this.lineX0 = w.camX + 8;
+					this.lineX1 = w.camX + W - 8;
+				}
+				if (this.st < warn - 10) this.lineY = p.cy;
+				if (this.st === warn) {
+					const toRight = p.cx < w.camX + W / 2;
+					this.dir = toRight ? -1 : 1;
+					this.x = toRight ? this.lineX1 - this.w - 8 : this.lineX0 + 8;
+					this.y = floorBelow(w, this.cx, this.lineY - 8) - this.h;
+					this.vy = 0;
+					this.hide(false);
+					this.shoot(w, new Streak(this.lineX0, this.lineX1, this.lineY));
+					sfx.slash();
+					w.shake(8, 2);
+				}
+				if (this.st > warn + 30) this.go("rest");
+				if (this.st < warn) return;
+				break;
+			}
+			case "rain": {
+				// 刀の 雨：床の しるしの 場所へ 刀が 落ちる（すきまに 立つ）
+				this.vx = 0;
+				if (this.st === 1) {
+					this.rained = true;
+					sfx.glint();
+					const gapAt = Math.floor(Math.random() * 6);
+					for (let i = 0; i < 7; i++) {
+						if (i === gapAt) continue;
+						const x = w.camX + 24 + i * ((W - 48) / 6);
+						this.shoot(
+							w,
+							new FallBlade(x, w.camY - 20, floorBelow(w, x, w.camY + 20), 50),
+						);
+					}
+					this.callCrew(w, 2);
+				}
+				if (this.st > 90) this.go("idle");
+				break;
+			}
 			case "call":
 				this.vx = 0;
-				if (this.st === 18) this.callCrew(w);
+				if (this.st === 18) this.callCrew(w, 2);
 				if (this.st > 44) this.go("idle");
 				break;
 			case "rest":
 				this.vx *= 0.8;
-				if (this.st > (this.fury ? 24 : 40)) this.go("idle");
+				if (this.st > (this.fury ? 24 : 40)) {
+					// 道場：一度 おこったら もう一度 刀の 雨も
+					if (
+						!this.mid &&
+						this.angry &&
+						this.rained &&
+						this.hp < this.maxHp / 4
+					)
+						this.rained = false;
+					this.go("idle");
+				}
 				break;
 			case "dying":
 				if (this.mid) {
-					// たおれずに 空へ とびさる（部下も いっしょに 消える）
+					// たおれずに 空へ とびさる（部下も いっしょに にげる）
 					if (this.st === 1) {
 						this.harmful = false;
 						this.enemy = false;
@@ -604,9 +827,16 @@ export class Kenshi extends BossBase<KenState> {
 			case "wave":
 			case "call":
 			case "roar":
+			case "rain":
 				return "raise";
+			case "guard":
+				return "guard";
+			case "flash":
+				return "slash";
 			case "leap":
 				return this.thrust ? "stab" : this.onGround ? "stand" : "jump";
+			case "sleep":
+				return this.mid ? "jump" : "stand";
 			case "dying":
 				return "jump";
 			default:
@@ -615,11 +845,30 @@ export class Kenshi extends BossBase<KenState> {
 	}
 
 	draw(c: CanvasRenderingContext2D): void {
+		// いっせんの 予告の 線
+		if (this.state === "flash" && this.hidden && this.st % 6 < 4) {
+			c.fillStyle = "#ff4a5a";
+			c.fillRect(
+				this.lineX0,
+				Math.round(this.lineY),
+				this.lineX1 - this.lineX0,
+				1,
+			);
+		}
+		if (this.hidden) return;
+		// かまえ：青く 光る
+		if (this.state === "guard" && this.st % 6 < 4) {
+			c.strokeStyle = "#8ad8ff";
+			c.lineWidth = 1;
+			c.beginPath();
+			c.arc(this.cx + this.dir * 4, this.cy, 15, 0, Math.PI * 2);
+			c.stroke();
+		}
 		const s = kenshiSprite(this.pose(), this.flashing);
 		let dx = 0;
 		if (this.state === "iai" && this.st < this.wind) dx = this.jitter(true);
 		drawSprite(c, s, this.cx + dx, this.bottom + 1, this.dir > 0);
-		// いあいの 予告：刀が きらっと 光る
+		// いあい・つきかげの 予告：刀が きらっと 光る
 		if (
 			(this.state === "iai" && this.st < this.wind && this.st % 8 < 4) ||
 			(this.state === "wave" &&
@@ -627,15 +876,13 @@ export class Kenshi extends BossBase<KenState> {
 				this.st % 8 < 4)
 		) {
 			c.fillStyle = "#ffffff";
-			const gx = this.cx - this.dir * -10;
+			const gx = this.cx + this.dir * 10;
 			const gy = this.state === "wave" ? this.y - 18 : this.bottom - 6;
 			c.fillRect(Math.round(gx) - 3, Math.round(gy), 7, 1);
 			c.fillRect(Math.round(gx), Math.round(gy) - 3, 1, 7);
 		}
 	}
 }
-
-const W2 = 160;
 
 // ───────────────── カゲポム ─────────────────
 
@@ -905,164 +1152,6 @@ export class Kage extends BossBase<KageState> {
 	}
 }
 
-// ───────────────── 大きな 敵（中ボス） ─────────────────
-
-interface BigDef {
-	sprite: EnemyKind;
-	/** よびだす なかまの 文字（level.ts の 敵） */
-	ch: string;
-	ability: Ability;
-}
-
-const BIG: Record<Exclude<MidKind, "kenshi">, BigDef> = {
-	tonten: { sprite: "tonten", ch: "w", ability: "hammer" },
-	crab: { sprite: "crab", ch: "k", ability: "none" },
-	yuki: { sprite: "yuki", ch: "i", ability: "ice" },
-	ember: { sprite: "ember", ch: "f", ability: "fire" },
-	pony: { sprite: "pony", ch: "e", ability: "unicorn" },
-};
-
-type BigState = "idle" | "hop" | "charge" | "call" | "dizzy";
-
-class BigFoe extends BossBase<BigState> {
-	private hops = 0;
-	private crew: Entity[] = [];
-
-	constructor(
-		readonly kind: Exclude<MidKind, "kenshi">,
-		cx: number,
-		bottom: number,
-		hp: number,
-	) {
-		super(cx, bottom, 24, 22, hp);
-		this.points = 3000;
-	}
-
-	update(w: World): void {
-		this.tick();
-		this.st++;
-		const p = w.player;
-		switch (this.state) {
-			case "sleep":
-				if (this.st > 20) this.wake(w);
-				break;
-			case "roar":
-				this.face(w);
-				if (this.st > ROAR_T) this.go("idle");
-				break;
-			case "idle":
-				this.vx *= 0.7;
-				this.face(w);
-				if (this.st > (this.angry ? 22 : 38)) {
-					this.crew = this.crew.filter((e) => !e.dead);
-					const m = this.pick(
-						w,
-						["hop", "charge", "call"] as BigState[],
-						(s) => s === "call",
-						"call",
-					);
-					this.hops = this.angry ? 3 : 2;
-					this.go(m === "call" && this.crew.length >= 3 ? "hop" : m);
-				}
-				break;
-			case "hop":
-				if (this.st === 14) {
-					this.face(w);
-					this.vy = -5.6;
-					this.vx = clamp((p.cx - this.cx) / 50, -2.2, 2.2);
-				}
-				if (this.st < 14) this.vx = 0;
-				break;
-			case "charge":
-				if (this.st === 1) {
-					this.face(w);
-					se.roar();
-				}
-				this.vx =
-					this.st < (this.fury ? 22 : 32)
-						? 0
-						: this.dir * (this.fury ? 3.4 : 2.8);
-				break;
-			case "call":
-				this.vx = 0;
-				if (this.st === 20) {
-					for (const d of [-1, 1]) {
-						const x = clamp(this.cx + d * 60, T * 1.5, w.level.pw - T * 1.5);
-						const e = ENEMY_OF[BIG[this.kind].ch](x, this.bottom - T * 3);
-						e.vy = -2;
-						w.add(e);
-						w.poof(x, this.bottom - T * 3);
-						this.crew.push(e);
-					}
-					se.roar();
-				}
-				if (this.st > 50) this.go("idle");
-				break;
-			case "dizzy":
-				this.vx *= 0.88;
-				if (this.st > 60) this.go("idle");
-				break;
-			case "dying":
-				this.vx = 0;
-				this.dyingTick(w);
-				return;
-		}
-		this.vy = Math.min(this.vy + 0.3, 7);
-		const wasGround = this.onGround;
-		const r = w.moveBody(this);
-		if (this.state === "hop" && this.onGround && !wasGround && this.st > 14) {
-			w.shake(10, 2);
-			se.stomp();
-			w.dust(this.cx - 10, this.bottom);
-			w.dust(this.cx + 10, this.bottom);
-			this.vx = 0;
-			if (--this.hops > 0) this.st = 6;
-			else this.go("idle");
-		}
-		if (this.state === "charge" && r.wallX && this.st > 20) {
-			w.shake(14, 3);
-			se.stomp();
-			this.vx = -this.dir * 1.2;
-			this.vy = -2;
-			this.go("dizzy");
-		}
-		this.fallOut(w);
-	}
-
-	draw(c: CanvasRenderingContext2D): void {
-		if (this.flashing) return;
-		const d = BIG[this.kind];
-		const s = enemySprite(d.sprite, Math.floor(this.t / 10) % 2);
-		let sy = 1;
-		if (
-			(this.state === "hop" && this.st < 14 && this.onGround) ||
-			(this.state === "charge" && this.st < (this.fury ? 22 : 32))
-		)
-			sy = 0.85;
-		const dx =
-			this.state === "charge" || this.state === "roar" || this.state === "dying"
-				? this.jitter(this.state !== "charge" || this.st < 32)
-				: 0;
-		c.save();
-		c.translate(Math.round(this.cx + dx), Math.round(this.bottom + 1));
-		c.scale(this.dir < 0 ? -2 : 2, 2 * sy);
-		c.drawImage(s.img, -s.ax, -s.ay);
-		c.restore();
-		if (this.state === "dizzy") {
-			c.fillStyle = "#ffe14d";
-			for (let i = 0; i < 3; i++) {
-				const a = this.t * 0.15 + (i * Math.PI * 2) / 3;
-				c.fillRect(
-					Math.round(this.cx + Math.cos(a) * 10),
-					Math.round(this.y - 4 + Math.sin(a) * 3),
-					2,
-					2,
-				);
-			}
-		}
-	}
-}
-
 // ───────────────── 部屋 ─────────────────
 
 const row = (inner: string): string => `X${inner}X`;
@@ -1101,19 +1190,82 @@ export const RIVAL_ROOM: Record<"kenshi" | "kage", RoomDef> = {
 	},
 };
 
-/** 剣士の 道場への 道：部下が まちぶせ */
-export const RIVAL_GATE: RoomDef = {
-	sky: "ruins",
-	theme: "ruins",
-	rows: [
-		...rep(dots(48), 6),
-		"...........o.o.o...............o.o.o............",
-		"..........=====...............=====.............",
-		...rep(dots(48), 2),
-		"..P.....j.....b.....x.......j.....b...a.....D...",
-		...rep("#".repeat(48), 3),
-	],
+/** 剣士の 道場への 道。屋根の ある 回廊（てつの とびらは スイッチで しばらく ひらく）→ 風の 塔 → 道場 */
+const hall = (): string[] => {
+	const r: string[][] = [];
+	for (let y = 0; y < 14; y++)
+		r.push([...(y < 2 ? "X" : y >= 12 ? "#" : ".").repeat(48)]);
+	const put = (x: number, y: number, s: string) => {
+		for (let i = 0; i < s.length; i++) r[y][x + i] = s[i];
+	};
+	put(12, 4, "o.o.o");
+	put(11, 5, "=====");
+	put(36, 4, "o.o.o");
+	put(35, 5, "=====");
+	put(17, 8, "===");
+	// てつの とびら（天井まで）
+	for (let y = 2; y <= 11; y++) r[y][30] = "H";
+	put(2, 11, "P");
+	put(8, 11, "w");
+	put(12, 11, "j");
+	put(20, 11, "Q");
+	put(25, 11, "j");
+	put(34, 11, "b");
+	put(39, 11, "x");
+	put(41, 11, "a");
+	put(44, 11, "D");
+	return r.map((x) => x.join(""));
 };
+
+/** 風の 塔：左右 こうごの 棚を のぼる。ときどき 左へ 強い 風 */
+const tower = (): string[] => {
+	const w = (inner: string): string => {
+		if (inner.length !== 18) throw new Error(`塔の 行の 長さ ${inner.length}`);
+		return `X${inner}X`;
+	};
+	return [
+		"X".repeat(20),
+		w(".............D...."),
+		w("..........XXXXXXXX"),
+		w(dots(18)),
+		w("..o.o............."),
+		w(dots(18)),
+		w("XXXXX====........."),
+		w(dots(18)),
+		w("...........j......"),
+		w(".......XXXXXXXXXXX"),
+		w(dots(18)),
+		w(dots(18)),
+		w("....a............."),
+		w("XXXXXXXXX===......"),
+		w(dots(18)),
+		w("..............o..."),
+		w(".........j........"),
+		w("......XXXXXXXXXXXX"),
+		w(dots(18)),
+		w("...o.o.o.........."),
+		w(dots(18)),
+		w("XXXXXXXXXX........"),
+		w(dots(18)),
+		w(dots(18)),
+		w("...........b......"),
+		w(".......XXXXXXXXXXX"),
+		w(dots(18)),
+		w(dots(18)),
+		w("..P..............."),
+		`X${"#".repeat(18)}X`,
+	];
+};
+
+export const RIVAL_ROAD: RoomDef[] = [
+	{ sky: "ruins", theme: "ruins", rows: hall() },
+	{
+		sky: "ruins",
+		theme: "ruins",
+		wind: { zones: [[0, 19, -1]], calm: 200, warn: 70, gust: 110 },
+		rows: tower(),
+	},
+];
 
 /** ボスラッシュの はじまりの 部屋：すきな コピーを 1つ えらぶ（* に ならぶ） */
 export const RUSH_GIFTS: Ability[] = [

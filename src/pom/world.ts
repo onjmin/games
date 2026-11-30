@@ -940,7 +940,7 @@ export class World {
 				ty < L.h;
 				ty++
 			)
-				if (L.standableAt(bx, ty * T + 1) && !L.solid(tx, ty - 1)) {
+				if (L.solid(tx, ty) && !L.solid(tx, ty - 1)) {
 					bottom = ty * T;
 					break;
 				}
