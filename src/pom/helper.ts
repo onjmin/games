@@ -14,7 +14,15 @@
 
 import { drawSprite } from "../shared/pixel";
 import { type EnemyKind, enemySprite, TILE, weaponSprite } from "./art";
-import { type Ability, GRAVITY, HELPER_HP, JUMP, MAX_FALL, T } from "./consts";
+import {
+	type Ability,
+	GRAVITY,
+	HELPER_HP,
+	JUMP,
+	MAX_FALL,
+	SWIM_FALL,
+	T,
+} from "./consts";
 import {
 	AbilityStar,
 	Boomerang,
@@ -157,6 +165,10 @@ export class Helper extends Entity {
 	private atkT = 0;
 	private coolT = 0;
 	private lostT = 0;
+	/** とげ・溶岩の 手前で ポムを まっている フレーム */
+	private waitT = 0;
+	/** けがの あと、すこしして ポムの そばへ */
+	private warpSoon = 0;
 	private boomerang: Boomerang | null = null;
 	private axe: ThrownAxe | null = null;
 	private sparking = false;
@@ -251,16 +263,24 @@ export class Helper extends Entity {
 		const p = w.player;
 		const tx = this.wallSpot(w) ?? p.cx - p.dir * 22;
 		if (this.flies) this.fly(w, tx, busy);
+		else if (this.inWater(w)) this.swim(w, tx, busy);
 		else this.walk(w, tx, busy);
 
 		// はなれすぎ・画面の 外に 長く いる・穴に 落ちた → ポムの そばへ
 		const far = Math.hypot(p.cx - this.cx, p.cy - this.cy) > 220;
 		this.lostT = w.onScreen(this) ? 0 : this.lostT + 1;
-		if (far || this.lostT > 90 || this.y > w.level.ph) this.warp(w);
+		// とげ・溶岩の 手前で まちくたびれたら（ポムが むこうの 地面に いる）ポムの そばへ
+		const waited =
+			this.waitT > 40 && p.onGround && !this.hazardUnder(w, p.cx, p.bottom);
+		if (far || waited || this.lostT > 90 || this.y > w.level.ph) this.warp(w);
 		else if (!this.flies && w.lavaHit(this)) {
-			this.damage(w, this.cx, true);
+			// 溶岩・とげに ふれたら 1回 いたがって、ポムの そばへ もどる（何度も ふまない）
+			if (this.damage(w, this.cx, true) && !this.dead) this.warpSoon = 24;
 			this.vy = -5.4;
-		} else if (this.onSpike(w)) this.damage(w, this.cx);
+		} else if (this.onSpike(w) || this.onCeilSpike(w)) {
+			if (this.damage(w, this.cx) && !this.dead) this.warpSoon = 24;
+		}
+		if (this.warpSoon > 0 && --this.warpSoon === 0 && !this.dead) this.warp(w);
 	}
 
 	private startAttack(w: World, foe: Entity | null, wall: number): void {
@@ -475,6 +495,9 @@ export class Helper extends Entity {
 			target = Math.sign(dx) * (gap > 70 || p.dashing ? 2.6 : 1.6);
 		// ふっとび中・いし・とっしんの あいだは まかせる
 		if (this.invT > 50 || this.rock || this.charging) target = this.vx;
+		// とびこえ中に 下が とげ・溶岩なら ブレーキを かけず、むこう岸まで すすむ
+		else if (!this.onGround && this.hazardBelow(w, this.cx))
+			target = this.dir * Math.max(2.6, Math.abs(this.vx));
 		const a = this.onGround ? 0.25 : 0.15;
 		if (this.vx < target) this.vx = Math.min(target, this.vx + a);
 		else if (this.vx > target) this.vx = Math.max(target, this.vx - a);
@@ -491,8 +514,17 @@ export class Helper extends Entity {
 				p.onGround &&
 				p.bottom < this.bottom - 20 &&
 				Math.abs(p.cx - this.cx) < 48;
-			if (wall || hole || above) this.vy = -JUMP * 1.05;
-		}
+			// とげ・溶岩：みじかければ とびこえ、ながければ 手前で まつ
+			const run = this.hazardRun(w, this.dir);
+			if (run > 0 && run <= 4) {
+				this.vy = -JUMP * 1.1;
+				this.vx = this.dir * 2.6;
+			} else if (run > 4) {
+				this.vx = 0;
+				this.waitT++;
+			} else if (wall || hole || above) this.vy = -JUMP * 1.05;
+			if (run <= 4) this.waitT = 0;
+		} else if (this.onGround) this.waitT = 0;
 		if (this.rock) this.vy = Math.min(this.vy + 0.5, 6);
 		else if (this.ability === "parasol" && this.vy > 0)
 			this.vy = Math.min(this.vy + GRAVITY, 1);
@@ -588,6 +620,108 @@ export class Helper extends Entity {
 		this.dead = true;
 		w.helper = null;
 		w.poof(this.cx, this.cy);
+	}
+
+	/** 水の 中か */
+	private inWater(w: World): boolean {
+		const wy = w.waterY;
+		return wy !== null && this.cy > wy;
+	}
+
+	/** その 足もとが とげ・溶岩か（px） */
+	private hazardUnder(w: World, x: number, bottom: number): boolean {
+		const tx = Math.floor(x / T);
+		for (const ty of [
+			Math.floor((bottom - 1) / T),
+			Math.floor((bottom + 2) / T),
+		]) {
+			const t = w.level.get(tx, ty);
+			if (t === TILE.SPIKE || t === TILE.LAVA) return true;
+		}
+		return false;
+	}
+
+	/** 真下の 最初の 足場が とげ・溶岩か（空中で 着地先を 見る） */
+	private hazardBelow(w: World, x: number): boolean {
+		const tx = Math.floor(x / T);
+		const ty0 = Math.floor((this.bottom - 1) / T);
+		for (let ty = ty0; ty < ty0 + 8; ty++) {
+			const t = w.level.get(tx, ty);
+			if (t === TILE.SPIKE || t === TILE.LAVA) return true;
+			if (w.level.solid(tx, ty)) return false;
+		}
+		return false;
+	}
+
+	/** 前に つづく とげ・溶岩の 長さ（マス。なければ 0。すぐ 前に なければ 0） */
+	private hazardRun(w: World, d: number): number {
+		const edge = d > 0 ? this.x + this.w : this.x;
+		let n = 0;
+		for (let i = 0; i < 8; i++) {
+			const x = edge + d * (4 + i * T);
+			if (this.hazardUnder(w, x, this.bottom)) n++;
+			else if (n > 0 || i > 0) break;
+		}
+		return n;
+	}
+
+	/** 泳ぐ：ポムの 高さへ。ポムが 水の 上なら 水面から とびだす */
+	private swim(w: World, tx: number, busy: boolean): void {
+		const p = w.player;
+		const wy = w.waterY ?? this.y;
+		const dx = tx - this.cx;
+		const want = busy ? 0 : Math.abs(dx) > 8 ? Math.sign(dx) * 1.4 : 0;
+		this.vx += Math.max(-0.12, Math.min(0.12, want - this.vx));
+		if (!busy && want !== 0) this.dir = Math.sign(want);
+		// ポムが 水の 上 → 水面の すぐ下を めざす。下が とげなら すこし 上へ
+		const pOut = p.cy < wy;
+		let ty = pOut ? wy + 6 : p.cy;
+		// 真下・すぐ前の とげの 上を とおる
+		const top = this.spikeTopNear(w);
+		if (top !== null) ty = Math.min(ty, top - 4 - this.h / 2);
+		this.vy += Math.max(-0.14, Math.min(0.12, (ty - this.cy) * 0.03));
+		this.vy = Math.max(-1.8, Math.min(SWIM_FALL, this.vy * 0.96));
+		if (top !== null && this.bottom > top - 2)
+			this.vy = Math.min(this.vy, -1.2);
+		// 水面で ポムが 上に いる → とびだす
+		if (
+			pOut &&
+			this.cy - wy < 10 &&
+			p.bottom < this.bottom - 4 &&
+			Math.abs(p.cx - this.cx) < 90
+		)
+			this.vy = -JUMP;
+		const hit = w.moveBody(this);
+		if (hit.wallX) {
+			this.vx = 0;
+			this.vy = Math.min(this.vy, -1);
+		}
+		// 天井の とげの 下では すこし 下へ
+		const above = w.level.get(
+			Math.floor(this.cx / T),
+			Math.floor((this.y - 4) / T),
+		);
+		if (above === TILE.SPIKE_DOWN) this.vy = Math.max(this.vy, 0.6);
+	}
+
+	/** 泳ぎ中：足もと〜すぐ前に ある 上むき とげの 上はし（px。なければ null） */
+	private spikeTopNear(w: World): number | null {
+		const cols = [this.x, this.x + this.w, this.cx + this.dir * 20].map((x) =>
+			Math.floor(x / T),
+		);
+		const ty0 = Math.floor(this.y / T);
+		const ty1 = Math.floor((this.bottom + T * 1.5) / T);
+		for (let ty = ty0; ty <= ty1; ty++)
+			for (const tx of cols)
+				if (w.level.get(tx, ty) === TILE.SPIKE) return ty * T;
+		return null;
+	}
+
+	private onCeilSpike(w: World): boolean {
+		if (this.flies || this.charging) return false;
+		const ty = Math.floor((this.y + 1) / T);
+		const tx = Math.floor(this.cx / T);
+		return w.level.get(tx, ty) === TILE.SPIKE_DOWN && this.y < (ty + 1) * T - 7;
 	}
 
 	private onSpike(w: World): boolean {
