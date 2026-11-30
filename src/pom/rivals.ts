@@ -26,11 +26,12 @@ import { type EnemyKind, enemySprite, type PomPose, pomSprite } from "./art";
 import { BossBase, type BossKind, spawnBoss } from "./bosses";
 import { type Ability, MAX_FALL, T } from "./consts";
 import { ENEMY_OF, Entity } from "./entities";
+import { Nox, Robo, Roc } from "./giants";
 import type { RoomDef } from "./level";
 import { se } from "./sound";
 import type { World } from "./world";
 
-export type AnyBossKind = BossKind | "kenshi" | "kage";
+export type AnyBossKind = BossKind | "kenshi" | "kage" | "robo" | "roc" | "nox";
 export type MidKind = "kenshi" | "tonten" | "crab" | "yuki" | "ember" | "pony";
 
 const ROAR_T = 60;
@@ -63,9 +64,13 @@ export const spawnAnyBoss = (
 	cx: number,
 	bottom: number,
 	hp: number,
+	possessed = false,
 ): BossBase => {
 	if (kind === "kenshi") return new Kenshi(cx, bottom, hp, false);
 	if (kind === "kage") return new Kage(cx, bottom, hp);
+	if (kind === "robo") return new Robo(cx, bottom, hp, possessed);
+	if (kind === "roc") return new Roc(cx, bottom, hp);
+	if (kind === "nox") return new Nox(cx, bottom, hp);
 	return spawnBoss(kind, cx, bottom, hp);
 };
 

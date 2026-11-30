@@ -8,6 +8,7 @@ import * as A3 from "./area3";
 import * as A4 from "./area4";
 import * as A5 from "./area5";
 import { BOSS_ROOM, type BossKind } from "./bosses";
+import { GIANT_ROOM, NOX_GATE } from "./giants";
 import type { RoomDef } from "./level";
 import type { GameKind } from "./minigames";
 import {
@@ -34,6 +35,8 @@ export interface StageDef {
 	/** ボスの しゅるいと 体力（ボスの ステージだけ） */
 	boss?: AnyBossKind;
 	bossHp?: number;
+	/** 部屋ごとに ボスが いて、たおすと つぎの 部屋への 扉が 出る（ボスラッシュ・黒幕） */
+	chain?: boolean;
 }
 
 export interface AreaDef {
@@ -47,6 +50,8 @@ export interface AreaDef {
 	boss: StageDef;
 	/** なぞの 剣士の 道場（エリア5だけ） */
 	rival?: StageDef;
+	/** 真の 黒幕（エリア5だけ） */
+	final?: StageDef;
 	game: GameKind;
 }
 
@@ -62,6 +67,8 @@ interface AreaSrc {
 	game: GameKind;
 	/** 中ボス：[ステージ（0〜2）, 部屋, 列, しゅるい]。列から 画面 1つぶん（20マス）が たいらな 場所 */
 	mids: [number, number, number, MidKind][];
+	/** おまけの さいごに まつ 大きな ボス */
+	giant?: "robo" | "roc";
 }
 
 const SRC: AreaSrc[] = [
@@ -94,6 +101,7 @@ const SRC: AreaSrc[] = [
 			[0, 0, 54, "crab"],
 			[2, 0, 80, "kenshi"],
 		],
+		giant: "roc",
 	},
 	{
 		color: "#d8f0ff",
@@ -139,8 +147,23 @@ const SRC: AreaSrc[] = [
 			[2, 0, 72, "pony"],
 			[1, 2, 50, "kenshi"],
 		],
+		giant: "robo",
 	},
 ];
+
+const GIANT_HP = { robo: 34, roc: 28 } as const;
+
+/** おまけの さいごの 部屋の ゴールの 星を、大きな ボスの 部屋への 扉に かえる（星の 下の 床に 立てる） */
+const goalToDoor = (r: RoomDef): RoomDef => {
+	const rows = [...r.rows];
+	const ty = rows.findIndex((s) => s.includes("G"));
+	const tx = rows[ty].indexOf("G");
+	rows[ty] = `${rows[ty].slice(0, tx)}.${rows[ty].slice(tx + 1)}`;
+	let dy = ty;
+	while (dy + 1 < rows.length && ".oS".includes(rows[dy + 1][tx] ?? "#")) dy++;
+	rows[dy] = `${rows[dy].slice(0, tx)}D${rows[dy].slice(tx + 1)}`;
+	return { ...r, rows };
+};
 
 export const AREAS: AreaDef[] = SRC.map((s, area) => {
 	const n = area + 1;
@@ -160,7 +183,22 @@ export const AREAS: AreaDef[] = SRC.map((s, area) => {
 					: r;
 			}),
 		})),
-		ex: { ...base, id: `${n}-ex`, kind: "ex", rooms: s.ex },
+		ex: {
+			...base,
+			id: `${n}-ex`,
+			kind: "ex",
+			rooms: s.giant
+				? [
+						...s.ex.slice(0, -1),
+						goalToDoor(s.ex[s.ex.length - 1]),
+						{
+							...GIANT_ROOM[s.giant],
+							bossKind: s.giant,
+							bossHp: GIANT_HP[s.giant],
+						},
+					]
+				: s.ex,
+		},
 		boss: {
 			...base,
 			id: `${n}-boss`,
@@ -181,6 +219,26 @@ export const AREAS: AreaDef[] = SRC.map((s, area) => {
 						bossHp: 30,
 					}
 				: undefined,
+		final:
+			area === SRC.length - 1
+				? {
+						...base,
+						id: "final",
+						kind: "boss",
+						color: "#5a2a9a",
+						chain: true,
+						rooms: [
+							NOX_GATE,
+							{
+								...GIANT_ROOM.robo,
+								bossKind: "robo",
+								bossHp: 30,
+								possessed: true,
+							},
+							{ ...GIANT_ROOM.nox, bossKind: "nox", bossHp: 40 },
+						],
+					}
+				: undefined,
 		game: s.game,
 	};
 });
@@ -190,15 +248,23 @@ export const RUSH: StageDef = {
 	id: "rush",
 	area: SRC.length - 1,
 	kind: "rush",
+	chain: true,
 	color: "#b07aff",
 	bgm: "ruins",
 	rooms: [
 		RUSH_LOBBY,
-		...SRC.map((s) => ({
-			...BOSS_ROOM[s.boss],
-			bossKind: s.boss,
-			bossHp: s.bossHp,
-		})),
+		...SRC.flatMap((s): RoomDef[] => [
+			{ ...BOSS_ROOM[s.boss], bossKind: s.boss, bossHp: s.bossHp },
+			...(s.giant
+				? [
+						{
+							...GIANT_ROOM[s.giant],
+							bossKind: s.giant,
+							bossHp: GIANT_HP[s.giant],
+						},
+					]
+				: []),
+		]),
 		{ ...RIVAL_ROOM.kenshi, bossKind: "kenshi", bossHp: 30 },
 		{ ...RIVAL_ROOM.kage, bossKind: "kage", bossHp: 32 },
 	],
@@ -210,6 +276,7 @@ export const ALL_STAGES: StageDef[] = AREAS.flatMap((a) => [
 	a.ex,
 	a.boss,
 	...(a.rival ? [a.rival] : []),
+	...(a.final ? [a.final] : []),
 ]);
 
 export const stageById = (id: string): StageDef | undefined =>

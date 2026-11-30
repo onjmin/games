@@ -67,6 +67,8 @@ export interface RoomDef {
 	/** この 部屋の K の ボス（なければ ステージの ボス）。ボスラッシュで 使う */
 	bossKind?: AnyBossKind;
 	bossHp?: number;
+	/** 黒幕に とりつかれた ボス（むらさきに 光る） */
+	possessed?: boolean;
 	/** 中ボス：x 列から 画面 1つぶんで 画面が とまり、たおすまで すすめない */
 	mids?: { x: number; kind: MidKind }[];
 	/** * の 場所に ならべる コピーの 星（左から） */

@@ -49,6 +49,7 @@ import {
 	StarBit,
 	Switch,
 } from "./entities";
+import { Wisp } from "./giants";
 import { Helper } from "./helper";
 import { Level, type Spawn } from "./level";
 import { BGM, BOSS_BGM } from "./music";
@@ -296,6 +297,7 @@ export class World {
 						x,
 						bottom,
 						def.bossHp ?? this.stage.bossHp ?? 24,
+						def.possessed,
 					);
 					this.add(this.boss);
 					break;
@@ -884,8 +886,16 @@ export class World {
 			return;
 		}
 		this.addScore(b.points, b.cx, b.y);
-		// ボスラッシュ：さいごの 部屋 いがいは つぎの 部屋への 扉と りんご
-		if (this.stage.kind === "rush" && this.room < this.stage.rooms.length - 1) {
+		// 伏線：とりつかれていた ボスから 黒い 光が にげる（ボスラッシュ・黒幕 本人・剣士は のぞく）
+		const def = this.level.def;
+		if (
+			this.stage.kind !== "rush" &&
+			def.bossKind !== "nox" &&
+			this.stage.boss !== "kenshi"
+		)
+			this.add(new Wisp(b.cx, b.cy));
+		// つづきの ある ステージ：さいごの 部屋 いがいは つぎの 部屋への 扉と りんご
+		if (this.stage.chain && this.room < this.stage.rooms.length - 1) {
 			const fx = this.level.pw / 2;
 			const fb = this.level.ph - 2 * T;
 			this.add(new Door(fx, fb));

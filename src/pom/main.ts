@@ -220,7 +220,7 @@ const areaOpen = (a: number): boolean =>
 
 // ───────── 地図の 点 ─────────
 
-type NodeKind = "stage" | "ex" | "boss" | "game" | "rival";
+type NodeKind = "stage" | "ex" | "boss" | "game" | "rival" | "final";
 interface MapNode {
 	kind: NodeKind;
 	st: StageDef | null;
@@ -242,6 +242,7 @@ const nodesOf = (a: number): MapNode[] => {
 		{ kind: "ex", st: ar.ex, x: 220, y: 66, n: 0 },
 	];
 	if (ar.rival) ns.push({ kind: "rival", st: ar.rival, x: 146, y: 56, n: 0 });
+	if (ar.final) ns.push({ kind: "final", st: ar.final, x: 290, y: 52, n: 0 });
 	return ns;
 };
 
@@ -253,6 +254,7 @@ const nodeOpen = (a: number, i: number): boolean => {
 	if (i === 3) return ar.stages.every((s) => cleared(s.id));
 	if (i === 4) return cleared(ar.stages[0].id);
 	if (i === 6) return !!ar.rival && cleared(ar.stages[2].id);
+	if (i === 7) return !!ar.final && cleared(ar.boss.id) && cleared("rival");
 	return areaSeeds(a)[0] >= EX_NEED;
 };
 
@@ -264,6 +266,7 @@ const LINKS: [number, number][] = [
 	[0, 4],
 	[2, 5],
 	[2, 6],
+	[3, 7],
 ];
 
 const nodeKey = (a: number, i: number): string => `${a}:${i}`;
@@ -689,6 +692,19 @@ const drawMapWorld = (c: CanvasRenderingContext2D): void => {
 			for (const dx of [-7, -2, 3]) c.fillRect(x + dx, y - 14, 4, 6);
 			c.fillStyle = "#ffffff";
 			c.fillRect(x - 1, y - 8, 2, 2);
+		} else if (n.kind === "final") {
+			// 黒い 光
+			const r = 6 + Math.sin(sceneT * 0.15);
+			c.fillStyle = "#3a1d63aa";
+			c.beginPath();
+			c.arc(x, y - 9, r + 3, 0, Math.PI * 2);
+			c.fill();
+			c.fillStyle = done ? "#ffe14d" : "#b07aff";
+			c.beginPath();
+			c.arc(x, y - 9, r - 2, 0, Math.PI * 2);
+			c.fill();
+			c.fillStyle = "#ff4a7a";
+			c.fillRect(x - 1, y - 10, 2, 2);
 		} else if (n.kind === "rival") {
 			// 剣士の しるし：笠と 刀
 			c.fillStyle = "#14112a";
@@ -946,11 +962,13 @@ const drawResult = (c: CanvasRenderingContext2D, w: World): void => {
 		c,
 		rush && clear
 			? "RUSH CLEAR!"
-			: all
-				? "ALL CLEAR!"
-				: clear
-					? "STAGE CLEAR!"
-					: "GAME OVER",
+			: clear && st.id === "final"
+				? "THE END"
+				: all
+					? "ALL CLEAR!"
+					: clear
+						? "STAGE CLEAR!"
+						: "GAME OVER",
 		W / 2,
 		24,
 		{
