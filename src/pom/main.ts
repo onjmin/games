@@ -3,6 +3,7 @@
 // セーブ（localStorage "games:pom:save2"）：クリアした ステージ・ステージごとの ひみつの たねと ハイスコア・
 // ミニゲームの ベストと メダル・つぎの ステージへ もっていく コピーと なかま。
 // 地図には 名前を 出さない（アイコン・色・点だけ）。
+// セーブが あるときは タイトルに DELETE DATA が 出る（たしかめてから けす。音の 設定は のこす）。
 
 import "../shared/base.css";
 import { bgm, isMuted, setMuted } from "../shared/audio";
@@ -155,6 +156,33 @@ let newBest = false;
 /** さっきの 結果で 新しく いけるように なった 地図の 点（点滅させる） */
 let fresh = new Set<string>();
 
+/** セーブを けすか たしかめている */
+let askDelete = false;
+/** 「けしました」を 出す のこり フレーム */
+let deletedT = 0;
+
+/** けす ものが ある（クリア・たね・記録・もっている コピー・地図の 場所） */
+const hasSave = (): boolean =>
+	save.clear.length > 0 ||
+	Object.keys(save.seeds).length > 0 ||
+	Object.keys(save.best).length > 0 ||
+	Object.keys(save.games).length > 0 ||
+	save.carry !== null ||
+	save.area > 0 ||
+	save.rush > 0;
+
+const deleteSave = (): void => {
+	try {
+		localStorage.removeItem(SAVE_KEY);
+	} catch {
+		// けせなくても 中身は からに する
+	}
+	Object.assign(save, emptySave());
+	carryIn = null;
+	fresh = new Set();
+	newBest = false;
+};
+
 /** ボスラッシュは エリア5の ボスを たおすと 出る */
 const titleMenu = (): string[] => [
 	"START",
@@ -163,6 +191,7 @@ const titleMenu = (): string[] => [
 		: []),
 	"SOUND",
 	"GAME SELECT",
+	...(hasSave() ? ["DELETE DATA"] : []),
 ];
 
 /** フレーム → 分:秒.1/100 */
@@ -448,6 +477,22 @@ const step = (): void => {
 	input.update();
 	sceneT++;
 	if (scene === "title") {
+		if (deletedT > 0) deletedT--;
+		if (askDelete) {
+			// NO が さいしょ（まちがえて A を 2回 おしても けえない）。B でも やめる
+			const ch = input.pressed("b") ? 0 : menu(2);
+			if (ch === 0) {
+				askDelete = false;
+				menuI = titleMenu().indexOf("DELETE DATA");
+				se.pause();
+			} else if (ch === 1) {
+				deleteSave();
+				askDelete = false;
+				menuI = 0;
+				deletedT = 150;
+			}
+			return;
+		}
 		const list = titleMenu();
 		const ch = sceneT > 10 ? menu(list.length) : null;
 		const pick = ch === null ? null : list[ch];
@@ -455,6 +500,10 @@ const step = (): void => {
 		else if (pick === "BOSS RUSH") startStage(RUSH, null);
 		else if (pick === "SOUND") setMuted(!isMuted());
 		else if (pick === "GAME SELECT") goHome();
+		else if (pick === "DELETE DATA") {
+			askDelete = true;
+			menuI = 0;
+		}
 		return;
 	}
 	if (scene === "map") {
@@ -1059,7 +1108,26 @@ const drawTitleHud = (c: CanvasRenderingContext2D): void => {
 		align: "center",
 	});
 	const list = titleMenu();
-	drawMenu(c, list, list.length > 3 ? 70 : 76);
+	if (askDelete) {
+		c.fillStyle = "#14112aee";
+		roundRect(c, W / 2 - 110, 62, 220, 72, 6);
+		text(c, "DELETE ALL SAVE DATA?", W / 2, 68, {
+			size: 11,
+			align: "center",
+			color: "#ff9ec4",
+		});
+		text(c, "クリア・たね・記録が すべて きえます（もどせません）", W / 2, 84, {
+			size: 7,
+			align: "center",
+		});
+		drawMenu(c, ["NO", "YES"], 98);
+	} else drawMenu(c, list, list.length > 4 ? 64 : list.length > 3 ? 70 : 76);
+	if (deletedT > 0 && !askDelete)
+		text(c, "DATA DELETED", W / 2, 124, {
+			size: 9,
+			align: "center",
+			color: deletedT % 20 < 14 ? "#ff9ec4" : "#ffffff",
+		});
 	const [got, all] = totalSeeds();
 	if (save.clear.length > 0 || got > 0) {
 		const seed = items().seed;
