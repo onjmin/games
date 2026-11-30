@@ -9,6 +9,7 @@
 // - ↓：しゃがむ（当たり判定が 低く なる・強風でも ふんばれる）。しゃがんで A か B で スライディング（どの 能力でも 同じ）。
 //   雲や 動く 床の 上では ↓ ＋ A で 下りる。
 // - B：すいこむ（能力なし）。口に 入れたら B で 星を はく・↓ で のみこむ（能力が あれば コピー）。
+//   B を おしたまま なら まとめて すいこむ（数が 多いほど 強い 星）。ちがう 能力を 2つ 以上 のみこむと コピールーレット。
 //   能力が あると B は 能力の 技。どの 能力も 同じ 組みあわせで 技が かわる：
 //     B（地面）・ダッシュ中 B・空中 B・↑＋B・空中で ↓＋B・B を おしつづけて はなす（ため）。
 //   技の 一覧は consts.ts の ABILITY_HINT。つなげられる 技（剣の 3れんぞく など）は 技の とちゅうで B。
@@ -18,7 +19,8 @@
 // - ダメージを 受けると 能力は 星に なって 飛び出す。口に 入れた ものは そのまま。
 //
 // 場所の 決まり：
-// - 水の 中：A で およぐ（水面近くで A なら 水から とびだす）。B は どの 能力でも 水てっぽう。ふくらみは ぬける。
+// - 水の 中：A で およぐ（水面近くで A なら 水から とびだす）。B は どの 能力でも 水てっぽう
+//   （↑＋B で 上・↓＋B で 下へ。下へ うつと すこし うきあがる）。ふくらみは ぬける。
 // - 氷の 床：すべる（こおりの スケートは ながく すべれる）。バネキノコ：はねる（A を おしていると もっと 高く）。
 // - 強風：おされる。しゃがむ・かべの かげ・いしで たえる。パラソルで 空中に いると 風に のって 遠くへ。
 // - 溶岩：いたくて 高く はねあがる（むてき中でも はねる）。とげ（床・天井）：いたい（ユニコーンの とっしん中は へいき）。
@@ -98,6 +100,8 @@ export type Mode =
 type HurtKind = "enemy" | "spike" | "ceil" | "lava";
 
 const SUCK_RANGE = 60;
+/** 1つ すいこんでから まだ 引きよせて いる ものを まつ 長さ（B を おしたまま） */
+const GULP_WAIT = 40;
 /** 2回 おしで ダッシュに なる 間（フレーム） */
 const DOUBLE_TAP = 14;
 const SLIDE_T = 26;
@@ -367,7 +371,12 @@ export class Player {
 	mode: Mode = "normal";
 	modeT = 0;
 	ability: Ability = "none";
-	mouth: { ability: Ability; count: number } | null = null;
+	/** 口の 中身。kinds＝のみこんだ ちがう 能力（2つ 以上で コピールーレット） */
+	mouth: { ability: Ability; count: number; kinds: Ability[] } | null = null;
+	/** コピールーレット：list を じゅんに まわす（i＝いまの もの） */
+	roulette: { list: Ability[]; i: number; t: number; at: number } | null = null;
+	/** 口に 入ってから たった 時間（すいこみ中に 2つめ・3つめを まつ） */
+	private gulpT = 0;
 	dying = false;
 	t = 0;
 	dashing = false;
@@ -447,6 +456,7 @@ export class Player {
 		this.mode = "normal";
 		this.modeT = 0;
 		this.mouth = null;
+		this.roulette = null;
 		this.stun = 0;
 		this.inv = 60;
 		this.guardT = 0;
@@ -497,7 +507,10 @@ export class Player {
 		if (this.jumpBuf > 0) this.jumpBuf--;
 		if (this.bufB > 0) this.bufB--;
 		this.modeT++;
-		const ctl = this.stun === 0 && this.lagT === 0;
+		// コピールーレットを まわして いる あいだは うごけない（とめた フレームの B も 技に しない）
+		const spinning = !!this.roulette;
+		if (spinning) this.spinRoulette(w, input);
+		const ctl = this.stun === 0 && this.lagT === 0 && !spinning;
 		if (this.stun > 0) this.stun--;
 		if (this.lagT > 0) this.lagT--;
 		const held = (b: Button) => ctl && input.down(b);
@@ -566,11 +579,23 @@ export class Player {
 					w.bubble(this.cx, this.y);
 				}
 			}
-			// どの 能力でも B は 水てっぽう
+			// どの 能力でも B は 水てっぽう。↑で 上・↓で 下へ（下へ うつと すこし うきあがる）
 			if (hit("b") && this.throwT === 0) {
 				if (this.mode === "full") this.spit(w);
 				else {
-					w.add(new WaterShot(this.mouthX, this.mouthY, this.dir));
+					const aim = held("up") ? -1 : held("down") ? 1 : 0;
+					w.add(
+						aim === 0
+							? new WaterShot(this.mouthX, this.mouthY, this.dir)
+							: new WaterShot(
+									this.cx,
+									aim < 0 ? this.y - 1 : this.bottom + 1,
+									this.dir,
+									aim,
+								),
+					);
+					if (aim > 0) this.vy = Math.min(this.vy, -1.4);
+					else if (aim < 0) this.vy = Math.max(this.vy, 0.8);
 					this.throwT = 12;
 					se.water();
 				}
@@ -597,19 +622,28 @@ export class Player {
 					}
 					if (hit("b") || hit("c") || hit("down")) this.exhale(w);
 					break;
-				case "inhale":
+				case "inhale": {
 					ph.maxV = 0;
 					ph.acc = 0.25;
-					this.suck(w);
-					if (this.mouth) {
+					const pulling = this.suck(w);
+					// 1つ 入っても B を おしたまま まだ 引きよせて いれば まとめて すいこむ
+					if (this.mouth) this.gulpT++;
+					if (
+						this.mouth &&
+						(!held("b") || pulling === 0 || this.gulpT > GULP_WAIT)
+					) {
 						this.mode = "full";
 						this.modeT = 0;
+						this.gulpT = 0;
 						se.gulp();
+					} else if (this.mouth) {
+						// まだ すいこみ中
 					} else if (!held("b") && this.modeT > 16) {
 						this.mode = "normal";
 						this.modeT = 0;
 					} else if (this.modeT % 14 === 0) se.inhale();
 					break;
+				}
 				case "full":
 					ph.maxV = this.dashing ? 2 : 1.2;
 					if (ix !== 0) this.dir = ix;
@@ -625,10 +659,19 @@ export class Player {
 					ph.acc = 0.2;
 					if (this.modeT >= 18) {
 						const ab = this.mouth?.ability ?? "none";
+						const kinds = this.mouth?.kinds ?? [];
 						this.mouth = null;
 						this.mode = "normal";
 						this.modeT = 0;
-						if (ab !== "none") this.gain(w, ab);
+						// ちがう 能力を 2つ 以上 のみこんだら ルーレットで きめる
+						if (kinds.length >= 2)
+							this.roulette = {
+								list: kinds,
+								i: Math.floor(Math.random() * kinds.length),
+								t: 0,
+								at: 0,
+							};
+						else if (ab !== "none") this.gain(w, ab);
 					}
 					break;
 				case "exhale":
@@ -2200,8 +2243,9 @@ export class Player {
 					w.breakTile(tx, ty);
 	}
 
-	/** すいこみ：口の 前の 扇形に いる すいこめる ものを 引きよせる */
-	private suck(w: World): void {
+	/** すいこみ：口の 前の 扇形に いる すいこめる ものを 引きよせる。まだ 引きよせ中の 数を かえす */
+	private suck(w: World): number {
+		let pulling = 0;
 		const mx = this.mouthX;
 		const my = this.mouthY;
 		for (const e of w.entities) {
@@ -2223,6 +2267,7 @@ export class Player {
 			const step = Math.min(d, 1.3 + (SUCK_RANGE - Math.max(0, dx)) / 13);
 			e.x += ((mx - e.cx) / d) * step;
 			e.y += ((my - e.cy) / d) * step;
+			pulling++;
 		}
 		// ほしブロックも はがして すいこむ（口の 高さの 行だけ。石の かべの 向こうは とどかない）
 		if (this.modeT % 6 === 3) {
@@ -2236,7 +2281,7 @@ export class Player {
 					if (w.level.get(tx, ty) === TILE.STAR) {
 						w.level.set(tx, ty, TILE.EMPTY);
 						w.add(new FlyingBlock(tx * T, ty * T));
-						return;
+						return pulling + 1;
 					}
 					if (w.level.solid(tx, ty)) wall = true;
 				}
@@ -2251,26 +2296,41 @@ export class Player {
 				mx,
 				my,
 			);
+		return pulling;
 	}
 
 	private take(w: World, e: Entity): void {
 		e.dead = true;
-		if (!this.mouth) this.mouth = { ability: e.ability, count: 1 };
+		const kind = e.ability !== "none" ? [e.ability] : [];
+		if (!this.mouth) this.mouth = { ability: e.ability, count: 1, kinds: kind };
 		else {
+			if (kind.length && !this.mouth.kinds.includes(e.ability))
+				this.mouth.kinds.push(e.ability);
 			this.mouth.count++;
 			if (this.mouth.ability === "none") this.mouth.ability = e.ability;
+			// 2つめ 以上：ほっぺが ふくらむ 合図
+			se.gulp();
+			w.sparkle(this.mouthX, this.mouthY, 3);
 		}
 		if (e.enemy && e.points) w.addScore(e.points, e.cx, e.y);
 	}
 
+	/** はきだす。すいこんだ 数が 多いほど 強い 星（2つで 大きな 星・3つ 以上で きょだい星） */
 	private spit(w: World): void {
-		const big = (this.mouth?.count ?? 1) >= 2;
-		w.add(new StarShot(this.mouthX, this.cy - 1, this.dir, big));
+		const n = this.mouth?.count ?? 1;
+		// 大きな 星ほど すこし 高く（床に めりこまないように）
+		const sy =
+			n >= 3 ? this.bottom - 11 : n >= 2 ? this.bottom - 9 : this.cy - 1;
+		w.add(new StarShot(this.mouthX, sy, this.dir, n));
 		this.mouth = null;
 		this.mode = "exhale";
 		this.modeT = 0;
-		this.vx -= this.dir * 0.8;
+		this.vx -= this.dir * (n >= 3 ? 1.8 : n >= 2 ? 1.2 : 0.8);
 		se.spit();
+		if (n >= 3) {
+			se.boom();
+			w.shake(8, 2);
+		}
 	}
 
 	private exhale(w: World): void {
@@ -2278,6 +2338,24 @@ export class Player {
 		this.mode = "exhale";
 		this.modeT = 0;
 		se.exhale();
+	}
+
+	/** コピールーレット：だんだん ゆっくり まわる。B か A で とめる（とめなければ じどうで とまる） */
+	private spinRoulette(w: World, input: Input): void {
+		const r = this.roulette;
+		if (!r) return;
+		r.t++;
+		const step = r.t < 50 ? 3 : r.t < 80 ? 5 : 8;
+		if (r.t - r.at >= step) {
+			r.at = r.t;
+			r.i = (r.i + 1) % r.list.length;
+			se.tick();
+		}
+		const stop = r.t > 8 && (input.pressed("b") || input.pressed("a"));
+		if (stop || r.t >= 110) {
+			this.roulette = null;
+			this.gain(w, r.list[r.i]);
+		}
 	}
 
 	private gain(w: World, ab: Ability): void {
@@ -2379,7 +2457,8 @@ export class Player {
 					: kind === "ceil"
 						? 1.5
 						: -2.6;
-		// 口の 中身は そのまま（ほおばった まま ふっとぶ）。ほかの 動きは やめる
+		// 口の 中身は そのまま（ほおばった まま ふっとぶ）。ほかの 動きは やめる（ルーレットも はずれ）
+		this.roulette = null;
 		if (this.mode !== "full" && this.mode !== "swallow") {
 			this.mode = "normal";
 			this.modeT = 0;
@@ -2633,6 +2712,23 @@ export class Player {
 		} else drawSprite(c, s, wp.x, wp.y, flip);
 	}
 
+	/** かさを 手に もって ふって いる（drawFx・weapon が かさを かく）とき */
+	private brollyOut(): boolean {
+		const a = this.act;
+		if (this.ability !== "parasol" || !a) return false;
+		switch (a.id) {
+			case "paraSwing":
+			case "paraSwing2":
+				return a.k < 10;
+			case "paraTwirl":
+			case "paraRush":
+			case "paraDive":
+				return true;
+			default:
+				return false;
+		}
+	}
+
 	draw(c: CanvasRenderingContext2D, w: World): void {
 		if (
 			!this.dying &&
@@ -2648,7 +2744,12 @@ export class Player {
 		this.drawTrail(c);
 		const wp = this.weapon();
 		if (wp?.back) this.drawWeapon(c, wp);
-		const body: Sprite = pomSprite(this.pose(), this.ability, this.flick());
+		// かさを ふって いる あいだは 頭の かさを しまう（かさが 2本に 見えないように）
+		const body: Sprite = pomSprite(
+			this.pose(),
+			this.brollyOut() ? "none" : this.ability,
+			this.flick(),
+		);
 		if (this.mode === "stone" && this.rollAng !== 0) {
 			// ごろごろ：90度 きざみで まわす（ドットが くずれない）
 			const q = Math.round(this.rollAng / (Math.PI / 2)) * (Math.PI / 2);

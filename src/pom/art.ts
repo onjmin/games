@@ -1708,6 +1708,7 @@ const sprites = () => {
 		starBit: star(11, "#ffe14d", "#fff8c0", "#b8860b"),
 		shot: star(16, "#ffe14d", "#fff8c0", "#c47a10"),
 		bigShot: star(22, "#ffe14d", "#ffffff", "#c47a10"),
+		megaShot: star(26, "#ffb8e8", "#ffffff", "#a03a8a"),
 		abilityStar: {
 			none: star(16, "#ffe14d", "#fff8c0", "#8a5a10"),
 			fire: star(16, "#ff7a3d", "#ffe14d", "#7a2010"),

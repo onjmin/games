@@ -2242,32 +2242,40 @@ export const freezeFoe = (w: World, e: Entity): void => {
 	se.freeze();
 };
 
-/** はきだした 星。2ひき 以上 すいこんでいたら 大きな 星（つらぬく） */
+/**
+ * はきだした 星。すいこんだ 数で 強く なる：
+ * 1つ＝小さな 星（3）・2つ＝大きな 星（5・つらぬく）・3つ 以上＝きょだい星（7・つらぬき ほしブロックも つきやぶる）
+ */
 export class StarShot extends Entity {
-	constructor(
-		x: number,
-		cy: number,
-		dir: number,
-		readonly big: boolean,
-	) {
+	private readonly big: boolean;
+	private readonly mega: boolean;
+	constructor(x: number, cy: number, dir: number, count: number) {
 		super();
-		this.w = big ? 16 : 10;
-		this.h = big ? 16 : 10;
+		this.big = count >= 2;
+		this.mega = count >= 3;
+		this.w = this.h = this.mega ? 20 : this.big ? 16 : 10;
 		this.x = dir > 0 ? x : x - this.w;
 		this.y = cy - this.h / 2;
-		this.vx = dir * 4.6;
+		this.vx = dir * (this.mega ? 5.2 : 4.6);
 		this.layer = 2;
 	}
 	update(w: World): void {
 		this.t++;
 		this.x += this.vx;
-		if (this.t % 3 === 0)
-			w.sparkle(this.cx - Math.sign(this.vx) * 6, this.cy, 1);
-		const hit = strike(w, this, this.big ? 5 : 3);
+		if (this.t % (this.mega ? 1 : 3) === 0)
+			w.sparkle(
+				this.cx - Math.sign(this.vx) * (this.w / 2 + 1),
+				this.cy + (this.mega ? (Math.random() - 0.5) * 14 : 0),
+				1,
+			);
+		const hit = strike(w, this, this.mega ? 7 : this.big ? 5 : 3);
+		// マスとの 当たりは まんなかの 高さ 10 だけ（大きな 星が 足もとの 床で すぐ きえないように）
+		const core = { x: this.x, y: this.cy - 5, w: this.w, h: 10 };
+		const tile = touchTiles(w, core, "star");
 		if (hit.length && (!this.big || hit.some((e) => e.blocksShots)))
 			this.pop(w);
-		else if (hitTile(w, this, "star")) this.pop(w);
-		else if (this.t > 80) this.pop(w);
+		else if (this.mega ? tile.wall : tile.hit) this.pop(w);
+		else if (this.t > (this.mega ? 90 : 80)) this.pop(w);
 	}
 	private pop(w: World): void {
 		this.dead = true;
@@ -2277,7 +2285,7 @@ export class StarShot extends Entity {
 		const it = items();
 		drawSprite(
 			c,
-			this.big ? it.bigShot : it.shot,
+			this.mega ? it.megaShot : this.big ? it.bigShot : it.shot,
 			this.cx,
 			this.cy,
 			Math.floor(this.t / 4) % 2 === 1,
@@ -2309,28 +2317,50 @@ export class AirPuff extends Entity {
 	}
 }
 
-/** 水の 中で はく 水てっぽう */
+/** 水の 中で はく 水てっぽう。aim：0＝前・-1＝上・1＝下（ポムの 頭の 上・足の 下から） */
 export class WaterShot extends Entity {
-	constructor(x: number, cy: number, dir: number) {
+	private readonly aim: number;
+	constructor(x: number, cy: number, dir: number, aim = 0) {
 		super();
-		this.w = 9;
-		this.h = 7;
-		this.x = dir > 0 ? x : x - this.w;
-		this.y = cy - 3;
-		this.vx = dir * 3.2;
+		this.aim = aim;
+		if (aim === 0) {
+			this.w = 9;
+			this.h = 7;
+			this.x = dir > 0 ? x : x - this.w;
+			this.y = cy - 3;
+			this.vx = dir * 3.2;
+		} else {
+			// たて むき：x は ポムの まんなか、cy は 頭の 上 か 足の 下
+			this.w = 7;
+			this.h = 9;
+			this.x = x - this.w / 2;
+			this.y = aim < 0 ? cy - this.h : cy;
+			this.vy = aim * 3.2;
+		}
 		this.layer = 2;
 	}
 	update(w: World): void {
 		this.t++;
 		this.x += this.vx;
+		this.y += this.vy;
 		this.vx *= 0.94;
+		this.vy *= 0.94;
 		if (strike(w, this, 1).length || hitTile(w, this, "star") || this.t > 24) {
 			this.dead = true;
 			w.bubble(this.cx, this.cy);
 		}
 	}
 	draw(c: CanvasRenderingContext2D): void {
-		drawSprite(c, items().drop, this.cx, this.cy, this.vx < 0);
+		if (this.aim === 0) {
+			drawSprite(c, items().drop, this.cx, this.cy, this.vx < 0);
+			return;
+		}
+		// しずくの とがった ほうを すすむ むきへ（右むきの 絵を 90度 まわす）
+		c.save();
+		c.translate(Math.round(this.cx), Math.round(this.cy));
+		c.rotate((this.aim * Math.PI) / 2);
+		drawSprite(c, items().drop, 0, 0);
+		c.restore();
 	}
 }
 

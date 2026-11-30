@@ -1676,6 +1676,21 @@ export class World {
 				roundRect(c, 31 + i * 12, 36, 9, 4, 2);
 			}
 		}
+		// コピールーレット：まんなかで 能力の アイコンが まわる（下に こうほ）
+		const ro = this.player.roulette;
+		if (ro) {
+			c.fillStyle = "#ffffff55";
+			c.beginPath();
+			c.arc(W / 2, 64, 30, 0, Math.PI * 2);
+			c.fill();
+			hudIcon(c, abilityIcon(ro.list[ro.i]), W / 2, 64, 3.2);
+			ro.list.forEach((ab, i) => {
+				c.globalAlpha = i === ro.i ? 1 : 0.4;
+				const x = W / 2 + (i - (ro.list.length - 1) / 2) * 20;
+				hudIcon(c, abilityIcon(ab), x, 106, 1.1);
+			});
+			c.globalAlpha = 1;
+		}
 		// コピーした ときの アイコン（大きく 出て 左上へ すいこまれる）
 		const ap = this.abilityPop;
 		if (ap) {
