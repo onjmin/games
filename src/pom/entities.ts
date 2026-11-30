@@ -50,6 +50,8 @@ export abstract class Entity {
 	layer = 1;
 	/** 倒した ときの 点 */
 	points = 100;
+	/** 黒い 光に とりつかれている（むらさきに 光り、すこし はやい。1回 当てると 光が にげて ふつうに もどる） */
+	possessed = false;
 
 	get cx(): number {
 		return this.x + this.w / 2;
@@ -70,6 +72,14 @@ export abstract class Entity {
 	/** プレイヤーの 攻撃が 当たった。効いたら true */
 	hurt(w: World, dmg: number, _fromX: number): boolean {
 		if (!this.enemy || this.invT > 0 || this.dead) return false;
+		// とりつかれて いたら、さいしょの 1回は 黒い 光を おいだすだけ
+		if (this.possessed) {
+			w.purify(this);
+			this.invT = 24;
+			this.vy = -2;
+			se.hit();
+			return true;
+		}
 		this.hp -= dmg;
 		this.invT = 8;
 		if (this.hp <= 0) this.die(w);

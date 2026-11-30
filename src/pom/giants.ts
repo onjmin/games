@@ -14,12 +14,14 @@
 //   ・おおかぜ：大きく はばたいて ポムを おしもどす。
 // 黒幕（nox）：敵に とりつく エネルギーの いきもの。各エリアの ボスを たおすと、ボスから 黒い 光（Wisp）が
 //   にげていく ＝ ボスたちは とりつかれていた という 伏線。エリア5の 地図の おくの「黒い 光」の 点で たたかう。
-//   まず とりついた 巨兵（むらさきに 光る）→ たおすと 本体が あらわれる。
+//   まず とりついた 巨兵（むらさきに 光る）→ ポムの 影から うんだ カゲポム → 本体。
 //   ・本体の まわりを 6つの 結晶が まわり、3つ 以上 あると 攻撃が きかない（バリア）。
 //   ・結晶うち：結晶を 1つずつ 光らせて（予告）ポムへ うつ。かべや 床に ささった 結晶は すいこめる。
 //     ぜんぶ うちつくすと 本体が むきだしに（すき）。しばらくで 結晶が もどる。
 //   ・やみの たま：うずまきに たまを まく（すいこめない）。おこると むきだしの あいだも まく。
 //   ・とりつき：近くに 敵を 2体 よびだす（すいこめる）。
+//   おこると なぞの 剣士が かけつけ、いっせんで 結晶を ぜんぶ くだく（shatter。1回だけ）。
+//   エリア2から ふつうの 敵にも とりつき はじめる（world.ts の HAUNT）。くわしくは STAGES.md「黒い 光の 物語」。
 
 import { noise, tone } from "../shared/audio";
 import { drawSprite, Pix, type Sprite, sprite } from "../shared/pixel";
@@ -57,6 +59,8 @@ const sfx = {
 		tone({ freq: 1600, to: 2600, dur: 0.1, type: "sine", vol: 0.08 }),
 	block: () =>
 		tone({ freq: 900, to: 700, dur: 0.08, type: "square", vol: 0.08 }),
+	squeak: () =>
+		tone({ freq: 1400, to: 2200, dur: 0.12, type: "triangle", vol: 0.05 }),
 };
 
 /** 横へ おす（マスの かべで 止まる） */
@@ -383,8 +387,20 @@ class Quake extends Entity {
 }
 
 /** 黒い 光：たおした ボスから にげだす 黒幕の かけら（さわれない。伏線） */
+/**
+ * 黒い 光（黒幕の かけら）。
+ * - boss：たおした ボスから ぬけて、くるくる まわって 右上へ にげる（つぎの エリアの ほう）
+ * - small：とりつかれた 敵から ぬける 小さな 光。すぐ 右上へ にげる
+ * - pass：画面の 上を 右へ さっと よこぎる（剣士が おいかける）
+ */
+export type WispMode = "boss" | "small" | "pass";
+
 export class Wisp extends Entity {
-	constructor(cx: number, cy: number) {
+	constructor(
+		cx: number,
+		cy: number,
+		readonly mode: WispMode = "boss",
+	) {
 		super();
 		this.w = 8;
 		this.h = 8;
@@ -395,38 +411,63 @@ export class Wisp extends Entity {
 
 	update(w: World): void {
 		this.t++;
-		if (this.t === 30) sfx.laugh();
-		if (this.t < 50) {
+		if (this.mode === "pass") {
+			if (this.t === 1) sfx.laugh();
+			this.x += 3.2;
+			this.y += Math.sin(this.t * 0.18) * 0.8;
+			if (this.t % 3 === 0) w.sparkle(this.cx, this.cy, 1);
+			if (this.x > w.camX + W + 30 || this.t > 240) this.dead = true;
+			return;
+		}
+		const small = this.mode === "small";
+		if (small && this.t === 6) sfx.squeak();
+		if (!small && this.t === 30) sfx.laugh();
+		const spinT = small ? 16 : 50;
+		if (this.t < spinT) {
 			// くるくる まわって
-			this.x += Math.cos(this.t * 0.25) * 2;
-			this.y += Math.sin(this.t * 0.25) * 1.5 - 0.5;
+			const r = small ? 1.2 : 2;
+			this.x += Math.cos(this.t * 0.35) * r;
+			this.y += Math.sin(this.t * 0.35) * r * 0.75 - 0.5;
 		} else {
 			// 右上へ にげる（つぎの エリアの ほう）
-			this.vx = Math.min(this.vx + 0.15, 4);
-			this.vy = Math.max(this.vy - 0.12, -3);
+			const max = small ? 3.4 : 4;
+			this.vx = Math.min(this.vx + (small ? 0.22 : 0.15), max);
+			this.vy = Math.max(this.vy - (small ? 0.18 : 0.12), -max * 0.75);
 			this.x += this.vx;
 			this.y += this.vy;
 		}
-		if (this.t % 3 === 0) w.sparkle(this.cx, this.cy, 1);
-		if (this.t > 200) this.dead = true;
+		if (this.t % (small ? 5 : 3) === 0) w.sparkle(this.cx, this.cy, 1);
+		if (this.t > (small ? 110 : 200)) this.dead = true;
 	}
 
 	draw(c: CanvasRenderingContext2D): void {
-		const cx = Math.round(this.cx);
-		const cy = Math.round(this.cy);
-		c.fillStyle = "#3a1d6388";
-		c.beginPath();
-		c.arc(cx, cy, 7 + (this.t % 8 < 4 ? 1 : 0), 0, Math.PI * 2);
-		c.fill();
-		c.fillStyle = "#b07aff";
-		c.beginPath();
-		c.arc(cx, cy, 4, 0, Math.PI * 2);
-		c.fill();
-		// 目
-		c.fillStyle = "#ff4a7a";
-		c.fillRect(cx - 1, cy - 1, 2, 2);
+		drawWisp(c, this.cx, this.cy, this.t, this.mode === "small" ? 0.6 : 1);
 	}
 }
+
+/** 黒い 光の 絵（k＝大きさ） */
+export const drawWisp = (
+	c: CanvasRenderingContext2D,
+	x: number,
+	y: number,
+	t: number,
+	k = 1,
+): void => {
+	const cx = Math.round(x);
+	const cy = Math.round(y);
+	c.fillStyle = "#3a1d6388";
+	c.beginPath();
+	c.arc(cx, cy, (7 + (t % 8 < 4 ? 1 : 0)) * k, 0, Math.PI * 2);
+	c.fill();
+	c.fillStyle = "#b07aff";
+	c.beginPath();
+	c.arc(cx, cy, Math.max(2, 4 * k), 0, Math.PI * 2);
+	c.fill();
+	// 目
+	c.fillStyle = "#ff4a7a";
+	if (k < 0.8) c.fillRect(cx, cy - 1, 1, 2);
+	else c.fillRect(cx - 1, cy - 1, 2, 2);
+};
 
 // ───────────────── いせきの 巨兵 ─────────────────
 
@@ -1110,6 +1151,21 @@ export class Nox extends BossBase<NoxState> {
 			return false;
 		}
 		return super.hurt(w, dmg, fromX);
+	}
+
+	/** 剣士の いっせんで 結晶が ぜんぶ くだけ、むきだしに なる */
+	shatter(w: World): void {
+		if (this.state === "dying") return;
+		for (let i = 0; i < this.ring; i++) {
+			const b = this.spin + i * ((Math.PI * 2) / 6);
+			w.sparkle(this.cx + Math.cos(b) * 26, this.cy + Math.sin(b) * 26, 4);
+		}
+		this.ring = 0;
+		sfx.shard();
+		sfx.block();
+		w.flash(6);
+		w.shake(12, 2);
+		this.go("bare");
 	}
 
 	update(w: World): void {

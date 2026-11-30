@@ -49,12 +49,19 @@ import {
 	StarBit,
 	Switch,
 } from "./entities";
-import { Wisp } from "./giants";
+import { drawWisp, Nox, Wisp } from "./giants";
 import { Helper } from "./helper";
 import { Level, type Spawn } from "./level";
 import { BGM, BOSS_BGM } from "./music";
 import { Player } from "./player";
-import { midDrop, midFlees, spawnAnyBoss, spawnMid } from "./rivals";
+import {
+	KenshiAlly,
+	midDrop,
+	midFlees,
+	Peek,
+	spawnAnyBoss,
+	spawnMid,
+} from "./rivals";
 import { se } from "./sound";
 import { type StageDef, seedKeys } from "./stages";
 import { text } from "./text";
@@ -124,6 +131,9 @@ const REGROW_T = 300;
 
 const smooth = (k: number): number => k * k * (3 - 2 * k);
 
+/** 黒い 光に とりつかれた 敵の わりあい（％）。ボスから にげた 光が エリアを すすむ ほど ひろがる */
+const HAUNT = [0, 12, 20, 28, 36];
+
 export class World {
 	room = 0;
 	level: Level;
@@ -164,6 +174,10 @@ export class World {
 	private midBoss: Entity | null = null;
 	/** たおした 中ボス（"部屋:列"） */
 	private midsDone = new Set<string>();
+	/** 黒幕との たたかいに 剣士が かけつけた */
+	private allyCame = false;
+	/** カゲポムが のぞいた 部屋 */
+	private peeked = new Set<number>();
 	/** いま 重なっている 扉（毎フレーム 作り直す） */
 	nearDoor: Door | null = null;
 	/** この プレイで とった たね */
@@ -415,9 +429,13 @@ export class World {
 		p.update(this, input);
 		this.updateMid();
 		this.updateSlots();
+		this.updateStory();
 		for (let i = 0, n = this.entities.length; i < n; i++) {
 			const e = this.entities[i];
 			if (!e.dead && !e.platform) e.update(this);
+			// とりつかれた 敵は すこし はやい（3フレームに 1回 よけいに 動く）
+			if (e.possessed && !e.dead && e.pulledT === 0 && this.t % 3 === 0)
+				e.update(this);
 		}
 		if (this.missT === 0) this.contacts();
 		// 溶岩に 落ちた 敵
@@ -430,6 +448,8 @@ export class World {
 			p.mode === "normal"
 		)
 			this.enterDoor();
+		// たおされた・すいこまれた・こおった とりつかれた 敵から 黒い 光が にげる
+		for (const e of this.entities) if (e.dead && e.possessed) this.purify(e);
 		this.entities = this.entities.filter((e) => !e.dead);
 		this.updateCamera(false);
 		if (this.shakeT > 0) this.shakeT--;
@@ -492,6 +512,8 @@ export class World {
 			if (!sl.alive) {
 				if (inView && sl.ready) {
 					sl.alive = ENEMY_OF[sl.s.ch](sl.x, sl.bottom);
+					if (sl.alive.foe && sl.alive.enemy && this.haunts(sl.s))
+						sl.alive.possessed = true;
 					this.add(sl.alive);
 					sl.ready = false;
 				} else if (!inView) sl.ready = true;
@@ -503,6 +525,7 @@ export class World {
 					e.cy < this.camY - H ||
 					e.cy > this.camY + H * 2
 				) {
+					e.possessed = false;
 					e.dead = true;
 					sl.alive = null;
 					sl.ready = !inView;
@@ -910,6 +933,154 @@ export class World {
 		this.shake(20, 3);
 	}
 
+	// ───────── 黒い 光の 物語 ─────────
+
+	/** とりつかれた 敵から 黒い 光を おいだす（小さな 光が 右上へ にげる） */
+	purify(e: Entity): void {
+		if (!e.possessed) return;
+		e.possessed = false;
+		this.add(new Wisp(e.cx, e.cy - 4, "small"));
+		this.sparkle(e.cx, e.cy, 3);
+	}
+
+	/** この 敵の 場所は とりつかれているか（場所で きまる。もどって 出なおしても 同じ） */
+	private haunts(s: Spawn): boolean {
+		const k = this.stage.kind;
+		if (k !== "stage" && k !== "ex") return false;
+		const rate = HAUNT[this.stage.area] ?? 0;
+		let h = 0;
+		for (const ch of this.stage.id)
+			h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+		h =
+			h +
+			Math.imul(s.tx + 1, 374761393) +
+			Math.imul(s.ty + 1, 668265263) +
+			Math.imul(this.room + 1, 1274126177);
+		h = Math.imul(h ^ (h >>> 15), 2246822519);
+		h = Math.imul(h ^ (h >>> 13), 3266489917);
+		h ^= h >>> 16;
+		return (h >>> 0) % 100 < rate;
+	}
+
+	/** いまの ボスは 黒い 光に とりつかれているか（エリアの ボス・大きな ボス・黒幕が うんだ カゲポム） */
+	private get bossHaunted(): boolean {
+		const b = this.boss;
+		if (!b || b === this.midBoss || this.stage.kind === "rush") return false;
+		const k = this.level.def.bossKind ?? this.stage.boss;
+		if (k === "kage") return !!this.level.def.possessed;
+		return k !== "nox" && k !== "kenshi";
+	}
+
+	private updateStory(): void {
+		// 黒幕が おこったら、剣士が かけつけて 結晶を くだく（1回だけ）
+		const b = this.boss;
+		if (
+			b instanceof Nox &&
+			!this.allyCame &&
+			b.angry &&
+			b.active &&
+			b.state !== "dying"
+		) {
+			this.allyCame = true;
+			this.add(new KenshiAlly(this, b));
+		}
+		// カゲポムが 遠くから のぞく（エリア4・5の きまった 部屋で 1回）
+		const pk = this.level.def.peek;
+		if (pk !== undefined && !this.peeked.has(this.room)) {
+			if (this.player.cx > pk * T) {
+				this.peeked.add(this.room);
+				const at = this.perch();
+				if (at) this.add(new Peek(at.x, at.bottom));
+			}
+		}
+	}
+
+	/** 画面の 右がわで、立てる 場所（上が 2マス あいている 床）を さがす */
+	private perch(): { x: number; bottom: number } | null {
+		const L = this.level;
+		const top = Math.floor((this.camY + 24) / T);
+		const low = Math.floor((this.camY + H - 12) / T);
+		const r = Math.floor((this.camX + W - 32) / T);
+		const l = Math.floor((this.camX + W / 2 + 40) / T);
+		for (let tx = r; tx >= l; tx--)
+			for (let ty = top; ty <= low; ty++) {
+				if (!L.standableAt(tx * T + T / 2, ty * T + 1)) continue;
+				if (L.solid(tx, ty - 1) || L.solid(tx, ty - 2)) continue;
+				const lava = this.lavaY;
+				if (lava !== null && ty * T >= lava) continue;
+				return { x: tx * T + T / 2, bottom: ty * T };
+			}
+		return null;
+	}
+
+	/** とりつかれた ボス・敵の まわりの むらさきの もや（front＝手前に 描く ぶん） */
+	private drawHaunts(c: CanvasRenderingContext2D, front: boolean): void {
+		const b = this.boss;
+		if (b && !b.dead && this.bossHaunted) this.haunt(c, b, front, true);
+		for (const e of this.entities)
+			if (e.possessed && !e.dead) this.haunt(c, e, front, false);
+	}
+
+	private haunt(
+		c: CanvasRenderingContext2D,
+		e: Entity,
+		front: boolean,
+		big: boolean,
+	): void {
+		const t = this.t;
+		const st = e as Entity & {
+			state?: string;
+			hidden?: boolean;
+			angry?: boolean;
+		};
+		if (st.hidden) return;
+		const dying = st.state === "dying";
+		if (dying && t % 4 < 2) return;
+		const angry = big && !!st.angry;
+		const cx = e.cx;
+		const cy = e.cy;
+		// まわる 黒い 光（ボス）：体の まわりを 回り、うしろ半分は 体の 奥に 描く
+		if (big) {
+			const a = t * 0.045;
+			const ox = cx + Math.cos(a) * (e.w / 2 + 10);
+			const oy = e.y + e.h * 0.3 + Math.sin(a) * 6;
+			if (Math.sin(a) > 0 === front) drawWisp(c, ox, oy, t, 0.7);
+		} else if (front) {
+			// 頭の 上で ゆれる 小さな 光
+			drawWisp(c, cx, e.y - 6 + Math.sin(t * 0.15) * 1.5, t, 0.5);
+		}
+		if (front) return;
+		const pulse = Math.sin(t * 0.12) * 2 + (angry ? 3 : 0);
+		const pad = big ? 8 : 4;
+		const rx = e.w / 2 + pad + pulse;
+		const ry = e.h / 2 + pad + pulse;
+		c.fillStyle = angry ? "#6a1d8a70" : "#4a2a8a58";
+		c.beginPath();
+		c.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+		c.fill();
+		c.fillStyle = "#8a3aff40";
+		c.beginPath();
+		c.ellipse(cx, cy, rx * 0.72, ry * 0.72, 0, 0, Math.PI * 2);
+		c.fill();
+		// ふちが ちらちら 光る
+		c.strokeStyle = t % 10 < 5 ? "#b07affaa" : "#7a3ac088";
+		c.lineWidth = 1;
+		c.beginPath();
+		c.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+		c.stroke();
+		// 立ちのぼる 黒い つぶ
+		const n = big ? (angry ? 7 : 4) : 2;
+		for (let i = 0; i < n; i++) {
+			const ph = (t * (big ? 0.012 : 0.02) + i / n) % 1;
+			const mx = cx + Math.sin(i * 2.4 + t * 0.03) * e.w * 0.45;
+			const my = e.bottom - ph * (e.h + 14);
+			c.globalAlpha = 1 - ph;
+			c.fillStyle = ph < 0.5 ? "#7a3ac0" : "#3a1d63";
+			c.fillRect(Math.round(mx), Math.round(my), 2, 2);
+		}
+		c.globalAlpha = 1;
+	}
+
 	// ───────── 中ボス ─────────
 
 	/** 中ボスの 場所に 来たら 画面を とめて 出す。たたかい中は 画面の 外へ 出られない */
@@ -1205,8 +1376,10 @@ export class World {
 		c.save();
 		c.translate(-this.camX, -this.camY);
 		this.drawTiles(c);
+		this.drawHaunts(c, false);
 		for (const layer of [0, 1])
 			for (const e of this.entities) if (e.layer === layer) e.draw(c, this);
+		this.drawHaunts(c, true);
 		this.player.draw(c, this);
 		for (const e of this.entities) if (e.layer === 2) e.draw(c, this);
 		this.drawParticles(c);

@@ -12,7 +12,12 @@
 //   ・いっせん（4回目〜）：きえて、ポムの 高さに 赤い 線（予告）→ 画面の はしから はしまで 切る。とぶか しゃがむ。
 //   ・よびだし：部下を 2人 よぶ（中ボスの ときだけ。部下は すいこめる）。
 //   ・刀の 雨（道場で おこったら）：床の しるしの 場所へ 刀が 落ちる。しるしの ない すきまに 立つ。
-// カゲポム（kage）：ポムの 影から 生まれた にせもの。ボスラッシュの さいごに まつ。
+//   剣士も 黒い 光を おっている。中ボスで 体力が なくなると、画面の 上を よこぎる 黒い 光に 気づき（!）、
+//   それを おって とびさる。道場で まけると ひざを つき、うなずいて、黒幕の いる 右上を 刀で さして さっていく。
+//   黒幕との たたかいで 黒幕が おこると かけつけ、いっせんで 結晶を ぜんぶ くだいて くれる（KenshiAlly）。
+// カゲポム（kage）：ポムの 影から 生まれた にせもの。ボスラッシュの さいごと、黒幕の 手前で まつ。
+//   エリア4・5では 遠くの 足場から ポムを 見て、わらって 黒い 光に なって きえる（Peek）。
+//   黒幕の 手前では、黒い 光が ポムの 影に とびこみ、影が はがれて カゲポムに なる（とりつかれて むらさきに 光る）。
 //   すがたは ポムの 色を ぬいた 影。ポムが いま もっている コピーの 形を まねる。
 //   ・かげダッシュ：ぎゅっと ちぢんで（予告）かべまで はしる。かべで 目を まわす。
 //   ・すいこみ：口を あけて ポムを すいよせ（予告）、影の 星を はく（かべで 止まると すいこめる）。
@@ -27,7 +32,7 @@ import { type PomPose, pomSprite } from "./art";
 import { BossBase, type BossKind, spawnBoss } from "./bosses";
 import { type Ability, MAX_FALL, T, W } from "./consts";
 import { ENEMY_OF, Entity } from "./entities";
-import { Nox, Robo, Roc } from "./giants";
+import { drawWisp, Nox, Robo, Roc, Wisp } from "./giants";
 import type { RoomDef } from "./level";
 import { type MidBossKind, midBossDrop, spawnMidBoss } from "./midbosses";
 import { se } from "./sound";
@@ -47,6 +52,17 @@ const sfx = {
 	slash: () => noise({ dur: 0.18, freq: 2800, to: 900, q: 1.2, vol: 0.18 }),
 	whoosh: () => noise({ dur: 0.3, freq: 700, to: 2200, q: 1, vol: 0.12 }),
 	suck: () => noise({ dur: 0.5, freq: 1600, to: 400, q: 1.2, vol: 0.1 }),
+	giggle: () => {
+		for (let i = 0; i < 3; i++)
+			tone({
+				freq: 900 + i * 120,
+				to: 700 + i * 120,
+				dur: 0.07,
+				type: "triangle",
+				vol: 0.06,
+				at: i * 0.09,
+			});
+	},
 	mirror: () => {
 		for (let i = 0; i < 3; i++)
 			tone({
@@ -69,7 +85,7 @@ export const spawnAnyBoss = (
 	possessed = false,
 ): BossBase => {
 	if (kind === "kenshi") return new Kenshi(cx, bottom, hp, 5, false);
-	if (kind === "kage") return new Kage(cx, bottom, hp);
+	if (kind === "kage") return new Kage(cx, bottom, hp, possessed);
 	if (kind === "robo") return new Robo(cx, bottom, hp, possessed);
 	if (kind === "roc") return new Roc(cx, bottom, hp);
 	if (kind === "nox") return new Nox(cx, bottom, hp);
@@ -270,7 +286,7 @@ class DarkStar extends Entity {
 
 // ───────────────── 剣士の 絵 ─────────────────
 
-type KenPose =
+export type KenPose =
 	| "stand"
 	| "run1"
 	| "run2"
@@ -278,7 +294,9 @@ type KenPose =
 	| "slash"
 	| "jump"
 	| "stab"
-	| "guard";
+	| "guard"
+	| "kneel"
+	| "point";
 
 const KW = 48;
 const KH = 40;
@@ -288,7 +306,7 @@ const KBASE = 37;
 const makeKenshi = (pose: KenPose, white: boolean): Sprite => {
 	const p = new Pix(KW, KH);
 	const cx = KCX;
-	const cy = KBASE - 9;
+	const cy = KBASE - (pose === "kneel" ? 5 : 9);
 	// 刀（左むきに 描く）
 	const blade = "#e8eef8";
 	const hilt = "#5a3a22";
@@ -362,13 +380,21 @@ const makeKenshi = (pose: KenPose, white: boolean): Sprite => {
 		case "stab":
 			sword(cx - 1, cy + 4, cx - 1, cy + 14);
 			break;
+		case "kneel":
+			// 刀を 地面に たてて ひざを つく
+			sword(cx - 10, cy - 4, cx - 10, KBASE);
+			break;
+		case "point":
+			// 刀で ななめ 上を さす
+			sword(cx - 6, cy - 6, cx - 20, cy - 20);
+			break;
 	}
 	p.outline("#14122a");
 	return sprite(white ? p.silhouette("#ffffff") : p, KCX, KBASE + 1);
 };
 
 const kenCache = new Map<string, Sprite>();
-const kenshiSprite = (pose: KenPose, white: boolean): Sprite => {
+export const kenshiSprite = (pose: KenPose, white: boolean): Sprite => {
 	const k = `${pose}:${white}`;
 	let s = kenCache.get(k);
 	if (!s) {
@@ -492,6 +518,10 @@ export class Kenshi extends BossBase<KenState> {
 	private lineX0 = 0;
 	private lineX1 = 0;
 	private rained = false;
+	/** にげる 黒い 光（中ボスの おわりに おう） */
+	private chase: Wisp | null = null;
+	/** 光を おって とびあがった フレーム */
+	private gone = 0;
 
 	/**
 	 * rank：会った 回数（0〜4＝エリア1〜5の 中ボス、5＝道場）。会うたびに わざが 1つ ふえる
@@ -771,32 +801,18 @@ export class Kenshi extends BossBase<KenState> {
 				}
 				break;
 			case "dying":
-				if (this.mid) {
-					// たおれずに 空へ とびさる（部下も いっしょに にげる）
-					if (this.st === 1) {
-						this.harmful = false;
-						this.enemy = false;
-						this.vy = -7.5;
-						this.vx = -this.dir * 1.5;
-						for (const e of this.crew)
-							if (!e.dead) {
-								e.dead = true;
-								w.poof(e.cx, e.cy);
-							}
-						sfx.whoosh();
-					}
-					this.x += this.vx;
-					this.y += this.vy;
-					this.vy += 0.12;
-					if (this.st > 70) {
-						this.dead = true;
-						w.bossDefeated(this);
-					}
-					return;
+				if (this.st === 1) {
+					this.harmful = false;
+					this.enemy = false;
+					this.vx = 0;
+					for (const e of this.crew)
+						if (!e.dead) {
+							e.dead = true;
+							w.poof(e.cx, e.cy);
+						}
 				}
-				this.vx = 0;
-				this.dyingTick(w);
-				return;
+				if (this.mid ? this.chaseTick(w) : this.farewellTick(w)) return;
+				break;
 		}
 		this.vy = Math.min(this.vy + 0.3, 7);
 		const wasGround = this.onGround;
@@ -816,6 +832,64 @@ export class Kenshi extends BossBase<KenState> {
 			this.go("rest");
 		}
 		this.fallOut(w);
+	}
+
+	/**
+	 * 中ボスの おわり：黒い 光が 画面の 上を よこぎる → 気づいて（!）→ おって とびさる。
+	 * 空へ とんだら true（ふつうの 落下は しない）
+	 */
+	private chaseTick(w: World): boolean {
+		const s = this.st;
+		if (s === 12) {
+			this.chase = new Wisp(w.camX - 12, w.camY + 46, "pass");
+			w.add(this.chase);
+		}
+		if (s === 22) sfx.glint();
+		if (!this.gone) {
+			// 光を 目で おい、頭の 上を とおりすぎたら とびあがって おう
+			if (s >= 22 && this.chase) this.dir = this.chase.cx < this.cx ? -1 : 1;
+			const passed = !!this.chase && this.chase.cx > this.cx + 24;
+			if (s < 40 || (!passed && s < 100)) return false;
+			this.gone = s;
+			this.dir = 1;
+			this.vy = -7.5;
+			this.vx = 2.6;
+			sfx.whoosh();
+			w.dust(this.cx, this.bottom);
+		}
+		this.x += this.vx;
+		this.y += this.vy;
+		this.vy += 0.12;
+		if (s > this.gone + 60) {
+			this.dead = true;
+			w.bossDefeated(this);
+		}
+		return true;
+	}
+
+	/** 道場で まけた：ひざを つく → 立って うなずく → 右上（黒幕の ほう）を 刀で さす → とびさる */
+	private farewellTick(w: World): boolean {
+		const s = this.st;
+		if (s === 60) this.face(w);
+		if (s === 104) {
+			this.dir = 1;
+			sfx.glint();
+		}
+		if (s < 150) return false;
+		if (s === 150) {
+			this.vy = -8;
+			this.vx = 2.4;
+			sfx.whoosh();
+			w.dust(this.cx, this.bottom);
+		}
+		this.x += this.vx;
+		this.y += this.vy;
+		this.vy += 0.12;
+		if (s > 210) {
+			this.dead = true;
+			w.bossDefeated(this);
+		}
+		return true;
 	}
 
 	private pose(): KenPose {
@@ -838,13 +912,43 @@ export class Kenshi extends BossBase<KenState> {
 			case "sleep":
 				return this.mid ? "jump" : "stand";
 			case "dying":
-				return "jump";
+				if (this.mid) return this.gone ? "jump" : "stand";
+				return this.st < 60
+					? "kneel"
+					: this.st < 104
+						? "stand"
+						: this.st < 150
+							? "point"
+							: "jump";
 			default:
 				return "stand";
 		}
 	}
 
 	draw(c: CanvasRenderingContext2D): void {
+		if (this.state === "dying") {
+			const s = this.st;
+			// うなずく
+			const nod = !this.mid && ((s >= 72 && s < 78) || (s >= 86 && s < 92));
+			drawSprite(
+				c,
+				kenshiSprite(this.pose(), false),
+				this.cx,
+				this.bottom + 1 + (nod ? 1 : 0),
+				this.dir > 0,
+			);
+			// 気づいた！
+			if (this.mid && s >= 22 && !this.gone) bang(c, this.cx, this.bottom - 44);
+			// 刀の さきが きらっと 光る
+			if (!this.mid && s >= 110 && s < 146 && s % 8 < 4) {
+				const gx = Math.round(this.cx + this.dir * 20);
+				const gy = Math.round(this.bottom - 29);
+				c.fillStyle = "#ffffff";
+				c.fillRect(gx - 3, gy, 7, 1);
+				c.fillRect(gx, gy - 3, 1, 7);
+			}
+			return;
+		}
 		// いっせんの 予告の 線
 		if (this.state === "flash" && this.hidden && this.st % 6 < 4) {
 			c.fillStyle = "#ff4a5a";
@@ -888,7 +992,11 @@ export class Kenshi extends BossBase<KenState> {
 
 const shadowCache = new Map<string, Sprite>();
 /** ポムの 絵を 影の 色に ぬりかえる（ふちと 目は 赤く 光る） */
-const shadowSprite = (pose: PomPose, ab: Ability, white: boolean): Sprite => {
+export const shadowSprite = (
+	pose: PomPose,
+	ab: Ability,
+	white: boolean,
+): Sprite => {
 	const key = `${pose}:${ab}:${white}`;
 	let s = shadowCache.get(key);
 	if (s) return s;
@@ -933,10 +1041,62 @@ export class Kage extends BossBase<KageState> {
 	private trail: { x: number; y: number; pose: PomPose; dir: number }[] = [];
 	private dived = false;
 	private bounced = false;
+	/** 生まれる ところ（黒い 光の 位置・影が はがれた 場所・立つ 場所） */
+	private wx = 0;
+	private wy = 0;
+	private peelX = 0;
+	private homeX = 0;
 
-	constructor(cx: number, bottom: number, hp: number) {
+	constructor(
+		cx: number,
+		bottom: number,
+		hp: number,
+		/** 黒い 光が ポムの 影から うみだす（黒幕の 手前） */
+		readonly born = false,
+	) {
 		super(cx, bottom, 13, 13, hp);
 		this.points = 10000;
+		if (born) this.hide(true);
+	}
+
+	/** 黒い 光が 空から おりて ポムの 影に とびこみ、影が はがれて 立つ */
+	private birth(w: World): void {
+		const s = this.st;
+		const p = w.player;
+		if (s === 1) {
+			this.homeX = this.x;
+			this.wx = w.camX + W / 2;
+			this.wy = w.camY - 10;
+		}
+		if (s < 60) {
+			const k = Math.min(1, s / 56);
+			this.wx += (p.cx - this.wx) * 0.08;
+			this.wy = w.camY - 10 + (p.bottom - 3 - (w.camY - 10)) * k * k;
+			if (s === 20) sfx.giggle();
+			return;
+		}
+		if (s === 60) {
+			this.peelX = p.cx;
+			this.x = p.cx - this.w / 2;
+			this.y = p.bottom - this.h;
+			w.flash(6);
+			w.sparkle(p.cx, p.bottom - 2, 6);
+			sfx.mirror();
+		}
+		if (s >= 96) {
+			// 立つ 場所へ すべっていく
+			const k = Math.min(1, (s - 96) / 40);
+			this.x =
+				this.peelX - this.w / 2 + (this.homeX - this.peelX + this.w / 2) * k;
+			this.dir = this.homeX > this.peelX ? 1 : -1;
+		}
+		if (s > 140) {
+			this.x = this.homeX;
+			this.hide(false);
+			this.go("roar");
+			w.shake(30, 2);
+			se.roar();
+		}
 	}
 
 	update(w: World): void {
@@ -946,6 +1106,10 @@ export class Kage extends BossBase<KageState> {
 		switch (this.state) {
 			case "sleep":
 				this.look = p.ability;
+				if (this.born) {
+					this.birth(w);
+					return;
+				}
 				this.sleepTick(w);
 				break;
 			case "roar":
@@ -1124,6 +1288,23 @@ export class Kage extends BossBase<KageState> {
 	}
 
 	draw(c: CanvasRenderingContext2D): void {
+		if (this.born && this.state === "sleep") {
+			const s = this.st;
+			if (s < 60) {
+				drawWisp(c, this.wx, this.wy, this.t, 0.9);
+				return;
+			}
+			// 影が 地面から はがれて 立ちあがる
+			const k = Math.min(1, (s - 60) / 30);
+			const pose: PomPose =
+				s < 96 ? "stand" : Math.floor(s / 5) % 2 ? "run1" : "run2";
+			c.save();
+			c.translate(Math.round(this.cx), Math.round(this.bottom));
+			c.scale(1, Math.max(0.1, k));
+			drawSprite(c, shadowSprite(pose, this.look, false), 0, 0, this.dir < 0);
+			c.restore();
+			return;
+		}
 		for (let i = 0; i < this.trail.length; i++) {
 			const g = this.trail[i];
 			c.globalAlpha = 0.12 + i * 0.05;
@@ -1149,6 +1330,192 @@ export class Kage extends BossBase<KageState> {
 		}
 		const s = shadowSprite(this.pose(), this.look, this.flashing);
 		drawSprite(c, s, this.cx + dx, this.bottom, this.dir < 0);
+	}
+}
+
+// ───────────────── 物語の 出番 ─────────────────
+
+/** 「!」（気づいた しるし） */
+const bang = (c: CanvasRenderingContext2D, x: number, y: number): void => {
+	const bx = Math.round(x);
+	const by = Math.round(y);
+	c.fillStyle = "#14112a";
+	c.fillRect(bx - 2, by - 1, 4, 10);
+	c.fillStyle = "#ffe14d";
+	c.fillRect(bx - 1, by, 2, 5);
+	c.fillRect(bx - 1, by + 6, 2, 2);
+};
+
+/**
+ * カゲポムの 伏線：遠くの 足場に あらわれて ポムを 見つめ、くすっと わらって
+ * 影の ように とけ、小さな 黒い 光に なって にげる。さわっても いたくない。
+ */
+export class Peek extends Entity {
+	private dir = -1;
+	private melt = 0;
+
+	constructor(cx: number, bottom: number) {
+		super();
+		this.w = 13;
+		this.h = 13;
+		this.x = cx - 6.5;
+		this.y = bottom - 13;
+		this.layer = 0;
+	}
+
+	update(w: World): void {
+		this.t++;
+		const p = w.player;
+		this.dir = p.cx < this.cx ? -1 : 1;
+		// 近づかれたら すぐ きえる
+		if (!this.melt && (this.t > 110 || Math.abs(p.cx - this.cx) < 48))
+			this.melt = 1;
+		if (this.t === 60) sfx.giggle();
+		if (this.melt) {
+			this.melt++;
+			if (this.melt === 24) {
+				w.add(new Wisp(this.cx, this.bottom - 4, "small"));
+				this.dead = true;
+			}
+		}
+	}
+
+	draw(c: CanvasRenderingContext2D): void {
+		const rise = Math.min(1, this.t / 16);
+		const k = this.melt ? Math.max(0.05, 1 - this.melt / 24) : rise;
+		const hop = this.t >= 60 && this.t < 72 ? 2 : 0;
+		c.save();
+		c.globalAlpha = 0.85;
+		c.translate(Math.round(this.cx), Math.round(this.bottom - hop));
+		c.scale(this.melt ? 1 + (1 - k) * 0.6 : 1, k);
+		drawSprite(
+			c,
+			shadowSprite(hop ? "jump" : "stand", "none", false),
+			0,
+			0,
+			this.dir < 0,
+		);
+		c.restore();
+	}
+}
+
+/**
+ * 黒幕との たたかいに かけつける 剣士（みかた。当たらない）。
+ * 画面の 左から とびこみ → 刀が 光り → 黒幕の 高さを いっせん（結晶が ぜんぶ くだける）→ ポムに うなずいて とびさる。
+ */
+export class KenshiAlly extends Entity {
+	private dir = 1;
+	private ex0 = 0;
+	private ey0 = 0;
+	private ex1 = 0;
+	private ey1 = 0;
+	private lineY = 0;
+	private lineX0 = 0;
+	private lineX1 = 0;
+
+	constructor(
+		w: World,
+		private readonly nox: Nox,
+	) {
+		super();
+		this.w = 16;
+		this.h = 20;
+		this.layer = 2;
+		const x = w.camX + 40;
+		this.ex0 = w.camX - 24;
+		this.ey0 = w.camY + 20;
+		this.ex1 = x - this.w / 2;
+		this.ey1 = floorBelow(w, x, w.camY + 20) - this.h;
+		this.x = this.ex0;
+		this.y = this.ey0;
+	}
+
+	update(w: World): void {
+		this.t++;
+		const s = this.t;
+		if (s <= 36) {
+			const k = s / 36;
+			this.x = this.ex0 + (this.ex1 - this.ex0) * k;
+			this.y =
+				this.ey0 + (this.ey1 - this.ey0) * k - Math.sin(Math.PI * k) * 30;
+			if (s === 1) sfx.whoosh();
+			if (s === 36) {
+				w.dust(this.cx, this.bottom);
+				se.stomp();
+			}
+			return;
+		}
+		if (s === 40) {
+			this.dir = this.nox.cx < this.cx ? -1 : 1;
+			sfx.glint();
+		}
+		if (s === 60) {
+			// いっせん：黒幕の 高さを 画面の はしから はしまで
+			this.lineY = this.nox.cy;
+			this.lineX0 = w.camX + 6;
+			this.lineX1 = w.camX + W - 6;
+			const toRight = this.dir > 0;
+			this.x = toRight ? this.lineX1 - this.w - 30 : this.lineX0 + 30;
+			sfx.slash();
+			this.nox.shatter(w);
+		}
+		if (s === 96) {
+			this.dir = w.player.cx < this.cx ? -1 : 1;
+		}
+		if (s === 136) {
+			this.vy = -8;
+			this.vx = this.cx > w.camX + W / 2 ? 2.4 : -2.4;
+			sfx.whoosh();
+			w.dust(this.cx, this.bottom);
+		}
+		if (s > 136) {
+			this.x += this.vx;
+			this.y += this.vy;
+			this.vy += 0.12;
+		}
+		if (s > 200) this.dead = true;
+	}
+
+	draw(c: CanvasRenderingContext2D): void {
+		const s = this.t;
+		// いっせんの あと
+		if (s >= 60 && s < 76) {
+			const k = (s - 60) / 16;
+			c.fillStyle = s < 64 ? "#ffffff" : `rgba(255,120,140,${1 - k})`;
+			const h = s < 64 ? 3 : 1;
+			c.fillRect(
+				this.lineX0,
+				Math.round(this.lineY - h / 2),
+				this.lineX1 - this.lineX0,
+				h,
+			);
+		}
+		const pose: KenPose =
+			s <= 36
+				? "jump"
+				: s < 60
+					? "stand"
+					: s < 96
+						? "slash"
+						: s < 136
+							? "stand"
+							: "jump";
+		const nod = (s >= 104 && s < 110) || (s >= 118 && s < 124);
+		drawSprite(
+			c,
+			kenshiSprite(pose, false),
+			this.cx,
+			this.bottom + 1 + (nod ? 1 : 0),
+			this.dir > 0,
+		);
+		// 刀が 光る（予告）
+		if (s >= 40 && s < 60 && s % 8 < 4) {
+			c.fillStyle = "#ffffff";
+			const gx = Math.round(this.cx + this.dir * 10);
+			const gy = Math.round(this.bottom - 6);
+			c.fillRect(gx - 3, gy, 7, 1);
+			c.fillRect(gx, gy - 3, 1, 7);
+		}
 	}
 }
 

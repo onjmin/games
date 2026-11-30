@@ -65,11 +65,12 @@ interface AreaSrc {
 	boss: BossKind;
 	bossHp: number;
 	game: GameKind;
-	/** 中ボス：[ステージ（0〜2）, 部屋, 列, しゅるい]。列から 画面 1つぶん（20マス）が たいらな 場所 */
 	/** 中ボス：[ステージ（0〜2）, 部屋, 左の 列, 床の 行, しゅるい]。列から 20マスは たいらな 床 */
 	mids: [number, number, number, number, MidKind][];
 	/** おまけの さいごに まつ 大きな ボス */
 	giant?: "robo" | "roc";
+	/** カゲポムが 遠くから のぞく：[ステージ（0〜2）, 部屋, ポムが こえる 列] */
+	peek?: [number, number, number];
 }
 
 const SRC: AreaSrc[] = [
@@ -133,6 +134,7 @@ const SRC: AreaSrc[] = [
 			[1, 0, 72, 12, "brazier"],
 			[1, 0, 4, 12, "kenshi"],
 		],
+		peek: [0, 0, 30],
 	},
 	{
 		color: "#c3c8d6",
@@ -149,6 +151,7 @@ const SRC: AreaSrc[] = [
 			[1, 2, 50, 12, "kenshi"],
 		],
 		giant: "robo",
+		peek: [0, 0, 14],
 	},
 ];
 
@@ -200,11 +203,18 @@ export const AREAS: AreaDef[] = SRC.map((s, area) => {
 			id: `${n}-${i + 1}`,
 			kind: "stage" as const,
 			rooms: rooms.map((r, ri) => {
+				const pk = s.peek;
+				const peek = pk && pk[0] === i && pk[1] === ri ? pk[2] : undefined;
 				const ms = s.mids.filter(([st, room]) => st === i && room === ri);
-				if (!ms.length) return r;
+				if (!ms.length) return peek === undefined ? r : { ...r, peek };
 				let rows = r.rows;
 				for (const [, , x, y, kind] of ms) rows = arenaClouds(rows, x, y, kind);
-				return { ...r, rows, mids: ms.map(([, , x, , kind]) => ({ x, kind })) };
+				return {
+					...r,
+					rows,
+					peek,
+					mids: ms.map(([, , x, , kind]) => ({ x, kind })),
+				};
 			}),
 		})),
 		ex: {
@@ -257,6 +267,13 @@ export const AREAS: AreaDef[] = SRC.map((s, area) => {
 								...GIANT_ROOM.robo,
 								bossKind: "robo",
 								bossHp: 30,
+								possessed: true,
+							},
+							// 黒い 光が ポムの 影から うみだした カゲポム
+							{
+								...RIVAL_ROOM.kage,
+								bossKind: "kage",
+								bossHp: 28,
 								possessed: true,
 							},
 							{ ...GIANT_ROOM.nox, bossKind: "nox", bossHp: 40 },

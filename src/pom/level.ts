@@ -71,6 +71,8 @@ export interface RoomDef {
 	possessed?: boolean;
 	/** 中ボス：x 列から 画面 1つぶんで 画面が とまり、たおすまで すすめない */
 	mids?: { x: number; kind: MidKind }[];
+	/** カゲポムが 遠くから のぞく（ポムが この 列を こえたら 画面の 右に 出る） */
+	peek?: number;
 	/** * の 場所に ならべる コピーの 星（左から） */
 	gifts?: Ability[];
 }

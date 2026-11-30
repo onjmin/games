@@ -1,4 +1,4 @@
-// ふわふわポム：場面（タイトル・エリアの 地図・あそぶ・ミニゲーム・結果）の 切りかえと 起動。
+// ふわふわポム：場面（タイトル・エリアの 地図・あそぶ・ミニゲーム・結果・エンディング）の 切りかえと 起動。
 //
 // セーブ（localStorage "games:pom:save2"）：クリアした ステージ・ステージごとの ひみつの たねと ハイスコア・
 // ミニゲームの ベストと メダル・つぎの ステージへ もっていく コピーと なかま。
@@ -12,6 +12,7 @@ import { drawSprite } from "../shared/pixel";
 import { Screen } from "../shared/screen";
 import {
 	abilityIcon,
+	bossSprite,
 	drawBackground,
 	enemySprite,
 	items,
@@ -19,6 +20,7 @@ import {
 	type Sky,
 	tileImg,
 } from "./art";
+import { fubukiSprite, kaniSprite, kinokoSprite, magmaSprite } from "./bossArt";
 import { ABILITIES, type Ability, H, T, W } from "./consts";
 import {
 	GAME_ORDER,
@@ -27,6 +29,7 @@ import {
 	type Minigame,
 } from "./minigames";
 import { BGM } from "./music";
+import { kenshiSprite, shadowSprite } from "./rivals";
 import { se } from "./sound";
 import { ALL_STAGES, AREAS, RUSH, type StageDef, seedKeys } from "./stages";
 import { FONT, text } from "./text";
@@ -130,7 +133,14 @@ const input = new Input({
 	],
 });
 
-type Scene = "title" | "map" | "play" | "result" | "game" | "gameResult";
+type Scene =
+	| "title"
+	| "map"
+	| "play"
+	| "result"
+	| "game"
+	| "gameResult"
+	| "ending";
 let scene: Scene = "title";
 let world: World | null = null;
 let game: { kind: GameKind; mg: Minigame } | null = null;
@@ -451,6 +461,13 @@ const step = (): void => {
 		stepMap();
 		return;
 	}
+	if (scene === "ending") {
+		if (sceneT > 120 && input.anyPressed("a", "start")) {
+			if (sceneT >= END.done) toMap();
+			else if (sceneT < END.night) sceneT = END.night;
+		}
+		return;
+	}
 	if (scene === "game" || scene === "gameResult") {
 		const g = game;
 		if (!g) return;
@@ -513,6 +530,13 @@ const step = (): void => {
 		if (w.result === "over" || (w.result === "clear" && w.clearT > 200)) {
 			finish(w);
 			w.hideBanner();
+			// 黒幕を たおしたら エンディング
+			if (w.result === "clear" && w.stage.id === "final") {
+				world = null;
+				bgm(BGM.meadow);
+				go("ending");
+				return;
+			}
 			go("result");
 		}
 		return;
@@ -575,6 +599,11 @@ if (import.meta.env.DEV)
 			unlockAll() {
 				save.clear = ALL_STAGES.map((s) => s.id);
 			},
+			ending(at = 0) {
+				world = null;
+				go("ending");
+				sceneT = at;
+			},
 		},
 	});
 
@@ -616,6 +645,201 @@ const drawTitleWorld = (c: CanvasRenderingContext2D): void => {
 		gy,
 		true,
 	);
+};
+
+// ───────── エンディング ─────────
+//
+// 夕方の 草原。黒い 光から ときはなたれた 5体の ボスが ならんで 歩いていき（ポムの 前で はねる）、
+// 右の がけに 剣士が おりて うなずき、空を 刀で さして さっていく。
+// さいごに カゲポムが 歩いてきて、ポムの となりで ちぢみ、ポムの 足もとの 影に もどる。夜に なって THE END。
+
+/** エンディングの きざみ（フレーム） */
+const END = {
+	parade: 60,
+	ken: 740,
+	kage: 950,
+	night: 1110,
+	done: 1260,
+} as const;
+
+const POM_X = 96;
+
+/** 行進する ボス（左むきの 絵を 右むきに して 描く） */
+const PARADE: ((f: number) => {
+	img: HTMLCanvasElement;
+	ax: number;
+	ay: number;
+})[] = [
+	() => kinokoSprite("stand", "normal", false),
+	(f) => kaniSprite(f % 2 ? "walk" : "stand", "normal", false),
+	() => fubukiSprite("stand", "normal", false),
+	(f) => magmaSprite(f % 2 ? "walk1" : "walk2", "normal", false),
+	() => bossSprite("normal"),
+];
+
+/** 小さな ハート */
+const heart = (c: CanvasRenderingContext2D, x: number, y: number): void => {
+	const hx = Math.round(x);
+	const hy = Math.round(y);
+	c.fillStyle = "#ff6a9a";
+	c.fillRect(hx - 3, hy, 2, 2);
+	c.fillRect(hx + 1, hy, 2, 2);
+	c.fillRect(hx - 3, hy + 1, 6, 2);
+	c.fillRect(hx - 2, hy + 3, 4, 1);
+	c.fillRect(hx - 1, hy + 4, 2, 1);
+};
+
+const drawEndingWorld = (c: CanvasRenderingContext2D): void => {
+	const t = sceneT;
+	drawBackground(c, "dusk", 0, 40, t);
+	const gy = H - 32;
+	for (let x = 0; x < W; x += T) {
+		const v = x / T;
+		c.drawImage(tileImg("grass", v % 4), x, gy);
+		c.drawImage(tileImg("dirt", v % 4), x, gy + T);
+	}
+	// 右の がけ
+	const cliffX = 256;
+	const cliffY = gy - 2 * T;
+	for (let x = cliffX; x < W; x += T) {
+		const v = x / T;
+		c.drawImage(tileImg("grass", v % 4), x, cliffY);
+		c.drawImage(tileImg("dirt", v % 4), x, cliffY + T);
+	}
+
+	// ボスの 行進（ポムの 前を とおる とき はねて ハート）
+	let cheer = false;
+	for (let i = 0; i < PARADE.length; i++) {
+		const k = t - END.parade - i * 80;
+		if (k < 0) continue;
+		const x = -40 + k * 1.1;
+		if (x > W + 60) continue;
+		const near = Math.abs(x - POM_X) < 22;
+		const hop = near ? Math.abs(Math.sin((x - POM_X) * 0.14)) * 10 : 0;
+		const bob = Math.floor(k / 10) % 2;
+		drawSprite(c, PARADE[i](Math.floor(k / 10)), x, gy + 1 - bob - hop, true);
+		if (near) {
+			cheer = true;
+			heart(c, x, gy - 60 - hop);
+		}
+	}
+
+	// 剣士：がけに おりて、うなずき、空を さして さっていく
+	const kt = t - END.ken;
+	if (kt >= 0 && kt < 200) {
+		const kx = 290;
+		let ky = cliffY + 1;
+		let kxx = kx;
+		let pose: "jump" | "stand" | "point" = "stand";
+		let right = false;
+		if (kt < 30) {
+			ky = cliffY + 1 - (1 - kt / 30) * 120;
+			pose = "jump";
+		} else if (kt < 100) {
+			if ((kt >= 60 && kt < 66) || (kt >= 74 && kt < 80)) ky += 1;
+		} else if (kt < 150) {
+			pose = "point";
+			right = true;
+			if (kt >= 110 && kt % 8 < 4) {
+				c.fillStyle = "#ffffff";
+				c.fillRect(kx + 20 - 3, cliffY - 29, 7, 1);
+				c.fillRect(kx + 20, cliffY - 32, 1, 7);
+			}
+		} else {
+			const f = kt - 150;
+			pose = "jump";
+			right = true;
+			kxx = kx + f * 2.4;
+			ky = cliffY + 1 - f * 7 + f * f * 0.06;
+		}
+		drawSprite(c, kenshiSprite(pose, false), kxx, ky, right);
+	}
+
+	// カゲポム：歩いてきて ポムを 見つめ、ちぢんで ポムの 影に もどる
+	const gt = t - END.kage;
+	const merged = gt >= 150;
+	const kageNear = gt >= 50 && !merged;
+	if (gt >= 0 && !merged) {
+		let x = Math.min(POM_X - 24, -16 + gt * 1.4);
+		let k = 1;
+		if (gt >= 110) {
+			const m = (gt - 110) / 40;
+			x = POM_X - 24 + 24 * m;
+			k = Math.max(0.08, 1 - m);
+		}
+		const walking = x < POM_X - 24 && gt < 110;
+		const pose = walking
+			? Math.floor(gt / 6) % 2
+				? "walk1"
+				: "walk2"
+			: "stand";
+		c.save();
+		c.translate(Math.round(x), gy);
+		c.scale(1 + (1 - k) * 0.8, k);
+		drawSprite(c, shadowSprite(pose, "none", false), 0, 0, false);
+		c.restore();
+		if (gt >= 80 && gt < 110) heart(c, POM_X - 12, gy - 26);
+	}
+	// ポムの 足もとの 影（もどった カゲポム）
+	if (merged) {
+		c.fillStyle = "#2a1a4a66";
+		c.beginPath();
+		c.ellipse(POM_X, gy, 8, 2, 0, 0, Math.PI * 2);
+		c.fill();
+	}
+
+	// ポム
+	const joy = cheer || (merged && gt < 190);
+	const hop = joy ? Math.abs(Math.sin(t * 0.2)) * 6 : 0;
+	const pose = joy ? (hop > 3 ? "jump" : "land") : "stand";
+	drawSprite(c, pomSprite(pose, "none", 0), POM_X, gy - hop, kageNear);
+
+	// 夜に なる
+	if (t >= END.night - 40) {
+		const k = Math.min(1, (t - (END.night - 40)) / 80);
+		c.fillStyle = `rgba(10,8,30,${0.55 * k})`;
+		c.fillRect(0, 0, W, H);
+		for (let i = 0; i < 26; i++) {
+			const sx = (i * 97 + 13) % W;
+			const sy = (i * 53 + 7) % 80;
+			if ((t / 8 + i) % 7 < 1) continue;
+			c.globalAlpha = k;
+			c.fillStyle = i % 3 ? "#ffffff" : "#ffe14d";
+			c.fillRect(sx, sy, 1, 1);
+		}
+		c.globalAlpha = 1;
+	}
+	// 白から ひらく
+	if (t < 40) {
+		c.fillStyle = `rgba(255,255,255,${1 - t / 40})`;
+		c.fillRect(0, 0, W, H);
+	}
+};
+
+const drawEndingHud = (c: CanvasRenderingContext2D): void => {
+	const t = sceneT;
+	if (t >= END.night + 20) {
+		c.globalAlpha = Math.min(1, (t - END.night - 20) / 30);
+		text(c, "THE END", W / 2, 40, {
+			size: 24,
+			align: "center",
+			color: "#ffe14d",
+		});
+		c.globalAlpha = 1;
+	}
+	if (t >= END.night + 70) {
+		c.globalAlpha = Math.min(1, (t - END.night - 70) / 30);
+		text(c, "THANK YOU FOR PLAYING!", W / 2, 74, {
+			size: 9,
+			align: "center",
+		});
+		c.globalAlpha = 1;
+	}
+	if (t >= END.done && Math.floor(t / 30) % 2 === 0)
+		text(c, `${input.usingTouch ? "A" : "Z"} ▶`, W / 2, 96, {
+			size: 9,
+			align: "center",
+		});
 };
 
 const AREA_SKY: Sky[] = ["day", "sea", "snow", "volcano", "ruins"];
@@ -1045,12 +1269,14 @@ const draw = (): void => {
 	const lc = screen.lctx;
 	if (scene === "title") drawTitleWorld(lc);
 	else if (scene === "map") drawMapWorld(lc);
+	else if (scene === "ending") drawEndingWorld(lc);
 	else if (game) game.mg.drawLow(lc);
 	else world?.draw(lc);
 	screen.present();
 	const c = screen.ctx;
 	if (scene === "title") drawTitleHud(c);
 	else if (scene === "map") drawMapHud(c);
+	else if (scene === "ending") drawEndingHud(c);
 	else if (game) {
 		game.mg.drawHud(c);
 		if (paused) drawPause(c);
