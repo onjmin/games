@@ -554,7 +554,7 @@ export class Kenshi extends BossBase<KenState> {
 		for (let i = 0; i < n && this.crew.length < 3; i++) {
 			const side = i % 2 ? -1 : 1;
 			const x = clamp(
-				w.camX + W / 2 + side * 124,
+				(w.arena.x0 + w.arena.x1) / 2 + side * 124,
 				T * 1.5,
 				w.level.pw - T * 1.5,
 			);
@@ -604,8 +604,9 @@ export class Kenshi extends BossBase<KenState> {
 					if (this.st === 1) {
 						this.ex1 = this.x;
 						this.ey1 = this.y;
-						const side = this.cx > w.camX + W / 2 ? 1 : -1;
-						this.ex0 = side > 0 ? w.camX + W + 8 : w.camX - this.w - 8;
+						const a = w.arena;
+						const side = this.cx > (a.x0 + a.x1) / 2 ? 1 : -1;
+						this.ex0 = side > 0 ? a.x1 + 8 : a.x0 - this.w - 8;
 						this.ey0 = this.y - 30;
 						this.dir = -side;
 						this.hide(true);

@@ -437,6 +437,7 @@ export class World {
 			if (e.possessed && !e.dead && e.pulledT === 0 && this.t % 3 === 0)
 				e.update(this);
 		}
+		this.keepMidInArena();
 		if (this.missT === 0) this.contacts();
 		// 溶岩に 落ちた 敵
 		for (const e of this.entities)
@@ -659,11 +660,12 @@ export class World {
 		const p = this.player;
 		const tx = p.cx - W / 2 + p.dir * (p.dashing ? 34 : 18);
 		const ty = p.cy - H * 0.56;
-		this.cx += (tx - this.cx) * (snap ? 1 : 0.1);
+		// 中ボス戦：たたかう 場所へ すうっと よせて とめる（いきなり とばない）。おわれば また ポムを ゆっくり おう
+		const lk = this.lock;
+		const fx = lk ? Math.max(0, Math.min(this.level.pw - W, lk.x0)) : tx;
+		this.cx += (fx - this.cx) * (snap ? 1 : lk ? 0.08 : 0.1);
 		this.cy += (ty - this.cy) * (snap ? 1 : 0.12);
 		this.cx = Math.max(0, Math.min(this.level.pw - W, this.cx));
-		const lk = this.lock;
-		if (lk) this.cx = Math.max(lk.x0, Math.min(lk.x1 - W, this.cx));
 		this.cy = Math.max(0, Math.min(this.level.ph - H, this.cy));
 		let sx = 0;
 		let sy = 0;
@@ -1082,6 +1084,19 @@ export class World {
 	}
 
 	// ───────── 中ボス ─────────
+
+	/** いま 見せる はば（中ボス戦なら たたかう 場所。カメラが まだ よっている とちゅうでも こちら） */
+	get arena(): { x0: number; x1: number } {
+		return this.lock ?? { x0: this.camX, x1: this.camX + W };
+	}
+
+	/** 中ボスを たたかう 場所の 中に とどめる（とびこむ・とびさる・かくれている ときは のぞく） */
+	private keepMidInArena(): void {
+		const b = this.midBoss;
+		const lk = this.lock;
+		if (!b || !lk || b.dead || !b.enemy) return;
+		b.x = Math.max(lk.x0, Math.min(lk.x1 - b.w, b.x));
+	}
 
 	/** 中ボスの 場所に 来たら 画面を とめて 出す。たたかい中は 画面の 外へ 出られない */
 	private updateMid(): void {

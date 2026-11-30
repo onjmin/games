@@ -951,8 +951,10 @@ abstract class MidBase<S extends string> extends BossBase<S | "dizzy"> {
 		if (this.st === 1) {
 			this.ex1 = this.x;
 			this.ey1 = this.y;
-			const side = this.cx > w.camX + W / 2 ? 1 : -1;
-			this.ex0 = side > 0 ? w.camX + W + 8 : w.camX - this.w - 8;
+			// たたかう 場所の そとから（カメラが まだ よっている とちゅうでも）
+			const a = w.arena;
+			const side = this.cx > (a.x0 + a.x1) / 2 ? 1 : -1;
+			this.ex0 = side > 0 ? a.x1 + 8 : a.x0 - this.w - 8;
 			this.ey0 = fly ? this.y : this.y - 24;
 			this.dir = -side;
 			this.hide(true);
@@ -977,8 +979,20 @@ abstract class MidBase<S extends string> extends BossBase<S | "dizzy"> {
 	protected fall(w: World, g = 0.3): { wallX: boolean; wallY: boolean } {
 		this.vy = Math.min(this.vy + g, 7);
 		const r = w.moveBody(this);
+		// たたかう 場所の はしは かべ（ころがる わざで 画面の そとへ 出ていかない。はしで はねかえる）
+		let wall = r.wallX;
+		const lk = w.lock;
+		if (lk && !this.hidden && this.state !== "dying") {
+			if (this.x < lk.x0) {
+				this.x = lk.x0;
+				wall = true;
+			} else if (this.x + this.w > lk.x1) {
+				this.x = lk.x1 - this.w;
+				wall = true;
+			}
+		}
 		this.fallOut(w);
-		return r;
+		return { wallX: wall, wallY: r.wallY };
 	}
 
 	protected commonTick(w: World): boolean {
