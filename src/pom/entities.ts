@@ -2,7 +2,7 @@
 // 座標は 世界の px（x, y は 左上）。描くときは World が カメラぶん ずらして くれる。
 
 import { drawSprite } from "../shared/pixel";
-import { bossSprite, enemySprite, items, TILE, tileImg } from "./art";
+import { enemySprite, items, TILE, tileImg } from "./art";
 import { type Ability, GRAVITY, MAX_FALL, T } from "./consts";
 import type { Level } from "./level";
 import { se } from "./sound";
@@ -34,6 +34,8 @@ export abstract class Entity {
 	breaksOnTouch = false;
 	/** 弾が つきぬけない（ボス） */
 	blocksShots = false;
+	/** 敵の とびどうぐ（パラソルの たてで はじける） */
+	shot = false;
 	/** 上に 乗れる 動く 床。dx・dy は この フレームで 動いた ぶん */
 	platform = false;
 	dx = 0;
@@ -623,6 +625,800 @@ export class Crab extends Enemy {
 	}
 }
 
+// ───────────── 剣・斧・ふしぎな いきもの ─────────────
+
+/** ナイトン：まるい よろいの 小さな 騎士。近づくと 剣を ふりかぶって 切る。のみこむと 剣 */
+export class Knight extends Enemy {
+	private st: "walk" | "raise" | "slash" = "walk";
+	private pt = 0;
+	private cool = 30;
+	constructor(cx: number, bottom: number) {
+		super(cx, bottom, 12, 11);
+		this.ability = "sword";
+		this.points = 200;
+	}
+	update(w: World): void {
+		this.tick();
+		if (this.pulled()) return;
+		this.pt++;
+		if (this.cool > 0) this.cool--;
+		const p = w.player;
+		if (this.st === "walk") {
+			const dx = p.cx - this.cx;
+			if (
+				this.cool === 0 &&
+				Math.abs(dx) < 40 &&
+				Math.abs(p.cy - this.cy) < 18
+			) {
+				this.dir = Math.sign(dx) || this.dir;
+				this.st = "raise";
+				this.pt = 0;
+			}
+			this.walk(w, 0.5);
+			return;
+		}
+		this.vx = 0;
+		if (this.st === "raise" && this.pt > 18) {
+			this.st = "slash";
+			this.pt = 0;
+			if (w.onScreen(this)) se.slash();
+		} else if (this.st === "slash") {
+			// ふみこんで 切る
+			if (this.pt < 6) this.vx = this.dir * 1.2;
+			if (this.pt < 10)
+				hurtFriends(
+					w,
+					{
+						x: this.dir > 0 ? this.x + this.w - 2 : this.x - 14,
+						y: this.y - 2,
+						w: 16,
+						h: this.h + 2,
+					},
+					this.cx,
+				);
+			else {
+				this.st = "walk";
+				this.cool = 70;
+			}
+		}
+		this.fall(w);
+	}
+	draw(c: CanvasRenderingContext2D): void {
+		const f =
+			this.st === "raise"
+				? 2
+				: this.st === "slash"
+					? 3
+					: Math.floor(this.t / 8) % 2;
+		const dx =
+			this.st === "raise" && this.pt > 10 ? (this.pt % 4 < 2 ? -1 : 1) : 0;
+		drawSprite(
+			c,
+			enemySprite("knight", f),
+			this.cx + dx,
+			this.bottom,
+			this.dir < 0,
+		);
+	}
+}
+
+/** キコリス：おのを かついだ りす。見つけると おのを 弧を えがいて なげる。のみこむと 斧 */
+export class Kikoris extends Enemy {
+	private st: "walk" | "wind" | "empty" = "walk";
+	private pt = 0;
+	private cool = 50;
+	private axe: EnemyAxe | null = null;
+	constructor(cx: number, bottom: number) {
+		super(cx, bottom, 12, 11);
+		this.ability = "axe";
+		this.points = 200;
+	}
+	update(w: World): void {
+		this.tick();
+		if (this.pulled()) return;
+		this.pt++;
+		if (this.cool > 0) this.cool--;
+		const p = w.player;
+		const dx = p.cx - this.cx;
+		if (this.st === "walk") {
+			if (
+				this.cool === 0 &&
+				Math.abs(dx) < 120 &&
+				Math.abs(p.cy - this.cy) < 48 &&
+				w.onScreen(this)
+			) {
+				this.dir = Math.sign(dx) || this.dir;
+				this.st = "wind";
+				this.pt = 0;
+			}
+			this.walk(w, 0.35);
+			return;
+		}
+		this.vx = 0;
+		if (this.st === "wind" && this.pt > 24) {
+			this.axe = new EnemyAxe(
+				this.cx + this.dir * 6,
+				this.y,
+				this.dir,
+				Math.abs(dx),
+			);
+			w.add(this.axe);
+			this.st = "empty";
+			this.pt = 0;
+			se.whoosh();
+		} else if (this.st === "empty" && (this.axe?.dead || this.pt > 110)) {
+			// おのが もどってくるまで まつ（あたらしい おのを とりだす）
+			this.axe = null;
+			this.st = "walk";
+			this.cool = 90;
+		}
+		this.fall(w);
+	}
+	draw(c: CanvasRenderingContext2D): void {
+		const f =
+			this.st === "wind"
+				? 2
+				: this.st === "empty"
+					? 3
+					: Math.floor(this.t / 10) % 2;
+		drawSprite(c, enemySprite("kikori", f), this.cx, this.bottom, this.dir < 0);
+	}
+}
+
+/** キコリスの おの：弧を えがいて とぶ（すいこめる・こうげきで はじける） */
+export class EnemyAxe extends Entity {
+	constructor(cx: number, cy: number, dir: number, dist: number) {
+		super();
+		this.w = 10;
+		this.h = 10;
+		this.x = cx - 5;
+		this.y = cy - 5;
+		// とどく きょりに あわせて なげる つよさを かえる（だいたい 44 フレームで 着地）
+		this.vx = dir * Math.max(1.2, Math.min(2.6, dist / 44));
+		this.vy = -3.6;
+		this.enemy = true;
+		this.inhalable = true;
+		this.harmful = true;
+		this.breaksOnTouch = true;
+		this.shot = true;
+		this.points = 0;
+		this.layer = 2;
+	}
+	update(w: World): void {
+		this.tick();
+		if (this.pulled()) return;
+		this.vy = Math.min(this.vy + 0.16, 4);
+		this.x += this.vx;
+		this.y += this.vy;
+		if (this.t % 10 === 0 && w.onScreen(this)) se.axeSpin();
+		if (
+			w.level.solid(Math.floor(this.cx / T), Math.floor(this.cy / T)) ||
+			this.t > 160
+		)
+			this.die(w);
+		this.fallOut(w);
+	}
+	die(w: World): void {
+		this.dead = true;
+		w.debris(this.cx, this.cy, "#c9d3e3", 4);
+	}
+	draw(c: CanvasRenderingContext2D): void {
+		const a = items().axeSpin;
+		drawSprite(c, a[Math.floor(this.t / 3) % 4], this.cx, this.cy, this.vx < 0);
+	}
+}
+
+/** ドラコロ：ちいさな ドラゴン。ふわふわ 飛び、ときどき 小さな 火の玉を はく。のみこむと ドラゴン */
+export class Drako extends Enemy {
+	private readonly x0: number;
+	private y0: number;
+	private pt = 40;
+	private mouth = 0;
+	constructor(cx: number, bottom: number) {
+		super(cx, bottom - 4, 14, 11);
+		this.ability = "dragon";
+		this.points = 200;
+		this.x0 = this.x;
+		this.y0 = this.y;
+	}
+	update(w: World): void {
+		this.tick();
+		if (this.pulled()) {
+			this.y0 = this.y;
+			return;
+		}
+		const p = w.player;
+		this.dir = this.facing(w);
+		// プレイヤーの ほうへ 少し よる（もとの 場所から 48px まで）
+		const tx = Math.max(
+			this.x0 - 48,
+			Math.min(this.x0 + 48, p.cx - this.w / 2),
+		);
+		this.x += Math.max(-0.4, Math.min(0.4, (tx - this.x) * 0.01));
+		this.y = this.y0 + Math.sin(this.t * 0.07) * 6;
+		if (this.mouth > 0) {
+			this.mouth--;
+			if (this.mouth === 8) {
+				const vy = Math.max(-0.8, Math.min(0.8, (p.cy - this.cy) / 70));
+				w.add(
+					new EnemyFire(
+						this.dir > 0 ? this.x + this.w : this.x,
+						this.cy + 1,
+						this.dir,
+						vy,
+					),
+				);
+				se.ember();
+			}
+		} else if (
+			++this.pt > 120 &&
+			w.onScreen(this) &&
+			Math.abs(p.cy - this.cy) < 64
+		) {
+			this.pt = 0;
+			this.mouth = 18;
+		}
+	}
+	draw(c: CanvasRenderingContext2D): void {
+		const f = this.mouth > 0 ? 2 : Math.floor(this.t / 7) % 2;
+		drawSprite(
+			c,
+			enemySprite("drako", f),
+			this.cx,
+			this.bottom + 4,
+			this.dir < 0,
+		);
+	}
+}
+
+/** ドラコロの 小さな 火の玉（こうげきで けせる） */
+export class EnemyFire extends Entity {
+	constructor(x: number, cy: number, dir: number, vy: number) {
+		super();
+		this.w = 7;
+		this.h = 7;
+		this.x = x - 3.5;
+		this.y = cy - 3.5;
+		this.vx = dir * 1.9;
+		this.vy = vy;
+		this.enemy = true;
+		this.harmful = true;
+		this.breaksOnTouch = true;
+		this.shot = true;
+		this.points = 0;
+		this.layer = 2;
+	}
+	update(w: World): void {
+		this.t++;
+		this.x += this.vx;
+		this.y += this.vy;
+		if (this.t % 5 === 0) w.ember(this.cx, this.cy);
+		if (
+			w.level.solid(Math.floor(this.cx / T), Math.floor(this.cy / T)) ||
+			this.t > 110
+		)
+			this.die(w);
+	}
+	die(w: World): void {
+		this.dead = true;
+		w.ember(this.cx, this.cy);
+		w.ember(this.cx, this.cy);
+	}
+	draw(c: CanvasRenderingContext2D): void {
+		drawSprite(c, items().ember, this.cx, this.cy, this.t % 6 < 3);
+	}
+}
+
+/** マジョリン：ほうきに のった 見習い 魔女。波を えがいて 飛び、きらきらを まく。のみこむと 魔女 */
+export class Majo extends Enemy {
+	private readonly x0: number;
+	private y0: number;
+	private pt = 30;
+	private cast = 0;
+	constructor(cx: number, bottom: number) {
+		super(cx, bottom - 4, 14, 12);
+		this.ability = "witch";
+		this.points = 200;
+		this.x0 = this.x;
+		this.y0 = this.y;
+	}
+	update(w: World): void {
+		this.tick();
+		if (this.pulled()) {
+			this.y0 = this.y;
+			return;
+		}
+		if (this.cast > 0) {
+			this.cast--;
+			if (this.cast === 10) {
+				// プレイヤーへ むけて 3つ ばらまく
+				const p = w.player;
+				const a = Math.atan2(p.cy - this.cy, p.cx - this.cx);
+				for (const d of [-0.4, 0, 0.4])
+					w.add(
+						new Twinkle(
+							this.cx,
+							this.cy,
+							Math.cos(a + d) * 1.2,
+							Math.sin(a + d) * 1.2,
+						),
+					);
+				se.magic();
+			}
+		} else {
+			this.x += this.dir * 0.8;
+			if (Math.abs(this.x - this.x0) > 90) this.dir = this.x > this.x0 ? -1 : 1;
+			if (++this.pt > 110 && w.onScreen(this)) {
+				this.pt = 0;
+				this.cast = 22;
+			}
+		}
+		this.y = this.y0 + Math.sin(this.t * 0.05) * 16;
+	}
+	draw(c: CanvasRenderingContext2D): void {
+		const f = this.cast > 0 ? 2 : Math.floor(this.t / 6) % 2;
+		drawSprite(
+			c,
+			enemySprite("majo", f),
+			this.cx,
+			this.bottom + 4,
+			this.dir < 0,
+		);
+	}
+}
+
+/** マジョリンの きらきら（ゆっくり とぶ・こうげきで けせる） */
+export class Twinkle extends Entity {
+	constructor(cx: number, cy: number, vx: number, vy: number) {
+		super();
+		this.w = 7;
+		this.h = 7;
+		this.x = cx - 3.5;
+		this.y = cy - 3.5;
+		this.vx = vx;
+		this.vy = vy;
+		this.enemy = true;
+		this.harmful = true;
+		this.breaksOnTouch = true;
+		this.shot = true;
+		this.points = 0;
+		this.layer = 2;
+	}
+	update(w: World): void {
+		this.t++;
+		this.x += this.vx;
+		this.y += this.vy;
+		if (
+			w.level.solid(Math.floor(this.cx / T), Math.floor(this.cy / T)) ||
+			this.t > 120
+		)
+			this.die(w);
+	}
+	die(w: World): void {
+		this.dead = true;
+		w.sparkle(this.cx, this.cy, 1);
+	}
+	draw(c: CanvasRenderingContext2D): void {
+		if (this.t > 100 && this.t % 4 < 2) return;
+		drawSprite(c, items().twinkle, this.cx, this.cy, this.t % 8 < 4);
+	}
+}
+
+/** ユニポコ：ユニコーンの 子ども。ポムを 見つけると 足で 地面を かいて とっしん。のみこむと ユニコーン */
+export class Pony extends Enemy {
+	private st: "walk" | "paw" | "charge" | "rest" = "walk";
+	private pt = 0;
+	private cool = 40;
+	constructor(cx: number, bottom: number) {
+		super(cx, bottom, 14, 11);
+		this.ability = "unicorn";
+		this.points = 200;
+	}
+	update(w: World): void {
+		this.tick();
+		if (this.pulled()) return;
+		this.pt++;
+		if (this.cool > 0) this.cool--;
+		const p = w.player;
+		switch (this.st) {
+			case "walk": {
+				const dx = p.cx - this.cx;
+				if (
+					this.cool === 0 &&
+					Math.abs(p.cy - this.cy) < 16 &&
+					Math.abs(dx) < 120 &&
+					Math.sign(dx) === this.dir &&
+					w.onScreen(this)
+				) {
+					this.st = "paw";
+					this.pt = 0;
+					se.neigh();
+				}
+				this.walk(w, 0.45);
+				return;
+			}
+			case "paw":
+				this.vx = 0;
+				if (this.pt % 8 === 0) w.dust(this.cx - this.dir * 5, this.bottom);
+				if (this.pt > 30) {
+					this.st = "charge";
+					this.pt = 0;
+				}
+				break;
+			case "charge": {
+				this.vx = this.dir * 2.8;
+				if (this.pt % 6 === 0) w.dust(this.cx - this.dir * 6, this.bottom);
+				const ahead = this.dir > 0 ? this.x + this.w + 2 : this.x - 2;
+				const edge =
+					this.onGround && !w.level.standableAt(ahead, this.bottom + 2);
+				this.vy = Math.min(this.vy + GRAVITY, MAX_FALL);
+				const r = w.moveBody(this);
+				if (r.wallX && w.onScreen(this)) {
+					w.shake(6, 1);
+					se.thud();
+				}
+				if (r.wallX || edge || this.pt > 80) {
+					this.st = "rest";
+					this.pt = 0;
+					this.vx = r.wallX ? -this.dir * 1 : 0;
+				}
+				this.fallOut(w);
+				return;
+			}
+			case "rest":
+				this.vx *= 0.85;
+				if (this.pt > 50) {
+					this.st = "walk";
+					this.cool = 60;
+				}
+				break;
+		}
+		this.fall(w);
+	}
+	draw(c: CanvasRenderingContext2D): void {
+		const f =
+			this.st === "paw"
+				? 2
+				: this.st === "charge"
+					? 3 - (Math.floor(this.t / 4) % 2)
+					: Math.floor(this.t / (this.st === "rest" ? 20 : 8)) % 2;
+		drawSprite(c, enemySprite("pony", f), this.cx, this.bottom, this.dir < 0);
+	}
+}
+
+/** ガーゴ：いせきの 石像。そばを とおると 目を さまして とびかかり、また 石に もどる */
+export class Gargoyle extends Enemy {
+	private st: "stone" | "wake" | "swoop" | "back" = "stone";
+	private pt = 0;
+	private cool = 0;
+	private readonly hx: number;
+	private readonly hy: number;
+	constructor(cx: number, bottom: number) {
+		super(cx, bottom, 14, 12);
+		this.hp = 2;
+		this.points = 300;
+		this.hx = this.x;
+		this.hy = this.y;
+		this.sleep(true);
+	}
+	/** 石の あいだは かざり（さわっても いたくない・すいこめない） */
+	private sleep(on: boolean): void {
+		this.harmful = !on;
+		this.inhalable = !on;
+		this.freezable = !on;
+		this.foe = !on;
+	}
+	update(w: World): void {
+		this.tick();
+		if (this.pulled()) return;
+		this.pt++;
+		const p = w.player;
+		switch (this.st) {
+			case "stone":
+				if (this.cool > 0) this.cool--;
+				else if (
+					Math.abs(p.cx - this.cx) < 52 &&
+					Math.abs(p.cy - this.cy) < 80 &&
+					w.onScreen(this)
+				) {
+					this.st = "wake";
+					this.pt = 0;
+					this.sleep(false);
+					this.dir = this.facing(w);
+					se.grind();
+				}
+				return;
+			case "wake":
+				this.y = this.hy - Math.min(8, this.pt * 0.4);
+				if (this.pt > 26) {
+					// ねらいを きめて まっすぐ とびかかる
+					const dx = p.cx - this.cx;
+					const dy = p.cy - this.cy;
+					const d = Math.max(1, Math.hypot(dx, dy));
+					this.vx = (dx / d) * 2.6;
+					this.vy = (dy / d) * 2.6;
+					this.dir = Math.sign(dx) || this.dir;
+					this.st = "swoop";
+					this.pt = 0;
+					se.swoop();
+				}
+				return;
+			case "swoop":
+				this.x += this.vx;
+				this.y += this.vy;
+				if (
+					this.pt > 64 ||
+					w.level.solid(
+						Math.floor(this.cx / T),
+						Math.floor((this.bottom - 2) / T),
+					)
+				) {
+					this.st = "back";
+					this.pt = 0;
+				}
+				return;
+			case "back": {
+				const dx = this.hx - this.x;
+				const dy = this.hy - this.y;
+				const d = Math.hypot(dx, dy);
+				if (d < 1.6) {
+					this.x = this.hx;
+					this.y = this.hy;
+					this.st = "stone";
+					this.cool = 120;
+					this.sleep(true);
+					w.dust(this.cx, this.bottom);
+					return;
+				}
+				this.x += (dx / d) * 1.4;
+				this.y += (dy / d) * 1.4;
+				this.dir = Math.sign(dx) || this.dir;
+				return;
+			}
+		}
+	}
+	hurt(w: World, dmg: number, fromX: number): boolean {
+		if (this.st === "stone") {
+			if (this.invT === 0) {
+				se.block();
+				this.invT = 10;
+			}
+			return false;
+		}
+		return super.hurt(w, dmg, fromX);
+	}
+	draw(c: CanvasRenderingContext2D): void {
+		let f = 0;
+		let dx = 0;
+		if (this.st === "wake") {
+			f = this.pt < 12 ? 0 : 1 + (Math.floor(this.t / 4) % 2);
+			dx = this.pt < 12 ? (this.pt % 4 < 2 ? -1 : 1) : 0;
+		} else if (this.st !== "stone") f = 1 + (Math.floor(this.t / 5) % 2);
+		drawSprite(
+			c,
+			enemySprite("gargo", f),
+			this.cx + dx,
+			this.bottom,
+			this.dir < 0,
+		);
+	}
+}
+
+/** スミッコ：水に すむ 小さな たこ。ふわふわ およいで、すみの 玉を ふく（すみは すいこめる） */
+export class Kraken extends Enemy {
+	private pt = 60;
+	private squirt = 0;
+	private flop = false;
+	constructor(cx: number, bottom: number) {
+		super(cx, bottom - 2, 13, 12);
+		this.points = 150;
+	}
+	update(w: World): void {
+		this.tick();
+		if (this.pulled()) return;
+		const wy = w.waterY;
+		const p = w.player;
+		if (wy !== null && this.cy > wy + 3) {
+			this.flop = false;
+			const near =
+				p.cy > wy &&
+				Math.abs(p.cx - this.cx) < 100 &&
+				Math.abs(p.cy - this.cy) < 48;
+			if (near) this.dir = p.cx < this.cx ? -1 : 1;
+			// ふわっと 上がって ゆっくり しずむ
+			const tvx = near ? this.dir * 0.35 : Math.sin(this.t * 0.02) * 0.3;
+			if (this.t % 50 === 0) this.vy = -0.9;
+			this.vy = Math.min(this.vy + 0.03, 0.4);
+			if (this.cy < wy + 12) this.vy = Math.max(this.vy, 0.3);
+			this.vx += (tvx - this.vx) * 0.06;
+			if (this.squirt > 0) {
+				this.squirt--;
+				if (this.squirt === 7) {
+					const a = Math.atan2(p.cy - this.cy, p.cx - this.cx);
+					w.add(
+						new InkBlob(this.cx, this.cy, Math.cos(a) * 1.6, Math.sin(a) * 1.6),
+					);
+					this.vx = -Math.cos(a) * 1.4;
+					se.ink();
+				}
+			} else if (++this.pt > 120 && near && w.onScreen(this)) {
+				this.pt = 0;
+				this.squirt = 16;
+			}
+			if (w.moveBody(this).wallX) this.dir *= -1;
+		} else {
+			// 水が ない：ぴちぴち
+			this.flop = true;
+			this.vy = Math.min(this.vy + GRAVITY, MAX_FALL);
+			if (this.onGround) {
+				this.vx *= 0.8;
+				if (this.t % 44 === 0) {
+					this.vy = -2;
+					this.vx = (Math.random() < 0.5 ? -1 : 1) * 0.5;
+				}
+			}
+			w.moveBody(this);
+		}
+		this.fallOut(w);
+	}
+	draw(c: CanvasRenderingContext2D): void {
+		const f = this.squirt > 0 || this.flop ? 2 : Math.floor(this.t / 12) % 2;
+		drawSprite(
+			c,
+			enemySprite("tako", f),
+			this.cx,
+			this.bottom + 3,
+			this.dir < 0,
+		);
+	}
+}
+
+/** スミッコの すみ：ゆっくり ただよう。すいこんで はきかえせる */
+export class InkBlob extends Entity {
+	constructor(cx: number, cy: number, vx: number, vy: number) {
+		super();
+		this.w = 9;
+		this.h = 9;
+		this.x = cx - 4.5;
+		this.y = cy - 4.5;
+		this.vx = vx;
+		this.vy = vy;
+		this.enemy = true;
+		this.inhalable = true;
+		this.harmful = true;
+		this.breaksOnTouch = true;
+		this.shot = true;
+		this.points = 0;
+		this.layer = 2;
+	}
+	update(w: World): void {
+		this.tick();
+		if (this.pulled()) return;
+		this.x += this.vx;
+		this.y += this.vy;
+		this.vx *= 0.985;
+		this.vy *= 0.985;
+		if (
+			w.level.solid(Math.floor(this.cx / T), Math.floor(this.cy / T)) ||
+			this.t > 130
+		)
+			this.die(w);
+	}
+	die(w: World): void {
+		this.dead = true;
+		w.debris(this.cx, this.cy, "#3a2a50", 4);
+	}
+	draw(c: CanvasRenderingContext2D): void {
+		if (this.t > 110 && this.t % 4 < 2) return;
+		drawSprite(c, items().ink, this.cx, this.cy);
+	}
+}
+
+/** グリピィ：グリフォンの ひな。高い ところを まわり、ねらいを さだめて ななめに まいおりる */
+export class Gryph extends Enemy {
+	private st: "circle" | "aim" | "swoop" | "climb" = "circle";
+	private pt = 0;
+	private cool = 60;
+	private ang = 0;
+	private readonly hx: number;
+	private readonly hy: number;
+	constructor(cx: number, bottom: number) {
+		super(cx, bottom - 4, 14, 11);
+		this.points = 250;
+		this.hx = cx;
+		this.hy = this.cy;
+	}
+	update(w: World): void {
+		this.tick();
+		if (this.pulled()) return;
+		this.pt++;
+		const p = w.player;
+		switch (this.st) {
+			case "circle": {
+				this.ang += 0.03;
+				const nx = this.hx + Math.cos(this.ang) * 28 - this.w / 2;
+				this.dir = nx > this.x ? 1 : -1;
+				this.x = nx;
+				this.y = this.hy + Math.sin(this.ang) * 8 - this.h / 2;
+				if (this.cool > 0) this.cool--;
+				else if (
+					Math.abs(p.cx - this.cx) < 110 &&
+					p.cy > this.cy + 16 &&
+					w.onScreen(this)
+				) {
+					this.st = "aim";
+					this.pt = 0;
+					se.chirp();
+				}
+				return;
+			}
+			case "aim":
+				// その場で はばたいて ねらう（予告）
+				this.dir = this.facing(w);
+				this.y -= this.pt < 10 ? 0.4 : 0;
+				if (this.pt > 30) {
+					const dx = p.cx - this.cx;
+					const dy = Math.max(16, p.cy - this.cy);
+					// いつも ななめ（よこ 2.4・たては 1.2〜3.2）
+					this.vx = (Math.sign(dx) || this.dir) * 2.4;
+					this.vy = Math.max(
+						1.2,
+						Math.min(3.2, (dy / Math.max(16, Math.abs(dx))) * 2.4),
+					);
+					this.dir = Math.sign(this.vx);
+					this.st = "swoop";
+					this.pt = 0;
+					se.swoop();
+				}
+				return;
+			case "swoop":
+				this.x += this.vx;
+				this.y += this.vy;
+				this.vy -= 0.035;
+				if (
+					this.pt > 70 ||
+					this.vy < -1 ||
+					w.level.solid(Math.floor(this.cx / T), Math.floor(this.bottom / T))
+				) {
+					this.st = "climb";
+					this.pt = 0;
+				}
+				return;
+			case "climb": {
+				const tx = this.hx + Math.cos(this.ang) * 28 - this.w / 2;
+				const ty = this.hy + Math.sin(this.ang) * 8 - this.h / 2;
+				const dx = tx - this.x;
+				const dy = ty - this.y;
+				const d = Math.hypot(dx, dy);
+				if (d < 2) {
+					this.st = "circle";
+					this.cool = 110;
+					return;
+				}
+				this.x += (dx / d) * 1.5;
+				this.y += (dy / d) * 1.5;
+				this.dir = Math.sign(dx) || this.dir;
+				return;
+			}
+		}
+	}
+	draw(c: CanvasRenderingContext2D): void {
+		const f =
+			this.st === "swoop"
+				? 2
+				: Math.floor(this.t / (this.st === "aim" ? 3 : 7)) % 2;
+		const blink = this.st === "aim" && this.pt % 8 < 2;
+		if (blink) return;
+		drawSprite(
+			c,
+			enemySprite("gryph", f),
+			this.cx,
+			this.bottom + 4,
+			this.dir < 0,
+		);
+	}
+}
+
 /** 地図の 文字 → 敵 */
 export const ENEMY_OF: Record<string, (cx: number, bottom: number) => Entity> =
 	{
@@ -637,6 +1433,14 @@ export const ENEMY_OF: Record<string, (cx: number, bottom: number) => Entity> =
 		h: (x, b) => new Tonten(x, b),
 		n: (x, b) => new Fish(x, b),
 		k: (x, b) => new Crab(x, b),
+		j: (x, b) => new Knight(x, b),
+		x: (x, b) => new Kikoris(x, b),
+		d: (x, b) => new Drako(x, b),
+		v: (x, b) => new Majo(x, b),
+		e: (x, b) => new Pony(x, b),
+		b: (x, b) => new Gargoyle(x, b),
+		t: (x, b) => new Kraken(x, b),
+		z: (x, b) => new Gryph(x, b),
 	};
 
 /** ユキマルの つめたい いき（プレイヤーに 当たると いたい） */
@@ -650,6 +1454,7 @@ export class ColdPuff extends Entity {
 		this.vx = dir * 1.7;
 		this.vy = (Math.random() - 0.5) * 0.4;
 		this.harmful = true;
+		this.shot = true;
 		this.layer = 2;
 		this.points = 0;
 	}
@@ -669,213 +1474,7 @@ export class ColdPuff extends Entity {
 	}
 }
 
-// ───────────────── ボス：ゴロンガ ─────────────────
-
-type BossState =
-	| "sleep"
-	| "roar"
-	| "idle"
-	| "hop"
-	| "throw"
-	| "charge"
-	| "dizzy"
-	| "dying";
-
-export class Boss extends Entity {
-	state: BossState = "sleep";
-	st = 0;
-	dir = -1;
-	private hops = 0;
-	private last: BossState = "idle";
-
-	constructor(
-		cx: number,
-		bottom: number,
-		readonly maxHp = 20,
-	) {
-		super();
-		this.w = 40;
-		this.h = 36;
-		this.x = cx - this.w / 2;
-		this.y = bottom - this.h;
-		this.enemy = true;
-		this.foe = true;
-		this.harmful = true;
-		this.blocksShots = true;
-		this.hp = this.maxHp;
-		this.points = 5000;
-	}
-
-	get angry(): boolean {
-		return this.hp <= this.maxHp / 2;
-	}
-
-	get active(): boolean {
-		return this.state !== "sleep" && !this.dead;
-	}
-
-	private go(s: BossState): void {
-		this.state = s;
-		this.st = 0;
-	}
-
-	update(w: World): void {
-		this.tick();
-		this.st++;
-		const p = w.player;
-		const face = () => {
-			this.dir = p.cx < this.cx ? -1 : 1;
-		};
-		switch (this.state) {
-			case "sleep":
-				if (p.cx > this.x - 170 || this.st > 90) {
-					this.go("roar");
-					w.shake(40, 3);
-					se.roar();
-					w.showBanner(
-						"ゴロンガ",
-						"いせきを まもる こけむした いわの おおおとこ",
-						"#c3c8d6",
-						100,
-					);
-				}
-				break;
-			case "roar":
-				if (this.st > 70) this.go("idle");
-				break;
-			case "idle":
-				this.vx = 0;
-				face();
-				if (this.st > (this.angry ? 26 : 44)) {
-					const choices: BossState[] = ["hop", "throw", "charge"].filter(
-						(s) => s !== this.last,
-					) as BossState[];
-					const next = choices[Math.floor(Math.random() * choices.length)];
-					this.last = next;
-					this.hops = this.angry ? 3 : 2;
-					this.go(next);
-				}
-				break;
-			case "hop":
-				if (this.st === 1) {
-					face();
-					this.vy = -5.2;
-					this.vx = this.dir * (this.angry ? 2 : 1.5);
-				}
-				break;
-			case "throw": {
-				this.vx = 0;
-				const times = this.angry ? [16, 34, 52] : [20, 46];
-				if (times.includes(this.st)) {
-					face();
-					const rx = this.cx + this.dir * 16;
-					const ry = this.y + 6;
-					const vx = Math.max(-3.2, Math.min(3.2, (p.cx - rx) / 48));
-					w.add(new BossRock(rx, ry, vx, -3.4 - Math.random() * 1.4));
-					se.throwRock();
-				}
-				if (this.st > times[times.length - 1] + 34) this.go("idle");
-				break;
-			}
-			case "charge":
-				if (this.st === 1) {
-					face();
-					se.roar();
-				}
-				this.vx = this.st < 36 ? 0 : this.dir * (this.angry ? 3.6 : 3);
-				break;
-			case "dizzy":
-				this.vx *= 0.9;
-				if (this.st > 80) this.go("idle");
-				break;
-			case "dying":
-				this.vx = 0;
-				if (this.st % 7 === 0) {
-					w.poof(
-						this.x + Math.random() * this.w,
-						this.y + Math.random() * this.h,
-					);
-					se.boom();
-					w.shake(6, 2);
-				}
-				if (this.st > 110) {
-					this.dead = true;
-					w.bossDefeated(this);
-				}
-				return;
-		}
-
-		this.vy = Math.min(this.vy + 0.3, 6);
-		const wasGround = this.onGround;
-		const r = w.moveBody(this);
-		if (this.state === "hop" && this.onGround && !wasGround && this.st > 4) {
-			w.shake(12, 3);
-			se.stomp();
-			w.dust(this.cx - 14, this.bottom);
-			w.dust(this.cx + 14, this.bottom);
-			this.vx = 0;
-			if (--this.hops > 0) this.st = 0;
-			else this.go("idle");
-		}
-		if (this.state === "charge" && this.st > 36 && r.wallX) {
-			w.shake(20, 4);
-			se.stomp();
-			this.vx = -this.dir * 1.2;
-			this.vy = -2;
-			this.go("dizzy");
-			// 天井から 石が 落ちてくる（すいこんで はきかえせる）
-			for (let i = 0; i < 2; i++)
-				w.add(
-					new BossRock(40 + Math.random() * (w.level.pw - 80), T + 4, 0, 0),
-				);
-		}
-	}
-
-	hurt(w: World, dmg: number): boolean {
-		if (
-			this.state === "sleep" ||
-			this.state === "roar" ||
-			this.state === "dying"
-		)
-			return false;
-		if (this.invT > 0) return false;
-		this.hp -= dmg;
-		this.invT = 20;
-		se.bossHit();
-		w.shake(4, 1);
-		if (this.hp <= 0) {
-			this.hp = 0;
-			this.harmful = false;
-			this.go("dying");
-			w.bossDying();
-		}
-		return true;
-	}
-
-	draw(c: CanvasRenderingContext2D): void {
-		const face =
-			this.state === "dizzy" || this.state === "dying"
-				? "dizzy"
-				: this.angry || this.state === "charge"
-					? "angry"
-					: "normal";
-		const white = this.invT > 0 && this.invT % 4 < 2;
-		let dx = 0;
-		if (
-			(this.state === "charge" && this.st < 36) ||
-			this.state === "roar" ||
-			this.state === "dying"
-		)
-			dx = this.st % 4 < 2 ? -1 : 1;
-		drawSprite(
-			c,
-			bossSprite(face, white),
-			this.cx + dx,
-			this.bottom + 2,
-			this.dir > 0,
-		);
-	}
-}
+// ───────────────── ボスの 石（ゴロンガは bosses.ts） ─────────────────
 
 /** ボスが なげる 石。すいこめる（はきだすと 星に なる） */
 export class BossRock extends Entity {
@@ -1527,8 +2126,19 @@ const strike = (
 	once?: Set<Entity>,
 ): Entity[] => hitArea(w, self, dmg, self.cx, once, self);
 
-/** 何で こわれるか：star＝ほしブロックだけ・fire＝こおりも・hammer／stone＝ひびわれと くいも */
-export type Tool = "none" | "star" | "fire" | "hammer" | "stone";
+/**
+ * 何で こわれるか：
+ * star＝ほしブロックだけ・fire＝こおりと つた（もえ広がる）も・hammer＝こおり・ひびわれ・くい・
+ * stone＝ひびわれ・くい・blade（剣・ブーメラン）＝つた・axe＝つたと まるた（まるたは 斧だけ）
+ */
+export type Tool =
+	| "none"
+	| "star"
+	| "fire"
+	| "hammer"
+	| "stone"
+	| "blade"
+	| "axe";
 
 export const breaks = (tool: Tool, tile: number): boolean => {
 	switch (tile) {
@@ -1539,25 +2149,74 @@ export const breaks = (tool: Tool, tile: number): boolean => {
 		case TILE.CRACK:
 		case TILE.STAKE:
 			return tool === "hammer" || tool === "stone";
+		case TILE.VINE:
+			return tool === "blade" || tool === "axe" || tool === "fire";
+		case TILE.WOOD:
+			return tool === "axe";
 		default:
 			return false;
 	}
 };
 
-/** マスに 当たったか。こわせる マスなら こわす */
-const hitTile = (w: World, e: Entity, tool: Tool): boolean => {
-	const xs = [e.x + 1, e.x + e.w - 1];
-	const ys = [e.y + 1, e.y + e.h - 1];
+/** こわせる マスなら こわす（くいは いちばん 上を 1つ うちこむ・つたに 火は もえ広がる） */
+export const smashTile = (
+	w: World,
+	tx: number,
+	ty: number,
+	tool: Tool,
+): boolean => {
+	const L = w.level;
+	const t = L.get(tx, ty);
+	if (!breaks(tool, t)) return false;
+	if (t === TILE.VINE && tool === "fire") {
+		ignite(w, tx, ty);
+		return true;
+	}
+	let top = ty;
+	if (t === TILE.STAKE) while (L.get(tx, top - 1) === TILE.STAKE) top--;
+	w.breakTile(tx, top);
+	return true;
+};
+
+/** 箱の 四すみの マスを しらべる。hit＝かたい マスに ふれた・wall＝こわせない マスが あった */
+const touchTiles = (
+	w: World,
+	e: Box,
+	tool: Tool,
+): { hit: boolean; wall: boolean } => {
 	let hit = false;
-	for (const x of xs)
-		for (const y of ys) {
+	let wall = false;
+	const done = new Set<number>();
+	for (const x of [e.x + 1, e.x + e.w - 1])
+		for (const y of [e.y + 1, e.y + e.h - 1]) {
 			const tx = Math.floor(x / T);
 			const ty = Math.floor(y / T);
-			if (!w.level.solid(tx, ty)) continue;
+			const k = ty * 4096 + tx;
+			if (done.has(k) || !w.level.solid(tx, ty)) continue;
+			done.add(k);
 			hit = true;
-			if (breaks(tool, w.level.get(tx, ty))) w.breakTile(tx, ty);
+			if (!smashTile(w, tx, ty, tool)) wall = true;
 		}
-	return hit;
+	return { hit, wall };
+};
+
+/** マスに 当たったか。こわせる マスなら こわす */
+const hitTile = (w: World, e: Entity, tool: Tool): boolean =>
+	touchTiles(w, e, tool).hit;
+
+/** 箱に 重なった プレイヤーと なかまを いたくする（敵の こうげき） */
+const hurtFriends = (w: World, box: Box, fromX: number): void => {
+	if (overlap(box, w.player.hitbox())) w.player.hurt(w, fromX);
+	const h = w.helper;
+	if (h && overlap(box, h)) h.damage(w, fromX);
+};
+
+/** 敵を こおらせて けとばせる 氷に する */
+export const freezeFoe = (w: World, e: Entity): void => {
+	e.dead = true;
+	w.add(new FrozenCube(e.cx, e.bottom));
+	if (e.points) w.addScore(e.points, e.cx, e.y);
+	se.freeze();
 };
 
 /** はきだした 星。2ひき 以上 すいこんでいたら 大きな 星（つらぬく） */
@@ -1680,14 +2339,15 @@ export class Flame extends Entity {
 
 /** こおりの いき：敵を こおらせ（ボスには 少し 効く）、溶岩を かためる。つめたい 空気は 下へ 流れる */
 export class IceShard extends Entity {
-	constructor(x: number, cy: number, dir: number, baseVx: number) {
+	/** vy を わたすと その むきに とぶ（つらら・しもふみ） */
+	constructor(x: number, cy: number, dir: number, baseVx: number, vy?: number) {
 		super();
 		this.w = 7;
 		this.h = 7;
 		this.x = x - 3.5;
 		this.y = cy - 3.5 + (Math.random() - 0.5) * 3;
 		this.vx = dir * (2.3 + Math.random() * 0.7) + baseVx * 0.5;
-		this.vy = 0.15 + Math.random() * 0.2;
+		this.vy = vy ?? 0.15 + Math.random() * 0.2;
 		this.layer = 2;
 	}
 	update(w: World): void {
@@ -1697,13 +2357,9 @@ export class IceShard extends Entity {
 		this.vy += 0.04;
 		for (const e of w.entities) {
 			if (!e.enemy || e.dead || !overlap(this, e)) continue;
-			if (e.freezable) {
-				// こおらせて けとばせる 氷に する
-				e.dead = true;
-				w.add(new FrozenCube(e.cx, e.bottom));
-				if (e.points) w.addScore(e.points, e.cx, e.y);
-				se.freeze();
-			} else e.hurt(w, 1, this.cx);
+			// こおらせて けとばせる 氷に する
+			if (e.freezable) freezeFoe(w, e);
+			else e.hurt(w, 1, this.cx);
 			this.dead = true;
 			return;
 		}
@@ -1781,21 +2437,26 @@ export class FrozenCube extends Entity {
 	}
 }
 
-/** ブーメラン：前へ 飛んで、もどってくる。とちゅうの 敵を みんな 切る */
+/** ブーメラン：前へ 飛んで、もどってくる。とちゅうの 敵を みんな 切り、つたも 切る */
 export class Boomerang extends Entity {
 	private hitOnce = new Set<Entity>();
 	private ax: number;
+	readonly big: boolean;
 	constructor(
 		private owner: Box & { cx: number; cy: number },
 		dir: number,
+		/** big＝ためて なげた 大ブーメラン・up＝ななめ上へ なげる */
+		opt: { big?: boolean; up?: boolean } = {},
 	) {
 		super();
-		this.w = 12;
-		this.h = 12;
-		this.x = owner.cx - 6 + dir * 8;
-		this.y = owner.cy - 7;
-		this.vx = dir * 4.4;
-		this.ax = -dir * 0.17;
+		this.big = !!opt.big;
+		this.w = this.big ? 18 : 12;
+		this.h = this.big ? 18 : 12;
+		this.x = owner.cx - this.w / 2 + dir * 8;
+		this.y = owner.cy - this.h / 2 - 1;
+		this.vx = dir * (this.big ? 4.8 : opt.up ? 3.4 : 4.4);
+		this.vy = opt.up ? -3.2 : 0;
+		this.ax = -dir * (this.big ? 0.12 : 0.17);
 		this.layer = 2;
 	}
 	update(w: World): void {
@@ -1806,19 +2467,411 @@ export class Boomerang extends Entity {
 			const dy = this.owner.cy - this.cy;
 			this.vy = Math.max(-2.2, Math.min(2.2, this.vy + Math.sign(dy) * 0.15));
 			if (Math.abs(dy) < 3) this.vy *= 0.8;
-		}
+		} else this.vy *= 0.96;
 		this.x += this.vx;
 		this.y += this.vy;
 		if (this.t % 8 === 0) se.cutter();
-		strike(w, this, 2, this.hitOnce);
-		hitTile(w, this, "star");
-		if ((back && overlap(this, this.owner)) || this.t > 150) this.dead = true;
+		// 大きい ブーメランは あいてが 入れかわれば また 切る
+		if (this.big && this.t % 16 === 0) this.hitOnce.clear();
+		strike(w, this, this.big ? 3 : 2, this.hitOnce);
+		hitTile(w, this, "blade");
+		if ((back && overlap(this, this.owner)) || this.t > 170) this.dead = true;
 	}
 	draw(c: CanvasRenderingContext2D): void {
-		const b = items().boomerang;
+		const it = items();
+		const b = this.big ? it.bigBoomerang : it.boomerang;
 		drawSprite(c, b[Math.floor(this.t / 3) % 4], this.cx, this.cy);
 	}
 }
+
+/** ドラゴンの 火の玉：まっすぐ とんで はじける。こおりを とかし、つたを もやす */
+export class Fireball extends Entity {
+	constructor(
+		x: number,
+		cy: number,
+		vx: number,
+		vy: number,
+		readonly big = false,
+	) {
+		super();
+		this.w = big ? 10 : 8;
+		this.h = this.w;
+		this.x = x - this.w / 2;
+		this.y = cy - this.h / 2;
+		this.vx = vx;
+		this.vy = vy;
+		this.layer = 2;
+	}
+	update(w: World): void {
+		this.t++;
+		this.x += this.vx;
+		this.y += this.vy;
+		if (this.t % 3 === 0) w.ember(this.cx - Math.sign(this.vx) * 3, this.cy);
+		const hit = strike(w, this, this.big ? 3 : 2);
+		if (hit.length || hitTile(w, this, "fire") || this.t > 70) this.burst(w);
+	}
+	/** はじけて まわりにも 少し 当たる */
+	private burst(w: World): void {
+		this.dead = true;
+		hitArea(w, { x: this.cx - 10, y: this.cy - 10, w: 20, h: 20 }, 1, this.cx);
+		for (let i = 0; i < 4; i++) w.ember(this.cx, this.cy);
+		w.poof(this.cx, this.cy);
+		se.pop();
+	}
+	draw(c: CanvasRenderingContext2D): void {
+		const it = items();
+		drawSprite(
+			c,
+			this.big ? it.fireball : it.ember,
+			this.cx,
+			this.cy,
+			this.t % 6 < 3,
+		);
+	}
+}
+
+/** 魔女の 星：いちばん 近い 敵（スイッチも）を おいかける。homing＝false なら まっすぐ */
+export class MagicStar extends Entity {
+	private target: Entity | null = null;
+	constructor(
+		cx: number,
+		cy: number,
+		vx: number,
+		vy: number,
+		readonly homing: boolean,
+	) {
+		super();
+		this.w = 9;
+		this.h = 9;
+		this.x = cx - 4.5;
+		this.y = cy - 4.5;
+		this.vx = vx;
+		this.vy = vy;
+		this.layer = 2;
+	}
+	private seek(w: World): Entity | null {
+		let best: Entity | null = null;
+		let bd = 150;
+		for (const e of w.entities) {
+			if (!e.enemy || e.dead || e.shot) continue;
+			if (!e.foe && !(e instanceof Switch)) continue;
+			if (e === w.boss && !w.boss.active) continue;
+			const d = Math.hypot(e.cx - this.cx, e.cy - this.cy);
+			if (d < bd) {
+				bd = d;
+				best = e;
+			}
+		}
+		return best;
+	}
+	update(w: World): void {
+		this.t++;
+		if (this.homing && this.t > 5) {
+			if (!this.target || this.target.dead || !this.target.enemy)
+				this.target = this.seek(w);
+			const tg = this.target;
+			if (tg) {
+				const dx = tg.cx - this.cx;
+				const dy = tg.cy - this.cy;
+				const d = Math.max(1, Math.hypot(dx, dy));
+				this.vx += ((dx / d) * 3 - this.vx) * 0.14;
+				this.vy += ((dy / d) * 3 - this.vy) * 0.14;
+			}
+		}
+		this.x += this.vx;
+		this.y += this.vy;
+		if (this.t % 4 === 0) w.sparkle(this.cx, this.cy, 1);
+		if (strike(w, this, 2).length || hitTile(w, this, "star") || this.t > 110) {
+			this.dead = true;
+			w.sparkle(this.cx, this.cy, 3);
+		}
+	}
+	draw(c: CanvasRenderingContext2D): void {
+		drawSprite(
+			c,
+			items().magicStar,
+			this.cx,
+			this.cy,
+			Math.floor(this.t / 3) % 2 === 1,
+		);
+	}
+}
+
+/** つるぎの 波：ためて はなつ 三日月。敵を つらぬき、つたを 切って すすむ */
+export class SwordWave extends Entity {
+	private hitOnce = new Set<Entity>();
+	constructor(x: number, cy: number, dir: number) {
+		super();
+		this.w = 10;
+		this.h = 18;
+		this.x = x - 5;
+		this.y = cy - 9;
+		this.vx = dir * 4.2;
+		this.layer = 2;
+	}
+	update(w: World): void {
+		this.t++;
+		this.x += this.vx;
+		strike(w, this, 3, this.hitOnce);
+		if (touchTiles(w, this, "blade").wall || this.t > 36) {
+			this.dead = true;
+			w.sparkle(this.cx, this.cy, 3);
+		}
+	}
+	draw(c: CanvasRenderingContext2D): void {
+		if (this.t > 28 && this.t % 4 < 2) return;
+		drawSprite(c, items().wave, this.cx, this.cy, this.vx < 0);
+	}
+}
+
+/** なげた おの：弧を えがいて とび、もどってくる。まるたも つたも わる */
+export class ThrownAxe extends Entity {
+	private hitOnce = new Set<Entity>();
+	private back = false;
+	constructor(
+		private owner: Box & { cx: number; cy: number },
+		dir: number,
+	) {
+		super();
+		this.w = 12;
+		this.h = 12;
+		this.x = owner.cx - 6 + dir * 6;
+		this.y = owner.cy - 12;
+		this.vx = dir * 3.1;
+		this.vy = -3.8;
+		this.layer = 2;
+	}
+	update(w: World): void {
+		this.t++;
+		if (!this.back) {
+			this.vy += 0.17;
+			this.x += this.vx;
+			this.y += this.vy;
+			if (touchTiles(w, this, "axe").wall || this.t > 36) {
+				this.back = true;
+				this.hitOnce.clear();
+			}
+		} else {
+			// もちぬしへ まっすぐ もどる（かべは すりぬける）
+			const dx = this.owner.cx - this.cx;
+			const dy = this.owner.cy - this.cy;
+			const d = Math.max(1, Math.hypot(dx, dy));
+			const sp = Math.min(4.6, 1.6 + (this.t - 36) * 0.08);
+			this.vx = (dx / d) * sp;
+			this.vy = (dy / d) * sp;
+			this.x += this.vx;
+			this.y += this.vy;
+			if (d < 9) this.dead = true;
+		}
+		if (this.t % 9 === 0) se.axeSpin();
+		strike(w, this, 3, this.hitOnce);
+		if (this.t > 170) this.dead = true;
+	}
+	draw(c: CanvasRenderingContext2D): void {
+		const a = items().axeSpin;
+		drawSprite(c, a[Math.floor(this.t / 3) % 4], this.cx, this.cy, this.vx < 0);
+	}
+}
+
+/** 地を はう 波の 見た目 */
+export type WaveLook = "rock" | "spark" | "frost" | "fire" | "star";
+
+/**
+ * 地を はう 波（じならし・たたきつけ・でんき・しも・ほのお）。床に そって すすみ、1マスの 段差は おりる。
+ * 前の マスが tool で こわせれば こわして すすむ。frost は 敵を こおらせ、前の 溶岩を かためる
+ */
+export class Shockwave extends Entity {
+	private hitOnce = new Set<Entity>();
+	constructor(
+		cx: number,
+		bottom: number,
+		dir: number,
+		readonly look: WaveLook,
+		readonly tool: Tool,
+		readonly dmg: number,
+		readonly life = 26,
+	) {
+		super();
+		this.w = 10;
+		this.h = 12;
+		this.x = cx - 5;
+		this.y = bottom - 12;
+		this.vx = dir * 3;
+		this.layer = 2;
+	}
+	update(w: World): void {
+		this.t++;
+		const L = w.level;
+		const front = this.vx > 0 ? this.x + this.w + 1 : this.x - 1;
+		const ftx = Math.floor(front / T);
+		const fty = Math.floor((this.bottom - 6) / T);
+		if (L.solid(ftx, fty) && !smashTile(w, ftx, fty, this.tool)) {
+			this.end(w);
+			return;
+		}
+		// 前の 足もと：しもは 溶岩を かためて わたる
+		const gy = Math.floor((this.bottom + 2) / T);
+		if (this.look === "frost" && L.get(ftx, gy) === TILE.LAVA)
+			w.coolLava(ftx, gy);
+		this.x += this.vx;
+		if (!L.standableAt(this.cx, this.bottom + 2)) {
+			if (L.standableAt(this.cx, this.bottom + 2 + T)) this.y += T;
+			else {
+				this.end(w);
+				return;
+			}
+		}
+		for (const e of w.entities) {
+			if (!e.enemy || e.dead || this.hitOnce.has(e) || !overlap(this, e))
+				continue;
+			this.hitOnce.add(e);
+			if (this.look === "frost" && e.freezable) freezeFoe(w, e);
+			else e.hurt(w, this.dmg, this.cx);
+		}
+		if (this.look === "fire" && this.t % 2 === 0)
+			w.ember(this.cx, this.bottom - 4);
+		if (this.t > this.life) this.end(w);
+	}
+	private end(w: World): void {
+		this.dead = true;
+		if (this.look === "rock") w.dust(this.cx, this.bottom);
+	}
+	draw(c: CanvasRenderingContext2D, w: World): void {
+		const x = Math.round(this.cx);
+		const b = Math.round(this.bottom);
+		const k = 1 - this.t / this.life;
+		switch (this.look) {
+			case "rock":
+			case "frost": {
+				const [a, hi] =
+					this.look === "rock"
+						? ["#a08a6a", "#d8c8a8"]
+						: ["#8fe3ff", "#ffffff"];
+				// とがった いわ（しも）が つきでる
+				for (const [ox, h] of [
+					[-4, 5],
+					[0, 9],
+					[4, 6],
+				]) {
+					const hh = Math.max(1, Math.round(h * (0.4 + k * 0.6)));
+					c.fillStyle = a;
+					c.fillRect(x + ox - 1, b - hh, 3, hh);
+					c.fillStyle = hi;
+					c.fillRect(x + ox, b - hh, 1, 1);
+				}
+				break;
+			}
+			case "spark":
+				drawZaps(c, this.cx, this.bottom - 5, 9, w.t);
+				break;
+			case "fire": {
+				const f = items().flame;
+				drawSprite(c, f[this.t % 6 < 3 ? 0 : 1], x, b - 5);
+				drawSprite(c, f[2], x - Math.sign(this.vx) * 5, b - 3);
+				break;
+			}
+			case "star":
+				drawSprite(c, items().sparkle, x, b - 5);
+				break;
+		}
+	}
+}
+
+/** 魔女の まほうの 足場（上に 乗れる・しばらくで 消える） */
+export class MagicPlatform extends Entity {
+	constructor(
+		cx: number,
+		top: number,
+		readonly life = 200,
+	) {
+		super();
+		this.w = 24;
+		this.h = 6;
+		this.x = cx - 12;
+		this.y = top;
+		this.platform = true;
+		this.layer = 0;
+		this.points = 0;
+	}
+	update(w: World): void {
+		this.t++;
+		this.dx = 0;
+		this.dy = 0;
+		if (this.t % 20 === 0)
+			w.sparkle(this.x + Math.random() * this.w, this.y, 1);
+		if (this.t > this.life) {
+			this.dead = true;
+			w.sparkle(this.cx, this.cy, 4);
+		}
+	}
+	draw(c: CanvasRenderingContext2D): void {
+		if (this.t > this.life - 50 && this.t % 6 < 3) return;
+		c.drawImage(
+			items().magicSlab,
+			Math.round(this.x - 1),
+			Math.round(this.y - 1),
+		);
+	}
+}
+
+/** もえている つた：しばらくで もえつき、となりの つたに うつる */
+export class Burn extends Entity {
+	constructor(
+		readonly tx: number,
+		readonly ty: number,
+	) {
+		super();
+		this.x = tx * T;
+		this.y = ty * T;
+		this.w = T;
+		this.h = T;
+		this.layer = 2;
+		this.points = 0;
+	}
+	update(w: World): void {
+		this.t++;
+		if (this.t === 1 && w.onScreen(this)) se.burn();
+		if (this.t % 3 === 0)
+			w.ember(this.x + Math.random() * T, this.y + 4 + Math.random() * 10);
+		if (this.t < 16) return;
+		this.dead = true;
+		if (w.level.get(this.tx, this.ty) !== TILE.VINE) return;
+		w.breakTile(this.tx, this.ty);
+		for (const [dx, dy] of [
+			[1, 0],
+			[-1, 0],
+			[0, 1],
+			[0, -1],
+		])
+			if (w.level.get(this.tx + dx, this.ty + dy) === TILE.VINE)
+				ignite(w, this.tx + dx, this.ty + dy);
+	}
+	draw(c: CanvasRenderingContext2D): void {
+		const f = items().flame;
+		for (const [ox, oy, i] of [
+			[4, 11, 0],
+			[11, 9, 1],
+			[8, 4, 2],
+		])
+			drawSprite(
+				c,
+				f[(i + Math.floor(this.t / 3)) % 3],
+				this.x + ox,
+				this.y + oy,
+			);
+	}
+}
+
+/** つたに 火を つける（もう もえていれば なにもしない） */
+export const ignite = (w: World, tx: number, ty: number): void => {
+	if (
+		w.entities.some(
+			(e) => e instanceof Burn && !e.dead && e.tx === tx && e.ty === ty,
+		)
+	)
+		return;
+	w.add(new Burn(tx, ty));
+};
 
 /** でんきの ぎざぎざ（ドットの 線） */
 export const drawZaps = (

@@ -1,6 +1,8 @@
-// ふわふわポム：場面（タイトル・ステージえらび・あそぶ・ポーズ・結果）の 切りかえと 起動。
+// ふわふわポム：場面（タイトル・エリアの 地図・あそぶ・ミニゲーム・結果）の 切りかえと 起動。
 //
-// セーブ（localStorage "games:pom:save"）：クリアした ステージの 数・ステージごとの ひみつの たね・ハイスコア。
+// セーブ（localStorage "games:pom:save2"）：クリアした ステージ・ステージごとの ひみつの たねと ハイスコア・
+// ミニゲームの ベストと メダル・つぎの ステージへ もっていく コピーと なかま。
+// 地図には 名前を 出さない（アイコン・色・点だけ）。
 
 import "../shared/base.css";
 import { bgm, isMuted, setMuted } from "../shared/audio";
@@ -8,45 +10,96 @@ import { Input } from "../shared/input";
 import { startLoop } from "../shared/loop";
 import { drawSprite } from "../shared/pixel";
 import { Screen } from "../shared/screen";
-import { drawBackground, enemySprite, items, pomSprite, tileImg } from "./art";
-import { H, T, W } from "./consts";
+import {
+	abilityIcon,
+	drawBackground,
+	enemySprite,
+	items,
+	pomSprite,
+	type Sky,
+	tileImg,
+} from "./art";
+import { ABILITIES, type Ability, H, T, W } from "./consts";
+import {
+	GAME_ORDER,
+	type GameKind,
+	MINIGAMES,
+	type Minigame,
+} from "./minigames";
 import { BGM } from "./music";
 import { se } from "./sound";
-import { STAGES, seedKeys } from "./stages";
+import { ALL_STAGES, AREAS, type StageDef, seedKeys } from "./stages";
 import { FONT, text } from "./text";
-import { roundRect, World } from "./world";
+import { type Carry, roundRect, World } from "./world";
 
-const SAVE_KEY = "games:pom:save";
+const SAVE_KEY = "games:pom:save2";
+
+interface GameRec {
+	best: number;
+	medal: number;
+}
 
 interface Save {
-	/** クリアした ステージの 数（＝あそべる いちばん 先の ステージ番号） */
-	cleared: number;
+	/** クリアした ステージの id */
+	clear: string[];
 	/** ステージごとの とった たね */
-	seeds: string[][];
+	seeds: Record<string, string[]>;
 	/** ステージごとの ハイスコア */
-	best: number[];
+	best: Record<string, number>;
+	games: Record<string, GameRec>;
+	/** つぎの ステージへ もっていく コピーと なかま（ゲームオーバーで なくなる） */
+	carry: Carry | null;
+	/** さいごに いた 地図の 場所 */
+	area: number;
+	node: number;
 }
 
 const emptySave = (): Save => ({
-	cleared: 0,
-	seeds: STAGES.map(() => []),
-	best: STAGES.map(() => 0),
+	clear: [],
+	seeds: {},
+	best: {},
+	games: {},
+	carry: null,
+	area: 0,
+	node: 0,
 });
+
+const isAbility = (v: unknown): v is Ability =>
+	typeof v === "string" && (ABILITIES as readonly string[]).includes(v);
 
 const readSave = (): Save => {
 	try {
 		const s = JSON.parse(
 			localStorage.getItem(SAVE_KEY) ?? "null",
-		) as Save | null;
-		if (!s) return emptySave();
+		) as Partial<Save> | null;
 		const e = emptySave();
-		return {
-			cleared: Math.min(STAGES.length, Math.max(0, Number(s.cleared) || 0)),
-			seeds: e.seeds.map((_, i) =>
-				Array.isArray(s.seeds?.[i]) ? s.seeds[i] : [],
-			),
-			best: e.best.map((_, i) => Number(s.best?.[i]) || 0),
-		};
+		if (!s || typeof s !== "object") return e;
+		const ids = new Set(ALL_STAGES.map((st) => st.id));
+		const strs = (v: unknown): string[] =>
+			Array.isArray(v)
+				? v.filter((x): x is string => typeof x === "string")
+				: [];
+		for (const id of strs(s.clear)) if (ids.has(id)) e.clear.push(id);
+		for (const id of ids) {
+			e.seeds[id] = strs(s.seeds?.[id]);
+			e.best[id] = Number(s.best?.[id]) || 0;
+		}
+		for (const k of GAME_ORDER) {
+			const g = s.games?.[k];
+			e.games[k] = {
+				best: Number(g?.best) || 0,
+				medal: Math.max(0, Math.min(3, Number(g?.medal) || 0)),
+			};
+		}
+		const c = s.carry;
+		if (c && isAbility(c.ability))
+			e.carry = {
+				ability: c.ability,
+				helper: isAbility(c.helper) ? c.helper : null,
+			};
+		e.area = Math.max(0, Math.min(AREAS.length - 1, Number(s.area) || 0));
+		e.node = Math.max(0, Math.min(5, Number(s.node) || 0));
+		return e;
 	} catch {
 		return emptySave();
 	}
@@ -72,25 +125,27 @@ const input = new Input({
 	],
 });
 
-type Scene = "title" | "select" | "play" | "result";
+type Scene = "title" | "map" | "play" | "result" | "game" | "gameResult";
 let scene: Scene = "title";
 let world: World | null = null;
+let game: { kind: GameKind; mg: Minigame } | null = null;
 let paused = false;
 let menuI = 0;
 let sceneT = 0;
 const save = readSave();
-/** ステージえらびの カーソル */
-let pick = 0;
-/** 結果で 新しく ハイスコア／はじめての クリア */
+/** ステージに 入った ときに もっていた コピー（やりなおし・とちゅうで やめた ときに もどす） */
+let carryIn: Carry | null = null;
+/** 結果で 新しく ハイスコア */
 let newBest = false;
-let firstClear = false;
+/** さっきの 結果で 新しく いけるように なった 地図の 点（点滅させる） */
+let fresh = new Set<string>();
 
 const TITLE_MENU = ["あそぶ", "おと", "ソフトを えらびなおす"];
 const PAUSE_MENU = [
 	"つづける",
 	"おと",
 	"やりなおす",
-	"ステージを えらぶ",
+	"ちずに もどる",
 	"ソフトを えらびなおす",
 ];
 
@@ -124,32 +179,222 @@ const menu = (n: number): number | null => {
 	return null;
 };
 
-const unlocked = (i: number): boolean => i <= save.cleared;
+// ───────── あそべるか ─────────
 
-const startStage = (i: number): void => {
-	pick = i;
-	world = new World(i, new Set(save.seeds[i]));
+const cleared = (id: string): boolean => save.clear.includes(id);
+
+const areaSeeds = (a: number): [number, number] => {
+	let got = 0;
+	let all = 0;
+	for (const st of AREAS[a].stages) {
+		got += save.seeds[st.id]?.length ?? 0;
+		all += seedKeys(st).length;
+	}
+	return [got, all];
+};
+
+/** おまけに 入るのに いる たね */
+const EX_NEED = 6;
+
+const areaOpen = (a: number): boolean =>
+	a === 0 || cleared(AREAS[a - 1].boss.id);
+
+// ───────── 地図の 点 ─────────
+
+type NodeKind = "stage" | "ex" | "boss" | "game";
+interface MapNode {
+	kind: NodeKind;
+	st: StageDef | null;
+	x: number;
+	y: number;
+	/** ステージの 番号（1〜3） */
+	n: number;
+}
+
+/** 点の ならび：0〜2 ステージ・3 ボス・4 ミニゲーム・5 おまけ（低解像度の 座標） */
+const nodesOf = (a: number): MapNode[] => {
+	const ar = AREAS[a];
+	return [
+		{ kind: "stage", st: ar.stages[0], x: 46, y: 124, n: 1 },
+		{ kind: "stage", st: ar.stages[1], x: 110, y: 100, n: 2 },
+		{ kind: "stage", st: ar.stages[2], x: 176, y: 122, n: 3 },
+		{ kind: "boss", st: ar.boss, x: 272, y: 98, n: 0 },
+		{ kind: "game", st: null, x: 92, y: 152, n: 0 },
+		{ kind: "ex", st: ar.ex, x: 220, y: 66, n: 0 },
+	];
+};
+
+const nodeOpen = (a: number, i: number): boolean => {
+	if (!areaOpen(a)) return false;
+	const ar = AREAS[a];
+	if (i === 0) return true;
+	if (i === 1 || i === 2) return cleared(ar.stages[i - 1].id);
+	if (i === 3) return ar.stages.every((s) => cleared(s.id));
+	if (i === 4) return cleared(ar.stages[0].id);
+	return areaSeeds(a)[0] >= EX_NEED;
+};
+
+/** 地図の みち（つながっている 点） */
+const LINKS: [number, number][] = [
+	[0, 1],
+	[1, 2],
+	[2, 3],
+	[0, 4],
+	[2, 5],
+];
+
+const nodeKey = (a: number, i: number): string => `${a}:${i}`;
+
+const openSet = (): Set<string> => {
+	const s = new Set<string>();
+	AREAS.forEach((_, a) => {
+		for (let i = 0; i < 6; i++) if (nodeOpen(a, i)) s.add(nodeKey(a, i));
+	});
+	return s;
+};
+
+const nodeDone = (a: number, i: number): boolean => {
+	const n = nodesOf(a)[i];
+	if (n.kind === "game") return (save.games[AREAS[a].game]?.medal ?? 0) > 0;
+	return !!n.st && cleared(n.st.id);
+};
+
+// ───────── 場面の 切りかえ ─────────
+
+const startStage = (st: StageDef, carry: Carry | null): void => {
+	carryIn = carry;
+	world = new World(st, new Set(save.seeds[st.id] ?? []), carry ?? undefined);
+	game = null;
 	paused = false;
 	go("play");
 };
 
-const toSelect = (): void => {
+const startGame = (kind: GameKind): void => {
+	const g = MINIGAMES[kind];
+	game = { kind, mg: g.make() };
 	world = null;
 	paused = false;
-	bgm(BGM.meadow);
-	go("select");
+	bgm(g.bgm);
+	go("game");
+};
+
+const toMap = (): void => {
+	world = null;
+	game = null;
+	paused = false;
+	bgm(BGM[AREAS[save.area].bgm]);
+	go("map");
 };
 
 /** あそび おわった：セーブに のこす */
 const finish = (w: World): void => {
-	const i = w.stageIndex;
-	const seeds = new Set([...save.seeds[i], ...w.gotSeeds]);
-	save.seeds[i] = [...seeds];
-	newBest = w.result === "clear" && w.score > save.best[i];
-	if (newBest) save.best[i] = w.score;
-	firstClear = w.result === "clear" && save.cleared === i;
-	if (w.result === "clear") save.cleared = Math.max(save.cleared, i + 1);
+	const id = w.stage.id;
+	const before = openSet();
+	save.seeds[id] = [...new Set([...(save.seeds[id] ?? []), ...w.gotSeeds])];
+	const clear = w.result === "clear";
+	newBest = clear && w.score > (save.best[id] ?? 0);
+	if (newBest) save.best[id] = w.score;
+	if (clear) {
+		if (!cleared(id)) save.clear.push(id);
+		save.carry = w.carryOut();
+	} else save.carry = null;
+	const after = openSet();
+	fresh = new Set([...after].filter((k) => !before.has(k)));
+	// ボスを たおしたら つぎの エリアへ
+	if (clear && w.stage.kind === "boss" && w.stage.area < AREAS.length - 1) {
+		save.area = w.stage.area + 1;
+		save.node = 0;
+	}
 	writeSave();
+};
+
+let gameBest = false;
+const finishGame = (kind: GameKind, mg: Minigame): void => {
+	const rec = save.games[kind] ?? { best: 0, medal: 0 };
+	gameBest = mg.score > rec.best;
+	save.games[kind] = {
+		best: Math.max(rec.best, mg.score),
+		medal: Math.max(rec.medal, mg.medal),
+	};
+	writeSave();
+};
+
+// ───────── 地図の 操作 ─────────
+
+const DIRS = {
+	left: [-1, 0],
+	right: [1, 0],
+	up: [0, -1],
+	down: [0, 1],
+} as const;
+
+/** その 向きで いちばん 近い あいている 点 */
+const nearest = (dx: number, dy: number): number | null => {
+	const ns = nodesOf(save.area);
+	const cur = ns[save.node];
+	let best: number | null = null;
+	let bd = Infinity;
+	ns.forEach((n, i) => {
+		if (i === save.node || !nodeOpen(save.area, i)) return;
+		const vx = n.x - cur.x;
+		const vy = n.y - cur.y;
+		const along = vx * dx + vy * dy;
+		if (along <= 4) return;
+		const side = Math.abs(vx * dy - vy * dx);
+		// みちで つながっている 点を ひいきする
+		const linked = LINKS.some(
+			([a, b]) => (a === save.node && b === i) || (b === save.node && a === i),
+		);
+		const d = (along + side * 2) * (linked ? 0.6 : 1);
+		if (d < bd) {
+			bd = d;
+			best = i;
+		}
+	});
+	return best;
+};
+
+const stepMap = (): void => {
+	if (sceneT < 8) return;
+	for (const [k, [dx, dy]] of Object.entries(DIRS) as [
+		keyof typeof DIRS,
+		readonly [number, number],
+	][]) {
+		if (!input.pressed(k)) continue;
+		const n = nearest(dx, dy);
+		if (n !== null) {
+			save.node = n;
+			se.select();
+		} else if (
+			dx > 0 &&
+			save.area < AREAS.length - 1 &&
+			areaOpen(save.area + 1)
+		) {
+			save.area++;
+			save.node = 0;
+			se.select();
+			bgm(BGM[AREAS[save.area].bgm]);
+		} else if (dx < 0 && save.area > 0) {
+			save.area--;
+			save.node = 3;
+			se.select();
+			bgm(BGM[AREAS[save.area].bgm]);
+		}
+		break;
+	}
+	if (input.anyPressed("a", "start")) {
+		const n = nodesOf(save.area)[save.node];
+		if (!nodeOpen(save.area, save.node)) return;
+		se.confirm();
+		writeSave();
+		fresh.clear();
+		if (n.kind === "game") startGame(AREAS[save.area].game);
+		else if (n.st) startStage(n.st, save.carry);
+	} else if (input.pressed("b")) {
+		se.pause();
+		writeSave();
+		go("title");
+	}
 };
 
 // ───────── 進める ─────────
@@ -159,30 +404,48 @@ const step = (): void => {
 	sceneT++;
 	if (scene === "title") {
 		const ch = sceneT > 10 ? menu(TITLE_MENU.length) : null;
-		if (ch === 0 || (input.pressed("start") && sceneT > 10)) {
-			pick = Math.min(save.cleared, STAGES.length - 1);
-			go("select");
-		} else if (ch === 1) setMuted(!isMuted());
+		if (ch === 0 || (input.pressed("start") && sceneT > 10)) toMap();
+		else if (ch === 1) setMuted(!isMuted());
 		else if (ch === 2) goHome();
 		return;
 	}
-	if (scene === "select") {
-		if (sceneT < 8) return;
-		const n = STAGES.length;
-		if (input.pressed("right") && pick < n - 1 && unlocked(pick + 1)) {
-			pick++;
-			se.select();
+	if (scene === "map") {
+		stepMap();
+		return;
+	}
+	if (scene === "game" || scene === "gameResult") {
+		const g = game;
+		if (!g) return;
+		if (scene === "gameResult") {
+			if (sceneT <= 40) return;
+			if (input.anyPressed("a", "start")) toMap();
+			else if (input.pressed("b")) startGame(g.kind);
+			return;
 		}
-		if (input.pressed("left") && pick > 0) {
-			pick--;
-			se.select();
+		if (paused) {
+			if (input.pressed("start")) {
+				paused = false;
+				return;
+			}
+			const ch = menu(PAUSE_MENU.length);
+			if (ch === 0) paused = false;
+			else if (ch === 1) setMuted(!isMuted());
+			else if (ch === 2) startGame(g.kind);
+			else if (ch === 3) toMap();
+			else if (ch === 4) goHome();
+			return;
 		}
-		if (input.anyPressed("a", "start")) {
-			se.confirm();
-			startStage(pick);
-		} else if (input.pressed("b")) {
+		if (input.pressed("start") && !g.mg.done) {
+			paused = true;
+			menuI = 0;
 			se.pause();
-			go("title");
+			return;
+		}
+		g.mg.update(input);
+		if (g.mg.done) {
+			finishGame(g.kind, g.mg);
+			bgm(null);
+			go("gameResult");
 		}
 		return;
 	}
@@ -197,8 +460,8 @@ const step = (): void => {
 			const ch = menu(PAUSE_MENU.length);
 			if (ch === 0) paused = false;
 			else if (ch === 1) setMuted(!isMuted());
-			else if (ch === 2) startStage(w.stageIndex);
-			else if (ch === 3) toSelect();
+			else if (ch === 2) startStage(w.stage, carryIn);
+			else if (ch === 3) toMap();
 			else if (ch === 4) goHome();
 			return;
 		}
@@ -219,10 +482,14 @@ const step = (): void => {
 	if (scene === "result") {
 		if (w.result === "clear") w.update(input);
 		if (sceneT > 50 && input.anyPressed("a", "start")) {
-			// クリアしたら つぎの ステージに カーソルを あわせる
-			if (w.result === "clear")
-				pick = Math.min(w.stageIndex + 1, STAGES.length - 1);
-			toSelect();
+			// クリアしたら つぎに いける 点に カーソルを あわせる
+			if (w.result === "clear" && w.stage.area === save.area) {
+				const nx = [...fresh]
+					.map((k) => k.split(":").map(Number))
+					.find(([a, i]) => a === save.area && i <= 3);
+				if (nx) save.node = nx[1];
+			}
+			toMap();
 		}
 	}
 };
@@ -234,24 +501,37 @@ if (import.meta.env.DEV)
 			get world() {
 				return world;
 			},
+			get game() {
+				return game;
+			},
 			get scene() {
 				return scene;
 			},
 			get save() {
 				return save;
 			},
-			startStage,
+			stages: ALL_STAGES,
+			/** id（"2-3" など）で ステージを はじめる */
+			startStage(
+				id: string,
+				ability: Ability = "none",
+				helper: Ability | null = null,
+			) {
+				const st = ALL_STAGES.find((s) => s.id === id);
+				if (st) startStage(st, { ability, helper });
+			},
+			startGame,
 			unlockAll() {
-				save.cleared = STAGES.length;
+				save.clear = ALL_STAGES.map((s) => s.id);
 			},
 		},
 	});
 
 document.addEventListener("visibilitychange", () => {
+	if (document.visibilityState !== "hidden") return;
 	if (
-		document.visibilityState === "hidden" &&
-		scene === "play" &&
-		world?.result === "play"
+		(scene === "play" && world?.result === "play") ||
+		(scene === "game" && game && !game.mg.done)
 	) {
 		paused = true;
 		menuI = 0;
@@ -287,44 +567,90 @@ const drawTitleWorld = (c: CanvasRenderingContext2D): void => {
 	);
 };
 
-/** ステージえらびの 地図の 点（低解像度の 座標） */
-const NODE = STAGES.map((_, i) => ({
-	x: 40 + i * 60,
-	y: 112 + (i % 2 === 0 ? 0 : -18),
-}));
-const NODE_SKY = ["day", "sea", "snow", "volcano", "ruins"] as const;
+const AREA_SKY: Sky[] = ["day", "sea", "snow", "volcano", "ruins"];
 
-const drawSelectWorld = (c: CanvasRenderingContext2D): void => {
-	drawBackground(c, NODE_SKY[pick], sceneT * 0.3, 30, sceneT);
-	c.fillStyle = "#14112a88";
-	c.fillRect(0, 96, W, 50);
-	// みち
-	for (let i = 0; i < NODE.length - 1; i++) {
-		const a = NODE[i];
-		const b = NODE[i + 1];
-		const open = unlocked(i + 1);
-		for (let k = 0; k <= 12; k++) {
+/** 地図：エリアの 空と 地面、みち、点 */
+const drawMapWorld = (c: CanvasRenderingContext2D): void => {
+	const a = save.area;
+	const ar = AREAS[a];
+	drawBackground(c, AREA_SKY[a], sceneT * 0.3, 30, sceneT);
+	// 地面の 丘
+	c.fillStyle = ar.ground;
+	c.beginPath();
+	c.moveTo(0, H);
+	c.lineTo(0, 118);
+	c.quadraticCurveTo(80, 84, 160, 104);
+	c.quadraticCurveTo(250, 124, W, 84);
+	c.lineTo(W, H);
+	c.fill();
+	c.fillStyle = "#14112a44";
+	c.fillRect(0, 140, W, H - 140);
+	const ns = nodesOf(a);
+	// みち（点線）
+	for (const [i, j] of LINKS) {
+		const p = ns[i];
+		const q = ns[j];
+		const open = nodeOpen(a, j);
+		const n = Math.ceil(Math.hypot(q.x - p.x, q.y - p.y) / 5);
+		for (let k = 1; k < n; k++) {
 			if (k % 2) continue;
-			const x = a.x + ((b.x - a.x) * k) / 12;
-			const y = a.y + ((b.y - a.y) * k) / 12;
-			c.fillStyle = open ? "#ffe14d" : "#5a5480";
+			const x = p.x + ((q.x - p.x) * k) / n;
+			const y = p.y + ((q.y - p.y) * k) / n;
+			c.fillStyle = open ? "#ffe14d" : "#14112a88";
 			c.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2);
 		}
 	}
 	const it = items();
-	NODE.forEach((p, i) => {
-		const open = unlocked(i);
-		const done = i < save.cleared;
+	const blink = Math.floor(sceneT / 8) % 2 === 0;
+	ns.forEach((n, i) => {
+		const open = nodeOpen(a, i);
+		const done = nodeDone(a, i);
+		const isNew = fresh.has(nodeKey(a, i)) && blink;
+		const x = n.x;
+		const y = n.y;
+		// 台
 		c.fillStyle = "#14112a";
-		c.fillRect(p.x - 9, p.y - 7, 18, 14);
-		c.fillStyle = open ? STAGES[i].color : "#3a3366";
-		c.fillRect(p.x - 8, p.y - 6, 16, 12);
-		if (done) drawSprite(c, it.starBit, p.x, p.y);
+		c.fillRect(x - 11, y - 3, 22, 8);
+		c.fillStyle = !open ? "#3a3366" : isNew ? "#ffffff" : ar.color;
+		c.fillRect(x - 10, y - 2, 20, 6);
+		if (!open) {
+			// かぎ
+			c.fillStyle = "#14112a";
+			c.fillRect(x - 3, y - 12, 6, 6);
+			c.fillStyle = "#8a84b8";
+			c.fillRect(x - 2, y - 11, 4, 4);
+			c.strokeStyle = "#8a84b8";
+			c.lineWidth = 1;
+			c.strokeRect(x - 1.5, y - 15.5, 3, 4);
+			return;
+		}
+		if (n.kind === "stage") {
+			// ステージ番号の 点（1〜3）
+			for (let k = 0; k < n.n; k++) {
+				c.fillStyle = "#14112a";
+				c.fillRect(x - n.n * 3 + k * 6, y - 1, 4, 4);
+			}
+			if (done) drawSprite(c, it.starBit, x, y - 9);
+		} else if (n.kind === "boss") {
+			// ボスの しるし：かんむり
+			c.fillStyle = "#14112a";
+			c.fillRect(x - 8, y - 15, 16, 12);
+			c.fillStyle = done ? "#ffe14d" : "#ff7a3d";
+			c.fillRect(x - 7, y - 9, 14, 5);
+			for (const dx of [-7, -2, 3]) c.fillRect(x + dx, y - 14, 4, 6);
+			c.fillStyle = "#ffffff";
+			c.fillRect(x - 1, y - 8, 2, 2);
+		} else if (n.kind === "game") {
+			drawSprite(c, MINIGAMES[ar.game].icon(), x, y - 4);
+		} else {
+			drawSprite(c, it.goal[Math.floor(sceneT / 8) % it.goal.length], x, y - 4);
+			if (done) drawSprite(c, it.starBit, x + 10, y - 12);
+		}
 	});
-	// ポム（えらんでいる ところで はねる）
-	const p = NODE[pick];
-	const hop = Math.abs(Math.sin(sceneT * 0.12)) * 6;
-	drawSprite(c, pomSprite("stand", "none", 0), p.x, p.y - 7 - hop);
+	// ポム（えらんでいる 点で はねる）
+	const p = ns[save.node];
+	const hop = Math.abs(Math.sin(sceneT * 0.12)) * 5;
+	drawSprite(c, pomSprite("stand", "none", 0), p.x, p.y - 3 - hop);
 };
 
 const drawMenu = (
@@ -345,11 +671,76 @@ const drawMenu = (
 const totalSeeds = (): [number, number] => {
 	let got = 0;
 	let all = 0;
-	STAGES.forEach((s, i) => {
-		got += save.seeds[i].length;
-		all += seedKeys(s).length;
+	AREAS.forEach((_, a) => {
+		const [g, t] = areaSeeds(a);
+		got += g;
+		all += t;
 	});
 	return [got, all];
+};
+
+/** HUD に アイコンを 大きく（高解像度の 画面へ） */
+const icon = (
+	c: CanvasRenderingContext2D,
+	s: { img: HTMLCanvasElement; ax: number; ay: number },
+	x: number,
+	y: number,
+	k = 1,
+	alpha = 1,
+): void => {
+	c.imageSmoothingEnabled = false;
+	c.globalAlpha = alpha;
+	c.drawImage(
+		s.img,
+		x - s.ax * k,
+		y - s.ay * k,
+		s.img.width * k,
+		s.img.height * k,
+	);
+	c.globalAlpha = 1;
+	c.imageSmoothingEnabled = true;
+};
+
+const seedRow = (
+	c: CanvasRenderingContext2D,
+	got: number,
+	total: number,
+	cx: number,
+	y: number,
+): void => {
+	const seed = items().seed;
+	c.imageSmoothingEnabled = false;
+	for (let i = 0; i < total; i++) {
+		c.globalAlpha = i < got ? 1 : 0.25;
+		c.drawImage(seed.img, cx - total * 6 + i * 12, y, 10, 12);
+	}
+	c.globalAlpha = 1;
+	c.imageSmoothingEnabled = true;
+};
+
+const MEDAL = ["#3a3366", "#d8904a", "#d8e0f0", "#ffd84a"];
+
+const medal = (
+	c: CanvasRenderingContext2D,
+	m: number,
+	x: number,
+	y: number,
+	r: number,
+): void => {
+	c.fillStyle = "#14112a";
+	c.beginPath();
+	c.arc(x, y, r + 1.5, 0, Math.PI * 2);
+	c.fill();
+	c.fillStyle = MEDAL[m];
+	c.beginPath();
+	c.arc(x, y, r, 0, Math.PI * 2);
+	c.fill();
+	if (m > 0) {
+		c.fillStyle = "#ffffff88";
+		c.beginPath();
+		c.arc(x - r * 0.3, y - r * 0.3, r * 0.35, 0, Math.PI * 2);
+		c.fill();
+	}
 };
 
 const drawTitleHud = (c: CanvasRenderingContext2D): void => {
@@ -366,14 +757,11 @@ const drawTitleHud = (c: CanvasRenderingContext2D): void => {
 	});
 	drawMenu(c, TITLE_MENU, 76);
 	const [got, all] = totalSeeds();
-	if (save.cleared > 0 || got > 0)
-		text(
-			c,
-			`クリア ${save.cleared} / ${STAGES.length}　ひみつの たね ${got} / ${all}`,
-			W / 2,
-			124,
-			{ size: 7, align: "center", color: "#ffe14d" },
-		);
+	if (save.clear.length > 0 || got > 0) {
+		const seed = items().seed;
+		icon(c, seed, W / 2 - 22, 130, 1);
+		text(c, `${got} / ${all}`, W / 2 - 12, 124, { size: 8, color: "#ffe14d" });
+	}
 	const help = input.usingTouch
 		? [
 				"←→ を すばやく 2回で ダッシュ　↓＋A スライディング",
@@ -390,47 +778,81 @@ const drawTitleHud = (c: CanvasRenderingContext2D): void => {
 	});
 };
 
-const drawSelectHud = (c: CanvasRenderingContext2D): void => {
-	text(c, "ステージを えらぶ", W / 2, 8, {
-		size: 14,
-		align: "center",
-		color: "#ffe14d",
+const drawMapHud = (c: CanvasRenderingContext2D): void => {
+	const a = save.area;
+	// エリアの 点（いま いる エリアは 大きく）
+	AREAS.forEach((ar, i) => {
+		const x = W / 2 - (AREAS.length - 1) * 9 + i * 18;
+		const on = i === a;
+		const open = areaOpen(i);
+		c.fillStyle = "#14112a";
+		c.beginPath();
+		c.arc(x, 10, on ? 6 : 4.5, 0, Math.PI * 2);
+		c.fill();
+		c.fillStyle = open ? ar.color : "#3a3366";
+		c.beginPath();
+		c.arc(x, 10, on ? 5 : 3.5, 0, Math.PI * 2);
+		c.fill();
 	});
-	const st = STAGES[pick];
-	c.fillStyle = "#14112acc";
-	roundRect(c, 16, 30, W - 32, 50, 6);
-	text(c, `${pick + 1}. ${st.name}`, W / 2, 34, {
-		size: 14,
-		align: "center",
-		color: st.color,
-	});
-	text(c, st.sub, W / 2, 54, { size: 7, align: "center" });
-	const total = seedKeys(st).length;
-	const got = save.seeds[pick].length;
-	c.imageSmoothingEnabled = false;
-	const seed = items().seed;
-	for (let i = 0; i < total; i++) {
-		c.globalAlpha = i < got ? 1 : 0.25;
-		c.drawImage(seed.img, W / 2 - 60 + i * 12, 65, 10, 12);
+	// となりの エリアへ いける しるし
+	const pulse = 0.6 + Math.sin(sceneT * 0.15) * 0.4;
+	c.fillStyle = `rgba(255,225,77,${pulse})`;
+	if (a < AREAS.length - 1 && areaOpen(a + 1)) {
+		c.beginPath();
+		c.moveTo(W - 6, 90);
+		c.lineTo(W - 14, 84);
+		c.lineTo(W - 14, 96);
+		c.fill();
 	}
-	c.globalAlpha = 1;
-	c.imageSmoothingEnabled = true;
-	text(c, `ハイスコア ${save.best[pick]}`, W / 2 + 50, 67, {
-		size: 7,
+	if (a > 0) {
+		c.beginPath();
+		c.moveTo(6, 90);
+		c.lineTo(14, 84);
+		c.lineTo(14, 96);
+		c.fill();
+	}
+	// もっている コピーと なかま
+	const cr = save.carry;
+	c.fillStyle = "#14112acc";
+	roundRect(c, 4, 4, 44, 24, 4);
+	icon(c, abilityIcon(cr?.ability ?? "none"), 15, 16, 1.4);
+	if (cr?.helper) icon(c, abilityIcon(cr.helper), 36, 16, 1.1, 0.85);
+	// えらんでいる 点の ようす（たね・ハイスコア・メダル）
+	const n = nodesOf(a)[save.node];
+	const open = nodeOpen(a, save.node);
+	c.fillStyle = "#14112acc";
+	roundRect(c, W / 2 - 70, 150, 140, 24, 5);
+	if (!open) {
+		if (n.kind === "ex") {
+			const [got] = areaSeeds(a);
+			seedRow(c, Math.min(got, EX_NEED), EX_NEED, W / 2, 156);
+		} else
+			text(c, "？", W / 2, 155, {
+				size: 12,
+				align: "center",
+				color: "#8a84b8",
+			});
+		return;
+	}
+	if (n.kind === "game") {
+		const rec = save.games[AREAS[a].game];
+		medal(c, rec?.medal ?? 0, W / 2 - 40, 162, 6);
+		text(c, `${rec?.best ?? 0}`, W / 2 + 10, 156, {
+			size: 10,
+			align: "center",
+			color: "#ffe14d",
+		});
+		return;
+	}
+	const st = n.st;
+	if (!st) return;
+	const total = seedKeys(st).length;
+	if (total > 0)
+		seedRow(c, save.seeds[st.id]?.length ?? 0, total, W / 2 - 24, 156);
+	text(c, `${save.best[st.id] ?? 0}`, total > 0 ? W / 2 + 36 : W / 2, 156, {
+		size: 10,
 		align: "center",
 		color: "#ffe14d",
-	});
-	if (pick < STAGES.length - 1 && !unlocked(pick + 1))
-		text(c, "クリアすると つぎへ すすめる", W / 2, 152, {
-			size: 7,
-			align: "center",
-			color: "#c3c8d6",
-		});
-	const key = input.usingTouch ? "A" : "Z";
-	const back = input.usingTouch ? "B" : "X";
-	text(c, `←→ えらぶ　${key} あそぶ　${back} もどる`, W / 2, 166, {
-		size: 7,
-		align: "center",
 	});
 };
 
@@ -441,14 +863,23 @@ const drawPause = (c: CanvasRenderingContext2D): void => {
 	drawMenu(c, PAUSE_MENU, 62);
 };
 
+const pressA = (c: CanvasRenderingContext2D, y: number): void => {
+	if (sceneT > 50 && Math.floor(sceneT / 30) % 2 === 0)
+		text(c, `${input.usingTouch ? "A" : "Z"} ▶`, W / 2, y, {
+			size: 9,
+			align: "center",
+		});
+};
+
 const drawResult = (c: CanvasRenderingContext2D, w: World): void => {
 	c.fillStyle = "#0a0814bb";
 	c.fillRect(0, 0, W, H);
 	const clear = w.result === "clear";
-	const all = clear && w.stageIndex === STAGES.length - 1;
+	const st = w.stage;
+	const all = clear && st.kind === "boss" && st.area === AREAS.length - 1;
 	text(
 		c,
-		all ? "ぜんぶ クリア！" : clear ? "ステージクリア！" : "ゲームオーバー",
+		all ? "ぜんぶ クリア！" : clear ? "クリア！" : "ゲームオーバー",
 		W / 2,
 		24,
 		{
@@ -458,56 +889,76 @@ const drawResult = (c: CanvasRenderingContext2D, w: World): void => {
 		},
 	);
 	c.fillStyle = "#14112acc";
-	roundRect(c, W / 2 - 90, 60, 180, 64, 6);
+	roundRect(c, W / 2 - 90, 58, 180, 70, 6);
 	const sec = Math.floor(w.time / 60);
-	text(c, `スコア　${w.score}`, W / 2, 66, { size: 10, align: "center" });
+	text(c, `スコア　${w.score}`, W / 2, 64, { size: 10, align: "center" });
 	text(
 		c,
 		`タイム　${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`,
 		W / 2,
-		82,
+		80,
 		{ size: 10, align: "center" },
 	);
-	text(c, `ひみつの たね　${w.seedCount} / ${w.seedTotal}`, W / 2, 98, {
-		size: 10,
-		align: "center",
-		color: "#ffd84a",
-	});
+	if (w.seedTotal > 0) seedRow(c, w.seedCount, w.seedTotal, W / 2, 98);
 	if (newBest)
-		text(c, "ハイスコア！", W / 2, 112, {
+		text(c, "ハイスコア！", W / 2, 114, {
 			size: 7,
 			align: "center",
 			color: "#ffe14d",
 		});
-	if (firstClear && !all)
-		text(
-			c,
-			`「${STAGES[w.stageIndex + 1].name}」へ いけるように なった`,
-			W / 2,
-			130,
-			{
-				size: 8,
-				align: "center",
-				color: "#8ff0cf",
-			},
-		);
-	if (sceneT > 50 && Math.floor(sceneT / 30) % 2 === 0)
-		text(c, `${input.usingTouch ? "A" : "Z"} で つぎへ`, W / 2, 150, {
-			size: 9,
-			align: "center",
-		});
+	// もちかえる コピーと なかま
+	if (clear) {
+		const cr = w.carryOut();
+		icon(c, abilityIcon(cr.ability), W / 2 - 10, 142, 1.4);
+		if (cr.helper) icon(c, abilityIcon(cr.helper), W / 2 + 12, 142, 1.1, 0.85);
+	}
+	pressA(c, 158);
+};
+
+const drawGameResult = (
+	c: CanvasRenderingContext2D,
+	kind: GameKind,
+	mg: Minigame,
+): void => {
+	c.fillStyle = "#0a0814bb";
+	c.fillRect(0, 0, W, H);
+	icon(c, MINIGAMES[kind].icon(), W / 2, 30, 2);
+	c.fillStyle = "#14112acc";
+	roundRect(c, W / 2 - 80, 50, 160, 70, 6);
+	medal(c, mg.medal, W / 2, 74, 12);
+	text(c, `${mg.score}`, W / 2, 92, {
+		size: 14,
+		align: "center",
+		color: "#ffffff",
+	});
+	const rec = save.games[kind];
+	text(c, gameBest ? "ベスト！" : `ベスト ${rec?.best ?? 0}`, W / 2, 110, {
+		size: 7,
+		align: "center",
+		color: "#ffe14d",
+	});
+	if (sceneT > 40) {
+		const a = input.usingTouch ? "A" : "Z";
+		const b = input.usingTouch ? "B" : "X";
+		text(c, `${a} ▶　${b} ↺`, W / 2, 150, { size: 9, align: "center" });
+	}
 };
 
 const draw = (): void => {
 	const lc = screen.lctx;
 	if (scene === "title") drawTitleWorld(lc);
-	else if (scene === "select") drawSelectWorld(lc);
+	else if (scene === "map") drawMapWorld(lc);
+	else if (game) game.mg.drawLow(lc);
 	else world?.draw(lc);
 	screen.present();
 	const c = screen.ctx;
 	if (scene === "title") drawTitleHud(c);
-	else if (scene === "select") drawSelectHud(c);
-	else if (world) {
+	else if (scene === "map") drawMapHud(c);
+	else if (game) {
+		game.mg.drawHud(c);
+		if (paused) drawPause(c);
+		if (scene === "gameResult") drawGameResult(c, game.kind, game.mg);
+	} else if (world) {
 		world.drawHud(c);
 		if (paused) drawPause(c);
 		if (scene === "result") drawResult(c, world);

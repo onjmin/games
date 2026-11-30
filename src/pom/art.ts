@@ -2,7 +2,10 @@
 //
 // 主人公の ポムは ミント色の まんまるに 若葉の 芽が 生えた オリジナルの キャラ。
 // コピー能力を 持つと 頭の 芽が かわる（ほのお＝火・ブーメラン＝はちまきと 刃・でんき＝電球・
-// こおり＝氷の かんむり・いし＝小石の ぼうし・パラソル＝かさ・ハンマー＝赤い はちまき）。
+// こおり＝氷の かんむり・いし＝小石の ぼうし・パラソル＝かさ・ハンマー＝赤い はちまき・
+// つるぎ＝銀の かぶとと 赤い 羽・おの＝こうしの ニットぼう・ドラゴン＝つのと とさかと 小さな つばさ・
+// まじょ＝とんがりぼうし・ユニコーン＝金の つのと にじの たてがみ）。
+// 能力の アイコン（abilityIcon）・技の ぶき（weaponSprite）も ここ。文字の かわりに アイコンで 能力を しめす。
 // 敵・ボス・道具・マス・背景も ここで 描く。色の 表を かえれば 塗りかえられる。
 // 作った 絵は 1回だけ 作って 覚えておく（pomSprite など）。
 
@@ -51,7 +54,13 @@ export type PomPose =
 	| "swim1"
 	| "swim2"
 	| "stone"
-	| "dead";
+	| "dead"
+	/** 下へ つっこむ（たてに のびる） */
+	| "dive"
+	/** ためている（ぎゅっと ちぢむ） */
+	| "charge"
+	/** ほうきに すわる */
+	| "ride";
 
 /** ポムの 絵の 大きさと 足もと（いちばん 下の 足の 行＝27、ふち＝28） */
 const PW = 30;
@@ -217,6 +226,31 @@ const SHAPES: Record<PomPose, PomShape> = {
 		mouth: "none",
 	},
 	dead: { rx: 6.8, ry: 6.4, feet: [-4, 0, 4, 0], face: "dead", mouth: "o" },
+	dive: {
+		rx: 5.6,
+		ry: 7,
+		feet: [-2, -1.4, 2, -1.4],
+		footR: [2, 1.3],
+		face: "squint",
+		mouth: "dot",
+		lift: 1,
+	},
+	charge: {
+		rx: 7.6,
+		ry: 5.4,
+		feet: [-4.5, 0, 4, 0],
+		face: "closed",
+		mouth: "line",
+	},
+	ride: {
+		rx: 6.6,
+		ry: 5.8,
+		feet: [1.5, -1.2, 5, -1.2],
+		footR: [2.2, 1.4],
+		face: "normal",
+		mouth: "dot",
+		lift: 1,
+	},
 };
 
 /** いしに なった ポムの 色 */
@@ -244,6 +278,8 @@ const makePom = (pose: PomPose, ability: Ability, flick: number): Sprite => {
 		p.ellipse(cx + s.feet[0], footY + s.feet[1], frx, fry, POM.foot);
 		p.ellipse(cx + s.feet[2], footY + s.feet[3], frx, fry, POM.foot);
 	}
+	// ドラゴン：せなかの つばさ（体の 後ろ。flick で はばたく）
+	if (ability === "dragon" && !rock) drawWing(p, cx - s.rx + 3, cy - 1, flick);
 	// 体
 	const shade = rock
 		? bodyShade(ROCK.body, ROCK.sh, ROCK.hi)
@@ -437,7 +473,129 @@ const drawHeadgear = (
 			band(p, top, "#ff8a3d", "#d0502a", flick);
 			p.set(cx - 1, top + 1, "#ffffff");
 			break;
+		case "sword": {
+			// 銀の かぶとと 赤い 羽かざり
+			// 目の 行まで かぶる（目は のぞき窓）
+			cap(p, top, 2, (x, y) =>
+				y <= top - 1 && x < cx - 1
+					? "#ffffff"
+					: y >= top + 2
+						? "#5a6480"
+						: y === top + 1
+							? "#8a96b0"
+							: "#c8d2e6",
+			);
+			const rows =
+				flick % 2 === 0
+					? ["..rr", ".rrw", "rrr.", "rr.."]
+					: [".rr.", "rrrw", "rrr.", ".r.."];
+			p.pattern(rows, { r: "#e8402a", w: "#ff9a7a" }, cx - 3, top - 5);
+			break;
+		}
+		case "axe": {
+			// 赤と 黒の こうしの ニット帽と ぼんぼり
+			cap(p, top, 1, (x, y) =>
+				y >= top + 1
+					? "#f0e0c8"
+					: (Math.floor(x / 2) + Math.floor(y / 2)) % 2
+						? "#c83a2a"
+						: "#3a1a1a",
+			);
+			p.ellipse(cx - 1, top - 3.4, 1.9, 1.9, flick % 2 ? "#ffffff" : "#f0e0c8");
+			break;
+		}
+		case "dragon":
+			// 小さな つのと たてがみの とげ
+			p.pattern(["c...c", "c..cc", "cc.c."], { c: "#fff0c0" }, cx - 1, top - 3);
+			p.set(cx - 4, top, "#ff8a2a").set(cx - 5, top + 2, "#ff8a2a");
+			p.set(cx - 3, top - 1, "#ff8a2a");
+			break;
+		case "witch": {
+			// とんがり ぼうし（先が ゆれる）
+			const tip = flick % 2;
+			p.poly(
+				[
+					[cx - 4.5, top + 0.5],
+					[cx + 5, top + 0.5],
+					[cx + 0.5, top - 7],
+					[cx - 3 - tip, top - 9 + tip],
+					[cx - 1.5, top - 5],
+				],
+				"#7a4ac8",
+			);
+			p.line(cx - 1, top - 5, cx - 3, top - 1, "#9a6ae8");
+			p.ellipse(cx + 0.5, top + 0.8, 8, 1.7, "#5a2aa0");
+			p.rect(cx - 3, top - 2, 7, 2, "#ffd84a");
+			p.set(cx + 1, top - 2, "#ffffff").set(cx + 1, top - 1, "#ffb040");
+			break;
+		}
+		case "unicorn": {
+			// おでこの 金の つのと にじの たてがみ
+			p.poly(
+				[
+					[cx + 1.5, top + 2],
+					[cx + 5, top + 2],
+					[cx + 5.5, top - 7],
+				],
+				"#ffd84a",
+			);
+			p.set(cx + 3, top, "#ffffff").set(cx + 4, top - 3, "#ffffff");
+			p.set(cx + 3, top + 1, "#e09a10").set(cx + 4, top - 2, "#e09a10");
+			const sway = flick % 2;
+			const mane = ["#ff8fc0", "#ffb84a", "#b88aff", "#8ad0ff"];
+			mane.forEach((c, i) => {
+				p.rect(cx - 3 - i - sway, top - 1 + i * 2, 3, 2, c);
+			});
+			break;
+		}
 	}
+};
+
+/** 頭に かぶる もの：体の 上の 行を 塗りかえ、上へ まるく もりあげる */
+const cap = (
+	p: Pix,
+	top: number,
+	down: number,
+	col: (x: number, y: number) => string,
+): void => {
+	const isBody = (x: number, y: number) =>
+		p.is(x, y, POM.body) || p.is(x, y, POM.sh) || p.is(x, y, POM.hi);
+	const cols = [...Array(p.w).keys()].filter((x) => isBody(x, top + down));
+	const x0 = Math.min(...cols);
+	const x1 = Math.max(...cols);
+	const ccx = (x0 + x1) / 2;
+	p.ellipse(ccx + 0.5, top + down + 0.5, (x1 - x0) / 2 + 0.6, 3.6, (_nx, ny) =>
+		ny > 0 ? null : "#000001",
+	);
+	for (let y = top - 4; y <= top + down; y++)
+		for (let x = 0; x < p.w; x++)
+			if (p.is(x, y, "#000001") || (y >= top && isBody(x, y)))
+				p.set(x, y, col(x, y));
+};
+
+/** ドラゴンの つばさ（コウモリがた）。(x, y) が つけね */
+const drawWing = (p: Pix, x: number, y: number, flick: number): void => {
+	const up = flick % 2 === 0;
+	const pts: [number, number][] = up
+		? [
+				[x, y],
+				[x - 6, y - 7],
+				[x - 6, y - 3],
+				[x - 8, y - 2],
+				[x - 5, y],
+				[x - 6, y + 2],
+			]
+		: [
+				[x, y - 1],
+				[x - 7, y + 2],
+				[x - 5, y + 3],
+				[x - 6, y + 5],
+				[x - 3, y + 4],
+				[x - 1, y + 3],
+			];
+	p.poly(pts, "#9be06a");
+	for (let i = 1; i < pts.length - 1; i++)
+		p.line(x, y, pts[i][0], pts[i][1], "#4fa83a");
 };
 
 /** はちまき：体の 上から 2〜3行目を 塗り、結び目の はしを 後ろへ なびかせる */
@@ -488,7 +646,15 @@ export type EnemyKind =
 	| "kasa"
 	| "tonten"
 	| "fish"
-	| "crab";
+	| "crab"
+	| "knight"
+	| "kikori"
+	| "drako"
+	| "majo"
+	| "pony"
+	| "gargo"
+	| "tako"
+	| "gryph";
 
 /** かさの しま（上半分の だ円） */
 const stripes =
@@ -724,6 +890,279 @@ const makeEnemy = (kind: EnemyKind, frame: number): Sprite => {
 			p.outline("#3b2010");
 			return sprite(p, 9, 9);
 		}
+		case "knight": {
+			// ナイトン：まるい よろいの 小さな 騎士。赤い 羽かざり（2＝ふりかぶり・3＝切る）
+			feet2(p, frame >= 2 ? 0 : frame, "#4a5068");
+			const SW = { s: "#e0e8f4", g: "#ffcf3a", h: "#8a5228" };
+			if (frame === 2) {
+				p.line(6, 9, 2, 1, SW.s).line(7, 9, 3, 1, SW.s);
+				p.line(5, 10, 8, 8, SW.g);
+			}
+			p.ellipse(9, 10.8, 5.6, 4.8, bodyShade("#c8d2e6", "#8a96b0", "#ffffff"));
+			p.rect(10, 8, 6, 2, "#2a2d4a");
+			p.set(12, 8, "#ffe14d").set(14, 8, "#ffe14d");
+			p.rect(4, 12, 10, 1, "#8a96b0");
+			p.pattern(
+				frame % 2
+					? ["..rr.", ".rrr.", "rrr..", "r...."]
+					: [".rr..", "rrrr.", "rr...", "r...."],
+				{ r: "#e8402a" },
+				4,
+				3,
+			);
+			if (frame === 3) {
+				p.line(13, 11, 17, 11, SW.s).line(13, 12, 17, 12, "#a8b4c8");
+				p.line(12, 9, 12, 13, SW.g);
+			} else if (frame < 2) {
+				p.line(14, 12, 17, 6, SW.s).line(15, 12, 17, 8, "#a8b4c8");
+				p.line(13, 11, 16, 13, SW.g);
+			}
+			p.outline("#2a2d4a");
+			break;
+		}
+		case "kikori": {
+			// キコリス：おのを かついだ りす。赤い こうしの ぼうし（2＝ふりかぶり・3＝なげた）
+			feet2(p, frame >= 2 ? 0 : frame, "#6b3c1c");
+			p.ellipse(4, 8, 3.4, 5.4, (nx, ny) =>
+				ny < -0.55 ? "#f0c08a" : nx * 0.5 + ny > 0.4 ? "#a05a28" : "#c87a3a",
+			);
+			p.ellipse(10, 11.4, 5, 4.4, bodyShade("#d8904a", "#b0703a", "#f0c08a"));
+			p.ellipse(12, 12.6, 2.4, 2.4, "#f8e0b8");
+			p.set(7, 5, "#b0703a").set(14, 5, "#b0703a");
+			p.ellipse(10.5, 8, 4.6, 2.8, (nx, ny) =>
+				ny > 0.1
+					? null
+					: (Math.floor((nx + 1) * 3) + Math.floor((ny + 1) * 2)) % 2
+						? "#c83a2a"
+						: "#3a1a1a",
+			);
+			p.rect(13, 9, 1, 2, "#1e1008");
+			p.set(15, 11, "#3a1a10");
+			const AX = { h: "#8a5228", b: "#c9d3e3" };
+			if (frame === 2) {
+				p.line(9, 9, 6, 2, AX.h);
+				p.rect(3, 0, 4, 3, AX.b);
+			} else if (frame < 2) {
+				p.line(12, 12, 15, 6, AX.h);
+				p.rect(14, 4, 3, 4, AX.b);
+				p.set(17, 5, AX.b).set(17, 6, AX.b);
+			}
+			p.outline("#3a2410");
+			break;
+		}
+		case "drako": {
+			// ドラコロ：ちいさな ドラゴン。はばたいて 飛ぶ（2＝火を はく）
+			const up = frame % 2 === 0;
+			p.poly(
+				up
+					? [
+							[8, 9],
+							[3, 2],
+							[3, 6],
+							[1, 8],
+							[5, 10],
+						]
+					: [
+							[8, 10],
+							[2, 15],
+							[3, 12],
+							[1, 11],
+							[5, 9],
+						],
+				"#9be06a",
+			);
+			p.line(8, up ? 9 : 10, up ? 3 : 2, up ? 2 : 15, "#4fa83a");
+			p.line(5, 13, 2, 15, "#4fa83a")
+				.set(1, 15, "#4fa83a")
+				.set(1, 14, "#4fa83a");
+			p.ellipse(9.6, 11, 5, 4.4, bodyShade("#7ad85a", "#4fa83a", "#c0f0a0"));
+			p.ellipse(10.5, 13, 3, 1.8, "#fff0c0");
+			p.ellipse(
+				14.6,
+				10.6,
+				2.6,
+				2.1,
+				bodyShade("#7ad85a", "#4fa83a", "#c0f0a0"),
+			);
+			p.set(9, 5, "#fff0c0")
+				.set(9, 6, "#fff0c0")
+				.set(12, 5, "#fff0c0")
+				.set(13, 4, "#fff0c0");
+			p.rect(12, 8, 1, 2, "#1c2440");
+			p.set(16, 9, "#1c2440");
+			if (frame === 2) {
+				p.rect(15, 12, 2, 1, "#6a1f3a");
+				p.set(17, 12, "#ff8a2a").set(17, 11, "#ffe14d");
+			}
+			p.set(8, 15, "#3a7a2a").set(11, 15, "#3a7a2a");
+			p.outline("#1e4a1a");
+			break;
+		}
+		case "majo": {
+			// マジョリン：ほうきに のった 見習い 魔女（2＝つえを ふる）
+			p.line(1, 14, 17, 13, "#8a5228").line(1, 15, 17, 14, "#a86a3a");
+			const fl = frame % 2;
+			p.pattern(
+				fl
+					? ["yy..", "yyyy", "yyyy", "yy.."]
+					: ["y...", "yyyy", "yyyy", ".yy."],
+				{ y: "#e8c060" },
+				0,
+				12,
+			);
+			p.ellipse(
+				9.5,
+				10.4,
+				4.4,
+				3.6,
+				bodyShade("#ffe0d0", "#f0b8a8", "#ffffff"),
+			);
+			p.ellipse(9, 13, 4, 1.6, "#6a4ab8");
+			p.poly(
+				[
+					[5, 7.5],
+					[14, 7.5],
+					[10, 2],
+					[6 - fl, 0],
+					[7.5, 3],
+				],
+				"#7a4ac8",
+			);
+			p.ellipse(9.5, 7.6, 6.2, 1.3, "#4a2a90");
+			p.rect(7, 5, 5, 1, "#ffd84a");
+			p.rect(11, 9, 1, 2, "#2a1450").rect(13, 9, 1, 2, "#2a1450");
+			p.set(14, 11, "#ff9ec4");
+			if (frame === 2) {
+				p.line(13, 12, 16, 8, "#8a5228");
+				p.poly(starPoints(16.5, 6.5, 2.4, 1), "#ffe14d");
+			}
+			p.outline("#2a1450");
+			break;
+		}
+		case "pony": {
+			// ユニポコ：ユニコーンの 子ども（2＝足で かく・3＝とっしん）
+			const charge = frame === 3;
+			const down = frame >= 2;
+			const legs = charge
+				? [3, 6, 12, 15]
+				: frame % 2
+					? [5, 7, 11, 13]
+					: [4, 7, 11, 14];
+			for (const [i, x] of legs.entries()) {
+				const lift = frame === 2 && i === 3 ? 2 : 0;
+				p.rect(x, 13 - lift, 2, 3, "#f0ecff");
+				p.rect(x, 15 - lift, 2, 1, "#e0b040");
+			}
+			p.ellipse(9, 10.6, 5.6, 3.6, bodyShade("#ffffff", "#ddd4f0", "#ffffff"));
+			const hy = down ? 9.6 : 7.4;
+			p.ellipse(14, hy, 3.2, 2.8, bodyShade("#ffffff", "#ddd4f0", "#ffffff"));
+			p.ellipse(16, hy + 1.4, 1.6, 1.3, "#ffd8e8");
+			if (down)
+				p.line(15, hy - 1, 17, hy - 3, "#ffd84a").set(17, hy - 4, "#ffffff");
+			else p.line(14, hy - 2, 16, hy - 6, "#ffd84a").set(16, hy - 7, "#ffffff");
+			p.set(15, Math.round(hy - 1), "#2a1450");
+			for (const [i, c] of ["#ff8fc0", "#b88aff", "#ff8fc0"].entries())
+				p.rect(11 - i, Math.round(hy) - 2 + i, 2, 2, c);
+			p.set(3, 9, "#ff8fc0").set(2, 10, "#b88aff").set(2, 11, "#8ad0ff");
+			p.outline("#6a4a8a");
+			break;
+		}
+		case "gargo": {
+			// ガーゴ：いせきの 石像。0＝ねむる 石・1／2＝目を さまして はばたく
+			const awake = frame > 0;
+			const G = bodyShade("#9aa0b2", "#6b7086", "#c3c8d6");
+			if (awake) {
+				const up = frame === 1;
+				for (const sx of [1, -1]) {
+					const bx = 9 - sx * 4;
+					p.poly(
+						up
+							? [
+									[bx, 9],
+									[bx - sx * 6, 1],
+									[bx - sx * 5, 6],
+									[bx - sx * 7, 8],
+								]
+							: [
+									[bx, 9],
+									[bx - sx * 7, 13],
+									[bx - sx * 4, 12],
+									[bx - sx * 6, 15],
+								],
+						"#7a8096",
+					);
+				}
+			} else {
+				p.ellipse(3.5, 10.5, 2.2, 3.6, "#7a8096").ellipse(
+					14.5,
+					10.5,
+					2.2,
+					3.6,
+					"#7a8096",
+				);
+			}
+			p.ellipse(9, 11, 5.2, 4.6, G);
+			p.set(6, 6, "#6b7086").set(5, 5, "#6b7086").set(5, 4, "#6b7086");
+			p.set(12, 6, "#6b7086").set(13, 5, "#6b7086").set(13, 4, "#6b7086");
+			if (awake) {
+				p.rect(10, 9, 2, 1, "#ff4040").rect(13, 9, 2, 1, "#ff4040");
+				p.set(11, 13, "#2a2d3a").set(12, 13, "#ffffff").set(13, 13, "#2a2d3a");
+			} else {
+				p.rect(10, 10, 2, 1, "#4a5060").rect(13, 10, 2, 1, "#4a5060");
+				p.line(6, 13, 8, 12, "#6b7086");
+			}
+			p.rect(6, 15, 2, 1, "#6b7086").rect(11, 15, 2, 1, "#6b7086");
+			p.outline("#2a2d3a");
+			break;
+		}
+		case "tako": {
+			// スミッコ：水に すむ 小さな たこ（2＝すみを ふく）
+			const squirt = frame === 2;
+			const w = frame % 2;
+			for (const [i, x] of [5, 8, 11, 14].entries()) {
+				const sway = (i + w) % 2 ? 1 : -1;
+				p.line(x, 11, x + sway, 14, "#c86ad8");
+				p.set(x + sway * 2, 15, "#c86ad8");
+			}
+			p.ellipse(
+				9.5,
+				squirt ? 8 : 7.4,
+				squirt ? 5.6 : 4.8,
+				squirt ? 4.4 : 5,
+				bodyShade("#d878e8", "#a050b8", "#f8c8ff"),
+			);
+			p.rect(9, 8, 2, 2, "#ffffff").rect(12, 8, 2, 2, "#ffffff");
+			p.set(10, 9, "#2a1030").set(13, 9, "#2a1030");
+			p.set(6, 5, "#f8c8ff").set(7, 4, "#f8c8ff");
+			if (squirt) p.rect(15, 10, 2, 2, "#6a2a7a");
+			p.outline("#4a1a5a");
+			break;
+		}
+		case "gryph": {
+			// グリピィ：グリフォンの ひな（0／1＝はばたく・2＝まいおりる）
+			p.line(4, 12, 1, 10, "#d8a050").set(0, 9, "#8a5a20").set(1, 9, "#8a5a20");
+			p.ellipse(8.6, 10.6, 5, 4.2, bodyShade("#e8b868", "#c89040", "#f8d8a0"));
+			p.ellipse(13, 7.6, 3.6, 3.4, bodyShade("#ffffff", "#e8e0d0", "#ffffff"));
+			p.set(11, 4, "#e8e0d0").set(12, 3, "#e8e0d0").set(14, 4, "#e8e0d0");
+			p.rect(16, 7, 2, 2, "#ffb830").set(17, 9, "#e09020");
+			p.rect(14, 6, 1, 2, "#2a1a10");
+			if (frame === 2) {
+				p.poly(
+					[
+						[9, 8],
+						[1, 5],
+						[3, 9],
+						[8, 11],
+					],
+					"#ffffff",
+				);
+				p.set(11, 15, "#ffb830").set(13, 15, "#ffb830").set(12, 15, "#ffb830");
+			} else if (frame === 0) p.ellipse(7, 5.4, 3.6, 2.2, "#ffffff");
+			else p.ellipse(7, 13, 3.6, 2, "#ffffff");
+			if (frame !== 2) p.set(7, 15, "#ffb830").set(10, 15, "#ffb830");
+			p.outline("#6a4a20");
+			break;
+		}
 	}
 	return sprite(p, 9, 17);
 };
@@ -874,15 +1313,17 @@ const makeFlame = (r: number): Sprite => {
 	return sprite(p, c, c);
 };
 
-const makeBoomerang = (): Sprite => {
-	const p = new Pix(16, 16);
-	p.ellipse(8, 8, 6.5, 6.5, (nx, ny) => {
+const makeBoomerang = (n = 16): Sprite => {
+	const p = new Pix(n, n);
+	const c = n / 2;
+	const r = c - 1.5;
+	p.ellipse(c, c, r, r, (nx, ny) => {
 		if ((nx - 0.45) ** 2 + (ny + 0.45) ** 2 < 0.75) return null;
 		return nx + ny < -0.2 ? "#ffffff" : "#c9d3e3";
 	});
-	p.ellipse(3.5, 12.5, 1.6, 1.6, "#3f7fd9");
+	p.ellipse(c - r * 0.7, c + r * 0.7, 1.6, 1.6, "#3f7fd9");
 	p.outline("#3f5f8f");
-	return sprite(p, 8, 8);
+	return sprite(p, c, c);
 };
 
 const makeSparkle = (): Sprite => {
@@ -1109,6 +1550,159 @@ const makeParasolSwing = (): Sprite => {
 	return sprite(p, 0, 10);
 };
 
+// ───────────────── ぶき（16の 向き。にぎりが 基準点） ─────────────────
+
+export type Weapon = "sword" | "axe" | "hammer" | "broom" | "brolly";
+
+/** 右向きで 描き、ang（ラジアン・下が プラス）だけ まわす。u＝先の ほう、v＝横 */
+const makeWeapon = (kind: Weapon, ang: number): Sprite => {
+	if (kind === "hammer") return makeHammer(ang);
+	const p = new Pix(36, 36);
+	const ox = 18;
+	const oy = 18;
+	const ca = Math.cos(ang);
+	const sa = Math.sin(ang);
+	const at = (u: number, v: number): [number, number] => [
+		ox + ca * u - sa * v,
+		oy + sa * u + ca * v,
+	];
+	const quad = (u0: number, u1: number, v0: number, v1: number, c: string) =>
+		p.poly([at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1)], c);
+	const seg = (u0: number, v0: number, u1: number, v1: number, c: string) => {
+		const [x0, y0] = at(u0, v0);
+		const [x1, y1] = at(u1, v1);
+		p.line(x0, y0, x1, y1, c);
+	};
+	switch (kind) {
+		case "sword":
+			quad(-3.5, 0.5, -1, 1, "#8a5228");
+			quad(0, 1.6, -3.6, 3.6, "#ffcf3a");
+			quad(1.6, 12.5, -1.4, 1.4, "#c8d2e6");
+			p.poly([at(12.5, -1.4), at(15.5, 0), at(12.5, 1.4)], "#c8d2e6");
+			seg(2.5, -0.5, 13.5, -0.5, "#ffffff");
+			seg(2.5, 0.9, 12.5, 0.9, "#8a96b0");
+			p.outline("#2a2d4a");
+			break;
+		case "axe":
+			quad(-4, 12, -0.9, 0.9, "#a86a3a");
+			seg(-4, 0.4, 12, 0.4, "#8a5228");
+			// 刃（v の プラスがわ）と うしろの でっぱり
+			p.poly(
+				[at(7.5, 1), at(12.5, 1), at(14.5, 7.5), at(10, 6.5), at(5.5, 7.5)],
+				"#c9d3e3",
+			);
+			seg(14, 7.2, 5.8, 7.2, "#ffffff");
+			quad(8, 12, -2.6, 1, "#7a8296");
+			p.outline("#2a2410");
+			break;
+		case "broom":
+			quad(-6, 12, -0.8, 0.8, "#a86a3a");
+			quad(-7.5, -5.5, -1.6, 1.6, "#c83a2a");
+			p.poly(
+				[at(-7.5, -1.6), at(-7.5, 1.6), at(-14, 4.5), at(-15, 0), at(-14, -4)],
+				"#e8c060",
+			);
+			seg(-8, 0, -14.5, 0, "#c09030");
+			seg(-8, 1, -13.5, 3, "#c09030");
+			seg(-8, -1, -13.5, -3, "#fff0a0");
+			p.outline("#3a2410");
+			break;
+		case "brolly":
+			// とじた パラソル（先が とがる）
+			quad(-4, 0, -0.7, 0.7, "#7a4a2a");
+			p.poly([at(0, -2.6), at(0, 2.6), at(11, 0.8), at(11, -0.8)], "#ff8fc0");
+			seg(1, -1, 10, -0.4, "#fff0f6");
+			quad(11, 14, -0.5, 0.5, "#d05a90");
+			p.outline("#8a2a5a");
+			break;
+	}
+	return sprite(p, ox, oy);
+};
+
+const weaponCache = new Map<string, Sprite>();
+/** ぶきの 絵。step は 0〜15（22.5度 きざみ・0＝前・4＝下・12＝上） */
+export const weaponSprite = (kind: Weapon, step: number): Sprite => {
+	const st = ((Math.round(step) % 16) + 16) % 16;
+	const key = `${kind}:${st}`;
+	let s = weaponCache.get(key);
+	if (!s) {
+		s = makeWeapon(kind, (st * Math.PI) / 8);
+		weaponCache.set(key, s);
+	}
+	return s;
+};
+
+/** ドラゴンの 火の玉（r＝半径） */
+const makeFireball = (r: number): Sprite => {
+	const n = Math.ceil(r * 2 + 4);
+	const p = new Pix(n, n);
+	const c = n / 2;
+	p.ellipse(c, c, r, r, (nx, ny) => {
+		const d = nx * nx + (ny + 0.15) ** 2;
+		return d < 0.2
+			? "#fff8d0"
+			: d < 0.5
+				? "#ffe14d"
+				: d < 0.8
+					? "#ff8a2a"
+					: "#e8402a";
+	});
+	p.outline("#7a2010");
+	return sprite(p, c, c);
+};
+
+/** すみの 玉（すいこめる） */
+const makeInk = (): Sprite => {
+	const p = new Pix(12, 12);
+	p.ellipse(6, 6.4, 4, 3.6, bodyShade("#3a2a50", "#241a36", "#7a6a9a"));
+	p.set(4, 4, "#b0a0d0");
+	p.set(9, 9, "#3a2a50").set(10, 10, "#3a2a50");
+	p.outline("#120a1e");
+	return sprite(p, 6, 6);
+};
+
+/** なげた おの（小さく くるくる） */
+const makeSmallAxe = (): Sprite => {
+	const p = new Pix(14, 14);
+	p.line(3, 11, 9, 4, "#a86a3a").line(4, 11, 10, 4, "#8a5228");
+	p.poly(
+		[
+			[7, 1],
+			[12, 1.5],
+			[13, 7],
+			[10, 5],
+		],
+		"#c9d3e3",
+	);
+	p.line(12, 2, 12, 6, "#ffffff");
+	p.rect(7, 2, 3, 2, "#7a8296");
+	p.outline("#2a2410");
+	return sprite(p, 7, 7);
+};
+
+/** つるぎの 波（三日月） */
+const makeWave = (): Sprite => {
+	const p = new Pix(12, 20);
+	p.ellipse(3, 10, 8, 9, (nx, ny) => {
+		if ((nx + 0.42) ** 2 + ny ** 2 < 0.62) return null;
+		return nx > 0.75 ? "#ffffff" : "#8fe3ff";
+	});
+	p.outline("#2a6aa8");
+	return sprite(p, 6, 10);
+};
+
+/** まほうの 足場 */
+const makeMagicSlab = (): HTMLCanvasElement => {
+	const p = new Pix(26, 8);
+	p.rect(1, 1, 24, 6, "#b88aff");
+	p.rect(1, 1, 24, 2, "#f0d8ff");
+	p.rect(1, 5, 24, 2, "#8a5ae0");
+	for (const x of [4, 12, 20])
+		p.poly(starPoints(x + 1, 4, 2.6, 1.1), "#ffe88a");
+	p.outline("#4a2a90");
+	return p.canvas();
+};
+
 const sprites = () => {
 	const s = {
 		starBit: star(11, "#ffe14d", "#fff8c0", "#b8860b"),
@@ -1123,7 +1717,20 @@ const sprites = () => {
 			stone: star(16, "#c8b48a", "#f0e8d8", "#5a4a30"),
 			parasol: star(16, "#ff8fc0", "#ffffff", "#8a2a5a"),
 			hammer: star(16, "#ffa64d", "#fff0c0", "#7a3a10"),
-		} as Record<Ability, Sprite>,
+			sword: star(16, "#c8d8ff", "#ffffff", "#2a2d4a"),
+			axe: star(16, "#d8904a", "#fff0c0", "#5a3010"),
+			dragon: star(16, "#7ad85a", "#fff0c0", "#1e4a1a"),
+			witch: star(16, "#b88aff", "#ffe88a", "#2a1450"),
+			unicorn: star(16, "#ffc8f0", "#ffffff", "#6a4a8a"),
+		} satisfies Record<Ability, Sprite> as Record<Ability, Sprite>,
+		fireball: makeFireball(4.5),
+		ember: makeFireball(3),
+		magicStar: star(11, "#ff9af0", "#ffffff", "#6a2a8a"),
+		twinkle: star(9, "#d8b8ff", "#ffffff", "#4a2a90"),
+		ink: makeInk(),
+		axeSpin: [] as Sprite[],
+		wave: makeWave(),
+		magicSlab: makeMagicSlab(),
 		seed: makeSeed(),
 		oneUp: makeOneUp(),
 		raft: makeRaft(),
@@ -1148,6 +1755,7 @@ const sprites = () => {
 		puff: makePuff(),
 		flame: [makeFlame(4), makeFlame(3), makeFlame(2)],
 		boomerang: [] as Sprite[],
+		bigBoomerang: [] as Sprite[],
 		sparkle: makeSparkle(),
 		rock: makeRock(),
 		door: makeDoor(),
@@ -1157,6 +1765,14 @@ const sprites = () => {
 	const b1 = rot90(b0);
 	const b2 = rot90(b1);
 	s.boomerang = [b0, b1, b2, rot90(b2)];
+	const g0 = makeBoomerang(22);
+	const g1 = rot90(g0);
+	const g2 = rot90(g1);
+	s.bigBoomerang = [g0, g1, g2, rot90(g2)];
+	const a0 = makeSmallAxe();
+	const a1 = rot90(a0);
+	const a2 = rot90(a1);
+	s.axeSpin = [a0, a1, a2, rot90(a2)];
 	return s;
 };
 
@@ -1164,6 +1780,267 @@ let _items: ReturnType<typeof sprites> | null = null;
 export const items = (): ReturnType<typeof sprites> => {
 	_items ??= sprites();
 	return _items;
+};
+
+// ───────────────── 能力の アイコン（文字の かわり） ─────────────────
+
+/** 14×14 の アイコン。描いて ふちどる。基準点は まんなか */
+const icon = (draw: (p: Pix) => void, ol: string): Sprite => {
+	const p = new Pix(14, 14);
+	draw(p);
+	p.outline(ol);
+	return sprite(p, 7, 7);
+};
+
+const ICON_DRAW: Record<Ability, [(p: Pix) => void, string]> = {
+	// ポムの 顔と 若葉
+	none: [
+		(p) => {
+			p.ellipse(7, 8.4, 5.2, 4.6, bodyShade(POM.body, POM.sh, POM.hi));
+			p.rect(7, 6, 1, 2, POM.eye).rect(9, 6, 1, 2, POM.eye);
+			p.set(5, 9, POM.blush).set(10, 9, POM.blush);
+			p.set(7, 3, POM.stem).set(6, 2, POM.leaf).set(5, 2, POM.leafHi);
+			p.set(8, 2, POM.leaf).set(9, 1, POM.leaf).set(10, 1, POM.leafHi);
+		},
+		POM.ol,
+	],
+	fire: [
+		(p) =>
+			p.pattern(
+				[
+					".....r......",
+					".....rr.....",
+					"....rorr....",
+					"....roor..r.",
+					"...rooor.rr.",
+					"..rrooyorror",
+					"..roooyyoor.",
+					".rooyyyyyor.",
+					".royyywyyor.",
+					".royywwyyor.",
+					"..royyyyor..",
+					"...rrrrrr...",
+				],
+				{ r: "#e8402a", o: "#ff8a2a", y: "#ffe14d", w: "#fff8d0" },
+				1,
+				1,
+			),
+		"#5c1a10",
+	],
+	cutter: [
+		(p) => {
+			p.ellipse(7, 7, 5.6, 5.6, (nx, ny) => {
+				if ((nx - 0.5) ** 2 + (ny + 0.5) ** 2 < 0.78) return null;
+				return nx + ny < -0.25 ? "#ffffff" : "#c9d3e3";
+			});
+			p.ellipse(3.2, 10.8, 1.5, 1.5, "#3f7fd9");
+		},
+		"#1b3a66",
+	],
+	spark: [
+		(p) =>
+			p.pattern(
+				[
+					".......yyy..",
+					"......ywy...",
+					".....ywy....",
+					"....ywy.....",
+					"...ywyyyyy..",
+					"..yyyyyyyy..",
+					"......ywy...",
+					".....ywy....",
+					"....ywy.....",
+					"...yyy......",
+					"..yy........",
+					"..y.........",
+				],
+				{ y: "#ffd84a", w: "#ffffff" },
+				1,
+				1,
+			),
+		"#6b5210",
+	],
+	ice: [
+		(p) => {
+			for (let i = 0; i < 6; i++) {
+				const a = (i * Math.PI) / 3 - Math.PI / 2;
+				const ex = 7 + Math.cos(a) * 5.4;
+				const ey = 7 + Math.sin(a) * 5.4;
+				p.line(7, 7, ex, ey, "#8fe3ff");
+				const bx = 7 + Math.cos(a) * 3.4;
+				const by = 7 + Math.sin(a) * 3.4;
+				p.line(
+					bx,
+					by,
+					bx + Math.cos(a + 0.9) * 1.6,
+					by + Math.sin(a + 0.9) * 1.6,
+					"#8fe3ff",
+				);
+				p.line(
+					bx,
+					by,
+					bx + Math.cos(a - 0.9) * 1.6,
+					by + Math.sin(a - 0.9) * 1.6,
+					"#8fe3ff",
+				);
+				p.set(Math.round(ex), Math.round(ey), "#ffffff");
+			}
+			p.rect(6, 6, 2, 2, "#ffffff");
+		},
+		"#2a6aa8",
+	],
+	stone: [
+		(p) => {
+			p.ellipse(7, 8, 5.6, 4.6, bodyShade("#b0a8a0", "#857d78", "#e0dad2"));
+			p.line(4, 7, 6, 9, "#857d78").line(6, 9, 6, 11, "#857d78");
+			p.line(9, 5, 10, 7, "#857d78");
+			p.set(6, 3, "#6fbf4a").set(7, 3, "#9be06a").set(8, 4, "#6fbf4a");
+		},
+		"#3a3530",
+	],
+	parasol: [
+		(p) => {
+			p.ellipse(7, 7, 6.2, 5.4, (nx, ny) =>
+				ny > 0.05
+					? null
+					: Math.floor((Math.atan2(ny, nx) + Math.PI) / (Math.PI / 4)) % 2 === 0
+						? "#ff8fc0"
+						: "#fff0f6",
+			);
+			p.line(7, 7, 7, 11, "#7a4a2a");
+			p.set(6, 12, "#7a4a2a").set(5, 11, "#7a4a2a");
+			p.set(7, 1, "#d05a90");
+		},
+		"#8a2a5a",
+	],
+	hammer: [
+		(p) => {
+			p.rect(2, 2, 10, 5, "#c8884a");
+			p.rect(2, 2, 3, 5, "#e0a868");
+			p.rect(2, 2, 10, 1, "#f0c890");
+			p.rect(6, 7, 2, 6, "#8a5228");
+			p.set(7, 7, "#6b3c1c");
+		},
+		"#3a2410",
+	],
+	sword: [
+		(p) => {
+			p.line(5, 8, 11, 2, "#ffffff");
+			p.line(6, 9, 12, 3, "#a8b4c8");
+			p.line(5, 9, 11, 3, "#d8e0ee");
+			p.set(12, 2, "#ffffff");
+			p.line(2, 7, 7, 12, "#ffcf3a");
+			p.line(3, 7, 7, 11, "#ffe88a");
+			p.line(4, 10, 2, 12, "#8a5228").line(3, 10, 1, 12, "#8a5228");
+			p.set(1, 12, "#ffcf3a");
+		},
+		"#2a2d4a",
+	],
+	axe: [
+		(p) => {
+			p.line(3, 12, 8, 3, "#a86a3a").line(4, 12, 9, 3, "#8a5228");
+			p.poly(
+				[
+					[7.5, 1],
+					[12.5, 1.5],
+					[13, 8],
+					[9.5, 6],
+				],
+				"#c9d3e3",
+			);
+			p.line(12, 2, 12, 7, "#ffffff");
+			p.rect(7, 2, 3, 3, "#7a8296");
+		},
+		"#2a2410",
+	],
+	dragon: [
+		(p) => {
+			p.poly(
+				[
+					[3, 6],
+					[2, 1],
+					[5.5, 5],
+				],
+				"#fff0c0",
+			);
+			p.poly(
+				[
+					[6, 5],
+					[6.5, 1],
+					[8.5, 5],
+				],
+				"#fff0c0",
+			);
+			p.ellipse(5.6, 8, 4.4, 4, bodyShade("#7ad85a", "#4fa83a", "#c0f0a0"));
+			p.ellipse(9.8, 9.4, 3.2, 2.4, bodyShade("#7ad85a", "#4fa83a", "#c0f0a0"));
+			p.rect(4, 11, 7, 1, "#fff0c0");
+			p.rect(6, 7, 1, 2, "#1c2440");
+			p.set(11, 8, "#1c2440");
+			p.set(1, 9, "#ff8a2a").set(1, 10, "#ffcf3a").set(0, 8, "#ff8a2a");
+		},
+		"#1e4a1a",
+	],
+	witch: [
+		(p) => {
+			p.poly(
+				[
+					[3, 10.5],
+					[10.5, 10.5],
+					[8, 3],
+					[11.5, 1],
+					[6.5, 2.5],
+				],
+				"#7a4ac8",
+			);
+			p.line(7, 3, 5, 9, "#9a6ae8");
+			p.rect(4, 8, 6, 2, "#ffd84a");
+			p.ellipse(7, 11.4, 6.4, 1.6, "#5a2aa0");
+			p.set(7, 5, "#ffe88a").set(6, 6, "#ffe88a").set(8, 6, "#ffe88a");
+			p.set(7, 6, "#ffffff").set(7, 7, "#ffe88a");
+		},
+		"#2a1450",
+	],
+	unicorn: [
+		(p) => {
+			p.poly(
+				[
+					[1.5, 10],
+					[5.5, 13.5],
+					[12.5, 0.5],
+				],
+				"#ffd84a",
+			);
+			// らせんの すじ
+			for (const k of [0.18, 0.4, 0.62]) {
+				const cx = 3.5 + 9 * k;
+				const cy = 11.8 - 11.3 * k;
+				const w = (1 - k) * 2.6;
+				p.line(
+					cx - 0.8 * w,
+					cy - 0.6 * w,
+					cx + 0.8 * w,
+					cy + 0.6 * w - 1,
+					"#e09a10",
+				);
+				p.set(Math.round(cx - 0.8 * w), Math.round(cy - 0.6 * w), "#ffffff");
+			}
+			p.set(11, 2, "#ffffff");
+			p.set(0, 12, "#ff8fc0").set(1, 13, "#b88aff").set(0, 13, "#8ad0ff");
+		},
+		"#6a4a10",
+	],
+};
+
+const iconCache = new Map<Ability, Sprite>();
+/** 能力の アイコン（14×14・基準点は まんなか）。文字の かわりに HUD や 地図で 使う */
+export const abilityIcon = (ab: Ability): Sprite => {
+	let s = iconCache.get(ab);
+	if (!s) {
+		const [draw, ol] = ICON_DRAW[ab];
+		s = icon(draw, ol);
+		iconCache.set(ab, s);
+	}
+	return s;
 };
 
 // ───────────────── マス ─────────────────
@@ -1198,7 +2075,29 @@ export const TILE = {
 	COOLED: 16,
 	/** 天井の トゲ */
 	SPIKE_DOWN: 17,
+	/** つたの カーテン（剣・ブーメラン・斧で 切れる・ほのおで もえる） */
+	VINE: 18,
+	/** まるたの かべ（斧だけが 割れる） */
+	WOOD: 19,
 } as const;
+
+/** つたの 色（こい・ふつう・明るい・はっぱ・うしろの かげ） */
+const VINE_PAL: Record<Theme, [string, string, string, string, string]> = {
+	meadow: ["#2e7a3a", "#4fae48", "#9be06a", "#6fd36a", "#1a3a24"],
+	beach: ["#4a6a2a", "#7a9a3a", "#c8e070", "#a8c850", "#2a3a1a"],
+	snow: ["#3a6a6a", "#5a9a90", "#e8f8ff", "#8ac8b8", "#1e3440"],
+	volcano: ["#5a2a1a", "#8a4a2a", "#ff8a4a", "#c86a3a", "#200e0a"],
+	ruins: ["#1e5a34", "#3a8a44", "#8ad070", "#5aae58", "#102a1c"],
+};
+
+/** まるたの 色（皮・木・年輪・すきま） */
+const WOOD_PAL: Record<Theme, [string, string, string, string]> = {
+	meadow: ["#8a5228", "#e8b878", "#c08848", "#3a2410"],
+	beach: ["#9a8a70", "#ece0c8", "#c8b898", "#4a4030"],
+	snow: ["#6a4a30", "#d8b080", "#b08850", "#2a1c10"],
+	volcano: ["#2a1e1e", "#8a5a3a", "#ff6a2a", "#140a0a"],
+	ruins: ["#5a4a30", "#b89868", "#8a7048", "#241a10"],
+};
 
 /** 地面の 色の くみあわせ（ステージごと） */
 export type Theme = "meadow" | "beach" | "snow" | "volcano" | "ruins";
@@ -1482,6 +2381,65 @@ const makeTile = (kind: string, v: number, theme: Theme): HTMLCanvasElement => {
 					p.set(i, 0, c[0]).set(i, T - 1, c[0]);
 					p.set(0, i, c[0]).set(T - 1, i, c[0]);
 				}
+			break;
+		}
+		case "vine": {
+			// つたの カーテン。v：0／1＝ならびの ちがい、2／3＝いちばん 上（えだから たれる）
+			const [dk, md, lt, lf, back] = VINE_PAL[theme];
+			p.rect(0, 0, T, T, back);
+			const top = v >= 2;
+			for (let i = 0; i < 4; i++) {
+				const x0 = i * 4 + 1 + ((v + i) % 2);
+				for (let y = top ? 2 : 0; y < T; y++) {
+					const x = x0 + (Math.floor((y + i * 3 + v * 5) / 5) % 2);
+					p.set(x, y, md).set(x + 1, y, dk);
+				}
+				// はっぱ
+				for (let k = 0; k < 2; k++) {
+					const ly = ((i * 5 + k * 8 + v * 3) % 14) + 1;
+					const lx = x0 + (k % 2 ? 2 : -1);
+					p.set(lx, ly, lf)
+						.set(lx + 1, ly, lf)
+						.set(lx, ly + 1, lt);
+				}
+			}
+			if (top) {
+				p.rect(0, 0, T, 2, dk);
+				p.rect(0, 0, T, 1, md);
+				p.set(3, 0, lt).set(11, 0, lt);
+			}
+			break;
+		}
+		case "wood": {
+			// まるたの こぐち を つんだ かべ。v：0／1＝ずらし、2／3＝いちばん 上
+			const [bark, wood, ring, gap] = WOOD_PAL[theme];
+			p.rect(0, 0, T, T, gap);
+			const off = v % 2 ? 4 : 0;
+			for (const [lx, ly] of [
+				[4 + off, 4],
+				[12 + off, 4],
+				[off - 4, 4],
+				[4, 12],
+				[12, 12],
+			]) {
+				p.ellipse(lx, ly, 4, 3.8, bark);
+				p.ellipse(lx, ly, 2.9, 2.7, wood);
+				p.ellipse(lx, ly, 1.6, 1.5, (nx, ny) =>
+					nx * nx + ny * ny > 0.45 ? ring : wood,
+				);
+				p.set(Math.floor(lx), Math.floor(ly), ring);
+			}
+			if (v >= 2) {
+				if (theme === "snow") {
+					p.rect(0, 0, T, 2, "#ffffff");
+					p.set(3, 2, "#ffffff").set(9, 2, "#e6eefc").set(13, 2, "#ffffff");
+				} else if (theme === "ruins" || theme === "meadow") {
+					p.rect(0, 0, T, 1, "#6fbf4a");
+					p.set(2, 1, "#6fbf4a").set(7, 1, "#9be06a").set(12, 1, "#6fbf4a");
+				} else if (theme === "volcano") {
+					p.set(5, 1, "#ff8a3a").set(11, 2, "#ffd060");
+				}
+			}
 			break;
 		}
 		case "gate":

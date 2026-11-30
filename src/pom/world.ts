@@ -12,10 +12,18 @@
 import { bgm } from "../shared/audio";
 import type { Input } from "../shared/input";
 import { drawSprite } from "../shared/pixel";
-import { drawBackground, items, pomSprite, TILE, tileImg } from "./art";
+import {
+	abilityIcon,
+	drawBackground,
+	items,
+	pomSprite,
+	TILE,
+	tileImg,
+} from "./art";
+import { spawnBoss } from "./bosses";
 import {
 	ABILITY_COLOR,
-	ABILITY_NAME,
+	type Ability,
 	H,
 	MAX_HP,
 	START_LIVES,
@@ -24,7 +32,6 @@ import {
 } from "./consts";
 import {
 	Apple,
-	Boss,
 	type Box,
 	Door,
 	ENEMY_OF,
@@ -42,12 +49,12 @@ import {
 	StarBit,
 	Switch,
 } from "./entities";
-import type { Helper } from "./helper";
+import { Helper } from "./helper";
 import { Level, type Spawn } from "./level";
 import { BGM, BOSS_BGM } from "./music";
 import { Player } from "./player";
 import { se } from "./sound";
-import { STAGES, type StageDef, seedKeys } from "./stages";
+import { type StageDef, seedKeys } from "./stages";
 import { text } from "./text";
 
 interface Body {
@@ -116,7 +123,6 @@ const REGROW_T = 300;
 const smooth = (k: number): number => k * k * (3 - 2 * k);
 
 export class World {
-	readonly stage: StageDef;
 	room = 0;
 	level: Level;
 	readonly player = new Player();
@@ -150,7 +156,7 @@ export class World {
 	private missT = 0;
 	result: "play" | "clear" | "over" = "play";
 	clearT = 0;
-	boss: Boss | null = null;
+	boss: BossLike | null = null;
 	/** いま 重なっている 扉（毎フレーム 作り直す） */
 	nearDoor: Door | null = null;
 	/** この プレイで とった たね */
@@ -171,20 +177,31 @@ export class World {
 	private regrow: { tx: number; ty: number; t: number }[] = [];
 
 	constructor(
-		readonly stageIndex: number,
+		readonly stage: StageDef,
 		/** 前に とって セーブした たね */
 		private readonly savedSeeds: ReadonlySet<string> = new Set(),
+		/** 前の ステージから 持ちこす 能力と なかま */
+		carry?: Carry,
 	) {
-		this.stage = STAGES[stageIndex];
 		this.seedTotal = seedKeys(this.stage).length;
 		this.level = new Level(this.stage.rooms[0]);
+		if (carry) this.player.ability = carry.ability;
 		this.load(0);
-		this.showBanner(
-			`${stageIndex + 1}. ${this.stage.name}`,
-			this.stage.sub,
-			this.stage.color,
-			170,
-		);
+		if (carry?.helper) {
+			const p = this.player;
+			const h = new Helper(p.cx - 18, p.bottom, carry.helper, 1);
+			this.helper = h;
+			this.add(h);
+		}
+	}
+
+	/** ステージを でるときの 能力と なかま（つぎの ステージへ 持ちこす） */
+	carryOut(): Carry {
+		const h = this.helper;
+		return {
+			ability: this.player.ability,
+			helper: h && !h.dead ? h.ability : null,
+		};
 	}
 
 	get missing(): boolean {
@@ -265,7 +282,12 @@ export class World {
 					break;
 				}
 				case "K":
-					this.boss = new Boss(x, bottom, this.stage.bossHp);
+					this.boss = spawnBoss(
+						this.stage.boss ?? "goronga",
+						x,
+						bottom,
+						this.stage.bossHp ?? 24,
+					);
 					this.add(this.boss);
 					break;
 				case "Q":
@@ -344,6 +366,7 @@ export class World {
 			if (this.fade > 0.4) return;
 		}
 		if (this.banner && ++this.banner.t > this.banner.life) this.banner = null;
+		if (this.abilityPop && ++this.abilityPop.t > 66) this.abilityPop = null;
 		if (this.flashT > 0) this.flashT--;
 		this.updateParticles();
 		if (this.freezeT > 0) {
@@ -843,10 +866,10 @@ export class World {
 		this.flash(10);
 	}
 
-	bossDefeated(b: Boss): void {
+	bossDefeated(b: Entity): void {
 		this.addScore(b.points, b.cx, b.y);
-		// 床の すぐ上で ゆれる（歩いて さわれる 高さ）
-		this.add(new GoalStar(this.level.pw / 2, this.level.ph - T - 20));
+		// ボスの 部屋は 床が 2だん。その すぐ上（歩いて さわれる 高さ）
+		this.add(new GoalStar(this.level.pw / 2, this.level.ph - 2 * T - 12));
 		se.bossDown();
 		this.shake(20, 3);
 	}
@@ -910,6 +933,12 @@ export class World {
 		this.banner = null;
 	}
 
+	/** コピーした・なかまに した：能力の アイコンを 大きく 出す（文字は 出さない） */
+	showAbility(ab: Ability): void {
+		this.abilityPop = { ab, t: 0 };
+	}
+	abilityPop: { ab: Ability; t: number } | null = null;
+
 	addScore(n: number, x: number, y: number): void {
 		this.score += n;
 		this.say(`${n}`, x, y);
@@ -930,7 +959,11 @@ export class World {
 					? "#a0a8bc"
 					: t === TILE.STAKE
 						? "#b0703a"
-						: "#ffd98a";
+						: t === TILE.VINE
+							? "#4fae48"
+							: t === TILE.WOOD
+								? "#c08848"
+								: "#ffd98a";
 		this.debris(tx * T + 8, ty * T + 8, color, 6);
 		this.addScore(10, tx * T + 8, ty * T);
 		if (t === TILE.ICEBLOCK) {
@@ -1194,6 +1227,17 @@ export class World {
 					case TILE.COOLED:
 						img = tileImg("cooled", tx % 3);
 						break;
+					case TILE.VINE:
+					case TILE.WOOD: {
+						// いちばん 上（上が ちがう マス）は えだ・雪・こけつき
+						const top = L.get(tx, ty - 1) !== t ? 2 : 0;
+						img = tileImg(
+							t === TILE.VINE ? "vine" : "wood",
+							top + ((tx + ty) % 2),
+							th,
+						);
+						break;
+					}
 				}
 				if (img) c.drawImage(img, tx * T + dx, ty * T);
 			}
@@ -1256,27 +1300,41 @@ export class World {
 		const p = this.player;
 		// 能力と 体力
 		c.fillStyle = "#14112acc";
-		roundRect(c, 4, 4, 96, 28, 4);
-		text(c, ABILITY_NAME[p.ability], 10, 6, {
-			size: 10,
-			color: ABILITY_COLOR[p.ability],
-		});
+		roundRect(c, 4, 4, 104, 24, 4);
+		c.fillStyle = ABILITY_COLOR[p.ability];
+		roundRect(c, 6, 6, 20, 20, 4);
+		hudIcon(c, abilityIcon(p.ability), 16, 16, 1.2);
 		for (let i = 0; i < MAX_HP; i++) {
 			c.fillStyle = i < p.hp ? "#ff9ec4" : "#3a3366";
-			roundRect(c, 10 + i * 13, 21, 10, 6, 2);
+			roundRect(c, 31 + i * 12, 13, 9, 6, 2);
 		}
 		// なかまの 体力
 		const h = this.helper;
 		if (h) {
 			c.fillStyle = "#14112acc";
-			roundRect(c, 4, 34, 96, 18, 4);
-			text(c, `なかま ${h.name}`, 10, 35, {
-				size: 7,
-				color: ABILITY_COLOR[h.ability],
-			});
+			roundRect(c, 4, 30, 104, 16, 4);
+			hudIcon(c, abilityIcon(h.ability), 16, 38, 0.9);
 			for (let i = 0; i < h.maxHp; i++) {
 				c.fillStyle = i < h.hp ? "#ffb36b" : "#3a3366";
-				roundRect(c, 10 + i * 13, 45, 10, 4, 2);
+				roundRect(c, 31 + i * 12, 36, 9, 4, 2);
+			}
+		}
+		// コピーした ときの アイコン（大きく 出て 左上へ すいこまれる）
+		const ap = this.abilityPop;
+		if (ap) {
+			const k = Math.min(1, ap.t / 10);
+			const out = Math.max(0, (ap.t - 50) / 16);
+			const x = W / 2 + (16 - W / 2) * out;
+			const y = 64 + (16 - 64) * out;
+			const s = (1 + 2.2 * k) * (1 - out) + 1.2 * out;
+			if (out < 1) {
+				c.globalAlpha = Math.min(1, ap.t / 4);
+				c.fillStyle = "#ffffff55";
+				c.beginPath();
+				c.arc(x, y, 14 * s * (1 - out * 0.5), 0, Math.PI * 2);
+				c.fill();
+				c.globalAlpha = 1;
+				hudIcon(c, abilityIcon(ap.ab), x, y, s);
 			}
 		}
 
@@ -1339,15 +1397,11 @@ export class World {
 			const bw = 150;
 			const bx = (W - bw) / 2;
 			c.fillStyle = "#14112acc";
-			roundRect(c, bx - 6, H - 22, bw + 12, 18, 4);
-			text(c, this.stage.boss ?? "ボス", bx, H - 21, {
-				size: 7,
-				color: "#c3c8d6",
-			});
+			roundRect(c, bx - 6, H - 16, bw + 12, 12, 4);
 			c.fillStyle = "#3a3366";
-			roundRect(c, bx, H - 11, bw, 4, 2);
+			roundRect(c, bx, H - 12, bw, 4, 2);
 			c.fillStyle = b.angry ? "#ff7a3d" : "#ffd84a";
-			roundRect(c, bx, H - 11, (bw * b.hp) / b.maxHp, 4, 2);
+			roundRect(c, bx, H - 12, (bw * Math.max(0, b.hp)) / b.maxHp, 4, 2);
 		}
 
 		// 見出し（ステージ名・コピーした 能力・ボス・クリア）
@@ -1371,6 +1425,38 @@ export class World {
 			c.fillRect(0, 0, W, H);
 		}
 	}
+}
+
+/** ステージを またいで 持ちこす もの */
+/** HUD に ドット絵の アイコンを 大きく（基準点が まんなか） */
+const hudIcon = (
+	c: CanvasRenderingContext2D,
+	s: { img: HTMLCanvasElement; ax: number; ay: number },
+	x: number,
+	y: number,
+	k: number,
+): void => {
+	c.imageSmoothingEnabled = false;
+	c.drawImage(
+		s.img,
+		x - s.ax * k,
+		y - s.ay * k,
+		s.img.width * k,
+		s.img.height * k,
+	);
+	c.imageSmoothingEnabled = true;
+};
+
+export interface Carry {
+	ability: Ability;
+	helper: Ability | null;
+}
+
+/** ボス（bosses.ts）が もつ もの。体力の バーと なかまの ねらいに 使う */
+export interface BossLike extends Entity {
+	readonly maxHp: number;
+	readonly angry: boolean;
+	readonly active: boolean;
 }
 
 export const roundRect = (

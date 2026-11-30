@@ -6,6 +6,8 @@
 //   C ひびわれ ブロック（いし・ハンマーで こわれる）   R 乗ると くずれる 岩（しばらくで もどる）
 //   L 溶岩   T くい（ハンマー・いしで うちこむ）   M バネキノコ   1 2 リズム ブロック（交互に 出る）
 //   H 鉄の とびら（スイッチ Q を たたくと しばらく ひらく）
+//   J つたの カーテン（剣・ブーメラン・斧で 切れる・ほのお／ドラゴンの 火で もえ広がる）
+//   W まるたの かべ（斧だけが 割れる）
 // もの：
 //   P はじまり   F 中間の 旗   D つぎの 部屋への 扉   G ゴールの 星   K ボス
 //   o 星のかけら   a りんご   u 1UP   S ひみつの たね（ステージに 3つ）   Q スイッチ
@@ -15,6 +17,10 @@
 //   w ドングリン   f ヒノコ（ほのお）   c キリハ（ブーメラン）   s ピリリ（でんき）   g イガグリ
 //   i ユキマル（こおり）   r ゴロ（いし）   p カサッコ（パラソル）   h トンテン（ハンマー）
 //   n プクリ（魚）   k ハサミン（かに）
+//   j ナイトン（剣）   x キコリス（斧）   d ドラコロ（ドラゴン・飛ぶ）   v マジョリン（魔女・飛ぶ）
+//   e ユニポコ（ユニコーン）
+//   b ガーゴ（いせきの 石像。そばを とおると とびかかる）   t スミッコ（水の たこ。すみを ふく）
+//   z グリピィ（雪山の グリフォンの ひな。ななめに まいおりる）
 
 import { type Sky, type Theme, TILE } from "./art";
 import { T } from "./consts";
@@ -75,6 +81,8 @@ const TILE_OF: Record<string, number> = {
 	"1": TILE.RHYTHM_A,
 	"2": TILE.RHYTHM_B,
 	H: TILE.GATE,
+	J: TILE.VINE,
+	W: TILE.WOOD,
 };
 
 export class Level {
@@ -153,6 +161,8 @@ export class Level {
 			case TILE.STAKE:
 			case TILE.BOUNCE:
 			case TILE.COOLED:
+			case TILE.VINE:
+			case TILE.WOOD:
 				return true;
 			case TILE.RHYTHM_A:
 				return this.rhythmPhase === 0;
