@@ -20,7 +20,6 @@ import {
 	TILE,
 	tileImg,
 } from "./art";
-import { spawnBoss } from "./bosses";
 import {
 	ABILITY_COLOR,
 	type Ability,
@@ -31,6 +30,7 @@ import {
 	W,
 } from "./consts";
 import {
+	AbilityStar,
 	Apple,
 	type Box,
 	Door,
@@ -53,6 +53,7 @@ import { Helper } from "./helper";
 import { Level, type Spawn } from "./level";
 import { BGM, BOSS_BGM } from "./music";
 import { Player } from "./player";
+import { midDrop, midFlees, spawnAnyBoss, spawnMid } from "./rivals";
 import { se } from "./sound";
 import { type StageDef, seedKeys } from "./stages";
 import { text } from "./text";
@@ -157,6 +158,11 @@ export class World {
 	result: "play" | "clear" | "over" = "play";
 	clearT = 0;
 	boss: BossLike | null = null;
+	/** 中ボスの たたかいで 画面を とめる はば（px）。とまっていない ときは null */
+	lock: { x0: number; x1: number } | null = null;
+	private midBoss: Entity | null = null;
+	/** たおした 中ボス（"部屋:列"） */
+	private midsDone = new Set<string>();
 	/** いま 重なっている 扉（毎フレーム 作り直す） */
 	nearDoor: Door | null = null;
 	/** この プレイで とった たね */
@@ -242,6 +248,8 @@ export class World {
 		this.popups = [];
 		this.slots = [];
 		this.boss = null;
+		this.lock = null;
+		this.midBoss = null;
 		this.roomT = 0;
 		this.gateT = 0;
 		this.crumbles.clear();
@@ -249,6 +257,7 @@ export class World {
 		this.riseOn = false;
 		this.floodY = def.flood ? def.flood.low * T : null;
 		const p = this.player;
+		let gift = 0;
 		for (const s of this.level.spawns) {
 			const x = s.tx * T + T / 2;
 			const bottom = (s.ty + 1) * T;
@@ -282,14 +291,19 @@ export class World {
 					break;
 				}
 				case "K":
-					this.boss = spawnBoss(
-						this.stage.boss ?? "goronga",
+					this.boss = spawnAnyBoss(
+						def.bossKind ?? this.stage.boss ?? "goronga",
 						x,
 						bottom,
-						this.stage.bossHp ?? 24,
+						def.bossHp ?? this.stage.bossHp ?? 24,
 					);
 					this.add(this.boss);
 					break;
+				case "*": {
+					const ab = def.gifts?.[gift++];
+					if (ab) this.add(new AbilityStar(x, s.ty * T + 8, ab, 0, true));
+					break;
+				}
 				case "Q":
 					this.add(new Switch(x, bottom));
 					break;
@@ -397,6 +411,7 @@ export class World {
 		for (const e of this.platforms) e.update(this);
 		const p = this.player;
 		p.update(this, input);
+		this.updateMid();
 		this.updateSlots();
 		for (let i = 0, n = this.entities.length; i < n; i++) {
 			const e = this.entities[i];
@@ -622,6 +637,8 @@ export class World {
 		this.cx += (tx - this.cx) * (snap ? 1 : 0.1);
 		this.cy += (ty - this.cy) * (snap ? 1 : 0.12);
 		this.cx = Math.max(0, Math.min(this.level.pw - W, this.cx));
+		const lk = this.lock;
+		if (lk) this.cx = Math.max(lk.x0, Math.min(lk.x1 - W, this.cx));
 		this.cy = Math.max(0, Math.min(this.level.ph - H, this.cy));
 		let sx = 0;
 		let sy = 0;
@@ -862,11 +879,95 @@ export class World {
 	}
 
 	bossDefeated(b: Entity): void {
+		if (b === this.midBoss) {
+			this.endMid(b);
+			return;
+		}
 		this.addScore(b.points, b.cx, b.y);
+		// ボスラッシュ：さいごの 部屋 いがいは つぎの 部屋への 扉と りんご
+		if (this.stage.kind === "rush" && this.room < this.stage.rooms.length - 1) {
+			const fx = this.level.pw / 2;
+			const fb = this.level.ph - 2 * T;
+			this.add(new Door(fx, fb));
+			this.add(new Apple(fx - 28, fb));
+			se.bossDown();
+			this.shake(20, 3);
+			return;
+		}
 		// ボスの 部屋は 床が 2だん。その すぐ上（歩いて さわれる 高さ）
 		this.add(new GoalStar(this.level.pw / 2, this.level.ph - 2 * T - 12));
 		se.bossDown();
 		this.shake(20, 3);
+	}
+
+	// ───────── 中ボス ─────────
+
+	/** 中ボスの 場所に 来たら 画面を とめて 出す。たたかい中は 画面の 外へ 出られない */
+	private updateMid(): void {
+		const p = this.player;
+		const lk = this.lock;
+		if (lk) {
+			const keep = (e: { x: number; w: number }) => {
+				e.x = Math.max(lk.x0, Math.min(lk.x1 - e.w, e.x));
+			};
+			keep(p);
+			if (this.helper && !this.helper.dead) keep(this.helper);
+			return;
+		}
+		for (const m of this.level.def.mids ?? []) {
+			const key = `${this.room}:${m.x}`;
+			const x0 = m.x * T;
+			if (this.midsDone.has(key) || p.cx < x0 + T * 4 || p.cx > x0 + W - T * 2)
+				continue;
+			this.lock = { x0, x1: Math.min(this.level.pw, x0 + W) };
+			// 出る 場所：ポムから 遠い ほうの はし。そこの 地面を さがす
+			const bx = p.cx < x0 + W / 2 ? x0 + W - 56 : x0 + 56;
+			const L = this.level;
+			const tx = Math.floor(bx / T);
+			let bottom = p.bottom;
+			for (
+				let ty = Math.max(1, Math.floor((p.bottom - 1) / T) - 1);
+				ty < L.h;
+				ty++
+			)
+				if (L.standableAt(bx, ty * T + 1) && !L.solid(tx, ty - 1)) {
+					bottom = ty * T;
+					break;
+				}
+			const b = spawnMid(m.kind, bx, bottom, this.stage.area);
+			this.midBoss = b;
+			this.boss = b;
+			this.add(b);
+			this.poof(bx, bottom - 12);
+			this.poof(bx - 8, bottom - 6);
+			this.poof(bx + 8, bottom - 6);
+			this.midKey = key;
+			bgm(BOSS_BGM);
+			if (m.kind !== "kenshi") this.showBanner("MID-BOSS!", "", "#ff9a5a", 70);
+			se.door();
+			return;
+		}
+	}
+
+	private midKey = "";
+
+	private endMid(b: Entity): void {
+		this.lock = null;
+		this.midBoss = null;
+		this.boss = null;
+		this.midsDone.add(this.midKey);
+		this.addScore(b.points, b.cx, b.y);
+		const ab = midDrop(b);
+		const p = this.player;
+		const ax = Math.max(this.camX + 24, Math.min(this.camX + W - 24, b.cx));
+		if (ab !== "none")
+			this.add(new AbilityStar(ax, b.cy, ab, p.cx < ax ? -1 : 1));
+		this.add(new Apple(ax, p.bottom));
+		if (!midFlees(b)) {
+			se.bossDown();
+			this.shake(14, 2);
+		}
+		bgm(BGM[this.stage.bgm]);
 	}
 
 	stageClear(): void {
@@ -1385,6 +1486,14 @@ export class World {
 				size: 8,
 				align: "center",
 			});
+
+		// 中ボスの かべ（画面の 左右の はしが ちらちら 光る）
+		const lk = this.lock;
+		if (lk) {
+			c.fillStyle = Math.floor(this.t / 6) % 2 ? "#ff6a8a88" : "#ffb0c055";
+			c.fillRect(lk.x0 - this.camX, 0, 3, H);
+			c.fillRect(lk.x1 - this.camX - 3, 0, 3, H);
+		}
 
 		// ボスの 体力
 		const b = this.boss;

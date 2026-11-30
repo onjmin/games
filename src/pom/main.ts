@@ -28,7 +28,7 @@ import {
 } from "./minigames";
 import { BGM } from "./music";
 import { se } from "./sound";
-import { ALL_STAGES, AREAS, type StageDef, seedKeys } from "./stages";
+import { ALL_STAGES, AREAS, RUSH, type StageDef, seedKeys } from "./stages";
 import { FONT, text } from "./text";
 import { type Carry, roundRect, World } from "./world";
 
@@ -52,6 +52,8 @@ interface Save {
 	/** さいごに いた 地図の 場所 */
 	area: number;
 	node: number;
+	/** ボスラッシュの いちばん はやい 時間（フレーム。まだ なら 0） */
+	rush: number;
 }
 
 const emptySave = (): Save => ({
@@ -62,6 +64,7 @@ const emptySave = (): Save => ({
 	carry: null,
 	area: 0,
 	node: 0,
+	rush: 0,
 });
 
 const isAbility = (v: unknown): v is Ability =>
@@ -98,7 +101,8 @@ const readSave = (): Save => {
 				helper: isAbility(c.helper) ? c.helper : null,
 			};
 		e.area = Math.max(0, Math.min(AREAS.length - 1, Number(s.area) || 0));
-		e.node = Math.max(0, Math.min(5, Number(s.node) || 0));
+		e.node = Math.max(0, Math.min(6, Number(s.node) || 0));
+		e.rush = Math.max(0, Number(s.rush) || 0);
 		return e;
 	} catch {
 		return emptySave();
@@ -141,11 +145,31 @@ let newBest = false;
 /** さっきの 結果で 新しく いけるように なった 地図の 点（点滅させる） */
 let fresh = new Set<string>();
 
-const TITLE_MENU = ["START", "SOUND", "GAME SELECT"];
+/** ボスラッシュは エリア5の ボスを たおすと 出る */
+const titleMenu = (): string[] => [
+	"START",
+	...(save.clear.includes(AREAS[AREAS.length - 1].boss.id)
+		? ["BOSS RUSH"]
+		: []),
+	"SOUND",
+	"GAME SELECT",
+];
+
+/** フレーム → 分:秒.1/100 */
+const clock = (f: number): string => {
+	const sec = f / 60;
+	const m = Math.floor(sec / 60);
+	const s = (sec % 60).toFixed(2).padStart(5, "0");
+	return `${m}:${s}`;
+};
 const PAUSE_MENU = ["CONTINUE", "SOUND", "RETRY", "MAP", "GAME SELECT"];
 
 const label = (s: string): string =>
-	s === "SOUND" ? `SOUND: ${isMuted() ? "OFF" : "ON"}` : s;
+	s === "SOUND"
+		? `SOUND: ${isMuted() ? "OFF" : "ON"}`
+		: s === "BOSS RUSH" && save.rush
+			? `BOSS RUSH  ${clock(save.rush)}`
+			: s;
 
 const goHome = (): void => {
 	location.href = import.meta.env.BASE_URL;
@@ -196,7 +220,7 @@ const areaOpen = (a: number): boolean =>
 
 // ───────── 地図の 点 ─────────
 
-type NodeKind = "stage" | "ex" | "boss" | "game";
+type NodeKind = "stage" | "ex" | "boss" | "game" | "rival";
 interface MapNode {
 	kind: NodeKind;
 	st: StageDef | null;
@@ -206,10 +230,10 @@ interface MapNode {
 	n: number;
 }
 
-/** 点の ならび：0〜2 ステージ・3 ボス・4 ミニゲーム・5 おまけ（低解像度の 座標） */
+/** 点の ならび：0〜2 ステージ・3 ボス・4 ミニゲーム・5 おまけ・6 剣士の 道場（エリア5だけ） */
 const nodesOf = (a: number): MapNode[] => {
 	const ar = AREAS[a];
-	return [
+	const ns: MapNode[] = [
 		{ kind: "stage", st: ar.stages[0], x: 46, y: 124, n: 1 },
 		{ kind: "stage", st: ar.stages[1], x: 110, y: 100, n: 2 },
 		{ kind: "stage", st: ar.stages[2], x: 176, y: 122, n: 3 },
@@ -217,6 +241,8 @@ const nodesOf = (a: number): MapNode[] => {
 		{ kind: "game", st: null, x: 92, y: 152, n: 0 },
 		{ kind: "ex", st: ar.ex, x: 220, y: 66, n: 0 },
 	];
+	if (ar.rival) ns.push({ kind: "rival", st: ar.rival, x: 146, y: 56, n: 0 });
+	return ns;
 };
 
 const nodeOpen = (a: number, i: number): boolean => {
@@ -226,6 +252,7 @@ const nodeOpen = (a: number, i: number): boolean => {
 	if (i === 1 || i === 2) return cleared(ar.stages[i - 1].id);
 	if (i === 3) return ar.stages.every((s) => cleared(s.id));
 	if (i === 4) return cleared(ar.stages[0].id);
+	if (i === 6) return !!ar.rival && cleared(ar.stages[2].id);
 	return areaSeeds(a)[0] >= EX_NEED;
 };
 
@@ -236,6 +263,7 @@ const LINKS: [number, number][] = [
 	[2, 3],
 	[0, 4],
 	[2, 5],
+	[2, 6],
 ];
 
 const nodeKey = (a: number, i: number): string => `${a}:${i}`;
@@ -243,7 +271,8 @@ const nodeKey = (a: number, i: number): string => `${a}:${i}`;
 const openSet = (): Set<string> => {
 	const s = new Set<string>();
 	AREAS.forEach((_, a) => {
-		for (let i = 0; i < 6; i++) if (nodeOpen(a, i)) s.add(nodeKey(a, i));
+		for (let i = 0; i < nodesOf(a).length; i++)
+			if (nodeOpen(a, i)) s.add(nodeKey(a, i));
 	});
 	return s;
 };
@@ -284,6 +313,14 @@ const toMap = (): void => {
 /** あそび おわった：セーブに のこす */
 const finish = (w: World): void => {
 	const id = w.stage.id;
+	if (w.stage.kind === "rush") {
+		const clear = w.result === "clear";
+		newBest = clear && (save.rush === 0 || w.time < save.rush);
+		if (newBest) save.rush = w.time;
+		fresh = new Set();
+		writeSave();
+		return;
+	}
 	const before = openSet();
 	save.seeds[id] = [...new Set([...(save.seeds[id] ?? []), ...w.gotSeeds])];
 	const clear = w.result === "clear";
@@ -398,10 +435,13 @@ const step = (): void => {
 	input.update();
 	sceneT++;
 	if (scene === "title") {
-		const ch = sceneT > 10 ? menu(TITLE_MENU.length) : null;
-		if (ch === 0 || (input.pressed("start") && sceneT > 10)) toMap();
-		else if (ch === 1) setMuted(!isMuted());
-		else if (ch === 2) goHome();
+		const list = titleMenu();
+		const ch = sceneT > 10 ? menu(list.length) : null;
+		const pick = ch === null ? null : list[ch];
+		if (pick === "START" || (input.pressed("start") && sceneT > 10)) toMap();
+		else if (pick === "BOSS RUSH") startStage(RUSH, null);
+		else if (pick === "SOUND") setMuted(!isMuted());
+		else if (pick === "GAME SELECT") goHome();
 		return;
 	}
 	if (scene === "map") {
@@ -476,6 +516,16 @@ const step = (): void => {
 	}
 	if (scene === "result") {
 		if (w.result === "clear") w.update(input);
+		if (
+			sceneT > 50 &&
+			input.anyPressed("a", "start") &&
+			w.stage.kind === "rush"
+		) {
+			world = null;
+			bgm(BGM.meadow);
+			go("title");
+			return;
+		}
 		if (sceneT > 50 && input.anyPressed("a", "start")) {
 			// クリアしたら つぎに いける 点に カーソルを あわせる
 			if (w.result === "clear" && w.stage.area === save.area) {
@@ -516,6 +566,9 @@ if (import.meta.env.DEV)
 				if (st) startStage(st, { ability, helper });
 			},
 			startGame,
+			startRush() {
+				startStage(RUSH, null);
+			},
 			unlockAll() {
 				save.clear = ALL_STAGES.map((s) => s.id);
 			},
@@ -585,6 +638,7 @@ const drawMapWorld = (c: CanvasRenderingContext2D): void => {
 	for (const [i, j] of LINKS) {
 		const p = ns[i];
 		const q = ns[j];
+		if (!p || !q) continue;
 		const open = nodeOpen(a, j);
 		const n = Math.ceil(Math.hypot(q.x - p.x, q.y - p.y) / 5);
 		for (let k = 1; k < n; k++) {
@@ -635,6 +689,20 @@ const drawMapWorld = (c: CanvasRenderingContext2D): void => {
 			for (const dx of [-7, -2, 3]) c.fillRect(x + dx, y - 14, 4, 6);
 			c.fillStyle = "#ffffff";
 			c.fillRect(x - 1, y - 8, 2, 2);
+		} else if (n.kind === "rival") {
+			// 剣士の しるし：笠と 刀
+			c.fillStyle = "#14112a";
+			c.fillRect(x - 9, y - 15, 18, 12);
+			c.fillStyle = done ? "#ffe14d" : "#d8b46a";
+			c.beginPath();
+			c.moveTo(x - 8, y - 6);
+			c.lineTo(x + 8, y - 6);
+			c.lineTo(x, y - 14);
+			c.fill();
+			c.fillStyle = "#e8eef8";
+			c.fillRect(x - 8, y - 5, 12, 1);
+			c.fillStyle = "#d8343e";
+			c.fillRect(x + 3, y - 6, 5, 2);
 		} else if (n.kind === "game") {
 			drawSprite(c, MINIGAMES[ar.game].icon(), x, y - 4);
 		} else {
@@ -750,12 +818,13 @@ const drawTitleHud = (c: CanvasRenderingContext2D): void => {
 		size: 9,
 		align: "center",
 	});
-	drawMenu(c, TITLE_MENU, 76);
+	const list = titleMenu();
+	drawMenu(c, list, list.length > 3 ? 70 : 76);
 	const [got, all] = totalSeeds();
 	if (save.clear.length > 0 || got > 0) {
 		const seed = items().seed;
-		icon(c, seed, W / 2 - 22, 130, 1);
-		text(c, `${got} / ${all}`, W / 2 - 12, 124, { size: 8, color: "#ffe14d" });
+		icon(c, seed, W - 50, 10, 1);
+		text(c, `${got} / ${all}`, W - 40, 4, { size: 8, color: "#ffe14d" });
 	}
 	const help = input.usingTouch
 		? [
@@ -871,10 +940,17 @@ const drawResult = (c: CanvasRenderingContext2D, w: World): void => {
 	c.fillRect(0, 0, W, H);
 	const clear = w.result === "clear";
 	const st = w.stage;
-	const all = clear && st.kind === "boss" && st.area === AREAS.length - 1;
+	const all = clear && st.id === AREAS[AREAS.length - 1].boss.id;
+	const rush = st.kind === "rush";
 	text(
 		c,
-		all ? "ALL CLEAR!" : clear ? "STAGE CLEAR!" : "GAME OVER",
+		rush && clear
+			? "RUSH CLEAR!"
+			: all
+				? "ALL CLEAR!"
+				: clear
+					? "STAGE CLEAR!"
+					: "GAME OVER",
 		W / 2,
 		24,
 		{
@@ -889,12 +965,20 @@ const drawResult = (c: CanvasRenderingContext2D, w: World): void => {
 	text(c, `SCORE  ${w.score}`, W / 2, 64, { size: 10, align: "center" });
 	text(
 		c,
-		`TIME  ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`,
+		rush
+			? `TIME  ${clock(w.time)}`
+			: `TIME  ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`,
 		W / 2,
 		80,
 		{ size: 10, align: "center" },
 	);
-	if (w.seedTotal > 0) seedRow(c, w.seedCount, w.seedTotal, W / 2, 98);
+	if (rush)
+		text(c, `BEST  ${save.rush ? clock(save.rush) : "--"}`, W / 2, 96, {
+			size: 9,
+			align: "center",
+			color: "#c8b8ff",
+		});
+	else if (w.seedTotal > 0) seedRow(c, w.seedCount, w.seedTotal, W / 2, 98);
 	if (newBest)
 		text(c, "NEW RECORD!", W / 2, 114, {
 			size: 7,
@@ -902,7 +986,7 @@ const drawResult = (c: CanvasRenderingContext2D, w: World): void => {
 			color: "#ffe14d",
 		});
 	// もちかえる コピーと なかま
-	if (clear) {
+	if (clear && !rush) {
 		const cr = w.carryOut();
 		icon(c, abilityIcon(cr.ability), W / 2 - 10, 142, 1.4);
 		if (cr.helper) icon(c, abilityIcon(cr.helper), W / 2 + 12, 142, 1.1, 0.85);

@@ -1648,21 +1648,32 @@ export class OneUp extends Entity {
 
 /** すてた／落とした 能力の 星。はねまわって、しばらくで 消える。すいこむと また 使える */
 export class AbilityStar extends Entity {
-	constructor(cx: number, cy: number, ab: Ability, dir: number) {
+	constructor(
+		cx: number,
+		cy: number,
+		ab: Ability,
+		dir: number,
+		/** その場で ふわふわ まつ（ボスラッシュの えらぶ 星。消えない） */
+		private readonly stay = false,
+	) {
 		super();
 		this.w = 12;
 		this.h = 12;
 		this.x = cx - 6;
 		this.y = cy - 6;
 		this.ability = ab;
-		this.vx = dir * 1.3;
-		this.vy = -3;
+		this.vx = stay ? 0 : dir * 1.3;
+		this.vy = stay ? 0 : -3;
 		this.layer = 2;
 	}
 	update(w: World): void {
 		this.t++;
-		this.inhalable = this.t > 24;
+		this.inhalable = this.stay || this.t > 24;
 		if (this.pulled()) return;
+		if (this.stay) {
+			this.y += Math.sin(this.t * 0.08) * 0.15;
+			return;
+		}
 		this.vy = Math.min(this.vy + 0.16, 3);
 		const r = w.moveBody(this);
 		if (r.wallX) this.vx = -this.vx || 1;

@@ -10,10 +10,17 @@ import * as A5 from "./area5";
 import { BOSS_ROOM, type BossKind } from "./bosses";
 import type { RoomDef } from "./level";
 import type { GameKind } from "./minigames";
+import {
+	type AnyBossKind,
+	type MidKind,
+	RIVAL_GATE,
+	RIVAL_ROOM,
+	RUSH_LOBBY,
+} from "./rivals";
 
 export type BgmKey = "meadow" | "cove" | "snow" | "volcano" | "ruins";
 
-export type StageKind = "stage" | "ex" | "boss";
+export type StageKind = "stage" | "ex" | "boss" | "rush";
 
 export interface StageDef {
 	/** セーブの かぎ（"1-1"・"1-ex"・"1-boss"） */
@@ -25,7 +32,7 @@ export interface StageDef {
 	bgm: BgmKey;
 	rooms: RoomDef[];
 	/** ボスの しゅるいと 体力（ボスの ステージだけ） */
-	boss?: BossKind;
+	boss?: AnyBossKind;
 	bossHp?: number;
 }
 
@@ -38,6 +45,8 @@ export interface AreaDef {
 	stages: StageDef[];
 	ex: StageDef;
 	boss: StageDef;
+	/** なぞの 剣士の 道場（エリア5だけ） */
+	rival?: StageDef;
 	game: GameKind;
 }
 
@@ -51,6 +60,8 @@ interface AreaSrc {
 	boss: BossKind;
 	bossHp: number;
 	game: GameKind;
+	/** 中ボス：[ステージ（0〜2）, 部屋, 列, しゅるい]。列から 画面 1つぶん（20マス）が たいらな 場所 */
+	mids: [number, number, number, MidKind][];
 }
 
 const SRC: AreaSrc[] = [
@@ -64,6 +75,10 @@ const SRC: AreaSrc[] = [
 		boss: "kinoko",
 		bossHp: 14,
 		game: "watage",
+		mids: [
+			[1, 0, 100, "tonten"],
+			[0, 0, 82, "kenshi"],
+		],
 	},
 	{
 		color: "#7ad8ff",
@@ -75,6 +90,10 @@ const SRC: AreaSrc[] = [
 		boss: "kani",
 		bossHp: 16,
 		game: "tsuri",
+		mids: [
+			[0, 0, 54, "crab"],
+			[2, 0, 80, "kenshi"],
+		],
 	},
 	{
 		color: "#d8f0ff",
@@ -86,6 +105,10 @@ const SRC: AreaSrc[] = [
 		boss: "fubuki",
 		bossHp: 18,
 		game: "sori",
+		mids: [
+			[0, 0, 56, "yuki"],
+			[1, 0, 8, "kenshi"],
+		],
 	},
 	{
 		color: "#ff9a5a",
@@ -97,6 +120,10 @@ const SRC: AreaSrc[] = [
 		boss: "magma",
 		bossHp: 20,
 		game: "kazan",
+		mids: [
+			[1, 0, 72, "ember"],
+			[1, 0, 4, "kenshi"],
+		],
 	},
 	{
 		color: "#c3c8d6",
@@ -108,6 +135,10 @@ const SRC: AreaSrc[] = [
 		boss: "goronga",
 		bossHp: 24,
 		game: "taiko",
+		mids: [
+			[2, 0, 72, "pony"],
+			[1, 2, 50, "kenshi"],
+		],
 	},
 ];
 
@@ -122,7 +153,12 @@ export const AREAS: AreaDef[] = SRC.map((s, area) => {
 			...base,
 			id: `${n}-${i + 1}`,
 			kind: "stage" as const,
-			rooms,
+			rooms: rooms.map((r, ri) => {
+				const ms = s.mids.filter(([st, room]) => st === i && room === ri);
+				return ms.length
+					? { ...r, mids: ms.map(([, , x, kind]) => ({ x, kind })) }
+					: r;
+			}),
 		})),
 		ex: { ...base, id: `${n}-ex`, kind: "ex", rooms: s.ex },
 		boss: {
@@ -133,15 +169,47 @@ export const AREAS: AreaDef[] = SRC.map((s, area) => {
 			boss: s.boss,
 			bossHp: s.bossHp,
 		},
+		rival:
+			area === SRC.length - 1
+				? {
+						...base,
+						id: "rival",
+						kind: "boss",
+						color: "#d8343e",
+						rooms: [RIVAL_GATE, RIVAL_ROOM.kenshi],
+						boss: "kenshi",
+						bossHp: 30,
+					}
+				: undefined,
 		game: s.game,
 	};
 });
+
+/** ボスラッシュ：コピーを えらんで、ボスを 7体 つづけて たおす（さいごは カゲポム） */
+export const RUSH: StageDef = {
+	id: "rush",
+	area: SRC.length - 1,
+	kind: "rush",
+	color: "#b07aff",
+	bgm: "ruins",
+	rooms: [
+		RUSH_LOBBY,
+		...SRC.map((s) => ({
+			...BOSS_ROOM[s.boss],
+			bossKind: s.boss,
+			bossHp: s.bossHp,
+		})),
+		{ ...RIVAL_ROOM.kenshi, bossKind: "kenshi", bossHp: 30 },
+		{ ...RIVAL_ROOM.kage, bossKind: "kage", bossHp: 32 },
+	],
+};
 
 /** ぜんぶの ステージ（エリア順・ステージ→おまけ→ボス） */
 export const ALL_STAGES: StageDef[] = AREAS.flatMap((a) => [
 	...a.stages,
 	a.ex,
 	a.boss,
+	...(a.rival ? [a.rival] : []),
 ]);
 
 export const stageById = (id: string): StageDef | undefined =>

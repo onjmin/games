@@ -9,6 +9,7 @@
 //   J つたの カーテン（剣・ブーメラン・斧で 切れる・ほのお／ドラゴンの 火で もえ広がる）
 //   W まるたの かべ（斧だけが 割れる）
 // もの：
+//   * えらべる コピーの 星（RoomDef.gifts）
 //   P はじまり   F 中間の 旗   D つぎの 部屋への 扉   G ゴールの 星   K ボス
 //   o 星のかけら   a りんご   u 1UP   S ひみつの たね（ステージに 3つ）   Q スイッチ
 //   Y 溶岩の ふんか（すぐ 下が 溶岩）   y つらら（すぐ 上が 天井）
@@ -23,7 +24,8 @@
 //   z グリピィ（雪山の グリフォンの ひな。ななめに まいおりる）
 
 import { type Sky, type Theme, TILE } from "./art";
-import { T } from "./consts";
+import { type Ability, T } from "./consts";
+import type { AnyBossKind, MidKind } from "./rivals";
 
 export interface Spawn {
 	ch: string;
@@ -62,6 +64,13 @@ export interface RoomDef {
 	wind?: WindDef;
 	/** ボスの 部屋（曲を かえる） */
 	boss?: boolean;
+	/** この 部屋の K の ボス（なければ ステージの ボス）。ボスラッシュで 使う */
+	bossKind?: AnyBossKind;
+	bossHp?: number;
+	/** 中ボス：x 列から 画面 1つぶんで 画面が とまり、たおすまで すすめない */
+	mids?: { x: number; kind: MidKind }[];
+	/** * の 場所に ならべる コピーの 星（左から） */
+	gifts?: Ability[];
 }
 
 const TILE_OF: Record<string, number> = {
