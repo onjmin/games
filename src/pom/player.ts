@@ -13,6 +13,7 @@
 //     B（地面）・ダッシュ中 B・空中 B・↑＋B・空中で ↓＋B・B を おしつづけて はなす（ため）。
 //   技の 一覧は consts.ts の ABILITY_HINT。つなげられる 技（剣の 3れんぞく など）は 技の とちゅうで B。
 // - C：能力を なかま（ヘルパー）に して よびだす。なかまが いるときや ↓ ＋ C は 能力を 星に して すてる。
+// - すてる ボタン（V・Backspace・パッドの セレクト・画面の「すてる」）：能力を 星に して すてる。
 //   能力が ないときに C で なかまを もどして、その 能力を もらう。
 // - ダメージを 受けると 能力は 星に なって 飛び出す。口に 入れた ものは そのまま。
 //
@@ -575,6 +576,8 @@ export class Player {
 				}
 			} else if (this.mode === "full" && hit("down")) this.startSwallow();
 			if (this.mode === "normal" && hit("c")) this.pressC(w, held);
+			// すてる ボタン：いつでも 能力を 星に して すてる
+			if (hit("d") && this.ability !== "none") this.dropAbility(w, true);
 			if (this.t % 50 === 0) w.bubble(this.mouthX, this.y + 2);
 		} else
 			switch (this.mode) {
@@ -805,6 +808,8 @@ export class Player {
 			return;
 		}
 		if (this.mode === "normal" && hit("c")) this.pressC(w, held);
+		// すてる ボタン：いつでも 能力を 星に して すてる
+		if (hit("d") && this.ability !== "none") this.dropAbility(w, true);
 	}
 
 	/** 水に 入った・出た */

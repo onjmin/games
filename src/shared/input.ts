@@ -1,5 +1,5 @@
 /**
- * 入力：キーボード・ゲームパッド・タッチ（画面の ボタン）を 8つの ボタンに まとめる。
+ * 入力：キーボード・ゲームパッド・タッチ（画面の ボタン）を 9つの ボタンに まとめる。
  *
  * ゲームは 毎ステップの 頭で update() を 呼び、down（おしている）・pressed（いま おした）・
  * released（いま はなした）で 読む。ステップの あいだに おして はなした 速い 連打も
@@ -14,6 +14,8 @@ export type Button =
 	| "a"
 	| "b"
 	| "c"
+	/** すてる など（キーボード V・Backspace／パッドの セレクト） */
+	| "d"
 	| "start";
 
 export type KeyMap = Record<Button, string[]>;
@@ -27,6 +29,7 @@ export const DEFAULT_KEYS: KeyMap = {
 	a: ["KeyZ", "Space", "KeyK"],
 	b: ["KeyX", "KeyJ"],
 	c: ["KeyC", "KeyL", "ShiftLeft", "ShiftRight"],
+	d: ["KeyV", "Backspace"],
 	start: ["Escape", "Enter", "KeyP"],
 };
 
@@ -130,7 +133,8 @@ export class Input {
 			on("a", btn(0));
 			on("b", btn(2) || btn(1));
 			on("c", btn(3) || btn(4) || btn(5));
-			on("start", btn(9) || btn(8));
+			on("start", btn(9));
+			on("d", btn(8));
 			on("up", btn(12) || ay < -0.5);
 			on("down", btn(13) || ay > 0.5);
 			on("left", btn(14) || ax < -0.5);

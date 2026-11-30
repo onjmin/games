@@ -735,12 +735,7 @@ export class World {
 		// せまる 溶岩
 		if (!this.riseOn && this.player.y < (f.trigger ?? 0) * T) {
 			this.riseOn = true;
-			this.showBanner(
-				"ようがんが あがってくる！",
-				"うえへ いそげ",
-				"#ff7a3d",
-				100,
-			);
+			this.showBanner("LAVA RISING!", "HURRY UP!", "#ff7a3d", 100);
 			se.lava();
 			this.shake(30, 2);
 		}
@@ -881,7 +876,7 @@ export class World {
 		const p = this.player;
 		p.mode = "normal";
 		p.vx = 0;
-		this.showBanner("ステージクリア！", "", "#ffe14d", 9999);
+		this.showBanner("STAGE CLEAR!", "", "#ffe14d", 9999);
 		bgm(null);
 		se.clear();
 	}
@@ -896,7 +891,7 @@ export class World {
 		this.freeze(16);
 		this.sparkle(s.cx, s.cy, 10);
 		this.showBanner(
-			"ひみつの たね！",
+			"SECRET SEED!",
 			`${this.seedCount} / ${this.seedTotal}`,
 			"#ffd84a",
 			90,
@@ -1368,7 +1363,7 @@ export class World {
 		if (this.windWarn || this.windK > 0) {
 			const on = this.windK > 0 || Math.floor(this.t / 8) % 2 === 0;
 			if (on)
-				text(c, this.windDir > 0 ? "かぜ ⇒⇒" : "⇐⇐ かぜ", W / 2, 8, {
+				text(c, this.windDir > 0 ? "WIND ⇒⇒" : "⇐⇐ WIND", W / 2, 8, {
 					size: 9,
 					align: "center",
 					color: this.windK > 0 ? "#ffffff" : "#c8e8ff",
@@ -1386,7 +1381,7 @@ export class World {
 		// 扉の 案内
 		const d = this.nearDoor;
 		if (d && this.result === "play")
-			text(c, "↑ で はいる", d.cx - this.camX, d.y - this.camY - 14, {
+			text(c, "↑ ENTER", d.cx - this.camX, d.y - this.camY - 14, {
 				size: 8,
 				align: "center",
 			});

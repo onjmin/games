@@ -121,6 +121,7 @@ const input = new Input({
 		{ button: "a", label: "A", right: 20, bottom: 40, size: 72 },
 		{ button: "b", label: "B", right: 104, bottom: 18, size: 72 },
 		{ button: "c", label: "なかま", right: 24, bottom: 128, size: 50 },
+		{ button: "d", label: "すてる", right: 150, bottom: 104, size: 42 },
 		{ button: "start", label: "≡", right: 94, bottom: 132, size: 42 },
 	],
 });
@@ -140,17 +141,11 @@ let newBest = false;
 /** さっきの 結果で 新しく いけるように なった 地図の 点（点滅させる） */
 let fresh = new Set<string>();
 
-const TITLE_MENU = ["あそぶ", "おと", "ソフトを えらびなおす"];
-const PAUSE_MENU = [
-	"つづける",
-	"おと",
-	"やりなおす",
-	"ちずに もどる",
-	"ソフトを えらびなおす",
-];
+const TITLE_MENU = ["START", "SOUND", "GAME SELECT"];
+const PAUSE_MENU = ["CONTINUE", "SOUND", "RETRY", "MAP", "GAME SELECT"];
 
 const label = (s: string): string =>
-	s === "おと" ? `おと：${isMuted() ? "OFF" : "ON"}` : s;
+	s === "SOUND" ? `SOUND: ${isMuted() ? "OFF" : "ON"}` : s;
 
 const goHome = (): void => {
 	location.href = import.meta.env.BASE_URL;
@@ -766,12 +761,12 @@ const drawTitleHud = (c: CanvasRenderingContext2D): void => {
 		? [
 				"←→ を すばやく 2回で ダッシュ　↓＋A スライディング",
 				"A ジャンプ（空中で ふくらむ・水中で およぐ）　B すいこむ・わざ　↓ のみこむ",
-				"なかま＝能力を なかまに する（もう一度で もどす）　≡ ポーズ",
+				"なかま＝能力を なかまに する（もう一度で もどす）　すてる＝能力を すてる　≡ ポーズ",
 			]
 		: [
 				"←→ いどう（すばやく 2回で ダッシュ）　↑ 扉に はいる　Esc ポーズ",
 				"Z ジャンプ（空中で ふくらむ・水中で およぐ）　X すいこむ・わざ　↓ のみこむ",
-				"↓＋Z スライディング　C なかまを よぶ・もどす　↓＋C 能力を すてる",
+				"↓＋Z スライディング　C なかまを よぶ・もどす　V 能力を すてる",
 			];
 	help.forEach((s, i) => {
 		text(c, s, W / 2, 140 + i * 11, { size: 7, align: "center" });
@@ -859,7 +854,7 @@ const drawMapHud = (c: CanvasRenderingContext2D): void => {
 const drawPause = (c: CanvasRenderingContext2D): void => {
 	c.fillStyle = "#0a0814aa";
 	c.fillRect(0, 0, W, H);
-	text(c, "ポーズ", W / 2, 24, { size: 20, align: "center" });
+	text(c, "PAUSE", W / 2, 24, { size: 20, align: "center" });
 	drawMenu(c, PAUSE_MENU, 62);
 };
 
@@ -879,7 +874,7 @@ const drawResult = (c: CanvasRenderingContext2D, w: World): void => {
 	const all = clear && st.kind === "boss" && st.area === AREAS.length - 1;
 	text(
 		c,
-		all ? "ぜんぶ クリア！" : clear ? "クリア！" : "ゲームオーバー",
+		all ? "ALL CLEAR!" : clear ? "STAGE CLEAR!" : "GAME OVER",
 		W / 2,
 		24,
 		{
@@ -891,17 +886,17 @@ const drawResult = (c: CanvasRenderingContext2D, w: World): void => {
 	c.fillStyle = "#14112acc";
 	roundRect(c, W / 2 - 90, 58, 180, 70, 6);
 	const sec = Math.floor(w.time / 60);
-	text(c, `スコア　${w.score}`, W / 2, 64, { size: 10, align: "center" });
+	text(c, `SCORE  ${w.score}`, W / 2, 64, { size: 10, align: "center" });
 	text(
 		c,
-		`タイム　${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`,
+		`TIME  ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`,
 		W / 2,
 		80,
 		{ size: 10, align: "center" },
 	);
 	if (w.seedTotal > 0) seedRow(c, w.seedCount, w.seedTotal, W / 2, 98);
 	if (newBest)
-		text(c, "ハイスコア！", W / 2, 114, {
+		text(c, "NEW RECORD!", W / 2, 114, {
 			size: 7,
 			align: "center",
 			color: "#ffe14d",
@@ -932,7 +927,7 @@ const drawGameResult = (
 		color: "#ffffff",
 	});
 	const rec = save.games[kind];
-	text(c, gameBest ? "ベスト！" : `ベスト ${rec?.best ?? 0}`, W / 2, 110, {
+	text(c, gameBest ? "NEW RECORD!" : `BEST ${rec?.best ?? 0}`, W / 2, 110, {
 		size: 7,
 		align: "center",
 		color: "#ffe14d",
