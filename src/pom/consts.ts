@@ -33,10 +33,16 @@ export const ABILITY_HINT: Record<Ability, string> = {
 export const GRAVITY = 0.26;
 export const MAX_FALL = 4.5;
 export const WALK = 1.5;
+/** ダッシュ（←→を すばやく 2回） */
+export const DASH = 2.6;
+/** スライディングの 出だしの はやさ */
+export const SLIDE = 3.6;
 export const JUMP = 4.8;
 /** ふくらんで いるときの はばたき */
 export const FLAP = 1.9;
 export const PUFF_GRAVITY = 0.09;
 export const PUFF_FALL = 0.9;
 export const MAX_HP = 6;
+/** なかま（ヘルパー）の 体力 */
+export const HELPER_HP = 6;
 export const START_LIVES = 3;

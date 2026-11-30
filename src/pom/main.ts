@@ -22,7 +22,7 @@ const input = new Input({
 	touch: [
 		{ button: "a", label: "A", right: 20, bottom: 40, size: 72 },
 		{ button: "b", label: "B", right: 104, bottom: 18, size: 72 },
-		{ button: "c", label: "すてる", right: 24, bottom: 128, size: 50 },
+		{ button: "c", label: "なかま", right: 24, bottom: 128, size: 50 },
 		{ button: "start", label: "≡", right: 94, bottom: 132, size: 42 },
 	],
 });
@@ -233,15 +233,17 @@ const drawTitleHud = (c: CanvasRenderingContext2D): void => {
 		});
 	const help = input.usingTouch
 		? [
-				"A ジャンプ（空中で ふくらむ）　B すいこむ・わざ",
-				"↓ のみこむ　すてる＝能力を すてる　≡ ポーズ",
+				"←→ を すばやく 2回で ダッシュ　↓＋A スライディング",
+				"A ジャンプ（空中で ふくらむ）　B すいこむ・わざ　↓ のみこむ",
+				"なかま＝能力を なかまに する（もう一度で もどす）　≡ ポーズ",
 			]
 		: [
-				"←→ いどう　Z ジャンプ（空中で ふくらむ）　X すいこむ・わざ",
-				"↓ のみこむ　C 能力を すてる　Esc ポーズ　↑ 扉に はいる",
+				"←→ いどう（すばやく 2回で ダッシュ）　↑ 扉に はいる　Esc ポーズ",
+				"Z ジャンプ（空中で ふくらむ）　X すいこむ・わざ　↓ のみこむ",
+				"↓＋Z スライディング　C なかまを よぶ・もどす　↓＋C 能力を すてる",
 			];
 	help.forEach((s, i) => {
-		text(c, s, W / 2, 152 + i * 11, { size: 7, align: "center" });
+		text(c, s, W / 2, 140 + i * 11, { size: 7, align: "center" });
 	});
 };
 

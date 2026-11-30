@@ -30,6 +30,10 @@ export type PomPose =
 	| "stand"
 	| "walk1"
 	| "walk2"
+	| "run1"
+	| "run2"
+	| "duck"
+	| "slide"
 	| "jump"
 	| "fall"
 	| "land"
@@ -87,6 +91,28 @@ const SHAPES: Record<PomPose, PomShape> = {
 		ry: 6,
 		feet: [-2.5, 0, 2, -0.8],
 		face: "normal",
+		mouth: "dot",
+	},
+	run1: {
+		rx: 7,
+		ry: 5.6,
+		feet: [-6, -1, 5, 0],
+		face: "normal",
+		mouth: "o",
+	},
+	run2: {
+		rx: 7,
+		ry: 5.8,
+		feet: [-2, 0, 1.5, -1],
+		face: "normal",
+		mouth: "o",
+	},
+	duck: { rx: 8, ry: 4.4, feet: [-4.5, 0, 4, 0], face: "normal", mouth: "dot" },
+	slide: {
+		rx: 8.4,
+		ry: 4.4,
+		feet: [-6, 0, 6, -0.4],
+		face: "squint",
 		mouth: "dot",
 	},
 	jump: {

@@ -24,6 +24,7 @@ import {
 	overlap,
 	StarBit,
 } from "./entities";
+import type { Helper } from "./helper";
 import { type Level, makeLevel, type RoomId, type Spawn } from "./level";
 import { BOSS_BGM, STAGE_BGM } from "./music";
 import { Player } from "./player";
@@ -80,6 +81,8 @@ export class World {
 	level: Level;
 	room: RoomId = "stage";
 	readonly player = new Player();
+	/** なかま（ヘルパー）。いないときは null */
+	helper: Helper | null = null;
 	entities: Entity[] = [];
 	private particles: Particle[] = [];
 	private popups: Popup[] = [];
@@ -160,6 +163,12 @@ export class World {
 			}
 		}
 		if (at) p.placeAt(at.x, at.bottom);
+		// なかまも いっしょに つれていく
+		const h = this.helper;
+		if (h && !h.dead) {
+			h.placeAt(p.cx, p.bottom);
+			this.add(h);
+		}
 		this.updateCamera(true);
 		bgm(room === "boss" ? BOSS_BGM : STAGE_BGM);
 	}
@@ -236,18 +245,24 @@ export class World {
 			const e = this.entities[i];
 			if (!e.dead) e.update(this);
 		}
-		if (this.missT === 0)
+		if (this.missT === 0) {
+			const hb = p.hitbox();
 			for (const e of this.entities) {
-				if (e.dead || !overlap(e, p)) continue;
-				e.touch(this);
-				if (
-					e.harmful &&
-					e.pulledT === 0 &&
-					p.hurt(this, e.cx) &&
-					e.breaksOnTouch
-				)
-					e.die(this);
+				if (e.dead) continue;
+				if (overlap(e, p)) e.touch(this);
+				if (e.dead || !e.harmful || e.pulledT > 0 || !overlap(e, hb)) continue;
+				// スライディングで 当てたら いたくない
+				if (p.mode === "slide" && e.enemy && p.slideHit(this, e)) continue;
+				if (p.hurt(this, e.cx) && e.breaksOnTouch) e.die(this);
 			}
+			const h = this.helper;
+			if (h && !h.dead)
+				for (const e of this.entities) {
+					if (e === h || e.dead || !e.harmful || e.pulledT > 0) continue;
+					if (overlap(e, h) && h.damage(this, e.cx) && e.breaksOnTouch)
+						e.die(this);
+				}
+		}
 		if (
 			this.nearDoor &&
 			input.pressed("up") &&
@@ -348,7 +363,7 @@ export class World {
 
 	private updateCamera(snap: boolean): void {
 		const p = this.player;
-		const tx = p.cx - W / 2 + p.dir * 18;
+		const tx = p.cx - W / 2 + p.dir * (p.dashing ? 34 : 18);
 		const ty = p.cy - H * 0.56;
 		this.cx += (tx - this.cx) * (snap ? 1 : 0.1);
 		this.cy += (ty - this.cy) * (snap ? 1 : 0.1);
@@ -401,6 +416,7 @@ export class World {
 			return;
 		}
 		p.refill();
+		this.helper = null;
 		const cp = this.checkpoint;
 		this.fade = 1;
 		this.fadeDir = -1;
@@ -456,7 +472,12 @@ export class World {
 
 	addScore(n: number, x: number, y: number): void {
 		this.score += n;
-		this.popups.push({ text: `${n}`, x, y, t: 0 });
+		this.say(`${n}`, x, y);
+	}
+
+	/** その場に 小さな 文字を 出す */
+	say(s: string, x: number, y: number): void {
+		this.popups.push({ text: s, x, y, t: 0 });
 	}
 
 	breakTile(tx: number, ty: number): void {
@@ -661,6 +682,21 @@ export class World {
 			c.fillStyle = i < p.hp ? "#ff9ec4" : "#3a3366";
 			roundRect(c, 10 + i * 13, 21, 10, 6, 2);
 		}
+		// なかまの 体力
+		const h = this.helper;
+		if (h) {
+			c.fillStyle = "#14112acc";
+			roundRect(c, 4, 34, 96, 18, 4);
+			text(c, `なかま ${h.name}`, 10, 35, {
+				size: 7,
+				color: ABILITY_COLOR[h.ability],
+			});
+			for (let i = 0; i < h.maxHp; i++) {
+				c.fillStyle = i < h.hp ? "#ffb36b" : "#3a3366";
+				roundRect(c, 10 + i * 13, 45, 10, 4, 2);
+			}
+		}
+
 		// 残り と 点
 		c.fillStyle = "#14112acc";
 		roundRect(c, W - 92, 4, 88, 28, 4);

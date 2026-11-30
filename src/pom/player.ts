@@ -1,13 +1,17 @@
 // ポム（プレイヤー）。
 //
 // 動きの 決まり：
+// - ←→：いどう。同じ 向きを すばやく 2回 おすと ダッシュ（おしている あいだ 続く。空中でも いきおいが 残る）。
 // - A：ジャンプ。空中で もう一度 A で ふくらむ（ふくらむと A の 連打で 飛びつづけられる）。
+//   着地の 直前に おした A は ジャンプの 先行入力に する（ふくらまない）。
 //   ふくらみは B・↓・C で 空気の 玉に して はきだす。
+// - ↓：しゃがむ（当たり判定が 低く なる）。しゃがんで A か B で スライディング（敵に 当てると たおせる）。
+//   雲の 上では ↓ ＋ A で 下りる。
 // - B：すいこむ（能力なし）。口に 入れたら B で 星を はく・↓ で のみこむ（能力が あれば コピー）。
 //   能力が あると B は 能力の 技（ほのお・ブーメラン・でんき）。
-// - C：能力を すてる（星に なって はねる。もう一度 すいこめる）。
-// - ダメージを 受けると 能力は 星に なって 飛び出す。
-// - ↓ を おしながら A で 雲から 下りる。
+// - C：能力を なかま（ヘルパー）に して よびだす。なかまが いるときや ↓ ＋ C は 能力を 星に して すてる。
+//   能力が ないときに C で なかまを もどして、その 能力を もらう。
+// - ダメージを 受けると 能力は 星に なって 飛び出す。口に 入れた ものは そのまま。
 
 import type { Button, Input } from "../shared/input";
 import { drawSprite } from "../shared/pixel";
@@ -17,6 +21,7 @@ import {
 	ABILITY_HINT,
 	ABILITY_NAME,
 	type Ability,
+	DASH,
 	FLAP,
 	GRAVITY,
 	JUMP,
@@ -24,6 +29,7 @@ import {
 	MAX_HP,
 	PUFF_FALL,
 	PUFF_GRAVITY,
+	SLIDE,
 	T,
 	WALK,
 } from "./consts";
@@ -37,6 +43,7 @@ import {
 	FlyingBlock,
 	StarShot,
 } from "./entities";
+import { Helper } from "./helper";
 import { se } from "./sound";
 import type { World } from "./world";
 
@@ -46,9 +53,13 @@ export type Mode =
 	| "inhale"
 	| "full"
 	| "swallow"
-	| "exhale";
+	| "exhale"
+	| "slide";
 
 const SUCK_RANGE = 60;
+/** 2回 おしで ダッシュに なる 間（フレーム） */
+const DOUBLE_TAP = 14;
+const SLIDE_T = 26;
 
 export class Player {
 	x = 0;
@@ -68,15 +79,23 @@ export class Player {
 	mouth: { ability: Ability; count: number } | null = null;
 	dying = false;
 	t = 0;
+	dashing = false;
+	ducking = false;
 
 	private coyote = 0;
 	private jumpHeld = false;
+	private jumpBuf = 0;
 	private dropT = 0;
 	private landT = 0;
 	private walkT = 0;
 	private flapT = 0;
 	private throwT = 0;
 	private holdT = 0;
+	private tapDir = 0;
+	private tapT = -99;
+	private dashDir = 0;
+	/** スライディングを 当てた 直後：さわっても いたくない */
+	private guardT = 0;
 	firing = false;
 	sparking = false;
 	private boomerang: Boomerang | null = null;
@@ -91,6 +110,14 @@ export class Player {
 		return this.y + this.h;
 	}
 
+	/** 敵に 当たる 箱（体より 少し 小さい。しゃがみ・スライディングは 低い） */
+	hitbox(): { x: number; y: number; w: number; h: number } {
+		const low = this.ducking || this.mode === "slide";
+		return low
+			? { x: this.x + 1, y: this.y + 5, w: this.w - 2, h: this.h - 5 }
+			: { x: this.x + 1, y: this.y + 1, w: this.w - 2, h: this.h - 1 };
+	}
+
 	placeAt(cx: number, bottom: number): void {
 		this.x = cx - this.w / 2;
 		this.y = bottom - this.h;
@@ -102,6 +129,10 @@ export class Player {
 		this.mouth = null;
 		this.stun = 0;
 		this.inv = 60;
+		this.guardT = 0;
+		this.jumpBuf = 0;
+		this.dashing = false;
+		this.ducking = false;
 		this.dying = false;
 		this.boomerang = null;
 		this.onGround = false;
@@ -116,9 +147,11 @@ export class Player {
 	update(w: World, input: Input): void {
 		this.t++;
 		if (this.inv > 0) this.inv--;
+		if (this.guardT > 0) this.guardT--;
 		if (this.landT > 0) this.landT--;
 		if (this.throwT > 0) this.throwT--;
 		if (this.flapT > 0) this.flapT--;
+		if (this.jumpBuf > 0) this.jumpBuf--;
 		this.modeT++;
 		const ctl = this.stun === 0;
 		if (this.stun > 0) this.stun--;
@@ -128,13 +161,33 @@ export class Player {
 
 		this.firing = false;
 		this.sparking = false;
+		this.ducking = false;
 		let maxV = WALK;
-		let acc = this.onGround ? 0.2 : 0.12;
+		let acc = this.onGround ? 0.28 : 0.16;
 		let grav = GRAVITY;
 		let maxFall = MAX_FALL;
+		let freeX = false;
 		if (this.onGround) this.coyote = 6;
 		else if (this.coyote > 0) this.coyote--;
 		const canJump = this.onGround || this.coyote > 0;
+
+		// ダッシュ：同じ 向きを すばやく 2回
+		for (const d of [-1, 1]) {
+			if (!hit(d < 0 ? "left" : "right")) continue;
+			if (
+				this.tapDir === d &&
+				this.t - this.tapT <= DOUBLE_TAP &&
+				canJump &&
+				(this.mode === "normal" || this.mode === "full")
+			) {
+				this.dashing = true;
+				this.dashDir = d;
+				se.dash();
+				w.dust(this.cx - d * 4, this.bottom);
+			}
+			this.tapDir = d;
+			this.tapT = this.t;
+		}
 
 		switch (this.mode) {
 			case "normal": {
@@ -155,38 +208,41 @@ export class Player {
 					if (this.holdT % 8 === 1) se.spark();
 				} else this.holdT = 0;
 				if (ix !== 0 && !this.firing) this.dir = ix;
+				this.ducking =
+					this.onGround && held("down") && !this.firing && !this.sparking;
+				if (this.ducking) maxV = 0;
+				else if (this.dashing) maxV = DASH;
 
 				if (hit("a")) {
-					if (canJump) {
-						if (held("down") && this.onCloud(w)) {
-							this.dropT = 10;
-							this.onGround = false;
-						} else {
-							this.vy = -JUMP;
-							this.jumpHeld = true;
-							this.coyote = 0;
-							se.jump();
-						}
-					} else {
+					if (canJump) this.groundA(w, held);
+					else if (this.vy > 0.3 && this.groundBelow(w)) this.jumpBuf = 8;
+					else {
 						this.mode = "puffed";
 						this.modeT = 0;
 						this.vy = -FLAP;
 						this.flapT = 8;
 						se.puff();
 					}
-				}
+				} else if (this.jumpBuf > 0 && canJump) this.groundA(w, held);
+				if (this.mode !== "normal") break;
 				if (hit("b")) {
-					if (this.ability === "none") {
+					if (this.ducking) this.startSlide(w);
+					else if (this.ability === "none") {
 						this.mode = "inhale";
 						this.modeT = 0;
 						se.inhale();
 					} else if (this.ability === "cutter") this.throwBoomerang(w);
 				}
-				if (hit("c") && this.ability !== "none") this.dropAbility(w, true);
+				if (hit("c")) {
+					if (this.ability !== "none") {
+						if (held("down") || w.helper) this.dropAbility(w, true);
+						else this.summon(w);
+					} else if (w.helper) this.recall(w, w.helper);
+				}
 				break;
 			}
 			case "puffed":
-				maxV = 1.1;
+				maxV = 1.2;
 				acc = 0.08;
 				grav = PUFF_GRAVITY;
 				maxFall = PUFF_FALL;
@@ -212,14 +268,12 @@ export class Player {
 				} else if (this.modeT % 14 === 0) se.inhale();
 				break;
 			case "full":
-				maxV = 1.2;
+				maxV = this.dashing ? 2 : 1.2;
 				if (ix !== 0) this.dir = ix;
-				if (hit("a") && canJump) {
-					this.vy = -JUMP * 0.85;
-					this.jumpHeld = true;
-					this.coyote = 0;
-					se.jump();
-				}
+				if (hit("a")) {
+					if (canJump) this.jump(0.85);
+					else if (this.vy > 0.3 && this.groundBelow(w)) this.jumpBuf = 8;
+				} else if (this.jumpBuf > 0 && canJump) this.jump(0.85);
 				if (hit("b")) this.spit(w);
 				else if (hit("down")) {
 					this.mode = "swallow";
@@ -245,7 +299,37 @@ export class Player {
 					this.modeT = 0;
 				}
 				break;
+			case "slide": {
+				freeX = true;
+				const k = Math.min(1, this.modeT / SLIDE_T);
+				this.vx = this.dir * SLIDE * (1 - k * 0.65);
+				if (this.modeT % 5 === 0 && this.onGround)
+					w.dust(this.cx - this.dir * 5, this.bottom);
+				if (this.modeT > 8 && hit("a") && canJump) {
+					// すべりながら ジャンプ：いきおいを のこす
+					this.mode = "normal";
+					this.modeT = 0;
+					this.dashing = ix === this.dir;
+					this.dashDir = this.dir;
+					this.jump(1);
+				} else if (this.modeT >= SLIDE_T || !canJump) {
+					this.mode = "normal";
+					this.modeT = 0;
+				}
+				break;
+			}
 		}
+
+		// ダッシュを やめる：手を はなした・ふりかえった・技を 出した
+		if (
+			this.dashing &&
+			(ix !== this.dashDir ||
+				(this.mode !== "normal" && this.mode !== "full") ||
+				this.firing ||
+				this.sparking ||
+				this.ducking)
+		)
+			this.dashing = false;
 
 		// 短く おすと 低く とぶ
 		if (this.jumpHeld && !held("a")) {
@@ -254,11 +338,19 @@ export class Player {
 		}
 		if (this.vy >= 0) this.jumpHeld = false;
 
-		// 横
-		const target = ix * maxV;
-		if (this.stun > 0) this.vx *= 0.94;
-		else if (this.vx < target) this.vx = Math.min(target, this.vx + acc);
-		else if (this.vx > target) this.vx = Math.max(target, this.vx - acc);
+		// 横：おした 向きへは acc で 速く、止まる・ふりかえるは 地面なら すばやく
+		if (!freeX) {
+			const target = ix * maxV;
+			const dec = this.onGround ? Math.max(acc, 0.4) : acc;
+			const speedUp =
+				this.vx === 0 ||
+				(Math.sign(target) === Math.sign(this.vx) &&
+					Math.abs(target) > Math.abs(this.vx));
+			const a = speedUp ? acc : dec;
+			if (this.stun > 0) this.vx *= 0.94;
+			else if (this.vx < target) this.vx = Math.min(target, this.vx + a);
+			else if (this.vx > target) this.vx = Math.max(target, this.vx - a);
+		}
 		// たて
 		if (this.vy > maxFall) this.vy = Math.max(maxFall, this.vy - 0.35);
 		else this.vy = Math.min(maxFall, this.vy + grav);
@@ -267,7 +359,13 @@ export class Player {
 		const fallV = this.vy;
 		const r = w.moveBody(this, this.dropT > 0);
 		if (this.dropT > 0) this.dropT--;
-		if (r.wallX) this.vx = 0;
+		if (r.wallX) {
+			this.vx = 0;
+			if (this.mode === "slide") {
+				this.mode = "normal";
+				this.modeT = 0;
+			}
+		}
 		if (!wasGround && this.onGround && fallV > 2.4) {
 			this.landT = 8;
 			se.land();
@@ -275,9 +373,63 @@ export class Player {
 		}
 		if (this.onGround && Math.abs(this.vx) > 0.2) this.walkT++;
 		else this.walkT = 0;
+		if (this.dashing && this.onGround && this.walkT % 6 === 3)
+			w.dust(this.cx - this.dir * 5, this.bottom);
 
 		if (this.y > w.level.ph + 16) w.miss();
 		else if (this.onSpike(w)) this.hurt(w, this.cx, true);
+	}
+
+	/** 地面で A：雲の 上で ↓ なら 下りる・しゃがんで いれば スライディング・ほかは ジャンプ */
+	private groundA(w: World, held: (b: Button) => boolean): void {
+		this.jumpBuf = 0;
+		if (held("down") && this.onCloud(w)) {
+			this.dropT = 10;
+			this.onGround = false;
+			this.coyote = 0;
+		} else if (this.ducking) this.startSlide(w);
+		else this.jump(1);
+	}
+
+	private jump(k: number): void {
+		this.vy = -JUMP * k;
+		this.jumpHeld = true;
+		this.coyote = 0;
+		this.jumpBuf = 0;
+		this.landT = 0;
+		se.jump();
+	}
+
+	private startSlide(w: World): void {
+		this.mode = "slide";
+		this.modeT = 0;
+		this.ducking = false;
+		this.dashing = false;
+		this.vx = this.dir * SLIDE;
+		w.dust(this.cx - this.dir * 4, this.bottom);
+		se.slide();
+	}
+
+	/** スライディングが 敵に 当たった。効いたら true（そのときは いたくない） */
+	slideHit(w: World, e: Entity): boolean {
+		if (!e.hurt(w, 2, this.cx)) return false;
+		this.guardT = 14;
+		if (!e.dead) {
+			// たおしきれない 相手（ボスなど）は はねかえる
+			this.mode = "normal";
+			this.modeT = 0;
+			this.vx = -this.dir * 1.6;
+			this.vy = -2;
+		}
+		return true;
+	}
+
+	/** 足もとの 少し 下に 立てる 場所が ある（先行入力の 判定） */
+	private groundBelow(w: World): boolean {
+		for (const dy of [4, 10, 16])
+			for (const x of [this.x + 2, this.x + this.w - 2])
+				if (w.level.standableAt(x, this.bottom + dy)) return true;
+		return false;
 	}
 
 	get mouthX(): number {
@@ -389,6 +541,30 @@ export class Player {
 		se.drop();
 	}
 
+	/** 能力を なかまに して よびだす */
+	private summon(w: World): void {
+		const h = new Helper(this.cx, this.bottom, this.ability, this.dir);
+		w.helper = h;
+		w.add(h);
+		w.sparkle(this.cx, this.cy, 8);
+		w.showBanner(
+			"なかま！",
+			`${h.name}が いっしょに たたかう（C で もどす）`,
+			ABILITY_COLOR[this.ability],
+			100,
+		);
+		this.ability = "none";
+		this.throwT = 10;
+		se.summon();
+	}
+
+	/** なかまを もどして、その 能力を もらう */
+	private recall(w: World, h: Helper): void {
+		h.leave(w);
+		this.gain(w, h.ability);
+		se.recall();
+	}
+
 	private throwBoomerang(w: World): void {
 		if (this.boomerang && !this.boomerang.dead) return;
 		this.boomerang = new Boomerang(this, this.dir);
@@ -416,15 +592,21 @@ export class Player {
 
 	/** ダメージ。受けたら true */
 	hurt(w: World, fromX: number, spike = false): boolean {
-		if (this.inv > 0 || this.dying || w.missing) return false;
+		if (this.inv > 0 || this.guardT > 0 || this.dying || w.missing)
+			return false;
 		this.hp--;
 		this.inv = 100;
 		this.stun = 18;
 		this.vx = (this.cx < fromX ? -1 : 1) * 2;
 		this.vy = spike ? -3.6 : -2.6;
-		this.mouth = null;
-		this.mode = "normal";
-		this.modeT = 0;
+		// 口の 中身は そのまま（ほおばった まま ふっとぶ）。ほかの 動きは やめる
+		if (this.mode !== "full" && this.mode !== "swallow") {
+			this.mode = "normal";
+			this.modeT = 0;
+		}
+		this.dashing = false;
+		this.ducking = false;
+		this.jumpBuf = 0;
 		if (this.ability !== "none") this.dropAbility(w, false);
 		se.hurt();
 		w.shake(8, 2);
@@ -474,12 +656,17 @@ export class Player {
 				return "swallow";
 			case "exhale":
 				return "spit";
+			case "slide":
+				return "slide";
 			case "normal":
 				break;
 		}
 		if (this.firing || this.sparking || this.throwT > 0) return "attack";
+		if (this.ducking) return "duck";
 		if (!this.onGround) return this.vy < 0 ? "jump" : "fall";
 		if (this.landT > 0) return "land";
+		if (this.dashing && this.walkT > 0)
+			return Math.floor(this.walkT / 4) % 2 === 0 ? "run1" : "run2";
 		if (this.walkT > 0) return step === 1 ? "walk1" : "walk2";
 		return "stand";
 	}

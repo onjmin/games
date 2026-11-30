@@ -248,6 +248,9 @@ export class Zap extends Enemy {
 				if (this.pt % 10 === 1 && w.onScreen(this)) se.spark();
 				const p = w.player;
 				if (Math.hypot(p.cx - this.cx, p.cy - this.cy) < 22) p.hurt(w, this.cx);
+				const h = w.helper;
+				if (h && Math.hypot(h.cx - this.cx, h.cy - this.cy) < 22)
+					h.damage(w, this.cx);
 				if (this.pt > 50) {
 					this.phase = "walk";
 					this.pt = 0;
@@ -597,6 +600,9 @@ export class Apple extends Entity {
 		this.dead = true;
 		w.player.heal(w, 2);
 		w.sparkle(this.cx, this.cy, 6);
+		// 近くの なかまにも おすそわけ
+		const h = w.helper;
+		if (h && Math.hypot(h.cx - this.cx, h.cy - this.cy) < 96) h.heal(w, 2);
 	}
 	draw(c: CanvasRenderingContext2D): void {
 		drawSprite(

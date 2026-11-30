@@ -72,6 +72,16 @@ export const se = {
 			vol: 0.25,
 			hold: 6,
 		}),
+	dash: () => noise({ dur: 0.12, freq: 900, to: 2000, q: 1, vol: 0.12 }),
+	slide: () => noise({ dur: 0.24, freq: 1800, to: 500, q: 0.8, vol: 0.16 }),
+	summon: () =>
+		jingle(["g5", "c6", "e6", "g6"], 0.05, { type: "triangle", vol: 0.22 }),
+	recall: () =>
+		jingle(["g6", "e6", "c6"], 0.05, { type: "triangle", vol: 0.2 }),
+	helperHurt: () =>
+		tone({ freq: 640, to: 220, dur: 0.18, type: "triangle", vol: 0.2 }),
+	helperDown: () =>
+		jingle(["e5", "c5", "a4"], 0.09, { type: "triangle", vol: 0.22 }),
 	select: () => tone({ freq: 880, dur: 0.05, vol: 0.06 }),
 	confirm: () => jingle(["c6", "g6"], 0.05, { vol: 0.07 }),
 	pause: () => jingle(["e6", "c6"], 0.05, { vol: 0.07 }),
