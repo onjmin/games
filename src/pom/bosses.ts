@@ -9,6 +9,12 @@
 //   部屋に すいこめる ものが 1つも ないときは、つぎの わざを「すいこめる ものを 出す わざ」に する。
 // - たおれると、出していた あぶない ものは ぜんぶ ポンと 消える。
 // - パラソルで 上から ふってきた ボスを うけとめると、ボスに 2 ダメージ（たおれは しない）。
+// - ボスは 手ごわい（中ボスは のぞく ものも ある）：
+//   ・体や 出した ものに 当たると 2 へる（heavy。中ボスは 1）。
+//   ・うごきが はやい（world.ts の hasten：ふだん 1.12ばい・おこると 1.25ばい・本気で 1.4ばい。中ボスも）。
+//     はやめても ボスの むてき時間（invT）は へらさない（ポムの 攻撃の 回数は ふえない）。
+//   ・体力が 1/4 を きると「本気」：画面が ゆれて 赤く 光り、そのあと ずっと 赤い もやを まとう。
+//     わざの とちゅうでも 形は かえない（かくれている わざが こわれないように）。
 //
 // ポヨタケ（kinoko・そうげん）：バネキノコの 大きな キノコ。かさの 上は バネ（のると たかく はねる）。
 //   ・ぽよんジャンプ：ちぢんで ためて（予告）、プレイヤーへ 2回（おこると 3回）はねる。下を くぐれる。
@@ -155,6 +161,12 @@ export abstract class BossBase<S extends string = string> extends Entity {
 	/** 出した もの（たおれた ときに あぶない ものを 消す） */
 	private shots: Entity[] = [];
 	private seq = 0;
+	/** 中ボス（world.ts が 出すときに たてる）。当たっても 1 しか へらない */
+	minor = false;
+	/** はやく うごかす ぶんの たまり（world.ts の hasten） */
+	hasteAcc = 0;
+	/** 本気に なった（1回だけ 合図を 出す） */
+	private raged = false;
 
 	constructor(cx: number, bottom: number, w: number, h: number, hp: number) {
 		super();
@@ -169,6 +181,24 @@ export abstract class BossBase<S extends string = string> extends Entity {
 		this.maxHp = hp;
 		this.hp = hp;
 		this.points = 5000;
+		this.heavy = true;
+	}
+
+	/** 体力が 1/4 いか：本気 */
+	get desperate(): boolean {
+		return this.hp > 0 && this.hp <= this.maxHp / 4;
+	}
+
+	/** うごきの はやさ（1 で ふつう）。ねている・ほえている・たおれた ときは ふつう */
+	get haste(): number {
+		const s = this.state;
+		if (this.dead || s === "sleep" || s === "roar" || s === "dying") return 1;
+		return this.desperate ? 1.4 : this.angry ? 1.25 : 1.12;
+	}
+
+	/** かくれている（地面の 下・空の 上・きえている） */
+	get unseen(): boolean {
+		return this.hidden;
 	}
 
 	get angry(): boolean {
@@ -207,6 +237,7 @@ export abstract class BossBase<S extends string = string> extends Entity {
 	}
 
 	protected shoot<E extends Entity>(w: World, e: E): E {
+		if (!this.minor) e.heavy = true;
 		w.add(e);
 		if (this.shots.length > 40) this.shots = this.shots.filter((s) => !s.dead);
 		this.shots.push(e);
@@ -264,6 +295,10 @@ export abstract class BossBase<S extends string = string> extends Entity {
 		this.invT = 20;
 		se.bossHit();
 		w.shake(4, 1);
+		if (!this.raged && this.desperate) {
+			this.raged = true;
+			w.bossRage(this);
+		}
 		if (this.hp <= 0) {
 			this.hp = 0;
 			this.harmful = false;

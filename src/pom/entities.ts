@@ -30,6 +30,8 @@ export abstract class Entity {
 	ability: Ability = "none";
 	/** さわると プレイヤーが いたい */
 	harmful = false;
+	/** 当たると 2 へる（ボスの 体と ボスが 出した もの。中ボスは のぞく） */
+	heavy = false;
 	/** プレイヤーに ぶつかると いっしょに こわれる（ふつうの 敵） */
 	breaksOnTouch = false;
 	/** 弾が つきぬけない（ボス） */

@@ -82,7 +82,7 @@ const SRC: AreaSrc[] = [
 		ex: A1.S1_EX,
 		gate: A1.S1_BOSS_GATE,
 		boss: "kinoko",
-		bossHp: 14,
+		bossHp: 22,
 		game: "watage",
 		mids: [
 			[1, 0, 100, 12, "mole"],
@@ -97,7 +97,7 @@ const SRC: AreaSrc[] = [
 		ex: A2.S2_EX,
 		gate: A2.S2_BOSS_GATE,
 		boss: "kani",
-		bossHp: 16,
+		bossHp: 26,
 		game: "tsuri",
 		mids: [
 			[0, 0, 54, 10, "hermit"],
@@ -113,7 +113,7 @@ const SRC: AreaSrc[] = [
 		ex: A3.S3_EX,
 		gate: A3.S3_BOSS_GATE,
 		boss: "fubuki",
-		bossHp: 18,
+		bossHp: 30,
 		game: "sori",
 		mids: [
 			[0, 0, 56, 12, "snowman"],
@@ -128,7 +128,7 @@ const SRC: AreaSrc[] = [
 		ex: A4.S4_EX,
 		gate: A4.S4_BOSS_GATE,
 		boss: "magma",
-		bossHp: 20,
+		bossHp: 34,
 		game: "kazan",
 		mids: [
 			[1, 0, 72, 12, "brazier"],
@@ -144,7 +144,7 @@ const SRC: AreaSrc[] = [
 		ex: A5.S5_EX,
 		gate: A5.S5_BOSS_GATE,
 		boss: "goronga",
-		bossHp: 24,
+		bossHp: 40,
 		game: "taiko",
 		mids: [
 			[2, 0, 72, 11, "tome"],
@@ -177,7 +177,7 @@ const arenaClouds = (
 	return out;
 };
 
-const GIANT_HP = { robo: 34, roc: 28 } as const;
+const GIANT_HP = { robo: 48, roc: 42 } as const;
 
 /** おまけの さいごの 部屋の ゴールの 星を、大きな ボスの 部屋への 扉に かえる（星の 下の 床に 立てる） */
 const goalToDoor = (r: RoomDef): RoomDef => {
@@ -250,7 +250,7 @@ export const AREAS: AreaDef[] = SRC.map((s, area) => {
 						color: "#d8343e",
 						rooms: [...RIVAL_ROAD, RIVAL_ROOM.kenshi],
 						boss: "kenshi",
-						bossHp: 30,
+						bossHp: 42,
 					}
 				: undefined,
 		final:
@@ -266,17 +266,17 @@ export const AREAS: AreaDef[] = SRC.map((s, area) => {
 							{
 								...GIANT_ROOM.robo,
 								bossKind: "robo",
-								bossHp: 30,
+								bossHp: 40,
 								possessed: true,
 							},
 							// 黒い 光が ポムの 影から うみだした カゲポム
 							{
 								...RIVAL_ROOM.kage,
 								bossKind: "kage",
-								bossHp: 28,
+								bossHp: 38,
 								possessed: true,
 							},
-							{ ...GIANT_ROOM.nox, bossKind: "nox", bossHp: 40 },
+							{ ...GIANT_ROOM.nox, bossKind: "nox", bossHp: 56 },
 						],
 					}
 				: undefined,
@@ -306,8 +306,8 @@ export const RUSH: StageDef = {
 					]
 				: []),
 		]),
-		{ ...RIVAL_ROOM.kenshi, bossKind: "kenshi", bossHp: 30 },
-		{ ...RIVAL_ROOM.kage, bossKind: "kage", bossHp: 32 },
+		{ ...RIVAL_ROOM.kenshi, bossKind: "kenshi", bossHp: 42 },
+		{ ...RIVAL_ROOM.kage, bossKind: "kage", bossHp: 44 },
 	],
 };
 

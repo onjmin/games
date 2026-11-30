@@ -2348,7 +2348,8 @@ export class Player {
 	// ───────── ダメージ ─────────
 
 	/** ダメージ。受けたら true。溶岩は むてき中でも はねあがる */
-	hurt(w: World, fromX: number, kind: HurtKind = "enemy"): boolean {
+	/** dmg：へる 体力（ボスの 一撃は 2） */
+	hurt(w: World, fromX: number, kind: HurtKind = "enemy", dmg = 1): boolean {
 		if (this.dying || w.missing) return false;
 		if (kind === "lava") {
 			this.vy = -5.6;
@@ -2366,7 +2367,7 @@ export class Player {
 		// むてきの 技（とっしん など）：敵も とげも へいき
 		const a = this.act;
 		if (a && a.k < (MOVES[a.id].inv ?? 0) && kind !== "lava") return false;
-		this.hp--;
+		this.hp = Math.max(0, this.hp - dmg);
 		this.inv = 100;
 		this.stun = 18;
 		this.vx = (this.cx < fromX ? -1 : 1) * 2;

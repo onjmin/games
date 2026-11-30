@@ -20,6 +20,7 @@ import {
 	TILE,
 	tileImg,
 } from "./art";
+import { BossBase } from "./bosses";
 import {
 	ABILITY_COLOR,
 	type Ability,
@@ -176,6 +177,8 @@ export class World {
 	private midsDone = new Set<string>();
 	/** 黒幕との たたかいに 剣士が かけつけた */
 	private allyCame = false;
+	/** 本気に なった ときの 赤い 光の のこり */
+	private rageT = 0;
 	/** カゲポムが のぞいた 部屋 */
 	private peeked = new Set<number>();
 	/** いま 重なっている 扉（毎フレーム 作り直す） */
@@ -264,6 +267,7 @@ export class World {
 		this.slots = [];
 		this.boss = null;
 		this.lock = null;
+		this.rageT = 0;
 		this.midBoss = null;
 		this.roomT = 0;
 		this.gateT = 0;
@@ -433,6 +437,7 @@ export class World {
 		for (let i = 0, n = this.entities.length; i < n; i++) {
 			const e = this.entities[i];
 			if (!e.dead && !e.platform) e.update(this);
+			if (e instanceof BossBase) this.hasten(e);
 			// とりつかれた 敵は すこし はやい（3フレームに 1回 よけいに 動く）
 			if (e.possessed && !e.dead && e.pulledT === 0 && this.t % 3 === 0)
 				e.update(this);
@@ -486,7 +491,8 @@ export class World {
 				if (e.enemy) e.hurt(this, 2, p.cx);
 				continue;
 			}
-			if (p.hurt(this, e.cx) && e.breaksOnTouch) e.die(this);
+			if (p.hurt(this, e.cx, "enemy", e.heavy ? 2 : 1) && e.breaksOnTouch)
+				e.die(this);
 		}
 		const h = this.helper;
 		if (h && !h.dead)
@@ -1015,6 +1021,58 @@ export class World {
 		return null;
 	}
 
+	// ───────── 手ごわい ボス ─────────
+
+	/** ボスを はやく うごかす：よけいに update を よぶ（むてき時間は へらさない） */
+	private hasten(b: BossBase): void {
+		if (b.dead) return;
+		if (b === this.boss) {
+			if (this.rageT > 0) this.rageT--;
+			if (b.desperate && !b.unseen && b.state !== "dying" && this.t % 6 === 0)
+				this.ember(b.x + Math.random() * b.w, b.bottom - 4);
+		}
+		b.hasteAcc += b.haste - 1;
+		while (b.hasteAcc >= 1 && !b.dead) {
+			b.hasteAcc -= 1;
+			if (b.invT > 0) b.invT++;
+			b.update(this);
+		}
+	}
+
+	/** ボスの 体力が 1/4 を きった（本気）：画面を ゆらして 赤く 光る */
+	bossRage(b: BossBase): void {
+		this.shake(30, 3);
+		this.flash(6);
+		se.roar();
+		for (let i = 0; i < 12; i++)
+			this.ember(b.x + Math.random() * b.w, b.y + Math.random() * b.h);
+		this.rageT = 40;
+	}
+
+	/** 本気の ボスの 赤い もや（体の うしろ） */
+	private drawRage(c: CanvasRenderingContext2D): void {
+		const b = this.boss;
+		if (!(b instanceof BossBase) || !b.desperate || b.unseen) return;
+		if (b.state === "dying" || b.dead) return;
+		const t = this.t;
+		const k = this.rageT > 0 ? 1 + this.rageT / 20 : 1;
+		const pulse = (Math.sin(t * 0.25) * 2 + 3) * k;
+		const rx = b.w / 2 + 6 + pulse;
+		const ry = b.h / 2 + 6 + pulse;
+		c.fillStyle = t % 8 < 4 ? "#ff304866" : "#ff6a3052";
+		c.beginPath();
+		c.ellipse(b.cx, b.cy, rx, ry, 0, 0, Math.PI * 2);
+		c.fill();
+		// ちらちら 光る 赤い ふち
+		if (t % 6 < 4) {
+			c.strokeStyle = "#ff5a6acc";
+			c.lineWidth = 1;
+			c.beginPath();
+			c.ellipse(b.cx, b.cy, rx + 1, ry + 1, 0, 0, Math.PI * 2);
+			c.stroke();
+		}
+	}
+
 	/** とりつかれた ボス・敵の まわりの むらさきの もや（front＝手前に 描く ぶん） */
 	private drawHaunts(c: CanvasRenderingContext2D, front: boolean): void {
 		const b = this.boss;
@@ -1131,6 +1189,10 @@ export class World {
 					break;
 				}
 			const b = spawnMid(m.kind, bx, bottom, this.stage.area);
+			if (b instanceof BossBase) {
+				b.minor = true;
+				b.heavy = false;
+			}
 			this.midBoss = b;
 			this.boss = b;
 			this.add(b);
@@ -1392,6 +1454,7 @@ export class World {
 		c.translate(-this.camX, -this.camY);
 		this.drawTiles(c);
 		this.drawHaunts(c, false);
+		this.drawRage(c);
 		for (const layer of [0, 1])
 			for (const e of this.entities) if (e.layer === layer) e.draw(c, this);
 		this.drawHaunts(c, true);
