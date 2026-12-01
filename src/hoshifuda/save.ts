@@ -115,9 +115,29 @@ export interface Profile {
 	lose: number;
 	/** まだデッキ画面で見ていない新しいカード */
 	fresh: string[];
+	/** はじめの持ちものを配った版（職業がふえたら配りなおす） */
+	starterV?: number;
 }
 
 const KEY = "hoshifuda:profile";
+/** はじめの持ちものの版。魔剣士・商人・盗賊を足したときに2にした */
+const STARTER_V = 2;
+/** 職業の整理で名前（ID）がかわったカード */
+const RENAMED: Record<string, string> = {
+	bt_pup: "n_pup",
+	bt_bear: "n_bear",
+	bt_king: "n_wolfking",
+	bt_boar: "sw_rhino",
+	bt_call: "mk_howl",
+	bt_viper: "th_viper",
+	bt_hawk: "th_swallow",
+	bt_trap: "th_trap",
+	bt_manticore: "th_manticore",
+	bt_feed: "mc_feed",
+	bt_alpha: "mc_fox",
+	bt_griffin: "mc_griffin",
+	n_shade: "th_shade",
+};
 const OLD_RECORD_KEY = "hoshifuda:record";
 
 /** はじめの持ちもの：ノーマル2枚ずつ・レア1枚ずつ */
@@ -144,7 +164,31 @@ const fresh = (): Profile => ({
 	win: 0,
 	lose: 0,
 	fresh: [],
+	starterV: STARTER_V,
 });
+
+/** まえの版の記録をいまのカードにあわせる */
+const migrate = (p: Profile): void => {
+	for (const [from, to] of Object.entries(RENAMED)) {
+		if (p.coll[from]) p.coll[to] = (p.coll[to] ?? 0) + p.coll[from];
+		delete p.coll[from];
+	}
+	for (const cls of Object.keys(p.decks) as Cls[])
+		p.decks[cls] = p.decks[cls]?.map((id) => RENAMED[id] ?? id);
+	p.fresh = p.fresh.map((id) => RENAMED[id] ?? id);
+	// 消えたカードは捨てる
+	for (const id of Object.keys(p.coll))
+		if (!CARD_LIST.some((d) => d.id === id)) delete p.coll[id];
+	// 新しい職業のカードなど、はじめの持ちものにたりないぶんを配る
+	if ((p.starterV ?? 1) < STARTER_V) {
+		for (const [id, n] of Object.entries(starter()))
+			if ((p.coll[id] ?? 0) < n) {
+				if (!p.coll[id]) p.fresh.push(id);
+				p.coll[id] = n;
+			}
+		p.starterV = STARTER_V;
+	}
+};
 
 export const loadProfile = (): Profile => {
 	const p = fresh();
@@ -154,9 +198,8 @@ export const loadProfile = (): Profile => {
 			const o = JSON.parse(s) as Partial<Profile>;
 			Object.assign(p, o);
 			p.rank = { ...fresh().rank, ...o.rank };
-			// 消えたカードは捨てる
-			for (const id of Object.keys(p.coll))
-				if (!CARD_LIST.some((d) => d.id === id)) delete p.coll[id];
+			if (!o.starterV) p.starterV = 1;
+			migrate(p);
 		} else {
 			// まえの版の勝ち負けをひきつぐ
 			const old = localStorage.getItem(OLD_RECORD_KEY);

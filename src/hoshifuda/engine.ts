@@ -9,13 +9,17 @@
  * - におうだち：前列ににおうだちのユニットがいれば、攻撃はそれを狙うしかない（ねらい撃ちは無視できる）。
  * - 貫通：前列のユニットを攻撃すると、後ろのユニットにも同じダメージ。
  * - 毒：毒のユニットがダメージを与えた相手は毒状態になり、毎ターン終了時に1ダメージを受ける。
+ *
+ * MP：最大MPは毎ターン1増える（10まで）。効果で「このターンだけMPを増やす」「最大MPを増やす（空のMPがふえる）」こともある。
+ * 踏み倒し：山札や手札から効果でユニットを出すときは、コストを払わず召喚時の効果も起きない。
+ * ぬすむ：相手の山札のランダムなカード1枚のコピーを手札に加える。
  */
 
 import { CARDS, SKILLS } from "./cards";
 
 export type Side = 0 | 1;
 export type Rarity = "N" | "R" | "SR" | "LR";
-export type Cls = "sw" | "mg" | "pr" | "bt" | "as";
+export type Cls = "sw" | "mg" | "pr" | "bt" | "mk" | "mc" | "th" | "as";
 export type Kw =
 	| "taunt"
 	| "haste"
@@ -101,6 +105,8 @@ export interface CardDef {
 	turnEnd?: Effect;
 	turnStart?: Effect;
 	onAttack?: Effect;
+	/** 自分が特技を使うたび（特技の効果のあと） */
+	onSpell?: Effect;
 	/** CPUの見つもりに足す値（毎ターンの効果など） */
 	aiValue?: number;
 	/** オリカの絵・大きな絵・召喚ボイス（外部URLか data: URI） */
@@ -150,6 +156,8 @@ export interface Player {
 	weapon: { id: string; atk: number; dur: number } | null;
 	tempAtk: number;
 	tempSnipe: boolean;
+	/** このターンに使った特技の数 */
+	spells: number;
 	leaderAttacks: number;
 	fatigue: number;
 }
@@ -172,7 +180,12 @@ export type Ev = (
 			slot?: number;
 			target?: Ref;
 	  }
-	| { k: "summon"; ref: Ref; id: string; hand: boolean }
+	| { k: "summon"; ref: Ref; id: string; hand: boolean; cheat?: boolean }
+	/** max：最大MPがふえた（でなければこのターンのMP） */
+	| { k: "mana"; side: Side; n: number; max: boolean }
+	/** 手札にカードが加わった（from：deck＝相手の山札からぬすんだ・hand＝相手の手札からうばった） */
+	| { k: "give"; side: Side; id: string; from?: "deck" | "hand" }
+	| { k: "cost"; side: Side; n: number }
 	| { k: "attack"; from: Ref; to: Ref }
 	| { k: "skill"; side: Side; target?: Ref }
 	| { k: "tension"; side: Side }
@@ -234,6 +247,7 @@ const newPlayer = (cls: Cls, deck: string[]): Player => ({
 	weapon: null,
 	tempAtk: 0,
 	tempSnipe: false,
+	spells: 0,
 	leaderAttacks: 0,
 	fatigue: 0,
 });
@@ -527,6 +541,7 @@ export class Game {
 		p.maxMana = Math.min(MAX_MANA, p.maxMana + 1);
 		p.mana = p.maxMana;
 		p.tensionUsed = false;
+		p.spells = 0;
 		p.leaderAttacks = 0;
 		for (const u of p.field)
 			if (u) {
@@ -600,8 +615,25 @@ export class Game {
 			d.play?.(this, { side: s, target });
 		} else {
 			d.play?.(this, { side: s, target });
+			p.spells++;
+			this.resolve();
+			this.triggerSpell(s);
 		}
 		this.resolve();
+	}
+
+	/** 特技を使ったあと、味方ユニットの「特技を使うたび」を起こす */
+	private triggerSpell(s: Side): void {
+		const list = this.p[s].field
+			.map((u, i) => ({ u, i }))
+			.filter((x) => x.u && !x.u.silenced && card(x.u.id).onSpell);
+		for (const { u, i } of list) {
+			if (this.winner !== null) return;
+			if (!u || u.hp <= 0 || this.p[s].field[i] !== u) continue;
+			this.source = u.id;
+			card(u.id).onSpell?.(this, { side: s, uid: u.uid, slot: i });
+			this.resolve();
+		}
 	}
 
 	makeUnit(id: string): Unit {
@@ -797,21 +829,93 @@ export class Game {
 		}
 	}
 
-	giveHand(s: Side, id: string, costDelta = 0): void {
+	giveHand(s: Side, id: string, costDelta = 0, from?: "deck" | "hand"): void {
 		const p = this.p[s];
 		if (p.hand.length >= HAND_MAX) return;
 		p.hand.push({ id, cost: Math.max(0, card(id).cost + costDelta) });
+		this.ev({ k: "give", side: s, id, from });
 	}
 
-	/** 効果でユニットを出す（slot を指定しなければ前列→後列の順） */
-	summon(s: Side, id: string, slot?: number): Ref | null {
+	/** ぬすむ：相手の山札のランダムなカード1枚のコピーを手札に加える */
+	steal(s: Side): void {
+		const id = this.pick(this.p[other(s)].deck);
+		if (id) this.giveHand(s, id, 0, "deck");
+	}
+
+	/** 相手の手札からランダムに1枚うばう */
+	snatch(s: Side): void {
+		const o = this.p[other(s)];
+		if (!o.hand.length) return;
+		const [h] = o.hand.splice(Math.floor(this.rand() * o.hand.length), 1);
+		this.giveHand(s, h.id, 0, "hand");
+	}
+
+	/** このターンだけMPを増やす */
+	gainMana(s: Side, n: number): void {
+		const p = this.p[s];
+		const got = Math.min(n, MAX_MANA - p.mana);
+		if (got <= 0) return;
+		p.mana += got;
+		this.ev({ k: "mana", side: s, n: got, max: false });
+	}
+
+	/** 最大MPを増やす（ふえたMPは次のターンから使える） */
+	rampMana(s: Side, n: number): void {
+		const p = this.p[s];
+		const got = Math.min(n, MAX_MANA - p.maxMana);
+		if (got <= 0) return;
+		p.maxMana += got;
+		this.ev({ k: "mana", side: s, n: got, max: true });
+	}
+
+	/** 手札のカードのコストを下げる */
+	discount(s: Side, n: number, ok: (d: CardDef) => boolean): void {
+		let hit = false;
+		for (const h of this.p[s].hand)
+			if (h.cost > 0 && ok(card(h.id))) {
+				h.cost = Math.max(0, h.cost - n);
+				hit = true;
+			}
+		if (hit) this.ev({ k: "cost", side: s, n });
+	}
+
+	/** 効果でユニットを出す（slot を指定しなければ前列→後列の順）。cheat：山札・手札からの踏み倒し */
+	summon(s: Side, id: string, slot?: number, cheat = false): Ref | null {
 		const f = this.p[s].field;
 		const at =
 			slot !== undefined && !f[slot] ? slot : SUMMON_ORDER.find((i) => !f[i]);
 		if (at === undefined) return null;
 		f[at] = this.makeUnit(id);
-		this.ev({ k: "summon", ref: { s, i: at }, id, hand: false });
+		this.ev({ k: "summon", ref: { s, i: at }, id, hand: false, cheat });
 		return { s, i: at };
+	}
+
+	/** 山札から条件に合うユニットをランダムに1体出す（召喚時の効果は起きない） */
+	summonFromDeck(s: Side, ok: (d: CardDef) => boolean = () => true): void {
+		const p = this.p[s];
+		if (!this.emptySlots(s).length) return;
+		const idx = p.deck
+			.map((id, i) => ({ d: card(id), i }))
+			.filter((x) => x.d.type === "unit" && ok(x.d));
+		const got = this.pick(idx);
+		if (!got) return;
+		p.deck.splice(got.i, 1);
+		this.summon(s, got.d.id, undefined, true);
+	}
+
+	/** 手札のいちばんコストが高いユニットを出す（召喚時の効果は起きない） */
+	summonFromHand(s: Side): void {
+		const p = this.p[s];
+		if (!this.emptySlots(s).length) return;
+		let best = -1;
+		p.hand.forEach((h, i) => {
+			const d = card(h.id);
+			if (d.type !== "unit") return;
+			if (best < 0 || d.cost > card(p.hand[best].id).cost) best = i;
+		});
+		if (best < 0) return;
+		const [h] = p.hand.splice(best, 1);
+		this.summon(s, h.id, undefined, true);
 	}
 
 	/** 正面の敵ユニット（前列がいれば前列、いなければ後列） */

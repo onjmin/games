@@ -5,6 +5,7 @@
  * - ふつう：1手先だけ。
  * - つよい：よさそうな手をいくつかえらび、そのあとの1手まで読む（2手先）。
  *   「このターンで勝てる」順番（におうだちを倒してからリーダー、など）も見つけやすい。
+ * MPがふえる手（このターンだけMP+1など）は、どの強さでも、ふえたMPで打てる手まで見て点をつける。
  *
  * 試算は乱数のたねをかえてから行う（占い・ランダムの結果や山札の中をのぞき見しない）。
  * 相手の手札の中身は見ない（枚数だけ）。
@@ -78,9 +79,15 @@ export const evaluate = (g: Game, me: Side): number => {
 		g.p[s].field.forEach((u, i) => {
 			if (u) v += sign * unitValue(g, s, i, u);
 		});
+	// 手札：重いカードほど少し高く、コストが下がっていればそのぶんも足す
 	const handVal = (s: Side) =>
-		g.p[s].hand.reduce((a, h) => a + 0.75 + Math.min(h.cost, 8) * 0.12, 0);
+		g.p[s].hand.reduce((a, h) => {
+			const c = card(h.id).cost;
+			return a + 0.75 + Math.min(c, 8) * 0.12 + (c - h.cost) * 0.35;
+		}, 0);
 	v += handVal(me) - O.hand.length * 1.1;
+	// 最大MPの差（ふやす効果の分）
+	v += (P.maxMana - O.maxMana) * 1.1;
 	if (P.weapon) v += P.weapon.atk * P.weapon.dur * 0.55;
 	if (O.weapon) v -= O.weapon.atk * O.weapon.dur * 0.55;
 	v += P.tension * 0.7 - O.tension * 0.7;
@@ -113,6 +120,18 @@ export const chooseAction = (g: Game, level: Level): Action => {
 		const c = tryAct(g, a);
 		return { a, c, v: evaluate(c, me) + (Math.random() - 0.5) * noise };
 	});
+	// MPがふえた手は、そのMPで打てる手まで見る（でないと「MP+1」だけの特技を使わない）
+	const mana = g.p[me].mana;
+	for (const s of scored) {
+		if (s.a.t !== "play" || s.c.cur !== me || s.c.winner !== null) continue;
+		const cost = g.p[me].hand[s.a.h]?.cost ?? 0;
+		if (s.c.p[me].mana <= mana - cost) continue;
+		for (const b of s.c.legal()) {
+			if (b.t !== "play") continue;
+			const v2 = evaluate(tryAct(s.c, b), me);
+			if (v2 > s.v) s.v = v2;
+		}
+	}
 	scored.sort((x, y) => y.v - x.v);
 	if (level >= 2) {
 		// 上位の手は、そのあとの1手まで見て点をつける

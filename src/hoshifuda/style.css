@@ -482,6 +482,14 @@ select {
 	background: linear-gradient(135deg, #bfe4ff, var(--mp));
 	box-shadow: 0 0 5px var(--mp);
 }
+/* このターンだけふえたMP */
+.mana i.bonus {
+	border-color: #ffd76a;
+}
+.mana i.bonus.on {
+	background: linear-gradient(135deg, #fff3c0, #ffb84c);
+	box-shadow: 0 0 6px #ffb84c;
+}
 .mana i.gain {
 	animation: gemgain 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.5) both;
 }
@@ -2573,7 +2581,7 @@ select {
 }
 .pick-leaders {
 	display: grid;
-	grid-template-columns: repeat(5, 1fr);
+	grid-template-columns: repeat(4, 1fr);
 	gap: 6px;
 }
 .pl {
@@ -3475,15 +3483,21 @@ select {
 	text-align: center;
 }
 .dk-leaders {
-	display: flex;
-	gap: 6px;
+	display: grid;
+	grid-template-columns: repeat(8, minmax(0, 58px));
+	gap: 5px;
 	justify-content: center;
+}
+@media (max-width: 480px) {
+	.dk-leaders {
+		grid-template-columns: repeat(4, minmax(0, 64px));
+	}
 }
 .dl {
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	width: 58px;
+	white-space: nowrap;
 	padding: 0 0 2px;
 	border-radius: 10px;
 	border: 2px solid #ffffff22;

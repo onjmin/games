@@ -491,16 +491,20 @@ const barHtml = (s: Side, tgt: boolean, acts: Action[]): string => {
 	const ready = s === 0 && live && g.canLeaderAttack(0);
 	const sel = s === 0 && mode.m === "attack" && mode.from === -1;
 	const pm = shown.mana[s];
-	const gems = Array.from({ length: Math.max(p.maxMana, 1) }, (_, k) => {
-		const on = k < p.mana;
-		const anim =
-			on && k >= pm
-				? ` gain" style="animation-delay:${(k - pm) * 50}ms`
-				: !on && k < pm
-					? " spend"
-					: "";
-		return `<i class="${on ? "on" : ""}${anim}"></i>`;
-	}).join("");
+	// 最大MPをこえたぶん（このターンだけふえたMP）は色をかえる
+	const gems = Array.from(
+		{ length: Math.max(p.maxMana, p.mana, 1) },
+		(_, k) => {
+			const on = k < p.mana;
+			const anim =
+				on && k >= pm
+					? ` gain" style="animation-delay:${(k - pm) * 50}ms`
+					: !on && k < pm
+						? " spend"
+						: "";
+			return `<i class="${on ? "on" : ""}${k >= p.maxMana ? " bonus" : ""}${anim}"></i>`;
+		},
+	).join("");
 	const pt = shown.tension[s];
 	const tens = Array.from({ length: MAX_TENSION }, (_, k) => {
 		const on = k < p.tension;
@@ -1057,7 +1061,7 @@ const play = async (evs: Ev[]): Promise<void> => {
 				const d = card(e.id);
 				const c = clsColor(d);
 				if (e.hand && d.voice) playVoice(d.voice);
-				if (e.hand && d.legend) {
+				if ((e.hand || e.cheat) && d.legend) {
 					// レジェンドレアだけキャラの絵がすべりこむカットイン
 					el.style.visibility = "hidden";
 					se.whoosh();
@@ -1073,7 +1077,11 @@ const play = async (evs: Ev[]): Promise<void> => {
 					el.style.visibility = "";
 				}
 				setTimeout(se.land, fx.ms(250));
-				await fx.landUnit(el, c, e.hand && (d.cost >= 5 || !!d.legend));
+				await fx.landUnit(
+					el,
+					c,
+					(e.hand || !!e.cheat) && (d.cost >= 5 || !!d.legend),
+				);
 				break;
 			}
 			case "attack": {
@@ -1347,6 +1355,76 @@ const play = async (evs: Ev[]): Promise<void> => {
 					"seal",
 				);
 				await fx.wait(600);
+				break;
+			}
+			case "mana": {
+				show(e);
+				se.tension();
+				const m = document.querySelector(`#board .bar-${e.side} .mana`);
+				if (m) {
+					const p = fx.center(m);
+					fx.floatText(p, e.max ? `最大MP+${e.n}` : `MP+${e.n}`, "buff");
+					fx.burst(p, {
+						n: 12,
+						chars: ["◆"],
+						colors: ["#bfe4ff", "#6ab8ff", "#fff"],
+						rise: true,
+						speed: [30, 90],
+						gravity: -20,
+						dur: 600,
+						size: [4, 8],
+					});
+				}
+				await fx.wait(420);
+				break;
+			}
+			case "give": {
+				const prevN = document.querySelectorAll("#board [data-h]").length;
+				show(e);
+				const fromSel =
+					e.from === "deck"
+						? `#board [data-deck="${e.side === 0 ? 1 : 0}"]`
+						: e.from === "hand"
+							? e.side === 0
+								? "#board .cpu-hand"
+								: "#board .hand"
+							: `#board .bar-${e.side} .leader`;
+				const src = document.querySelector(fromSel);
+				if (e.side === 0) {
+					const cards = document.querySelectorAll("#board [data-h]");
+					const el = cards[cards.length - 1];
+					if (el && cards.length > prevN) {
+						se.draw();
+						if (e.from) fx.floatText(fx.center(el), "ぬすんだ！", "buff");
+						await fx.drawCard(el, src ? fx.center(src) : fx.center(el));
+					}
+				} else {
+					const c = document.querySelectorAll("#board .cpu-hand i");
+					c[c.length - 1]?.animate(
+						[
+							{ transform: "translateY(-20px) scale(1.6)", opacity: 0 },
+							{ transform: "none", opacity: 1 },
+						],
+						{ duration: fx.ms(260), easing: "ease-out" },
+					);
+					if (e.from && src)
+						fx.floatText(fx.center(src), "ぬすまれた！", "seal");
+					await fx.wait(e.from ? 420 : 140);
+				}
+				break;
+			}
+			case "cost": {
+				show(e);
+				if (e.side === 0) {
+					se.buff();
+					const hand = document.querySelector("#board .hand");
+					if (hand) fx.floatText(fx.center(hand), `コスト-${e.n}`, "buff");
+					for (const el of document.querySelectorAll(
+						"#board .hand .c-cost.down",
+					))
+						fx.flashEl(el.closest("[data-h]"), "#6ab8ff");
+				}
+				await fx.wait(e.side === 0 ? 420 : 120);
 				break;
 			}
 			case "fatigue": {

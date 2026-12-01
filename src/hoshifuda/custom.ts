@@ -47,9 +47,18 @@ interface Step {
 	kw?: string;
 	id?: string;
 	side?: string;
+	minCost?: number;
+	only?: string;
 }
 
-const TRIGGERS = ["play", "death", "turnStart", "turnEnd", "attack"] as const;
+const TRIGGERS = [
+	"play",
+	"death",
+	"turnStart",
+	"turnEnd",
+	"attack",
+	"spell",
+] as const;
 type Trigger = (typeof TRIGGERS)[number];
 
 const TRIGGER_LABEL: Record<Trigger, string> = {
@@ -58,6 +67,7 @@ const TRIGGER_LABEL: Record<Trigger, string> = {
 	turnStart: "自分のターン開始時：",
 	turnEnd: "自分のターン終了時：",
 	attack: "攻撃時：",
+	spell: "自分が特技を使うたび：",
 };
 
 const TARGET_NAME: Record<TargetKind, string> = {
@@ -150,6 +160,11 @@ const ACTS = [
 	"draw",
 	"summon",
 	"hand",
+	"mana",
+	"maxMana",
+	"steal",
+	"deckSummon",
+	"discount",
 ] as const;
 type Act = (typeof ACTS)[number];
 /** 相手をえらぶ命令（to がいる） */
@@ -507,6 +522,65 @@ export const parse = (src: string): Parsed => {
 						);
 						break;
 					}
+					case "mana":
+					case "maxMana":
+					case "steal": {
+						const n = s.n ?? 1;
+						if (!isInt(n, 1, 9)) {
+							e("n は 1〜9 の整数");
+							continue;
+						}
+						fns.push((g, c) => {
+							if (act === "mana") g.gainMana(c.side, n);
+							else if (act === "maxMana") g.rampMana(c.side, n);
+							else for (let k = 0; k < n; k++) g.steal(c.side);
+						});
+						phrases.push(
+							act === "mana"
+								? `このターン、MP+${n}`
+								: act === "maxMana"
+									? `最大MP+${n}`
+									: n > 1
+										? `ぬすむを${n}回`
+										: "ぬすむ",
+						);
+						break;
+					}
+					case "deckSummon": {
+						const min = s.minCost ?? 0;
+						if (!isInt(min, 0, 10)) {
+							e("minCost は 0〜10 の整数");
+							continue;
+						}
+						fns.push((g, c) => g.summonFromDeck(c.side, (d) => d.cost >= min));
+						phrases.push(
+							`山札からランダムな${min ? `コスト${min}以上の` : ""}ユニット1体を出す`,
+						);
+						break;
+					}
+					case "discount": {
+						const n = s.n ?? 1;
+						const only = s.only ?? "all";
+						if (!isInt(n, 1, 9)) {
+							e("n は 1〜9 の整数");
+							continue;
+						}
+						if (!["all", "unit", "spell"].includes(only)) {
+							e("only は all・unit・spell のどれか");
+							continue;
+						}
+						fns.push((g, c) =>
+							g.discount(c.side, n, (d) => only === "all" || d.type === only),
+						);
+						const what =
+							only === "unit"
+								? "ユニット"
+								: only === "spell"
+									? "特技"
+									: "カード";
+						phrases.push(`手札の${what}すべてのコスト-${n}`);
+						break;
+					}
 				}
 			}
 			if (fns.length) {
@@ -547,6 +621,7 @@ export const parse = (src: string): Parsed => {
 			turnStart: effects.turnStart,
 			turnEnd: effects.turnEnd,
 			onAttack: effects.attack,
+			onSpell: effects.spell,
 			aiValue: typeof raw.aiValue === "number" ? raw.aiValue : undefined,
 		};
 		if (token) d.token = true;
@@ -669,12 +744,12 @@ const HELP = `
 <dt>id</dt><dd>半角英数字。保存では頭に x_ がつく</dd>
 <dt>name</dt><dd>名前（必須）</dd>
 <dt>type</dt><dd>unit（ユニット）・spell（特技）・weapon（武器）</dd>
-<dt>cls</dt><dd>neutral（共通）・sw・mg・pr・bt・as（日本語の職業名でもよい）</dd>
+<dt>cls</dt><dd>neutral（共通）・sw・mg・pr・bt・mk・mc・th・as（日本語の職業名でもよい）</dd>
 <dt>rarity</dt><dd>N・R・SR・LR。LRは召喚時にカットインが入る</dd>
 <dt>cost / atk / hp / dur</dt><dd>MP・攻撃力・HP・武器の使える回数</dd>
 <dt>kw</dt><dd>キーワード。におうだち・速攻・貫通・ねらい撃ち・2回攻撃・ステルス・毒・メタルボディ</dd>
 <dt>target</dt><dd>使うときに選ぶ相手。enemy・enemyUnit・damagedEnemyUnit・ally・allyUnit・anyUnit・any</dd>
-<dt>play / death / turnStart / turnEnd / attack</dt><dd>召喚時（特技は使ったとき）・死亡時・自分のターン開始時・自分のターン終了時・攻撃時の効果。命令の配列</dd>
+<dt>play / death / turnStart / turnEnd / attack / spell</dt><dd>召喚時（特技は使ったとき）・死亡時・自分のターン開始時・自分のターン終了時・攻撃時・自分が特技を使うたびの効果。命令の配列</dd>
 <dt>text</dt><dd>説明文。書かなければ効果から作る</dd>
 <dt>icon</dt><dd>絵がないときに出る絵文字</dd>
 <dt>image / bigImage</dt><dd>カードの絵・カットインの大きな絵</dd>
@@ -691,6 +766,10 @@ const HELP = `
 <dt>draw</dt><dd>カードを n 枚引く（side: "enemy" で相手）</dd>
 <dt>summon</dt><dd>id のユニットを n 体出す（id はオリカのidか、カード名）</dd>
 <dt>hand</dt><dd>id のカードを手札に n 枚加える</dd>
+<dt>mana / maxMana</dt><dd>このターンのMPを n 増やす／最大MPを n 増やす</dd>
+<dt>steal</dt><dd>ぬすむ（相手の山札のランダムなカード1枚のコピーを手札に加える）を n 回</dd>
+<dt>deckSummon</dt><dd>山札からランダムなユニット1体を出す（召喚時の効果は起きない）。minCost でコストの下限</dd>
+<dt>discount</dt><dd>手札のカードのコストを n 下げる。only: "unit"・"spell" でしぼる</dd>
 </dl>
 <h3>相手（to）</h3>
 <p>${Object.entries(TO)
