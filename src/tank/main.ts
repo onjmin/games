@@ -3,7 +3,16 @@
 
 import "./style.css";
 import { startLoop } from "../shared/loop";
-import { botColor, botName, botThink, type Skill } from "./bot";
+import {
+	botColor,
+	botName,
+	botThink,
+	isPro,
+	presetStyle,
+	type Skill,
+	type Style,
+	styleOf,
+} from "./bot";
 import { Control } from "./control";
 import { type Camera, drawMinimap, drawWorld } from "./draw";
 import { fmt, Hud, tankIcon } from "./hud";
@@ -134,17 +143,23 @@ const joinTeam = (t: Tank) => {
 	t.color = TEAM_COLORS[s];
 };
 
-const addBot = (start: boolean) => {
+const addBot = (start: boolean, name?: string, level?: number): Tank => {
 	const used = new Set(world.tanks.filter((t) => !t.dead).map((t) => t.name));
-	const t = new Tank(botName(used), botColor(), true);
+	const t = new Tank(name ?? botName(used), botColor(), true);
 	joinTeam(t);
-	// はじめは高いレベルのCPUも混ぜて、戦場がにぎやかな状態から始める
-	const lv = start
-		? 1 + Math.floor(44 * Math.random() ** 1.6)
-		: 1 + Math.floor(16 * Math.random() ** 2);
+	// はじめは高いレベルのCPUも混ぜて、戦場がにぎやかな状態から始める。
+	// 達人は育つのが速いので、得意の戦車に近いレベルで入ってくる
+	const lv =
+		level ??
+		(isPro(t.name)
+			? 20 + Math.floor(26 * Math.random() ** 0.7)
+			: start
+				? 1 + Math.floor(44 * Math.random() ** 1.6)
+				: 1 + Math.floor(16 * Math.random() ** 2));
 	t.addScore(scoreFor(lv));
 	t.hp = t.maxHp;
 	world.spawnTank(t);
+	return t;
 };
 
 const setBodyClass = () => {
@@ -617,6 +632,13 @@ if (import.meta.env.DEV)
 			inputOff: () => {
 				inputOn = false;
 			},
+			/** CPUを1台入れる（style でタックラーや突進者にもできる） */
+			addBot: (name?: string, lv?: number, style?: Style) => {
+				const t = addBot(false, name, lv);
+				if (style) presetStyle.set(t, style);
+				return t;
+			},
+			styleOf,
 			/** n フレームまとめて進める */
 			run: (n: number) => {
 				for (let i = 0; i < n; i++) step();
