@@ -2610,7 +2610,9 @@ select {
 }
 .pl span {
 	position: relative;
-	font-size: 0.8rem;
+	font-size: min(0.8rem, 3.4vw);
+	white-space: nowrap;
+	letter-spacing: -0.04em;
 }
 .pl small {
 	position: relative;

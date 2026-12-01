@@ -394,7 +394,7 @@ const list: CardDef[] = [
 		play: (g, c) => g.dmg(leader(opp(c)), 3),
 	},
 
-	// ───────────── 剣士（武器とリーダーの攻撃） ─────────────
+	// ───────────── 戦士（武器とリーダーの攻撃） ─────────────
 	{
 		id: "sw_steel",
 		name: "赤目の魔剣",
@@ -537,7 +537,7 @@ const list: CardDef[] = [
 		icon: "🤺",
 	},
 
-	// ───────────── 魔導士（特技で焼きはらう） ─────────────
+	// ───────────── 魔法使い（特技で焼きはらう） ─────────────
 	{
 		id: "mg_fireball",
 		name: "青い鬼火",
@@ -676,7 +676,7 @@ const list: CardDef[] = [
 		},
 	},
 
-	// ───────────── 聖職者（回復と長期戦） ─────────────
+	// ───────────── 僧侶（回復と長期戦） ─────────────
 	{
 		id: "pr_light",
 		name: "いやしの泉",
@@ -811,7 +811,7 @@ const list: CardDef[] = [
 		play: (g, c) => g.heal(leader(c.side), 10),
 	},
 
-	// ───────────── 獣使い（群れでおす） ─────────────
+	// ───────────── 武闘家（獣の群れでおす） ─────────────
 	{
 		id: "bt_pup",
 		name: "子オオカミ",
@@ -943,7 +943,7 @@ const list: CardDef[] = [
 		},
 	},
 
-	// ───────────── 占星術師（占いでゆさぶる） ─────────────
+	// ───────────── 占い師（占いでゆさぶる） ─────────────
 	{
 		id: "as_reader",
 		name: "星ホタル",
@@ -1568,7 +1568,7 @@ export interface LeaderDef {
 export const LEADERS: LeaderDef[] = [
 	{
 		cls: "sw",
-		job: "剣士",
+		job: "戦士",
 		name: "カイル",
 		icon: "🗡️",
 		color: "#e8604c",
@@ -1576,7 +1576,7 @@ export const LEADERS: LeaderDef[] = [
 	},
 	{
 		cls: "mg",
-		job: "魔導士",
+		job: "魔法使い",
 		name: "リラ",
 		icon: "🔥",
 		color: "#4c8be8",
@@ -1584,7 +1584,7 @@ export const LEADERS: LeaderDef[] = [
 	},
 	{
 		cls: "pr",
-		job: "聖職者",
+		job: "僧侶",
 		name: "セシル",
 		icon: "✨",
 		color: "#e8d24c",
@@ -1592,7 +1592,7 @@ export const LEADERS: LeaderDef[] = [
 	},
 	{
 		cls: "bt",
-		job: "獣使い",
+		job: "武闘家",
 		name: "ガルド",
 		icon: "🐺",
 		color: "#5cc46a",
@@ -1600,7 +1600,7 @@ export const LEADERS: LeaderDef[] = [
 	},
 	{
 		cls: "as",
-		job: "占星術師",
+		job: "占い師",
 		name: "ミラ",
 		icon: "🌙",
 		color: "#b070e0",
