@@ -5,8 +5,10 @@
  * 盤面：おたがい前列3マス（0〜2）・後列3マス（3〜5）。列（lane）はマス % 3。
  * - ブロック：同じ列の前列にユニットがいると、後列のユニットは攻撃されない。
  * - ウォール：3つの列すべてにユニットがいると、リーダーは攻撃されない。
- *   どちらも「攻撃」だけをふせぐ（特技・効果はとどく）。つらぬきは両方を無視する。
- * - まもり：前列にいるまもりユニットがいれば、攻撃はそれをねらうしかない。
+ *   どちらも「攻撃」だけを防ぐ（特技・効果は届く）。ねらい撃ちは両方を無視する。
+ * - におうだち：前列ににおうだちのユニットがいれば、攻撃はそれを狙うしかない（ねらい撃ちは無視できる）。
+ * - 貫通：前列のユニットを攻撃すると、後ろのユニットにも同じダメージ。
+ * - 毒：毒のユニットがダメージを与えた相手は毒状態になり、毎ターン終了時に1ダメージを受ける。
  */
 
 import { CARDS, SKILLS } from "./cards";
@@ -18,29 +20,33 @@ export type Kw =
 	| "taunt"
 	| "haste"
 	| "pierce"
+	| "snipe"
 	| "double"
 	| "stealth"
 	| "poison"
-	| "shield";
+	| "metal";
 
 export const KW_NAME: Record<Kw, string> = {
-	taunt: "まもり",
-	haste: "はやて",
-	pierce: "つらぬき",
-	double: "れんげき",
-	stealth: "ひそみ",
-	poison: "どく",
-	shield: "バリア",
+	taunt: "におうだち",
+	haste: "速攻",
+	pierce: "貫通",
+	snipe: "ねらい撃ち",
+	double: "2回攻撃",
+	stealth: "ステルス",
+	poison: "毒",
+	metal: "メタルボディ",
 };
 
 export const KW_HELP: Record<Kw, string> = {
-	taunt: "前列にいるあいだ、相手の攻撃はまもりユニットしかねらえない",
-	haste: "出したターンから攻撃できる",
-	pierce: "ブロックとウォールを無視して攻撃できる",
+	taunt: "前列にいる間、相手はにおうだちのユニットしか攻撃できない",
+	haste: "出したターンに攻撃できる",
+	pierce:
+		"前列のユニットを攻撃すると、その後ろのユニットにも同じダメージを与える",
+	snipe: "ブロック・ウォール・におうだちを無視して、攻撃する相手を選べる",
 	double: "1ターンに2回攻撃できる",
-	stealth: "自分から攻撃するまで、相手の攻撃やねらう効果の対象にならない",
-	poison: "ダメージをあたえたユニットを倒す",
-	shield: "次に受けるダメージを1回だけ0にする",
+	stealth: "自分から攻撃するまで、相手の攻撃や特技の対象にならない",
+	poison: "ダメージを与えたユニットを毒にする（毒：毎ターン終了時に1ダメージ）",
+	metal: "3以下のダメージを1にする",
 };
 
 /** マスかリーダー（i = -1） */
@@ -88,7 +94,7 @@ export interface CardDef {
 	/** レジェンドレアか（cards.ts が rarity からつける。デッキに1枚まで・召喚のカットイン） */
 	legend?: boolean;
 	token?: boolean;
-	/** 特技は必須。ユニットのとうじょうはねらう相手がいなければ不発 */
+	/** 特技は必須。ユニットの召喚時効果は狙う相手がいなければ不発 */
 	target?: TargetKind;
 	play?: Effect;
 	death?: Effect;
@@ -117,6 +123,8 @@ export interface Unit {
 	attacks: number;
 	frozen: boolean;
 	silenced: boolean;
+	/** 毒状態（毎ターン終了時に1ダメージ） */
+	poisoned: boolean;
 }
 
 export interface HandCard {
@@ -137,7 +145,7 @@ export interface Player {
 	field: (Unit | null)[];
 	weapon: { id: string; atk: number; dur: number } | null;
 	tempAtk: number;
-	tempPierce: boolean;
+	tempSnipe: boolean;
 	leaderAttacks: number;
 	fatigue: number;
 }
@@ -150,7 +158,8 @@ export type Ev = (
 	| { k: "dmg"; ref: Ref; n: number }
 	| { k: "heal"; ref: Ref; n: number }
 	| { k: "die"; ref: Ref; id: string }
-	| { k: "shield"; ref: Ref }
+	| { k: "metal"; ref: Ref }
+	| { k: "poisoned"; ref: Ref }
 	| {
 			k: "play";
 			side: Side;
@@ -220,7 +229,7 @@ const newPlayer = (cls: Cls, deck: string[]): Player => ({
 	field: [null, null, null, null, null, null],
 	weapon: null,
 	tempAtk: 0,
-	tempPierce: false,
+	tempSnipe: false,
 	leaderAttacks: 0,
 	fatigue: 0,
 });
@@ -422,20 +431,20 @@ export class Game {
 	/** 攻撃でねらえる相手（from：マス・-1＝リーダー） */
 	attackTargets(s: Side, from: number): Ref[] {
 		const o = other(s);
-		const pierce =
+		const snipe =
 			from < 0
-				? this.p[s].tempPierce
-				: this.has(this.p[s].field[from] as Unit, "pierce");
+				? this.p[s].tempSnipe
+				: this.has(this.p[s].field[from] as Unit, "snipe");
 		const reach = this.units(o).filter((r) => {
 			const u = this.unitAt(r) as Unit;
 			if (this.has(u, "stealth")) return false;
-			return pierce || !this.blocked(o, r.i);
+			return snipe || !this.blocked(o, r.i);
 		});
 		const taunts = reach.filter(
 			(r) => isFront(r.i) && this.has(this.unitAt(r) as Unit, "taunt"),
 		);
-		if (taunts.length) return taunts;
-		if (pierce || !this.wall(o)) reach.push({ s: o, i: -1 });
+		if (taunts.length && !snipe) return taunts;
+		if (snipe || !this.wall(o)) reach.push({ s: o, i: -1 });
 		return reach;
 	}
 
@@ -531,10 +540,17 @@ export class Game {
 		this.trigger(s, "turnEnd");
 		this.resolve();
 		if (this.winner !== null) return;
+		// 毒：おたがいの毒状態のユニットに1ダメージ
+		for (const side of [s, other(s)])
+			this.p[side].field.forEach((u, i) => {
+				if (u?.poisoned && u.hp > 0) this.dmg({ s: side, i }, 1);
+			});
+		this.resolve();
+		if (this.winner !== null) return;
 		const p = this.p[s];
 		for (const u of p.field) if (u) u.frozen = false;
 		p.tempAtk = 0;
-		p.tempPierce = false;
+		p.tempSnipe = false;
 		if (this.turn >= TURN_LIMIT) {
 			this.winner = 2;
 			this.say("ターンの上限。引き分け");
@@ -597,6 +613,7 @@ export class Game {
 			attacks: 0,
 			frozen: false,
 			silenced: false,
+			poisoned: false,
 		};
 	}
 
@@ -632,6 +649,11 @@ export class Game {
 				});
 			const tu = this.unitAt(to);
 			this.dmg(to, u.atk, u.uid);
+			// 貫通：後ろのユニットにも同じダメージ（反撃は攻撃した相手からだけ）
+			if (tu && isFront(to.i) && this.has(u, "pierce")) {
+				const back: Ref = { s: to.s, i: to.i + 3 };
+				if (this.unitAt(back)) this.dmg(back, u.atk, u.uid);
+			}
 			if (tu) this.dmg(fromRef, tu.atk, tu.uid);
 		}
 		this.resolve();
@@ -661,7 +683,7 @@ export class Game {
 
 	// ───────── 効果の道具 ─────────
 
-	/** ダメージ（src はダメージ元のユニット。どくの判定につかう） */
+	/** ダメージ（src はダメージ元のユニット。毒の判定に使う） */
 	dmg(r: Ref, n: number, src?: number): number {
 		if (n <= 0) return 0;
 		if (r.i < 0) {
@@ -672,17 +694,19 @@ export class Game {
 		}
 		const u = this.unitAt(r);
 		if (!u || u.hp <= 0) return 0;
-		if (this.has(u, "shield")) {
-			u.kw = u.kw.filter((k) => k !== "shield");
-			this.ev({ k: "shield", ref: r });
-			return 0;
+		if (this.has(u, "metal") && n > 1 && n <= 3) {
+			this.ev({ k: "metal", ref: r });
+			n = 1;
 		}
 		u.hp -= n;
 		this.ev({ k: "dmg", ref: r, n });
-		if (src !== undefined) {
+		if (src !== undefined && u.hp > 0 && !u.poisoned) {
 			const sr = this.findUid(src);
 			const su = sr ? this.unitAt(sr) : null;
-			if (su && this.has(su, "poison")) u.hp = Math.min(u.hp, 0);
+			if (su && this.has(su, "poison")) {
+				u.poisoned = true;
+				this.ev({ k: "poisoned", ref: r });
+			}
 		}
 		return n;
 	}
@@ -810,7 +834,7 @@ export class Game {
 		(which === 0 ? a : b)(this, c);
 	}
 
-	/** 倒れたユニットを片づけ、さいごの効果を起こす。勝ち負けもここできめる */
+	/** 倒れたユニットを片づけ、死亡時の効果を起こす。勝ち負けもここできめる */
 	resolve(): void {
 		for (let guard = 0; guard < 20; guard++) {
 			const dead: { s: Side; i: number; u: Unit }[] = [];

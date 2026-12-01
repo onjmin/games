@@ -4,7 +4,7 @@
  * - よわい：1手先だけ。点数にゆらぎを足し、ときどき手をぬく。
  * - ふつう：1手先だけ。
  * - つよい：よさそうな手をいくつかえらび、そのあとの1手まで読む（2手先）。
- *   「このターンで勝てる」順番（まもりを倒してからリーダー、など）も見つけやすい。
+ *   「このターンで勝てる」順番（におうだちを倒してからリーダー、など）も見つけやすい。
  *
  * 試算は乱数のたねをかえてから行う（占い・ランダムの結果や山札の中をのぞき見しない）。
  * 相手の手札の中身は見ない（枚数だけ）。
@@ -30,11 +30,13 @@ const unitValue = (g: Game, s: Side, i: number, u: Unit): number => {
 	let v = u.atk + u.hp * 0.85 + 0.5;
 	if (u.atk <= 0) v = u.hp * 0.55 + 0.3;
 	if (has("taunt") && i < 3) v += 1 + u.hp * 0.15;
-	if (has("shield")) v += 1 + u.atk * 0.4;
-	if (has("poison")) v += 2;
+	if (has("metal")) v += 1 + u.hp * 0.5;
+	if (has("poison")) v += 1;
+	if (has("snipe")) v += 0.8;
 	if (has("double")) v += u.atk * 0.7;
 	if (has("stealth")) v += 0.6;
-	if (has("pierce")) v += 0.6;
+	if (has("pierce")) v += 0.6 + u.atk * 0.15;
+	if (u.poisoned) v -= 0.8;
 	if (u.frozen) v -= u.atk * 0.5;
 	if (!u.silenced) v += card(u.id).aiValue ?? 0;
 	// ブロックされている後列は守られているぶんすこし高い
@@ -49,11 +51,11 @@ const threat = (g: Game, s: Side): number => {
 	let n = 0;
 	g.p[o].field.forEach((u) => {
 		if (!u || u.atk <= 0 || u.frozen) return;
-		if (wall && !g.has(u, "pierce")) return;
+		if (wall && !g.has(u, "snipe")) return;
 		n += u.atk * (g.has(u, "double") ? 2 : 1);
 	});
 	if (!wall) n += g.p[o].weapon?.atk ?? 0;
-	// 前列のまもりが受けとめるぶん
+	// 前列のにおうだちが受けとめるぶん
 	let soak = 0;
 	g.p[s].field.forEach((u, i) => {
 		if (u && i < 3 && g.has(u, "taunt")) soak += u.hp;

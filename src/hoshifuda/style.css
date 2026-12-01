@@ -803,21 +803,31 @@ select {
 .unit.taunt-off::after {
 	opacity: 0.35;
 }
-.unit.shielded::before {
+.unit.metal::before {
 	content: "";
 	position: absolute;
-	inset: -5px;
-	border-radius: 14px;
-	border: 2px solid #ffe88a;
+	inset: -4px;
+	border-radius: 13px;
+	border: 2px solid #dfe8f2;
+	background: linear-gradient(
+		115deg,
+		transparent 35%,
+		#ffffff55 48%,
+		transparent 60%
+	);
+	background-size: 260% 100%;
 	box-shadow:
-		0 0 10px #ffe88a,
-		inset 0 0 10px #ffe88a88;
-	animation: shieldpulse 1.4s ease-in-out infinite alternate;
+		0 0 8px #b8c6d6,
+		inset 0 0 8px #b8c6d688;
+	animation: metalshine 2.6s linear infinite;
 	pointer-events: none;
 }
-@keyframes shieldpulse {
+@keyframes metalshine {
+	from {
+		background-position: 130% 0;
+	}
 	to {
-		opacity: 0.5;
+		background-position: -130% 0;
 	}
 }
 .unit.stealth {
@@ -832,6 +842,13 @@ select {
 }
 .unit.poison .u-art {
 	background: radial-gradient(circle at 50% 55%, #7ad04c66, transparent 65%);
+}
+.unit.poisoned {
+	background: linear-gradient(160deg, #5a8a3a, #1e3318);
+}
+.unit.poisoned .u-name::before {
+	content: "☠ ";
+	color: #b6f07a;
 }
 .unit.frozen {
 	background: linear-gradient(160deg, #8ad8ff, #1c3a6a);
@@ -1339,7 +1356,14 @@ select {
 .ftext.heal {
 	color: #6bff8a;
 }
-.ftext.shield,
+.ftext.metal {
+	color: #eef4fa;
+	font-size: 1.1rem;
+}
+.ftext.poison {
+	color: #9be35a;
+	font-size: 1.1rem;
+}
 .ftext.buff {
 	color: #ffe88a;
 	font-size: 1.1rem;

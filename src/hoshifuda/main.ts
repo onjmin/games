@@ -417,9 +417,10 @@ const unitHtml = (
 		d.legend ? "legend" : "",
 		has("taunt") && i < 3 ? "taunt" : "",
 		has("taunt") && i >= 3 ? "taunt-off" : "",
-		has("shield") ? "shielded" : "",
+		has("metal") ? "metal" : "",
 		has("stealth") ? "stealth" : "",
 		has("poison") ? "poison" : "",
+		u.poisoned ? "poisoned" : "",
 		u.frozen ? "frozen" : "",
 		u.silenced ? "silenced" : "",
 		vg.blocked(s, i) ? "blocked" : "",
@@ -430,9 +431,7 @@ const unitHtml = (
 		.filter(Boolean)
 		.join(" ");
 	const marks = u.kw
-		.filter(
-			(k) => !u.silenced && k !== "taunt" && k !== "shield" && k !== "stealth",
-		)
+		.filter((k) => !u.silenced && k !== "taunt" && k !== "stealth")
 		.map((k) => `<i>${KW_NAME[k]}</i>`)
 		.join("");
 	return `<div class="${cls}" ${ref} style="--cc:${clsColor(d)};--bob:${(i * 0.37) % 1}s">
@@ -853,23 +852,38 @@ const show = (e: Ev) => {
 
 type Of<K extends Ev["k"]> = Extract<Ev, { k: K }>;
 
-/** ダメージ・バリアの見た目（要素はいま描かれているもの） */
-const hitFx = (e: Of<"dmg"> | Of<"shield">) => {
+type Hit = Of<"dmg"> | Of<"metal"> | Of<"poisoned">;
+const HIT_KS: Ev["k"][] = ["dmg", "metal", "poisoned"];
+
+/** ダメージ・メタルボディ・毒の見た目（要素はいま描かれているもの） */
+const hitFx = (e: Hit) => {
 	const el = elOf(e.ref);
 	const p = el ? fx.center(el) : null;
 	if (!p) return;
-	if (e.k === "shield") {
-		fx.floatText(p, "バリア", "shield");
-		fx.ring(p, "#ffe88a", 120, 400);
+	if (e.k === "metal") {
+		fx.floatText({ x: p.x, y: p.y - 36 }, "メタルボディ", "metal");
+		fx.ring(p, "#dfe8f2", 120, 400);
 		fx.burst(p, {
 			n: 14,
 			chars: ["◆", "◇"],
-			colors: ["#fff6c0", "#ffe88a"],
+			colors: ["#ffffff", "#b8c6d6"],
 			speed: [60, 150],
 			size: [5, 8],
 			gravity: 60,
 		});
 		se.glass();
+		return;
+	}
+	if (e.k === "poisoned") {
+		fx.floatText({ x: p.x, y: p.y + 22 }, "毒", "poison");
+		fx.burst(p, {
+			n: 12,
+			chars: ["●", "○"],
+			colors: ["#9be35a", "#5fae2e", "#d8ffb0"],
+			speed: [30, 90],
+			size: [4, 8],
+			rise: true,
+		});
 		return;
 	}
 	fx.floatText(p, `-${e.n}`, e.ref.i < 0 ? "dmg leader" : "dmg");
@@ -1028,10 +1042,7 @@ const play = async (evs: Ev[]): Promise<void> => {
 					fx.aimArrow(fx.center(fromEl), fx.center(toEl), "#ff4c4c", 520);
 					await fx.wait(440);
 				}
-				const hits = take(evs, i + 1, ["dmg", "shield"]) as (
-					| Of<"dmg">
-					| Of<"shield">
-				)[];
+				const hits = take(evs, i + 1, HIT_KS) as Hit[];
 				i += hits.length;
 				se.swing();
 				await fx.lunge(fromEl, fx.center(toEl), () => {
@@ -1046,11 +1057,9 @@ const play = async (evs: Ev[]): Promise<void> => {
 				break;
 			}
 			case "dmg":
-			case "shield": {
-				const hits = take(evs, i, ["dmg", "shield"]) as (
-					| Of<"dmg">
-					| Of<"shield">
-				)[];
+			case "metal":
+			case "poisoned": {
+				const hits = take(evs, i, HIT_KS) as Hit[];
 				i += hits.length - 1;
 				show(hits[hits.length - 1]);
 				hits.forEach((h, k) => {
