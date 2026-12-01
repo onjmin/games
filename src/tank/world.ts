@@ -214,6 +214,19 @@ export const SHAPE_INFO: Record<
 	bigcrasher: { sides: 3, r: 18, hp: 30, dmg: 8, xp: 25, color: "#ff8ad8" },
 };
 
+/** 図形の数の上限（種類, 巣のものか, 数） */
+const SHAPE_CAP: [ShapeType, boolean, number][] = [
+	["square", false, 230],
+	["triangle", false, 80],
+	["pentagon", false, 22],
+	["pentagon", true, 16],
+];
+/**
+ * 突撃三角の上限。原作の濃さ（原作の単位で、巣のまわりの広さ約1500万の帯に30体）を、
+ * この巣の広さ（約480万）に直したもの
+ */
+const CRASHERS = 10;
+
 export class Shape extends Body {
 	spin = (Math.random() - 0.5) * 0.02;
 	drift = Math.random() * Math.PI * 2;
@@ -698,41 +711,64 @@ export class World {
 		return n;
 	}
 
-	/** 図形が足りなければ1つ足す */
+	/** 図形を出す場所。null は巣の中に空きがないとき */
+	private shapeSpot(
+		r: number,
+		nest: boolean,
+		instant: boolean,
+	): { x: number; y: number } | null {
+		// 原作：どの戦車からも1000より離す。自分からは、見ている前にいきなり出ないよう700px
+		const near = (x: number, y: number) =>
+			!instant &&
+			this.tanks.some(
+				(t) =>
+					!t.dead &&
+					Math.hypot(t.x - x, t.y - y) <
+						(t === this.player ? 700 : 1000 * UNIT),
+			);
+		let x = 0;
+		let y = 0;
+		for (let i = 0; i < 20; i++) {
+			if (nest) {
+				const a = rand(0, Math.PI * 2);
+				const d = Math.sqrt(Math.random()) * NEST * 0.9;
+				x = Math.cos(a) * d;
+				y = Math.sin(a) * d;
+			} else {
+				const p = this.openSpot(
+					r + 20,
+					(px, py) => Math.hypot(px, py) >= NEST + 100,
+				);
+				x = p.x;
+				y = p.y;
+			}
+			if (!near(x, y)) return { x, y };
+		}
+		return nest ? null : { x, y };
+	}
+
+	/**
+	 * 図形が足りなければ1つ足す。突撃三角だけは減っても足さず、ほかの図形を足すときに
+	 * 3%の確率でかわりに出す。原作は倒された図形のかわりが戦場のどこかに出て、突撃三角の
+	 * 場所に当たるのが3%なので、倒した突撃三角はほかの図形が倒されるうちに少しずつ戻る。
+	 */
 	private fillShapes(instant = false): void {
-		const want: [ShapeType, boolean, number][] = [
-			["square", false, 230],
-			["triangle", false, 80],
-			["pentagon", false, 22],
-			["pentagon", true, 16],
-			["crasher", true, 10],
-			["bigcrasher", true, 5],
-		];
 		// 迷路は壁のぶん狭いので少なめ
 		const k = this.walls ? 0.75 : 1;
-		for (const [type, nest, max] of want) {
+		let crashers = 0;
+		for (const s of this.shapes) if (!s.dead && s.crasher) crashers++;
+		for (const [type, nest, max] of SHAPE_CAP) {
 			if (this.count(type, nest) >= max * k) continue;
-			const s = new Shape(type, nest);
-			for (let i = 0; i < 10; i++) {
-				if (nest) {
-					const a = rand(0, Math.PI * 2);
-					const d = Math.sqrt(Math.random()) * NEST * 0.9;
-					s.x = Math.cos(a) * d;
-					s.y = Math.sin(a) * d;
-				} else {
-					const p = this.openSpot(
-						s.r + 20,
-						(x, y) => Math.hypot(x, y) >= NEST + 100,
-					);
-					s.x = p.x;
-					s.y = p.y;
-				}
-				// 見ている前にいきなり出ないように
-				const p = this.player;
-				if (!instant && p && !p.dead && Math.hypot(p.x - s.x, p.y - s.y) < 700)
-					continue;
-				break;
-			}
+			const crash =
+				crashers < CRASHERS * k && (instant || Math.random() < 0.03);
+			// 大きい突撃三角は原作と同じ2割
+			const s = crash
+				? new Shape(Math.random() < 0.2 ? "bigcrasher" : "crasher", true)
+				: new Shape(type, nest);
+			const p = this.shapeSpot(s.r, s.nest, instant);
+			if (!p) return;
+			s.x = p.x;
+			s.y = p.y;
 			s.grow = instant ? 1 : 0;
 			this.shapes.push(s);
 			return;
