@@ -138,16 +138,39 @@ export interface Player {
 	fatigue: number;
 }
 
-export type Ev =
+/**
+ * 画面の 演出に わたす 出来事。snap は その 出来事の 直後の 状態（画面は これを 1つずつ 描いて 動かす）。
+ * CPU の 試算中（quiet）は 作らない。
+ */
+export type Ev = (
 	| { k: "dmg"; ref: Ref; n: number }
 	| { k: "heal"; ref: Ref; n: number }
 	| { k: "die"; ref: Ref; id: string }
 	| { k: "shield"; ref: Ref }
-	| { k: "play"; side: Side; id: string }
+	| {
+			k: "play";
+			side: Side;
+			id: string;
+			h: number;
+			slot?: number;
+			target?: Ref;
+	  }
+	| { k: "summon"; ref: Ref; id: string; hand: boolean }
 	| { k: "attack"; from: Ref; to: Ref }
-	| { k: "skill"; side: Side }
+	| { k: "skill"; side: Side; target?: Ref }
+	| { k: "tension"; side: Side }
 	| { k: "burn"; side: Side; id: string }
-	| { k: "fortune"; side: Side; which: 0 | 1 };
+	| { k: "fortune"; side: Side; which: 0 | 1; id: string }
+	| { k: "buff"; ref: Ref; atk: number; hp: number }
+	| { k: "kw"; ref: Ref; kw: Kw }
+	| { k: "kill"; ref: Ref }
+	| { k: "freeze"; ref: Ref }
+	| { k: "silence"; ref: Ref }
+	| { k: "weapon"; side: Side; id: string }
+	| { k: "draw"; side: Side }
+	| { k: "fatigue"; side: Side; n: number }
+	| { k: "turn"; side: Side }
+) & { snap?: Game };
 
 export type Action =
 	| { t: "play"; h: number; slot?: number; target?: Ref }
@@ -267,8 +290,10 @@ export class Game {
 		if (!this.quiet) this.log.push(msg);
 	}
 	ev(e: Ev): void {
-		if (!this.quiet) this.events.push(e);
+		if (!this.quiet) this.events.push({ ...e, snap: this.clone() });
 	}
+	/** いま 効果を 起こしている カード（占いの 演出で 文を 出す ため） */
+	source = "";
 
 	// ───────── はじまり ─────────
 
@@ -491,6 +516,7 @@ export class Game {
 				u.sick = false;
 				u.attacks = 0;
 			}
+		this.ev({ k: "turn", side: s });
 		this.draw(s, 1);
 		this.trigger(s, "turnStart");
 		this.resolve();
@@ -520,6 +546,7 @@ export class Game {
 			.filter((x) => x.u && !x.u.silenced && card(x.u.id)[key]);
 		for (const { u, i } of list) {
 			if (!u || u.hp <= 0 || this.p[s].field[i] !== u) continue;
+			this.source = u.id;
 			card(u.id)[key]?.(this, { side: s, uid: u.uid, slot: i });
 			if (this.winner !== null) return;
 		}
@@ -534,15 +561,18 @@ export class Game {
 		if (d.type === "unit" && (slot === undefined || p.field[slot])) return;
 		p.mana -= hc.cost;
 		p.hand.splice(h, 1);
-		this.ev({ k: "play", side: s, id: d.id });
+		this.ev({ k: "play", side: s, id: d.id, h, slot, target });
 		this.say(`${s === 0 ? "あなた" : "CPU"}：${d.name}`);
+		this.source = d.id;
 		if (d.type === "unit" && slot !== undefined) {
 			const u = this.makeUnit(d.id);
 			p.field[slot] = u;
+			this.ev({ k: "summon", ref: { s, i: slot }, id: d.id, hand: true });
 			if (d.play && (!d.target || target))
 				d.play(this, { side: s, uid: u.uid, slot, target });
 		} else if (d.type === "weapon") {
 			p.weapon = { id: d.id, atk: d.atk ?? 0, dur: d.dur ?? 1 };
+			this.ev({ k: "weapon", side: s, id: d.id });
 			d.play?.(this, { side: s, target });
 		} else {
 			d.play?.(this, { side: s, target });
@@ -612,7 +642,7 @@ export class Game {
 			if (sk.target && !target) return;
 			p.tension = 0;
 			p.tensionUsed = true;
-			this.ev({ k: "skill", side: s });
+			this.ev({ k: "skill", side: s, target });
 			this.say(`${s === 0 ? "あなた" : "CPU"}：テンションスキル「${sk.name}」`);
 			sk.run(this, { side: s, target });
 		} else {
@@ -620,6 +650,7 @@ export class Game {
 			p.mana--;
 			p.tension++;
 			p.tensionUsed = true;
+			this.ev({ k: "tension", side: s });
 		}
 		this.resolve();
 	}
@@ -677,21 +708,29 @@ export class Game {
 		u.atk = Math.max(0, u.atk + atk);
 		u.hp += hp;
 		u.maxHp += hp;
+		this.ev({ k: "buff", ref: r, atk, hp });
 	}
 
 	addKw(r: Ref, k: Kw): void {
 		const u = this.unitAt(r);
-		if (u && !u.kw.includes(k)) u.kw.push(k);
+		if (u && !u.kw.includes(k)) {
+			u.kw.push(k);
+			this.ev({ k: "kw", ref: r, kw: k });
+		}
 	}
 
 	kill(r: Ref): void {
 		const u = this.unitAt(r);
-		if (u) u.hp = 0;
+		if (!u) return;
+		u.hp = 0;
+		this.ev({ k: "kill", ref: r });
 	}
 
 	freeze(r: Ref): void {
 		const u = this.unitAt(r);
-		if (u) u.frozen = true;
+		if (!u) return;
+		u.frozen = true;
+		this.ev({ k: "freeze", ref: r });
 	}
 
 	silence(r: Ref): void {
@@ -700,6 +739,7 @@ export class Game {
 		u.silenced = true;
 		u.kw = [];
 		u.frozen = false;
+		this.ev({ k: "silence", ref: r });
 	}
 
 	draw(s: Side, n: number): void {
@@ -708,6 +748,7 @@ export class Game {
 			const id = p.deck.shift();
 			if (!id) {
 				p.fatigue++;
+				this.ev({ k: "fatigue", side: s, n: p.fatigue });
 				this.say(
 					`${s === 0 ? "あなた" : "CPU"}の 山札が ない！ ${p.fatigue} ダメージ`,
 				);
@@ -720,6 +761,7 @@ export class Game {
 				continue;
 			}
 			p.hand.push({ id, cost: card(id).cost });
+			this.ev({ k: "draw", side: s });
 		}
 	}
 
@@ -736,6 +778,7 @@ export class Game {
 			slot !== undefined && !f[slot] ? slot : SUMMON_ORDER.find((i) => !f[i]);
 		if (at === undefined) return null;
 		f[at] = this.makeUnit(id);
+		this.ev({ k: "summon", ref: { s, i: at }, id, hand: false });
 		return { s, i: at };
 	}
 
@@ -758,7 +801,7 @@ export class Game {
 	fortune(c: Ctx, a: Effect, b: Effect): void {
 		const which = this.rand() < 0.5 ? 0 : 1;
 		this.fortunes++;
-		this.ev({ k: "fortune", side: c.side, which });
+		this.ev({ k: "fortune", side: c.side, which, id: this.source });
 		this.say(`占い…${which === 0 ? "上" : "下"}の 効果！`);
 		(which === 0 ? a : b)(this, c);
 	}
@@ -778,6 +821,7 @@ export class Game {
 			}
 			for (const d of dead) {
 				if (d.u.silenced) continue;
+				this.source = d.u.id;
 				card(d.u.id).death?.(this, { side: d.s, slot: d.i });
 			}
 		}

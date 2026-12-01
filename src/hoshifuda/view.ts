@@ -42,3 +42,21 @@ export const cardHtml = (
 		${stats}
 	</div>`;
 };
+
+/** 大きな カード（相手の 特技の 見せ場・手札の 拡大） */
+export const bigCardHtml = (d: CardDef, cost = d.cost): string => {
+	const stats =
+		d.type === "unit"
+			? `<span class="c-atk">${d.atk}</span><span class="c-hp">${d.hp}</span>`
+			: d.type === "weapon"
+				? `<span class="c-atk">${d.atk}</span><span class="c-dur">${d.dur}</span>`
+				: "";
+	return `<div class="card big t-${d.type}${d.legend ? " legend" : ""}" style="--cc:${clsColor(d)}">
+		<span class="c-cost${cost < d.cost ? " down" : ""}">${cost}</span>
+		<span class="bc-art"><span class="c-icon">${d.icon}</span></span>
+		<span class="bc-name">${esc(d.name)}</span>
+		<span class="bc-type">${typeName(d)}${d.legend ? "・★レジェンド" : ""}</span>
+		<span class="bc-text">${esc(cardText(d) || "（効果なし）")}</span>
+		${stats}
+	</div>`;
+};
