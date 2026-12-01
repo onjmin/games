@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ja">
+	<head>
+		<meta charset="UTF-8" />
+		<meta
+			name="viewport"
+			content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+		/>
+		<meta name="theme-color" content="#0d111b" />
+		<meta name="description" content="図形を撃ってレベルを上げ、戦車を進化させてCPUと戦う。" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link
+			href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap"
+			rel="stylesheet"
+		/>
+		<title>まるタンク</title>
+	</head>
+	<body>
+		<canvas id="view"></canvas>
+		<div id="hud">
+			<div id="upgrades"></div>
+			<div id="board"><h3>スコア上位</h3><ol></ol></div>
+			<div id="stats">
+				<button class="toggle" type="button">強化</button>
+				<div class="panel"><p class="pts">強化</p><div class="rows"></div></div>
+			</div>
+			<div id="status">
+				<p class="pname"></p>
+				<div class="bar score"><i></i><span></span></div>
+				<div class="bar lv"><i></i><span></span></div>
+			</div>
+			<canvas id="mini"></canvas>
+			<div id="feed"></div>
+			<div id="modes"></div>
+			<div id="touchbtns">
+				<button id="b-auto" type="button">自動射撃</button>
+				<button id="b-repel" type="button">離す</button>
+			</div>
+			<button id="b-sound" type="button" aria-label="音"></button>
+		</div>
+
+		<div id="title" class="screen show">
+			<div class="card">
+				<div class="logo"><canvas id="logo-tank"></canvas><h1>まるタンク</h1></div>
+				<p class="lead">図形を撃ってレベルを上げ、戦車を進化させてCPUと戦う。</p>
+				<label class="name">名前<input id="name" maxlength="12" placeholder="あなた" autocomplete="off" /></label>
+				<div class="diff" role="radiogroup" aria-label="CPUの強さ">
+					<button type="button" data-d="0">ふつう</button>
+					<button type="button" data-d="1">つよい</button>
+					<button type="button" data-d="2">最強</button>
+				</div>
+				<button id="start" class="go" type="button">出撃</button>
+				<p class="best"></p>
+				<div class="howto pc">
+					<p><b>WASD</b> 移動　<b>マウス</b> 狙う　<b>クリック</b> 撃つ</p>
+					<p><b>E</b> 自動射撃　<b>C</b> 自動回転　<b>1〜8</b> 強化</p>
+					<p>ドローン：押すとカーソルへ、<b>右クリック/Shift</b> で離す、何もしないと自分で戦う</p>
+				</div>
+				<div class="howto sp">
+					<p>左の指で移動、右の指で狙って撃つ</p>
+					<p>ドローンは右の指の方へ飛ぶ。「離す」で遠ざける</p>
+				</div>
+				<a class="back" href="../">ソフト棚へ</a>
+			</div>
+		</div>
+
+		<div id="dead" class="screen">
+			<div class="card">
+				<div class="icon"></div>
+				<h2 class="by">やられた</h2>
+				<dl></dl>
+				<button id="again" class="go" type="button">もう一度</button>
+				<button id="to-title" class="sub" type="button">タイトルへ</button>
+			</div>
+		</div>
+		<script type="module" src="./main.ts"></script>
+	</body>
+</html>

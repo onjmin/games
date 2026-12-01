@@ -1,0 +1,416 @@
+// 描画。座標はワールド（1単位＝ズーム1のときの1px）で描き、カメラで拡大する。
+
+import type { Barrel, TankDef } from "./tanks";
+import {
+	HALF,
+	NEST,
+	SHAPE_INFO,
+	type Shape,
+	type Shot,
+	type Tank,
+	type World,
+} from "./world";
+
+export interface Camera {
+	x: number;
+	y: number;
+	zoom: number;
+	/** 画面の大きさ（CSS px） */
+	w: number;
+	h: number;
+	dpr: number;
+	shake: number;
+}
+
+const BG_OUT = "#0d111b";
+const BG_IN = "#182031";
+const GRID = "#ffffff0d";
+const BARREL = "#9ba6b9";
+const BARREL_LINE = "#566174";
+const LINE_W = 3.6;
+
+// 色を暗く・白くする（よく使うので覚えておく）
+const cache = new Map<string, string>();
+export const mix = (hex: string, to: "#000" | "#fff", k: number): string => {
+	const key = `${hex}${to}${k.toFixed(2)}`;
+	const c = cache.get(key);
+	if (c) return c;
+	const n = Number.parseInt(hex.slice(1, 7), 16);
+	const t = to === "#fff" ? 255 : 0;
+	const ch = (v: number) => Math.round(v + (t - v) * k);
+	const r = ch((n >> 16) & 255);
+	const g = ch((n >> 8) & 255);
+	const b = ch(n & 255);
+	const out = `rgb(${r},${g},${b})`;
+	cache.set(key, out);
+	return out;
+};
+const dark = (hex: string) => mix(hex, "#000", 0.38);
+
+/** 砲身1本（車体の中心が原点、向きは描く側で回す） */
+const barrelPath = (
+	c: CanvasRenderingContext2D,
+	b: Barrel,
+	r: number,
+	pull: number,
+) => {
+	const len = b.len * r - pull * r * 0.18;
+	const y = (b.y ?? 0) * r;
+	const w0 = (b.w * r) / 2;
+	const w1 = w0 * (b.tip ?? 1);
+	c.beginPath();
+	c.moveTo(0, y - w0);
+	c.lineTo(len, y - w1);
+	c.lineTo(len, y + w1);
+	c.lineTo(0, y + w0);
+	c.closePath();
+};
+
+const poly = (c: CanvasRenderingContext2D, n: number, r: number, a: number) => {
+	c.beginPath();
+	for (let i = 0; i < n; i++) {
+		const t = a + (i / n) * Math.PI * 2;
+		const x = Math.cos(t) * r;
+		const y = Math.sin(t) * r;
+		if (i) c.lineTo(x, y);
+		else c.moveTo(x, y);
+	}
+	c.closePath();
+};
+
+const star = (
+	c: CanvasRenderingContext2D,
+	n: number,
+	ro: number,
+	ri: number,
+	a: number,
+) => {
+	c.beginPath();
+	for (let i = 0; i < n * 2; i++) {
+		const t = a + (i / (n * 2)) * Math.PI * 2;
+		const rr = i % 2 ? ri : ro;
+		if (i) c.lineTo(Math.cos(t) * rr, Math.sin(t) * rr);
+		else c.moveTo(Math.cos(t) * rr, Math.sin(t) * rr);
+	}
+	c.closePath();
+};
+
+/** 戦車の形（進化の選択肢のアイコンにも使う） */
+export const drawTankShape = (
+	c: CanvasRenderingContext2D,
+	def: TankDef,
+	x: number,
+	y: number,
+	r: number,
+	angle: number,
+	color: string,
+	opts: { recoil?: number[]; spin?: number; lw?: number } = {},
+): void => {
+	const lw = opts.lw ?? LINE_W;
+	c.save();
+	c.translate(x, y);
+	c.lineJoin = "round";
+	c.lineWidth = lw;
+	if (def.spike) {
+		c.save();
+		c.rotate(opts.spin ?? 0);
+		c.fillStyle = "#6b7385";
+		c.strokeStyle = "#3a3f4c";
+		if (def.id === "smasher") poly(c, 6, r * 1.18, 0);
+		else if (def.id === "spiker") star(c, 12, r * 1.32, r * 1.02, 0);
+		else star(c, 8, r * 1.42, r * 1.05, 0);
+		c.fill();
+		c.stroke();
+		c.restore();
+	}
+	c.rotate(angle);
+	def.barrels.forEach((b, i) => {
+		c.save();
+		c.rotate(b.a);
+		barrelPath(c, b, r, opts.recoil?.[i] ?? 0);
+		c.fillStyle = BARREL;
+		c.strokeStyle = BARREL_LINE;
+		c.fill();
+		c.stroke();
+		c.restore();
+	});
+	c.fillStyle = color;
+	c.strokeStyle = dark(color);
+	if (def.convert) {
+		c.beginPath();
+		c.rect(-r * 0.9, -r * 0.9, r * 1.8, r * 1.8);
+	} else {
+		c.beginPath();
+		c.arc(0, 0, r, 0, Math.PI * 2);
+	}
+	c.fill();
+	c.stroke();
+	// つや
+	c.globalAlpha *= 0.18;
+	c.fillStyle = "#fff";
+	c.beginPath();
+	c.ellipse(-r * 0.25, -r * 0.3, r * 0.45, r * 0.3, -0.5, 0, Math.PI * 2);
+	c.fill();
+	c.restore();
+};
+
+const hpBar = (
+	c: CanvasRenderingContext2D,
+	x: number,
+	y: number,
+	w: number,
+	k: number,
+) => {
+	if (k >= 0.999) return;
+	const h = 6;
+	c.fillStyle = "#0a0d14cc";
+	c.beginPath();
+	c.roundRect(x - w / 2 - 2, y - 2, w + 4, h + 4, 5);
+	c.fill();
+	c.fillStyle = k > 0.5 ? "#7ee081" : k > 0.25 ? "#f5c451" : "#f26d6d";
+	c.beginPath();
+	c.roundRect(x - w / 2, y, Math.max(2, w * k), h, 3);
+	c.fill();
+};
+
+export const drawWorld = (
+	c: CanvasRenderingContext2D,
+	w: World,
+	cam: Camera,
+): void => {
+	const { dpr, zoom } = cam;
+	const sx = cam.shake ? (Math.random() - 0.5) * cam.shake : 0;
+	const sy = cam.shake ? (Math.random() - 0.5) * cam.shake : 0;
+	c.setTransform(1, 0, 0, 1, 0, 0);
+	c.fillStyle = BG_OUT;
+	c.fillRect(0, 0, c.canvas.width, c.canvas.height);
+	c.setTransform(
+		dpr * zoom,
+		0,
+		0,
+		dpr * zoom,
+		dpr * (cam.w / 2 - cam.x * zoom + sx),
+		dpr * (cam.h / 2 - cam.y * zoom + sy),
+	);
+	const vw = cam.w / zoom / 2 + 120;
+	const vh = cam.h / zoom / 2 + 120;
+	const x0 = cam.x - vw;
+	const x1 = cam.x + vw;
+	const y0 = cam.y - vh;
+	const y1 = cam.y + vh;
+	const vis = (x: number, y: number, r: number) =>
+		x + r > x0 && x - r < x1 && y + r > y0 && y - r < y1;
+
+	// 地面と格子
+	c.fillStyle = BG_IN;
+	c.fillRect(-HALF, -HALF, HALF * 2, HALF * 2);
+	const nest = c.createRadialGradient(0, 0, NEST * 0.2, 0, 0, NEST + 60);
+	nest.addColorStop(0, "#2a2350");
+	nest.addColorStop(1, "#2a235000");
+	c.fillStyle = nest;
+	c.beginPath();
+	c.arc(0, 0, NEST + 60, 0, Math.PI * 2);
+	c.fill();
+	c.strokeStyle = GRID;
+	c.lineWidth = 1.5;
+	c.beginPath();
+	const step = 50;
+	for (
+		let x = Math.max(-HALF, Math.floor(x0 / step) * step);
+		x <= Math.min(HALF, x1);
+		x += step
+	) {
+		c.moveTo(x, Math.max(-HALF, y0));
+		c.lineTo(x, Math.min(HALF, y1));
+	}
+	for (
+		let y = Math.max(-HALF, Math.floor(y0 / step) * step);
+		y <= Math.min(HALF, y1);
+		y += step
+	) {
+		c.moveTo(Math.max(-HALF, x0), y);
+		c.lineTo(Math.min(HALF, x1), y);
+	}
+	c.stroke();
+	c.strokeStyle = "#ffffff22";
+	c.lineWidth = 4;
+	c.strokeRect(-HALF, -HALF, HALF * 2, HALF * 2);
+
+	// 図形
+	for (const s of w.shapes) {
+		if (!vis(s.x, s.y, s.r * 1.6)) continue;
+		drawShape(c, s);
+	}
+	// 弾・ドローン
+	for (const s of w.shots) {
+		if (!vis(s.x, s.y, s.r * 1.6)) continue;
+		drawShot(c, s);
+	}
+	// 戦車
+	for (const t of w.tanks) {
+		if (!vis(t.x, t.y, t.r * 4)) continue;
+		drawTank(c, t, w.frame);
+	}
+	// 破片
+	for (const p of w.parts) {
+		if (!vis(p.x, p.y, p.r)) continue;
+		c.globalAlpha = Math.min(1, p.life / 16);
+		c.fillStyle = p.color;
+		c.strokeStyle = dark(p.color);
+		c.lineWidth = 2;
+		c.beginPath();
+		c.arc(p.x, p.y, p.r * (0.5 + p.life / p.max), 0, Math.PI * 2);
+		c.fill();
+		c.stroke();
+	}
+	c.globalAlpha = 1;
+
+	// 体力と名前（いちばん上に）
+	for (const s of w.shapes)
+		if (!s.dead && vis(s.x, s.y, s.r))
+			hpBar(c, s.x, s.y + s.r + 10, s.r * 2, s.hp / s.maxHp);
+	for (const t of w.tanks) {
+		if (t.dead || !vis(t.x, t.y, t.r * 3)) continue;
+		hpBar(c, t.x, t.y + t.r + 12, t.r * 2.2, t.hp / t.maxHp);
+		if (t !== w.player) {
+			c.font = "bold 17px system-ui, sans-serif";
+			c.textAlign = "center";
+			c.lineWidth = 4;
+			c.strokeStyle = "#0b0e16";
+			c.fillStyle = "#fff";
+			const ny = t.y - t.r * (t.def.spike ? 1.5 : 1.2) - 12;
+			c.strokeText(t.name, t.x, ny);
+			c.fillText(t.name, t.x, ny);
+		}
+	}
+};
+
+const fade = (
+	c: CanvasRenderingContext2D,
+	deadT: number,
+	n: number,
+): number => {
+	c.globalAlpha = Math.max(0, 1 - deadT / n);
+	return 1 + (deadT / n) * 0.5;
+};
+
+const drawShape = (c: CanvasRenderingContext2D, s: Shape): void => {
+	const info = SHAPE_INFO[s.type];
+	let k = s.dead ? fade(c, s.deadT, 14) : 1;
+	k *= s.grow < 1 ? 0.3 + 0.7 * easeOut(s.grow) : 1;
+	if (!s.dead && s.grow < 1) c.globalAlpha = s.grow;
+	const col = s.hitT > 0 ? mix(info.color, "#fff", 0.45) : info.color;
+	c.save();
+	c.translate(s.x, s.y);
+	c.fillStyle = col;
+	c.strokeStyle = dark(info.color);
+	c.lineWidth = s.type === "alpha" ? 6 : LINE_W;
+	c.lineJoin = "round";
+	const r = s.r * k;
+	poly(c, info.sides, info.sides === 4 ? r : r, s.angle);
+	c.fill();
+	c.stroke();
+	c.restore();
+	c.globalAlpha = 1;
+};
+
+const easeOut = (t: number) => 1 - (1 - t) ** 3;
+
+const drawShot = (c: CanvasRenderingContext2D, s: Shot): void => {
+	const k = s.dead ? fade(c, s.deadT, 10) : 1;
+	const col = s.owner.color;
+	c.fillStyle = s.hitT > 0 ? mix(col, "#fff", 0.4) : col;
+	c.strokeStyle = dark(col);
+	c.lineWidth = LINE_W * 0.85;
+	c.lineJoin = "round";
+	if (s.kind === "bullet") {
+		c.beginPath();
+		c.arc(s.x, s.y, s.r * k, 0, Math.PI * 2);
+	} else if (s.square) {
+		c.save();
+		c.translate(s.x, s.y);
+		poly(c, 4, s.r * 1.15 * k, s.angle + Math.PI / 4);
+		c.restore();
+	} else {
+		c.save();
+		c.translate(s.x, s.y);
+		poly(c, 3, s.r * 1.25 * k, s.angle);
+		c.restore();
+	}
+	c.fill();
+	c.stroke();
+	c.globalAlpha = 1;
+};
+
+const drawTank = (
+	c: CanvasRenderingContext2D,
+	t: Tank,
+	frame: number,
+): void => {
+	const k = t.dead ? fade(c, t.deadT, 20) : 1;
+	if (!t.dead && t.shield > 0)
+		c.globalAlpha = 0.55 + 0.35 * Math.sin(frame * 0.4);
+	const col = t.hitT > 0 ? mix(t.color, "#fff", 0.5) : t.color;
+	drawTankShape(c, t.def, t.x, t.y, t.r * k, t.angle, col, {
+		recoil: t.recoil,
+		spin: frame * 0.06,
+	});
+	c.globalAlpha = 1;
+};
+
+/** 小さな全体図 */
+export const drawMinimap = (
+	c: CanvasRenderingContext2D,
+	w: World,
+	size: number,
+	dpr: number,
+): void => {
+	c.setTransform(dpr, 0, 0, dpr, 0, 0);
+	c.clearRect(0, 0, size, size);
+	c.fillStyle = "#0d111bcc";
+	c.strokeStyle = "#ffffff40";
+	c.lineWidth = 1.5;
+	c.beginPath();
+	c.roundRect(0.75, 0.75, size - 1.5, size - 1.5, 6);
+	c.fill();
+	c.stroke();
+	const k = (size - 12) / (HALF * 2);
+	const m = (x: number) => 6 + (x + HALF) * k;
+	c.fillStyle = "#3a2f7055";
+	c.beginPath();
+	c.arc(m(0), m(0), NEST * k, 0, Math.PI * 2);
+	c.fill();
+	// 大きい五角形
+	for (const s of w.shapes)
+		if (s.type === "alpha" && !s.dead) {
+			c.fillStyle = "#8f86ff";
+			c.beginPath();
+			c.arc(m(s.x), m(s.y), 2.5, 0, Math.PI * 2);
+			c.fill();
+		}
+	// 1位
+	const top = w.tanks
+		.filter((t) => !t.dead)
+		.sort((a, b) => b.score - a.score)[0];
+	if (top && top !== w.player) {
+		c.fillStyle = "#ffd166";
+		c.beginPath();
+		c.arc(m(top.x), m(top.y), 2.5, 0, Math.PI * 2);
+		c.fill();
+	}
+	const p = w.player;
+	if (p && !p.dead) {
+		c.save();
+		c.translate(m(p.x), m(p.y));
+		c.rotate(p.angle);
+		c.fillStyle = "#fff";
+		c.beginPath();
+		c.moveTo(6, 0);
+		c.lineTo(-4, 4);
+		c.lineTo(-2, 0);
+		c.lineTo(-4, -4);
+		c.closePath();
+		c.fill();
+		c.restore();
+	}
+};

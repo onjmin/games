@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" width="320" height="180">
+	<title>まるタンク</title>
+	<defs>
+		<pattern id="g" width="20" height="20" patternUnits="userSpaceOnUse">
+			<path d="M20 0H0V20" fill="none" stroke="#ffffff10" stroke-width="1.5" />
+		</pattern>
+		<radialGradient id="nest" cx="0.5" cy="0.5" r="0.5">
+			<stop offset="0" stop-color="#2a2350" />
+			<stop offset="1" stop-color="#2a235000" />
+		</radialGradient>
+	</defs>
+	<rect width="320" height="180" fill="#182031" />
+	<rect width="320" height="180" fill="url(#g)" />
+	<circle cx="250" cy="40" r="80" fill="url(#nest)" />
+	<g stroke-width="3" stroke-linejoin="round">
+		<rect x="40" y="30" width="22" height="22" rx="1" fill="#ffd166" stroke="#9e8140" transform="rotate(20 51 41)" />
+		<rect x="262" y="128" width="20" height="20" rx="1" fill="#ffd166" stroke="#9e8140" transform="rotate(-12 272 138)" />
+		<polygon points="150,22 166,48 134,48" fill="#ff7b6b" stroke="#9e4c42" />
+		<polygon points="250,14 274,31 265,59 235,59 226,31" fill="#8f86ff" stroke="#59539e" />
+	</g>
+	<!-- 弾 -->
+	<g fill="#4fd8b8" stroke-width="3">
+		<circle cx="168" cy="92" r="9" stroke="#31866f" />
+		<circle cx="206" cy="80" r="9" stroke="#31866f" />
+	</g>
+	<g fill="#ff6b6b" stroke="#9e4242" stroke-width="3">
+		<circle cx="236" cy="104" r="8" />
+	</g>
+	<!-- 自分の戦車（二連砲） -->
+	<g transform="translate(100 112) rotate(-18)" stroke-width="3.5" stroke-linejoin="round">
+		<rect x="0" y="-24" width="62" height="20" fill="#9ba6b9" stroke="#566174" />
+		<rect x="0" y="4" width="62" height="20" fill="#9ba6b9" stroke="#566174" />
+		<circle r="32" fill="#4fd8b8" stroke="#31866f" />
+		<ellipse cx="-8" cy="-10" rx="14" ry="9" fill="#fff" opacity="0.18" transform="rotate(-28 -8 -10)" />
+	</g>
+	<!-- 相手 -->
+	<g transform="translate(278 92) rotate(200)" stroke-width="3" stroke-linejoin="round">
+		<rect x="0" y="-9" width="44" height="18" fill="#9ba6b9" stroke="#566174" />
+		<circle r="22" fill="#ff6b6b" stroke="#9e4242" />
+	</g>
+</svg>

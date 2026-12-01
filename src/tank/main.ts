@@ -1,0 +1,409 @@
+// まるタンク：図形を撃ってレベルを上げ、戦車を進化させてCPUと戦う。
+// 戦場は world.ts、CPUは bot.ts、描画は draw.ts、画面の部品は hud.ts。
+
+import "./style.css";
+import { isMuted, setMuted } from "../shared/audio";
+import { startLoop } from "../shared/loop";
+import { botColor, botName, botThink, type Skill } from "./bot";
+import { Control } from "./control";
+import { type Camera, drawMinimap, drawWorld } from "./draw";
+import { fmt, Hud, tankIcon } from "./hud";
+import { se } from "./sound";
+import { scoreFor } from "./stats";
+import { TANK, TIER_LEVEL, upgradesFor } from "./tanks";
+import { Shape, Tank, World } from "./world";
+
+const ME_COLOR = "#4fd8b8";
+const BOTS = 11;
+const SAVE_KEY = "games:tank:save";
+
+interface Save {
+	name: string;
+	skill: Skill;
+	best: number;
+	bestTank: string;
+}
+
+const load = (): Save => {
+	const d: Save = { name: "", skill: 1, best: 0, bestTank: "basic" };
+	try {
+		return { ...d, ...JSON.parse(localStorage.getItem(SAVE_KEY) ?? "{}") };
+	} catch {
+		return d;
+	}
+};
+const save = load();
+const store = () => {
+	try {
+		localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+	} catch {
+		// 保存できなくても遊べる
+	}
+};
+
+const $ = <T extends HTMLElement>(sel: string) =>
+	document.querySelector(sel) as T;
+const view = $<HTMLCanvasElement>("#view");
+const ctx = view.getContext("2d") as CanvasRenderingContext2D;
+const mini = $<HTMLCanvasElement>("#mini");
+const mctx = mini.getContext("2d") as CanvasRenderingContext2D;
+const ctl = new Control(view);
+const hud = new Hud();
+
+const world = new World();
+let state: "title" | "play" | "dead" = "title";
+let me: Tank | null = null;
+let respawnAt: number[] = [];
+const cam: Camera = {
+	x: 0,
+	y: 0,
+	zoom: 0.6,
+	w: innerWidth,
+	h: innerHeight,
+	dpr: 1,
+	shake: 0,
+};
+/** タッチのときの狙う向き（指を離しても向きは残す） */
+let aimDir = { x: 1, y: 0 };
+/** 確かめ用に入力を止める */
+let inputOn = true;
+
+// ───────── 準備 ─────────
+
+const resize = () => {
+	cam.dpr = Math.min(2, devicePixelRatio || 1);
+	cam.w = innerWidth;
+	cam.h = innerHeight;
+	view.width = Math.round(cam.w * cam.dpr);
+	view.height = Math.round(cam.h * cam.dpr);
+	const ms = mini.getBoundingClientRect().width || 150;
+	mini.width = mini.height = Math.round(ms * cam.dpr);
+};
+addEventListener("resize", resize);
+resize();
+
+const addBot = (start: boolean) => {
+	const used = new Set(world.tanks.filter((t) => !t.dead).map((t) => t.name));
+	const t = new Tank(botName(used), botColor(), true);
+	// はじめは高いレベルのCPUも混ぜて、戦場がにぎやかな状態から始める
+	const lv = start
+		? 1 + Math.floor(44 * Math.random() ** 1.6)
+		: 1 + Math.floor(16 * Math.random() ** 2);
+	t.addScore(scoreFor(lv));
+	t.hp = t.maxHp;
+	world.spawnTank(t);
+};
+for (let i = 0; i < BOTS; i++) addBot(true);
+
+const setBodyClass = () => {
+	document.body.classList.toggle("title", state === "title");
+	document.body.classList.toggle("dead", state === "dead");
+	document.body.classList.toggle("touch", ctl.touch);
+	document.body.classList.toggle("drone", !!me?.def.drones);
+};
+
+// ───────── 出来事 ─────────
+
+world.ev = {
+	tankDied: (t, by) => {
+		if (t === me) {
+			state = "dead";
+			ctl.active = false;
+			se.die();
+			if (t.score > save.best) {
+				save.best = Math.floor(t.score);
+				save.bestTank = t.defId;
+				store();
+			}
+			const alive = world.frame - t.bornAt;
+			setTimeout(() => {
+				if (state === "dead" && me === t) hud.showDeath(t, alive);
+			}, 1000);
+			setBodyClass();
+		} else if (by && by === me) {
+			se.kill();
+			hud.notice(`${t.name}を倒した`, "kill");
+		}
+	},
+	killed: (by, target) => {
+		if (by === me && target instanceof Shape) se.pop(target.xp >= 100);
+	},
+	levelUp: (t, lv) => {
+		if (t !== me) return;
+		se.level();
+		if (TIER_LEVEL.includes(lv) && upgradesFor(t.defId, lv).length)
+			hud.notice(`Lv${lv}！ 進化できる`, "lv");
+	},
+	shot: (t, b) => {
+		if (t === me) se.shot(b.w >= 1.3);
+	},
+	hurt: (t, amount) => {
+		if (t !== me) return;
+		cam.shake = Math.min(14, cam.shake + amount * 0.5);
+		se.hurt();
+	},
+};
+
+hud.onStat = (i) => {
+	if (me && !me.dead && me.addStat(i)) se.stat();
+};
+hud.onEvolve = (id) => {
+	if (!me || me.dead) return;
+	me.setDef(id);
+	se.evolve();
+	hud.notice(`${TANK[id].name}に進化`, "lv");
+	setBodyClass();
+};
+hud.onSkip = () => {
+	if (me) me.skipLv = TIER_LEVEL[me.def.tier + 2] ?? 999;
+};
+
+// ───────── 入力 ─────────
+
+const toWorld = (sx: number, sy: number) => ({
+	x: cam.x + (sx - cam.w / 2) / cam.zoom,
+	y: cam.y + (sy - cam.h / 2) / cam.zoom,
+});
+
+const toggleAuto = (kind: "fire" | "spin") => {
+	if (!me) return;
+	if (kind === "fire") {
+		me.autoFire = !me.autoFire;
+		hud.notice(me.autoFire ? "自動射撃 ON" : "自動射撃 OFF");
+	} else {
+		me.autoSpin = !me.autoSpin;
+		hud.notice(me.autoSpin ? "自動回転 ON" : "自動回転 OFF");
+	}
+	$("#b-auto").classList.toggle("on", me.autoFire);
+};
+
+const input = () => {
+	const hits = ctl.takeHits();
+	for (const h of hits) {
+		if (h === "KeyM") toggleSound();
+		if (state !== "play" || !me) continue;
+		if (h === "KeyE") toggleAuto("fire");
+		if (h === "KeyC") toggleAuto("spin");
+		const m = /^(?:Digit|Numpad)([1-8])$/.exec(h);
+		if (m) hud.onStat(Number(m[1]) - 1);
+	}
+	if (state !== "play" || !me || me.dead || !inputOn) return;
+	const [mx, my] = ctl.moveVec();
+	me.moveX = mx;
+	me.moveY = my;
+	if (ctl.touch) {
+		const a = ctl.aimVec();
+		const reach =
+			120 + ((a?.k ?? 0.6) * Math.min(cam.w, cam.h) * 0.5) / cam.zoom;
+		if (a) aimDir = { x: a.x, y: a.y };
+		me.aimX = me.x + aimDir.x * reach;
+		me.aimY = me.y + aimDir.y * reach;
+	} else {
+		const p = toWorld(ctl.mx, ctl.my);
+		me.aimX = p.x;
+		me.aimY = p.y;
+	}
+	me.firing = ctl.firing();
+	me.repel = ctl.repel();
+};
+
+// ───────── 進行 ─────────
+
+const skill = (): Skill => save.skill;
+
+const step = () => {
+	input();
+	for (const t of world.tanks)
+		if (t.bot && !t.dead) botThink(t, world, skill());
+	world.step();
+
+	// CPUがやられたら、少ししてから新しいCPUが入ってくる
+	const alive = world.tanks.filter((t) => t.bot && !t.dead).length;
+	if (alive + respawnAt.length < BOTS)
+		respawnAt.push(world.frame + 200 + Math.random() * 300);
+	respawnAt = respawnAt.filter((f) => {
+		if (world.frame < f) return true;
+		addBot(false);
+		return false;
+	});
+
+	// カメラ
+	let fx = cam.x;
+	let fy = cam.y;
+	let fov = 1.25;
+	if (me && state !== "title") {
+		fx = me.x;
+		fy = me.y;
+		fov = me.fov();
+	} else {
+		// タイトルでは1位のCPUを映す
+		const top = world.tanks
+			.filter((t) => !t.dead)
+			.sort((a, b) => b.score - a.score)[0];
+		if (top) {
+			fx = top.x;
+			fy = top.y;
+		}
+	}
+	const k = state === "title" ? 0.02 : 0.2;
+	cam.x += (fx - cam.x) * k;
+	cam.y += (fy - cam.y) * k;
+	const want = Math.hypot(cam.w, cam.h) / (1850 * fov);
+	cam.zoom += (want - cam.zoom) * 0.08;
+	cam.shake *= 0.82;
+	if (cam.shake < 0.3) cam.shake = 0;
+
+	const top = world.tanks.reduce(
+		(a, t) => (t.dead ? a : Math.max(a, t.score)),
+		1,
+	);
+	hud.update(world, state === "play" ? me : null, top);
+	const modes = $("#modes");
+	const txt =
+		me && state === "play"
+			? [me.autoFire && "自動射撃", me.autoSpin && "自動回転"]
+					.filter(Boolean)
+					.join("・")
+			: "";
+	if (modes.textContent !== txt) modes.textContent = txt;
+};
+
+const drawSticks = () => {
+	if (state !== "play" || !ctl.touch) return;
+	ctx.setTransform(cam.dpr, 0, 0, cam.dpr, 0, 0);
+	for (const { s, r } of ctl.sticks()) {
+		ctx.fillStyle = "#ffffff12";
+		ctx.strokeStyle = "#ffffff40";
+		ctx.lineWidth = 2;
+		ctx.beginPath();
+		ctx.arc(s.ox, s.oy, r, 0, Math.PI * 2);
+		ctx.fill();
+		ctx.stroke();
+		const dx = s.x - s.ox;
+		const dy = s.y - s.oy;
+		const d = Math.hypot(dx, dy);
+		const kk = d > r ? r / d : 1;
+		ctx.fillStyle = "#ffffff55";
+		ctx.beginPath();
+		ctx.arc(s.ox + dx * kk, s.oy + dy * kk, r * 0.42, 0, Math.PI * 2);
+		ctx.fill();
+	}
+};
+
+const draw = () => {
+	drawWorld(ctx, world, cam);
+	drawSticks();
+	drawMinimap(mctx, world, mini.width / cam.dpr, cam.dpr);
+};
+
+// ───────── 画面の切りかえ ─────────
+
+const start = () => {
+	const name = ($<HTMLInputElement>("#name").value.trim() || "あなた").slice(
+		0,
+		12,
+	);
+	save.name = name === "あなた" ? "" : name;
+	store();
+	if (me) world.tanks = world.tanks.filter((t) => t !== me);
+	me = new Tank(name, ME_COLOR, false);
+	world.player = me;
+	world.spawnTank(me);
+	cam.x = me.x;
+	cam.y = me.y;
+	aimDir = { x: 1, y: 0 };
+	state = "play";
+	ctl.active = true;
+	hud.hideDeath();
+	$("#title").classList.remove("show");
+	$("#b-auto").classList.remove("on");
+	setBodyClass();
+};
+
+const toTitle = () => {
+	if (me) world.tanks = world.tanks.filter((t) => t !== me);
+	me = null;
+	world.player = null;
+	state = "title";
+	ctl.active = false;
+	hud.hideDeath();
+	showTitle();
+	setBodyClass();
+};
+
+const showTitle = () => {
+	$("#title").classList.add("show");
+	$<HTMLInputElement>("#name").value = save.name;
+	for (const b of document.querySelectorAll<HTMLButtonElement>(".diff button"))
+		b.classList.toggle("on", Number(b.dataset.d) === save.skill);
+	$(".best").textContent =
+		save.best > 0
+			? `最高スコア ${fmt(save.best)}（${TANK[save.bestTank]?.name ?? ""}）`
+			: "";
+};
+
+const toggleSound = () => {
+	setMuted(!isMuted());
+	$("#b-sound").textContent = isMuted() ? "🔇" : "🔊";
+};
+
+$(".logo canvas").replaceWith(tankIcon(TANK.twin, 64, ME_COLOR));
+for (const b of document.querySelectorAll<HTMLButtonElement>(".diff button"))
+	b.addEventListener("click", () => {
+		save.skill = Number(b.dataset.d) as Skill;
+		store();
+		se.click();
+		showTitle();
+	});
+$("#start").addEventListener("click", start);
+$<HTMLInputElement>("#name").addEventListener("keydown", (e) => {
+	if (e.key === "Enter") start();
+});
+$("#again").addEventListener("click", start);
+$("#to-title").addEventListener("click", toTitle);
+$("#b-sound").addEventListener("click", toggleSound);
+$("#b-sound").textContent = isMuted() ? "🔇" : "🔊";
+$("#b-auto").addEventListener("pointerdown", (e) => {
+	e.stopPropagation();
+	toggleAuto("fire");
+});
+const repelBtn = $("#b-repel");
+repelBtn.addEventListener("pointerdown", (e) => {
+	e.stopPropagation();
+	ctl.repelButton = true;
+	repelBtn.classList.add("on");
+});
+for (const ev of ["pointerup", "pointercancel", "pointerleave"] as const)
+	repelBtn.addEventListener(ev, () => {
+		ctl.repelButton = false;
+		repelBtn.classList.remove("on");
+	});
+addEventListener("pointerdown", (e) => {
+	const t = e.pointerType === "touch";
+	if (t !== document.body.classList.contains("touch")) {
+		ctl.touch = t;
+		setBodyClass();
+	}
+});
+
+showTitle();
+setBodyClass();
+startLoop(step, draw);
+
+// 開発中の確かめ用
+if (import.meta.env.DEV)
+	Object.assign(window, {
+		tank: {
+			world,
+			me: () => me,
+			cam,
+			save,
+			inputOff: () => {
+				inputOn = false;
+			},
+			/** n フレームまとめて進める */
+			run: (n: number) => {
+				for (let i = 0; i < n; i++) step();
+			},
+		},
+	});
