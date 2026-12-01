@@ -336,14 +336,15 @@ const step = () => {
 		return false;
 	});
 
-	// カメラ
+	// カメラ。原作の FOV（原作の1単位を画面の何倍で映すか）：
+	// 生きているあいだ 0.55 × fieldFactor ÷ 1.01^((レベル-1)/2)、やられたら 0.4、タイトル 0.35
 	let fx = cam.x;
 	let fy = cam.y;
-	let fov = 1.25;
+	let fov = 0.35;
 	if (me && state !== "title") {
 		fx = me.x;
 		fy = me.y;
-		fov = me.fov();
+		fov = me.dead ? 0.4 : 0.55 / me.fov();
 		// Predator 系：右クリック・Shift の間、向いている方へ 1500（原作の単位）先を見る
 		if (me.def.zoom && me.repel && !me.dead) {
 			if (zoomAt === null) zoomAt = me.angle;
@@ -363,7 +364,8 @@ const step = () => {
 	const k = state === "title" ? 0.02 : 0.2;
 	cam.x += (fx - cam.x) * k;
 	cam.y += (fy - cam.y) * k;
-	const want = Math.hypot(cam.w, cam.h) / (1850 * fov);
+	// 原作の画面の式：FOV × max(幅/1920, 高さ/1080)。この戦場の1ピクセルは原作の 1/UNIT 単位
+	const want = (fov * Math.max(cam.w / 1920, cam.h / 1080)) / UNIT;
 	cam.zoom += (want - cam.zoom) * 0.08;
 	cam.shake *= 0.82;
 	if (cam.shake < 0.3) cam.shake = 0;
