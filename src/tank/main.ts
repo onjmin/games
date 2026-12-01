@@ -1,4 +1,4 @@
-// まるタンク：図形を撃ってレベルを上げ、戦車を進化させてCPUと戦う。
+// Maru Tank：図形を撃ってレベルを上げ、戦車を進化させてCPUと戦う。画面の文字は英語。
 // 戦場は world.ts、CPUは bot.ts、描画は draw.ts、画面の部品は hud.ts。
 
 import "./style.css";
@@ -11,23 +11,51 @@ import { fmt, Hud, tankIcon } from "./hud";
 import { se } from "./sound";
 import { scoreFor } from "./stats";
 import { TANK, TIER_LEVEL, upgradesFor } from "./tanks";
-import { Shape, Tank, World } from "./world";
+import {
+	MODES,
+	type Mode,
+	Shape,
+	Tank,
+	TEAM_COLORS,
+	World,
+	type WorldEvents,
+} from "./world";
 
 const ME_COLOR = "#4fd8b8";
-const BOTS = 11;
 const SAVE_KEY = "games:tank:save";
+/** サーバー＝CPUの数。人数は自分を入れて数える */
+const SERVERS = [
+	{ name: "Quiet", bots: 5 },
+	{ name: "Normal", bots: 11 },
+	{ name: "Busy", bots: 23 },
+];
+const SKILL_NAMES = ["Casual", "Skilled", "Expert"];
+const TEAM_NAMES = ["Blue", "Red", "Green", "Purple"];
 
 interface Save {
 	name: string;
 	skill: Skill;
+	mode: Mode;
+	server: number;
 	best: number;
 	bestTank: string;
 }
 
 const load = (): Save => {
-	const d: Save = { name: "", skill: 1, best: 0, bestTank: "basic" };
+	const d: Save = {
+		name: "",
+		skill: 1,
+		mode: "ffa",
+		server: 1,
+		best: 0,
+		bestTank: "basic",
+	};
 	try {
-		return { ...d, ...JSON.parse(localStorage.getItem(SAVE_KEY) ?? "{}") };
+		const s = { ...d, ...JSON.parse(localStorage.getItem(SAVE_KEY) ?? "{}") };
+		if (!MODES.some((m) => m.id === s.mode)) s.mode = "ffa";
+		if (!SERVERS[s.server]) s.server = 1;
+		if (![0, 1, 2].includes(s.skill)) s.skill = 1;
+		return s;
 	} catch {
 		return d;
 	}
@@ -50,7 +78,7 @@ const mctx = mini.getContext("2d") as CanvasRenderingContext2D;
 const ctl = new Control(view);
 const hud = new Hud();
 
-const world = new World();
+let world = new World(save.mode);
 let state: "title" | "play" | "dead" = "title";
 let me: Tank | null = null;
 let respawnAt: number[] = [];
@@ -82,9 +110,29 @@ const resize = () => {
 addEventListener("resize", resize);
 resize();
 
+const botCount = () => SERVERS[save.server].bots;
+
+/** チーム戦で、いちばん人の少ないチーム */
+const smallestSide = (): number => {
+	const n = new Array(world.teams).fill(0);
+	for (const t of world.tanks)
+		if ((!t.dead || t === me) && t.side >= 0) n[t.side]++;
+	const min = Math.min(...n);
+	const c = n.flatMap((v, i) => (v === min ? [i] : []));
+	return c[Math.floor(Math.random() * c.length)];
+};
+
+const joinTeam = (t: Tank) => {
+	if (!world.teams) return;
+	const s = smallestSide();
+	t.setSide(s);
+	t.color = TEAM_COLORS[s];
+};
+
 const addBot = (start: boolean) => {
 	const used = new Set(world.tanks.filter((t) => !t.dead).map((t) => t.name));
 	const t = new Tank(botName(used), botColor(), true);
+	joinTeam(t);
 	// はじめは高いレベルのCPUも混ぜて、戦場がにぎやかな状態から始める
 	const lv = start
 		? 1 + Math.floor(44 * Math.random() ** 1.6)
@@ -93,7 +141,6 @@ const addBot = (start: boolean) => {
 	t.hp = t.maxHp;
 	world.spawnTank(t);
 };
-for (let i = 0; i < BOTS; i++) addBot(true);
 
 const setBodyClass = () => {
 	document.body.classList.toggle("title", state === "title");
@@ -104,7 +151,7 @@ const setBodyClass = () => {
 
 // ───────── 出来事 ─────────
 
-world.ev = {
+const events: WorldEvents = {
 	tankDied: (t, by) => {
 		if (t === me) {
 			state = "dead";
@@ -122,7 +169,7 @@ world.ev = {
 			setBodyClass();
 		} else if (by && by === me) {
 			se.kill();
-			hud.notice(`${t.name}を倒した`, "kill");
+			hud.notice(`You destroyed ${t.name}`, "kill");
 		}
 	},
 	killed: (by, target) => {
@@ -132,7 +179,7 @@ world.ev = {
 		if (t !== me) return;
 		se.level();
 		if (TIER_LEVEL.includes(lv) && upgradesFor(t.defId, lv).length)
-			hud.notice(`Lv${lv}！ 進化できる`, "lv");
+			hud.notice(`Level ${lv}! Upgrade ready`, "lv");
 	},
 	shot: (t, b) => {
 		if (t === me) se.shot(b.w >= 1.3);
@@ -144,6 +191,18 @@ world.ev = {
 	},
 };
 
+const populate = () => {
+	world.ev = events;
+	respawnAt = [];
+	for (let i = 0; i < botCount(); i++) addBot(true);
+};
+/** モードやサーバーを変えたら戦場を作り直す */
+const newWorld = () => {
+	world = new World(save.mode);
+	populate();
+};
+populate();
+
 hud.onStat = (i) => {
 	if (me && !me.dead && me.addStat(i)) se.stat();
 };
@@ -151,7 +210,7 @@ hud.onEvolve = (id) => {
 	if (!me || me.dead) return;
 	me.setDef(id);
 	se.evolve();
-	hud.notice(`${TANK[id].name}に進化`, "lv");
+	hud.notice(`Upgraded to ${TANK[id].name}`, "lv");
 	setBodyClass();
 };
 hud.onSkip = () => {
@@ -169,10 +228,10 @@ const toggleAuto = (kind: "fire" | "spin") => {
 	if (!me) return;
 	if (kind === "fire") {
 		me.autoFire = !me.autoFire;
-		hud.notice(me.autoFire ? "自動射撃 ON" : "自動射撃 OFF");
+		hud.notice(me.autoFire ? "Auto Fire: ON" : "Auto Fire: OFF");
 	} else {
 		me.autoSpin = !me.autoSpin;
-		hud.notice(me.autoSpin ? "自動回転 ON" : "自動回転 OFF");
+		hud.notice(me.autoSpin ? "Auto Spin: ON" : "Auto Spin: OFF");
 	}
 	$("#b-auto").classList.toggle("on", me.autoFire);
 };
@@ -209,17 +268,15 @@ const input = () => {
 
 // ───────── 進行 ─────────
 
-const skill = (): Skill => save.skill;
-
 const step = () => {
 	input();
 	for (const t of world.tanks)
-		if (t.bot && !t.dead) botThink(t, world, skill());
+		if (t.bot && !t.dead) botThink(t, world, save.skill);
 	world.step();
 
 	// CPUがやられたら、少ししてから新しいCPUが入ってくる
 	const alive = world.tanks.filter((t) => t.bot && !t.dead).length;
-	if (alive + respawnAt.length < BOTS)
+	if (alive + respawnAt.length < botCount())
 		respawnAt.push(world.frame + 200 + Math.random() * 300);
 	respawnAt = respawnAt.filter((f) => {
 		if (world.frame < f) return true;
@@ -261,9 +318,9 @@ const step = () => {
 	const modes = $("#modes");
 	const txt =
 		me && state === "play"
-			? [me.autoFire && "自動射撃", me.autoSpin && "自動回転"]
+			? [me.autoFire && "Auto Fire", me.autoSpin && "Auto Spin"]
 					.filter(Boolean)
-					.join("・")
+					.join(" · ")
 			: "";
 	if (modes.textContent !== txt) modes.textContent = txt;
 };
@@ -299,14 +356,16 @@ const draw = () => {
 // ───────── 画面の切りかえ ─────────
 
 const start = () => {
-	const name = ($<HTMLInputElement>("#name").value.trim() || "あなた").slice(
+	const name = ($<HTMLInputElement>("#name").value.trim() || "Player").slice(
 		0,
 		12,
 	);
-	save.name = name === "あなた" ? "" : name;
+	save.name = name === "Player" ? "" : name;
 	store();
+	closePicks();
 	if (me) world.tanks = world.tanks.filter((t) => t !== me);
 	me = new Tank(name, ME_COLOR, false);
+	joinTeam(me);
 	world.player = me;
 	world.spawnTank(me);
 	cam.x = me.x;
@@ -318,6 +377,7 @@ const start = () => {
 	$("#title").classList.remove("show");
 	$("#b-auto").classList.remove("on");
 	setBodyClass();
+	if (me.side >= 0) hud.notice(`You're on ${TEAM_NAMES[me.side]}`, "lv");
 };
 
 const toTitle = () => {
@@ -331,14 +391,102 @@ const toTitle = () => {
 	setBodyClass();
 };
 
+// ───────── タイトル：モードと、サーバー・CPUの強さ（目立たない選択欄） ─────────
+
+const closePicks = () => {
+	for (const p of document.querySelectorAll(".pick.open"))
+		p.classList.remove("open");
+};
+
+/** 地域を選ぶ欄のような、小さな選択欄 */
+const picker = (
+	root: HTMLElement,
+	label: () => string,
+	rows: () => [string, Node | string][],
+	cur: () => number,
+	choose: (i: number) => void,
+): (() => void) => {
+	const btn = root.querySelector("button") as HTMLButtonElement;
+	const ul = root.querySelector("ul") as HTMLUListElement;
+	const render = () => {
+		btn.textContent = label();
+		ul.innerHTML = "";
+		rows().forEach(([a, b], i) => {
+			const li = document.createElement("li");
+			if (i === cur()) li.className = "on";
+			const n = document.createElement("span");
+			n.className = "n";
+			n.append(b);
+			li.append(a, n);
+			li.addEventListener("click", (e) => {
+				e.stopPropagation();
+				closePicks();
+				se.click();
+				if (i !== cur()) choose(i);
+				render();
+			});
+			ul.appendChild(li);
+		});
+	};
+	btn.addEventListener("click", (e) => {
+		e.stopPropagation();
+		const open = !root.classList.contains("open");
+		closePicks();
+		root.classList.toggle("open", open);
+	});
+	render();
+	return render;
+};
+
+/** 強さの目印（電波の棒のようなもの） */
+const bars = (n: number) => {
+	const s = document.createElement("span");
+	s.className = "bars";
+	for (let i = 0; i < 3; i++) {
+		const b = document.createElement("i");
+		if (i < n) b.className = "on";
+		s.appendChild(b);
+	}
+	return s;
+};
+
+picker(
+	$("#pick-server"),
+	() => {
+		const s = SERVERS[save.server];
+		return `Server: ${s.name} · ${s.bots + 1} players`;
+	},
+	() => SERVERS.map((s) => [s.name, `${s.bots + 1} players`]),
+	() => save.server,
+	(i) => {
+		save.server = i;
+		store();
+		newWorld();
+	},
+);
+picker(
+	$("#pick-bots"),
+	() => `Bots: ${SKILL_NAMES[save.skill]}`,
+	() => SKILL_NAMES.map((n, i) => [n, bars(i + 1)]),
+	() => save.skill,
+	(i) => {
+		save.skill = i as Skill;
+		store();
+		newWorld();
+	},
+);
+addEventListener("click", closePicks);
+
 const showTitle = () => {
 	$("#title").classList.add("show");
 	$<HTMLInputElement>("#name").value = save.name;
-	for (const b of document.querySelectorAll<HTMLButtonElement>(".diff button"))
-		b.classList.toggle("on", Number(b.dataset.d) === save.skill);
+	for (const b of document.querySelectorAll<HTMLButtonElement>(
+		".mode-tabs button",
+	))
+		b.classList.toggle("on", b.dataset.m === save.mode);
 	$(".best").textContent =
 		save.best > 0
-			? `最高スコア ${fmt(save.best)}（${TANK[save.bestTank]?.name ?? ""}）`
+			? `Best: ${fmt(save.best)} (${TANK[save.bestTank]?.name ?? ""})`
 			: "";
 };
 
@@ -348,11 +496,15 @@ const toggleSound = () => {
 };
 
 $(".logo canvas").replaceWith(tankIcon(TANK.twin, 64, ME_COLOR));
-for (const b of document.querySelectorAll<HTMLButtonElement>(".diff button"))
+for (const b of document.querySelectorAll<HTMLButtonElement>(
+	".mode-tabs button",
+))
 	b.addEventListener("click", () => {
-		save.skill = Number(b.dataset.d) as Skill;
+		if (b.dataset.m === save.mode) return;
+		save.mode = b.dataset.m as Mode;
 		store();
 		se.click();
+		newWorld();
 		showTitle();
 	});
 $("#start").addEventListener("click", start);
@@ -394,10 +546,13 @@ startLoop(step, draw);
 if (import.meta.env.DEV)
 	Object.assign(window, {
 		tank: {
-			world,
+			get world() {
+				return world;
+			},
 			me: () => me,
 			cam,
 			save,
+			newWorld,
 			inputOff: () => {
 				inputOn = false;
 			},

@@ -4,14 +4,14 @@ export const MAX_LEVEL = 45;
 export const STAT_MAX = 7;
 
 export const STATS = [
-	{ id: "regen", name: "体力回復", color: "#f6b26b" },
-	{ id: "maxhp", name: "最大体力", color: "#e06c9f" },
-	{ id: "body", name: "体当たり", color: "#a78bfa" },
-	{ id: "bspd", name: "弾の速さ", color: "#60a5fa" },
-	{ id: "bpen", name: "弾の貫通", color: "#fcd34d" },
-	{ id: "bdmg", name: "弾の威力", color: "#f87171" },
-	{ id: "reload", name: "装填", color: "#4ade80" },
-	{ id: "speed", name: "移動の速さ", color: "#5eead4" },
+	{ id: "regen", name: "Regen", color: "#f6b26b" },
+	{ id: "maxhp", name: "Max Health", color: "#e06c9f" },
+	{ id: "body", name: "Body Hit", color: "#a78bfa" },
+	{ id: "bspd", name: "Bullet Speed", color: "#60a5fa" },
+	{ id: "bpen", name: "Bullet Pierce", color: "#fcd34d" },
+	{ id: "bdmg", name: "Bullet Damage", color: "#f87171" },
+	{ id: "reload", name: "Reload", color: "#4ade80" },
+	{ id: "speed", name: "Move Speed", color: "#5eead4" },
 ] as const;
 
 /** そのレベルになるまでに要るスコア */

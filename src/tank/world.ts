@@ -20,6 +20,120 @@ export const NEST = 640;
 const HIT_EVERY = 4;
 const GRID = 140;
 
+export type Mode = "ffa" | "maze" | "teams2" | "teams4";
+export const MODES: { id: Mode; name: string; teams: number }[] = [
+	{ id: "ffa", name: "FFA", teams: 0 },
+	{ id: "maze", name: "Maze", teams: 0 },
+	{ id: "teams2", name: "2 Teams", teams: 2 },
+	{ id: "teams4", name: "4 Teams", teams: 4 },
+];
+export const TEAM_COLORS = ["#4f9ef8", "#f0606a", "#4cc98a", "#b27cf2"];
+
+/** 迷路の区画の大きさ。戦場は CELLS×CELLS の区画に分かれる */
+export const CELL = 200;
+export const CELLS = (HALF * 2) / CELL;
+const cellOf = (v: number) => Math.floor((v + HALF) / CELL);
+
+/** チームの陣地（入ってきた敵は削られる） */
+export interface Base {
+	side: number;
+	x0: number;
+	y0: number;
+	x1: number;
+	y1: number;
+}
+
+const makeBases = (teams: number): Base[] => {
+	const B = 520;
+	const C = 700;
+	if (teams === 2)
+		return [
+			{ side: 0, x0: -HALF, y0: -HALF, x1: -HALF + B, y1: HALF },
+			{ side: 1, x0: HALF - B, y0: -HALF, x1: HALF, y1: HALF },
+		];
+	if (teams === 4)
+		return [
+			{ side: 0, x0: -HALF, y0: -HALF, x1: -HALF + C, y1: -HALF + C },
+			{ side: 1, x0: HALF - C, y0: HALF - C, x1: HALF, y1: HALF },
+			{ side: 2, x0: HALF - C, y0: -HALF, x1: HALF, y1: -HALF + C },
+			{ side: 3, x0: -HALF, y0: HALF - C, x1: -HALF + C, y1: HALF },
+		];
+	return [];
+};
+
+/**
+ * 迷路を作る。2×2区画の部屋を9×9に並べ、間を1区画の壁で仕切る。
+ * 一筆書きの迷路を掘ってから、壁をいくつか抜いて回り道を作る。真ん中（巣）は広場にする。
+ */
+const makeMaze = (): Uint8Array => {
+	const n = CELLS;
+	const g = new Uint8Array(n * n);
+	const R = 9;
+	const at = (i: number) => i * 3;
+	for (let k = 0; k < R - 1; k++) {
+		const w = at(k) + 2;
+		for (let i = 0; i < n; i++) {
+			g[w * n + i] = 1;
+			g[i * n + w] = 1;
+		}
+	}
+	/** 部屋 (i,j) と、右（dir 0）または下（dir 1）の部屋の間の壁を抜く */
+	const open = (i: number, j: number, dir: number) => {
+		for (let k = 0; k < 2; k++) {
+			if (dir === 0) g[(at(j) + k) * n + at(i) + 2] = 0;
+			else g[(at(j) + 2) * n + at(i) + k] = 0;
+		}
+	};
+	const seen = new Uint8Array(R * R);
+	const stack: [number, number][] = [[4, 4]];
+	seen[4 * R + 4] = 1;
+	while (stack.length) {
+		const [i, j] = stack[stack.length - 1];
+		const next = (
+			[
+				[1, 0],
+				[-1, 0],
+				[0, 1],
+				[0, -1],
+			] as const
+		)
+			.map(([dx, dy]) => [i + dx, j + dy, dx] as const)
+			.filter(
+				([x, y]) => x >= 0 && y >= 0 && x < R && y < R && !seen[y * R + x],
+			);
+		if (!next.length) {
+			stack.pop();
+			continue;
+		}
+		const [x, y, dx] = next[Math.floor(Math.random() * next.length)];
+		if (dx) open(Math.min(i, x), j, 0);
+		else open(i, Math.min(j, y), 1);
+		seen[y * R + x] = 1;
+		stack.push([x, y]);
+	}
+	// 回り道
+	for (let i = 0; i < R; i++)
+		for (let j = 0; j < R; j++) {
+			if (i < R - 1 && Math.random() < 0.3) open(i, j, 0);
+			if (j < R - 1 && Math.random() < 0.3) open(i, j, 1);
+		}
+	// 4方向とも抜けた柱は半分ほど取る
+	for (let a = 0; a < R - 1; a++)
+		for (let b = 0; b < R - 1; b++) {
+			const x = at(a) + 2;
+			const y = at(b) + 2;
+			const free =
+				!g[(y - 1) * n + x] &&
+				!g[(y + 1) * n + x] &&
+				!g[y * n + x - 1] &&
+				!g[y * n + x + 1];
+			if (free && Math.random() < 0.5) g[y * n + x] = 0;
+		}
+	// 真ん中の広場
+	for (let y = 9; y <= 16; y++) for (let x = 9; x <= 16; x++) g[y * n + x] = 0;
+	return g;
+};
+
 let nextId = 1;
 
 export class Body {
@@ -160,6 +274,8 @@ export class Tank extends Body {
 	bornAt = 0;
 	killerName = "";
 	drones = 0;
+	/** チームの番号（-1 はチームなし） */
+	side = -1;
 	constructor(
 		public name: string,
 		public color: string,
@@ -173,6 +289,11 @@ export class Tank extends Body {
 
 	get def(): TankDef {
 		return TANK[this.defId];
+	}
+	/** チームに入る。同じ team どうしは当たらない */
+	setSide(s: number): void {
+		this.side = s;
+		this.team = s >= 0 ? -10 - s : this.id;
 	}
 	get n() {
 		return tankNumbers(this.level, this.stats);
@@ -254,11 +375,197 @@ export class World {
 	player: Tank | null = null;
 	alphaWait = 0;
 	ev: WorldEvents = {};
+	readonly teams: number;
+	/** 迷路の壁（CELLS×CELLS、1が壁）。迷路でなければ null */
+	readonly walls: Uint8Array | null;
+	readonly bases: Base[];
 	private grid = new Map<number, Body[]>();
+	/** 迷路の道のり（ゴールの区画 → 各区画までの歩数） */
+	private flows = new Map<number, Int16Array>();
 
-	constructor() {
+	constructor(readonly mode: Mode = "ffa") {
+		this.teams = MODES.find((m) => m.id === mode)?.teams ?? 0;
+		this.walls = mode === "maze" ? makeMaze() : null;
+		this.bases = makeBases(this.teams);
 		// はじめから図形を並べておく
 		for (let i = 0; i < 400; i++) this.fillShapes(true);
+	}
+
+	// ───────── 壁と陣地 ─────────
+
+	wallCell(cx: number, cy: number): boolean {
+		if (!this.walls || cx < 0 || cy < 0 || cx >= CELLS || cy >= CELLS)
+			return false;
+		return this.walls[cy * CELLS + cx] === 1;
+	}
+
+	/** 円が壁に重なるか */
+	hitsWall(x: number, y: number, r: number): boolean {
+		if (!this.walls) return false;
+		for (let cx = cellOf(x - r); cx <= cellOf(x + r); cx++)
+			for (let cy = cellOf(y - r); cy <= cellOf(y + r); cy++) {
+				if (!this.wallCell(cx, cy)) continue;
+				const bx = cx * CELL - HALF;
+				const by = cy * CELL - HALF;
+				const px = Math.max(bx, Math.min(bx + CELL, x));
+				const py = Math.max(by, Math.min(by + CELL, y));
+				if ((x - px) ** 2 + (y - py) ** 2 < r * r) return true;
+			}
+		return false;
+	}
+
+	/** 壁にめりこんだら押し出し、壁へ向かう速さを消す */
+	private pushOut(b: Body): void {
+		for (let cx = cellOf(b.x - b.r); cx <= cellOf(b.x + b.r); cx++)
+			for (let cy = cellOf(b.y - b.r); cy <= cellOf(b.y + b.r); cy++) {
+				if (!this.wallCell(cx, cy)) continue;
+				const bx0 = cx * CELL - HALF;
+				const by0 = cy * CELL - HALF;
+				const bx1 = bx0 + CELL;
+				const by1 = by0 + CELL;
+				const px = Math.max(bx0, Math.min(bx1, b.x));
+				const py = Math.max(by0, Math.min(by1, b.y));
+				const dx = b.x - px;
+				const dy = b.y - py;
+				const d = Math.hypot(dx, dy);
+				if (d >= b.r) continue;
+				let nx: number;
+				let ny: number;
+				let over: number;
+				if (d > 1e-6) {
+					nx = dx / d;
+					ny = dy / d;
+					over = b.r - d;
+				} else {
+					// 中心が壁の中：いちばん近い辺から出す
+					const e = [b.x - bx0, bx1 - b.x, b.y - by0, by1 - b.y];
+					const m = Math.min(...e);
+					const i = e.indexOf(m);
+					nx = i === 0 ? -1 : i === 1 ? 1 : 0;
+					ny = i === 2 ? -1 : i === 3 ? 1 : 0;
+					over = m + b.r;
+				}
+				b.x += nx * over;
+				b.y += ny * over;
+				const vn = b.vx * nx + b.vy * ny;
+				if (vn < 0) {
+					b.vx -= vn * nx;
+					b.vy -= vn * ny;
+				}
+			}
+	}
+
+	/** 2点の間に壁がないか（pad：その幅の帯で調べる） */
+	clear(x0: number, y0: number, x1: number, y1: number, pad = 0): boolean {
+		if (!this.walls) return true;
+		const d = Math.hypot(x1 - x0, y1 - y0);
+		const n = Math.ceil(d / 40);
+		const ox = d ? (-(y1 - y0) / d) * pad : 0;
+		const oy = d ? ((x1 - x0) / d) * pad : 0;
+		for (let i = 0; i <= n; i++) {
+			const x = x0 + ((x1 - x0) * i) / (n || 1);
+			const y = y0 + ((y1 - y0) * i) / (n || 1);
+			if (this.wallCell(cellOf(x), cellOf(y))) return false;
+			if (
+				pad &&
+				(this.wallCell(cellOf(x + ox), cellOf(y + oy)) ||
+					this.wallCell(cellOf(x - ox), cellOf(y - oy)))
+			)
+				return false;
+		}
+		return true;
+	}
+
+	private flow(goal: number): Int16Array {
+		const f = this.flows.get(goal);
+		if (f) return f;
+		const n = CELLS;
+		const dist = new Int16Array(n * n).fill(-1);
+		dist[goal] = 0;
+		const q = [goal];
+		for (let h = 0; h < q.length; h++) {
+			const c = q[h];
+			const x = c % n;
+			const y = (c - x) / n;
+			for (const [dx, dy] of [
+				[1, 0],
+				[-1, 0],
+				[0, 1],
+				[0, -1],
+			]) {
+				const nx = x + dx;
+				const ny = y + dy;
+				if (nx < 0 || ny < 0 || nx >= n || ny >= n) continue;
+				const k = ny * n + nx;
+				if (dist[k] >= 0 || this.wallCell(nx, ny)) continue;
+				dist[k] = dist[c] + 1;
+				q.push(k);
+			}
+		}
+		this.flows.set(goal, dist);
+		return dist;
+	}
+
+	/** (x,y) から (gx,gy) へ行くとき、次に目指す点。迷路では壁を回りこむ */
+	route(
+		x: number,
+		y: number,
+		gx: number,
+		gy: number,
+		r: number,
+	): { x: number; y: number } {
+		if (!this.walls || this.clear(x, y, gx, gy, r)) return { x: gx, y: gy };
+		const n = CELLS;
+		const cl = (v: number) => Math.max(0, Math.min(n - 1, cellOf(v)));
+		const dist = this.flow(cl(gy) * n + cl(gx));
+		let cx = cl(x);
+		let cy = cl(y);
+		let best = { x: gx, y: gy };
+		for (let step = 0; step < 6; step++) {
+			const here = dist[cy * n + cx];
+			let nb = -1;
+			let bd = here < 0 ? 1e9 : here;
+			for (const [dx, dy] of [
+				[1, 0],
+				[-1, 0],
+				[0, 1],
+				[0, -1],
+			]) {
+				const k = (cy + dy) * n + cx + dx;
+				if (cx + dx < 0 || cy + dy < 0 || cx + dx >= n || cy + dy >= n)
+					continue;
+				if (dist[k] >= 0 && dist[k] < bd) {
+					bd = dist[k];
+					nb = k;
+				}
+			}
+			if (nb < 0) break;
+			cx = nb % n;
+			cy = (nb - cx) / n;
+			const p = { x: (cx + 0.5) * CELL - HALF, y: (cy + 0.5) * CELL - HALF };
+			// 見通せるいちばん先の区画を目指す
+			if (step === 0 || this.clear(x, y, p.x, p.y, r)) best = p;
+			else break;
+		}
+		return best;
+	}
+
+	/** その場所の陣地のチーム（-1 は陣地の外） */
+	baseAt(x: number, y: number): number {
+		for (const b of this.bases)
+			if (x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1) return b.side;
+		return -1;
+	}
+
+	/** 壁と陣地を避けた、何もない場所 */
+	openSpot(r: number, ok: (x: number, y: number) => boolean = () => true) {
+		for (let i = 0; i < 40; i++) {
+			const x = rand(-HALF + r + 60, HALF - r - 60);
+			const y = rand(-HALF + r + 60, HALF - r - 60);
+			if (this.hitsWall(x, y, r) || this.baseAt(x, y) >= 0) continue;
+			if (ok(x, y)) return { x, y };
+		}
+		return { x: 0, y: 0 };
 	}
 
 	// ───────── 出現 ─────────
@@ -267,16 +574,28 @@ export class World {
 	spawnTank(t: Tank): void {
 		// 敵から離れた場所を選ぶ（遠ければどこでもよいので、離れすぎた壁ぎわにはこだわらない）
 		let best = { x: 0, y: 0, d: -1 };
+		const home = this.bases.find((b) => b.side === t.side);
 		for (let i = 0; i < 16; i++) {
-			const x = rand(-HALF + 450, HALF - 450);
-			const y = rand(-HALF + 450, HALF - 450);
-			if (Math.hypot(x, y) < NEST + 300) continue;
+			let x: number;
+			let y: number;
+			if (home) {
+				// チーム戦は自分の陣地から
+				x = rand(home.x0 + 80, home.x1 - 80);
+				y = rand(home.y0 + 80, home.y1 - 80);
+			} else {
+				x = rand(-HALF + 450, HALF - 450);
+				y = rand(-HALF + 450, HALF - 450);
+				if (Math.hypot(x, y) < NEST + 300) continue;
+				if (this.hitsWall(x, y, t.r + 60)) continue;
+			}
 			let d = 1e9;
 			for (const o of this.tanks)
-				if (!o.dead && o !== t) d = Math.min(d, Math.hypot(o.x - x, o.y - y));
+				if (!o.dead && o !== t && o.team !== t.team)
+					d = Math.min(d, Math.hypot(o.x - x, o.y - y));
 			d = Math.min(d, 1100) + Math.random() * 100;
 			if (d > best.d) best = { x, y, d };
 		}
+		if (best.d < 0) best = { ...this.openSpot(t.r + 60), d: 0 };
 		t.x = best.x;
 		t.y = best.y;
 		t.aimX = t.x + 100;
@@ -303,8 +622,10 @@ export class World {
 			["crasher", true, 10],
 			["bigcrasher", true, 5],
 		];
+		// 迷路は壁のぶん狭いので少なめ
+		const k = this.walls ? 0.75 : 1;
 		for (const [type, nest, max] of want) {
-			if (this.count(type, nest) >= max) continue;
+			if (this.count(type, nest) >= max * k) continue;
 			const s = new Shape(type, nest);
 			for (let i = 0; i < 10; i++) {
 				if (nest) {
@@ -313,9 +634,12 @@ export class World {
 					s.x = Math.cos(a) * d;
 					s.y = Math.sin(a) * d;
 				} else {
-					s.x = rand(-HALF + 60, HALF - 60);
-					s.y = rand(-HALF + 60, HALF - 60);
-					if (Math.hypot(s.x, s.y) < NEST + 100) continue;
+					const p = this.openSpot(
+						s.r + 20,
+						(x, y) => Math.hypot(x, y) >= NEST + 100,
+					);
+					s.x = p.x;
+					s.y = p.y;
 				}
 				// 見ている前にいきなり出ないように
 				const p = this.player;
@@ -344,6 +668,13 @@ export class World {
 		for (const s of this.shapes) if (!s.dead) this.stepShape(s);
 		for (const s of this.shots) if (!s.dead) this.stepShot(s);
 		this.collide();
+		if (this.walls) {
+			for (const t of this.tanks) if (!t.dead) this.pushOut(t);
+			for (const s of this.shapes) if (!s.dead) this.pushOut(s);
+			for (const s of this.shots)
+				if (!s.dead && s.kind === "drone") this.pushOut(s);
+		}
+		if (this.bases.length) this.guardBases();
 		this.reap();
 		this.fillShapes();
 		for (const p of this.parts) {
@@ -354,6 +685,27 @@ export class World {
 			p.life--;
 		}
 		this.parts = this.parts.filter((p) => p.life > 0);
+	}
+
+	/** 陣地に入った敵の戦車は削られて押し戻され、敵の弾とドローンは消える */
+	private guardBases(): void {
+		for (const t of this.tanks) {
+			if (t.dead) continue;
+			const b = this.baseAt(t.x, t.y);
+			if (b < 0 || b === t.side) continue;
+			t.hp -= t.maxHp * 0.025;
+			t.calm = 0;
+			t.hitT = 6;
+			t.lastBy = null;
+			const d = Math.hypot(t.x, t.y) || 1;
+			t.vx -= (t.x / d) * 0.6;
+			t.vy -= (t.y / d) * 0.6;
+		}
+		for (const s of this.shots) {
+			if (s.dead) continue;
+			const b = this.baseAt(s.x, s.y);
+			if (b >= 0 && b !== s.owner.side) this.kill(s, null);
+		}
 	}
 
 	private stepTank(t: Tank): void {
@@ -559,7 +911,8 @@ export class World {
 			if (
 				s.life <= 0 ||
 				Math.abs(s.x) > HALF + 200 ||
-				Math.abs(s.y) > HALF + 200
+				Math.abs(s.y) > HALF + 200 ||
+				this.hitsWall(s.x, s.y, s.r * 0.6)
 			)
 				this.kill(s, null);
 			return;

@@ -64,19 +64,19 @@ const PI = Math.PI;
 export const TANKS: TankDef[] = [
 	{
 		id: "basic",
-		name: "単砲",
+		name: "Single",
 		tier: 0,
 		from: [],
-		desc: "砲が1本の、はじめの戦車",
+		desc: "The starting tank with one cannon",
 		barrels: [B(0)],
 	},
 	// ───────── Lv15 ─────────
 	{
 		id: "twin",
-		name: "二連砲",
+		name: "Double",
 		tier: 1,
 		from: ["basic"],
-		desc: "2本の砲で交互に撃つ",
+		desc: "Two cannons that fire in turn",
 		barrels: [
 			B(0, { y: -0.5, w: 0.75, dmg: 0.65, pen: 0.9 }),
 			B(0, { y: 0.5, w: 0.75, dmg: 0.65, pen: 0.9, delay: 0.5 }),
@@ -84,37 +84,37 @@ export const TANKS: TankDef[] = [
 	},
 	{
 		id: "sniper",
-		name: "狙撃砲",
+		name: "Marksman",
 		tier: 1,
 		from: ["basic"],
-		desc: "遠くまで見えて、速い弾を撃つ",
+		desc: "Sees farther and fires fast bullets",
 		fov: 1.18,
 		barrels: [B(0, { len: 2.4, reload: 1.5, spd: 1.5, dmg: 1.5 })],
 	},
 	{
 		id: "machine",
-		name: "機関砲",
+		name: "Chaingun",
 		tier: 1,
 		from: ["basic"],
-		desc: "弾はばらつくが、連射が速い",
+		desc: "Fast fire, but the bullets scatter",
 		barrels: [
 			B(0, { len: 1.7, tip: 1.5, reload: 0.5, dmg: 0.7, spread: 0.18 }),
 		],
 	},
 	{
 		id: "flank",
-		name: "前後砲",
+		name: "Rearguard",
 		tier: 1,
 		from: ["basic"],
-		desc: "後ろにも砲があり、追っ手を撃てる",
+		desc: "A second cannon covers your back",
 		barrels: [B(0), B(PI, { len: 1.6 })],
 	},
 	{
 		id: "smasher",
-		name: "体当たり車",
+		name: "Rammer",
 		tier: 1,
 		from: ["basic"],
-		desc: "砲を捨てて、ぶつかって戦う",
+		desc: "Drops the cannon and fights by ramming",
 		barrels: [],
 		spike: true,
 		noGun: true,
@@ -124,10 +124,10 @@ export const TANKS: TankDef[] = [
 	// ───────── Lv30 ─────────
 	{
 		id: "triple",
-		name: "三連砲",
+		name: "Trident",
 		tier: 2,
 		from: ["twin"],
-		desc: "3方向へ撃ち、面で押す",
+		desc: "Fires in three directions at once",
 		barrels: [
 			B(-0.7, { dmg: 0.7, pen: 0.9 }),
 			B(0.7, { dmg: 0.7, pen: 0.9 }),
@@ -136,18 +136,18 @@ export const TANKS: TankDef[] = [
 	},
 	{
 		id: "quad",
-		name: "四方砲",
+		name: "Cross",
 		tier: 2,
 		from: ["flank"],
-		desc: "前後左右の4方向へ撃つ",
+		desc: "Fires forward, back and to both sides",
 		barrels: [0, 1, 2, 3].map((i) => B((i * PI) / 2, { delay: (i % 2) / 2 })),
 	},
 	{
 		id: "twinflank",
-		name: "二連前後砲",
+		name: "Double Back",
 		tier: 2,
 		from: ["twin", "flank"],
-		desc: "前と後ろに二連砲",
+		desc: "Double cannons in front and behind",
 		barrels: [0, PI].flatMap((a) => [
 			B(a, { y: -0.5, w: 0.75, dmg: 0.65 }),
 			B(a, { y: 0.5, w: 0.75, dmg: 0.65, delay: 0.5 }),
@@ -155,19 +155,19 @@ export const TANKS: TankDef[] = [
 	},
 	{
 		id: "assassin",
-		name: "長距離砲",
+		name: "Longshot",
 		tier: 2,
 		from: ["sniper"],
-		desc: "さらに遠くを見て、重い一発を撃つ",
+		desc: "Sees even farther, with one heavy shot",
 		fov: 1.35,
 		barrels: [B(0, { len: 2.8, reload: 1.9, spd: 1.75, dmg: 2.1, pen: 1.3 })],
 	},
 	{
 		id: "hunter",
-		name: "追撃砲",
+		name: "Chaser",
 		tier: 2,
 		from: ["sniper"],
-		desc: "重ねた砲で、大小2発を続けて撃つ",
+		desc: "Stacked cannons fire a big and a small shot",
 		fov: 1.2,
 		barrels: [
 			B(0, { len: 2.5, w: 0.6, reload: 1.6, spd: 1.5, dmg: 1, delay: 0.1 }),
@@ -176,10 +176,10 @@ export const TANKS: TankDef[] = [
 	},
 	{
 		id: "overseer",
-		name: "指揮車",
+		name: "Commander",
 		tier: 2,
 		from: ["sniper"],
-		desc: "ドローンを操る。マウスの方へ飛んでいく",
+		desc: "Controls drones that fly toward the cursor",
 		fov: 1.12,
 		drones: 8,
 		barrels: [
@@ -189,10 +189,10 @@ export const TANKS: TankDef[] = [
 	},
 	{
 		id: "destroyer",
-		name: "大砲",
+		name: "Cannon",
 		tier: 2,
 		from: ["machine"],
-		desc: "大きな弾で、なんでも押しつぶす",
+		desc: "Huge bullets that crush everything",
 		barrels: [
 			B(0, {
 				w: 1.4,
@@ -207,10 +207,10 @@ export const TANKS: TankDef[] = [
 	},
 	{
 		id: "gunner",
-		name: "連射砲",
+		name: "Sprayer",
 		tier: 2,
 		from: ["machine"],
-		desc: "細い砲4本で弾をばらまく",
+		desc: "Four thin cannons spray bullets",
 		barrels: [
 			B(0, {
 				y: -0.5,
@@ -227,10 +227,10 @@ export const TANKS: TankDef[] = [
 	},
 	{
 		id: "triangle",
-		name: "推進砲",
+		name: "Thruster",
 		tier: 2,
 		from: ["flank"],
-		desc: "後ろの2本を撃つと前へ加速する",
+		desc: "Firing the two rear cannons pushes you forward",
 		speed: 1.05,
 		barrels: [
 			B(0, { recoil: 2 }),
@@ -240,10 +240,10 @@ export const TANKS: TankDef[] = [
 	},
 	{
 		id: "spiker",
-		name: "トゲ車",
+		name: "Thorn",
 		tier: 2,
 		from: ["smasher"],
-		desc: "トゲを増やし、体当たりがさらに痛い",
+		desc: "More spikes, harder hits",
 		barrels: [],
 		spike: true,
 		noGun: true,
@@ -253,10 +253,10 @@ export const TANKS: TankDef[] = [
 	// ───────── Lv45 ─────────
 	{
 		id: "penta",
-		name: "五連砲",
+		name: "Fan",
 		tier: 3,
 		from: ["triple"],
-		desc: "5方向へ撃つ扇の砲",
+		desc: "A fan of five cannons",
 		barrels: [-0.8, 0.8, -0.4, 0.4, 0].map((a, i) =>
 			B(a, {
 				len: 1.6 + (i >> 1) * 0.25,
@@ -268,10 +268,10 @@ export const TANKS: TankDef[] = [
 	},
 	{
 		id: "spread",
-		name: "拡散砲",
+		name: "Scatter",
 		tier: 3,
 		from: ["triple"],
-		desc: "細かい弾を扇形に広げる",
+		desc: "Spreads small bullets in a wide arc",
 		barrels: [
 			...[-1.2, -0.9, -0.6, -0.3, 0.3, 0.6, 0.9, 1.2].map((a) =>
 				B(a, {
@@ -288,20 +288,20 @@ export const TANKS: TankDef[] = [
 	},
 	{
 		id: "octo",
-		name: "八方砲",
+		name: "Compass",
 		tier: 3,
 		from: ["quad", "twinflank"],
-		desc: "8方向へ撃つ",
+		desc: "Fires in eight directions",
 		barrels: [0, 1, 2, 3, 4, 5, 6, 7].map((i) =>
 			B((i * PI) / 4, { len: 1.7, delay: (i % 2) / 2, dmg: 0.85 }),
 		),
 	},
 	{
 		id: "triplet",
-		name: "三方二連砲",
+		name: "Triad",
 		tier: 3,
 		from: ["twinflank"],
-		desc: "3方向に二連砲",
+		desc: "Double cannons in three directions",
 		barrels: [0, (2 * PI) / 3, (-2 * PI) / 3].flatMap((a) => [
 			B(a, { y: -0.5, w: 0.75, dmg: 0.6 }),
 			B(a, { y: 0.5, w: 0.75, dmg: 0.6, delay: 0.5 }),
@@ -309,19 +309,19 @@ export const TANKS: TankDef[] = [
 	},
 	{
 		id: "ranger",
-		name: "遠見砲",
+		name: "Farsight",
 		tier: 3,
 		from: ["assassin"],
-		desc: "画面の外の相手まで撃ち抜く",
+		desc: "Hits targets beyond the edge of the screen",
 		fov: 1.6,
 		barrels: [B(0, { len: 2.9, reload: 1.9, spd: 1.8, dmg: 2.3, pen: 1.4 })],
 	},
 	{
 		id: "stream",
-		name: "流星砲",
+		name: "Meteor",
 		tier: 3,
 		from: ["hunter"],
-		desc: "重ねた5本の砲で弾を流しこむ",
+		desc: "Five stacked cannons pour out bullets",
 		fov: 1.15,
 		barrels: [0, 1, 2, 3, 4].map((i) =>
 			B(0, { len: 2.6 - i * 0.2, w: 0.7, reload: 1.1, dmg: 0.4, delay: i / 5 }),
@@ -329,10 +329,10 @@ export const TANKS: TankDef[] = [
 	},
 	{
 		id: "overlord",
-		name: "大指揮車",
+		name: "Warlord",
 		tier: 3,
 		from: ["overseer"],
-		desc: "4つの口からドローンを出す。出るのが速い",
+		desc: "Four drone ports that refill quickly",
 		fov: 1.15,
 		drones: 8,
 		barrels: [0, 1, 2, 3].map((i) =>
@@ -347,10 +347,10 @@ export const TANKS: TankDef[] = [
 	},
 	{
 		id: "necro",
-		name: "屍術車",
+		name: "Gravekeeper",
 		tier: 3,
 		from: ["overseer"],
-		desc: "倒した四角形が自分のドローンになる",
+		desc: "Squares you destroy become your drones",
 		fov: 1.15,
 		drones: 20,
 		convert: true,
@@ -358,10 +358,10 @@ export const TANKS: TankDef[] = [
 	},
 	{
 		id: "annihilator",
-		name: "破城砲",
+		name: "Siege",
 		tier: 3,
 		from: ["destroyer"],
-		desc: "さらに大きな弾を撃つ",
+		desc: "Fires even bigger bullets",
 		barrels: [
 			B(0, {
 				w: 1.9,
@@ -376,10 +376,10 @@ export const TANKS: TankDef[] = [
 	},
 	{
 		id: "booster",
-		name: "突撃砲",
+		name: "Rocket",
 		tier: 3,
 		from: ["triangle"],
-		desc: "後ろの4本で一気に突っこむ",
+		desc: "Four rear cannons for a sudden charge",
 		speed: 1.1,
 		barrels: [
 			B(0, { recoil: 2 }),
@@ -391,10 +391,10 @@ export const TANKS: TankDef[] = [
 	},
 	{
 		id: "crusher",
-		name: "鉄球車",
+		name: "Wrecker",
 		tier: 3,
 		from: ["spiker"],
-		desc: "重くて硬い。体当たりが最も痛い",
+		desc: "Heavy and tough, with the hardest ramming",
 		barrels: [],
 		spike: true,
 		noGun: true,

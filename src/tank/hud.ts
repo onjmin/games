@@ -14,7 +14,7 @@ const el = (tag: string, cls = "", text = "") => {
 	return e;
 };
 
-export const fmt = (n: number) => Math.floor(n).toLocaleString("ja-JP");
+export const fmt = (n: number) => Math.floor(n).toLocaleString("en-US");
 
 /** 戦車のアイコン（canvas） */
 export const tankIcon = (
@@ -93,9 +93,11 @@ export class Hud {
 		const box = $("#stats");
 		box.classList.toggle("has", me.points > 0);
 		$("#stats .pts").textContent =
-			me.points > 0 ? `強化ポイント ×${me.points}` : "強化";
+			me.points > 0
+				? `${me.points} point${me.points > 1 ? "s" : ""} to spend`
+				: "Stats";
 		$("#stats .toggle").textContent =
-			me.points > 0 ? `強化 ×${me.points}` : "強化";
+			me.points > 0 ? `Stats ×${me.points}` : "Stats";
 		box.querySelectorAll<HTMLElement>(".stat").forEach((row, i) => {
 			const max = me.statMax(i);
 			const pips = row.querySelector(".pips") as HTMLElement;
@@ -117,7 +119,9 @@ export class Hud {
 		box.innerHTML = "";
 		box.classList.toggle("show", ups.length > 0);
 		if (!ups.length) return;
-		box.appendChild(el("p", "head", `Lv${TIER_LEVEL[me.def.tier + 1]} 進化`));
+		box.appendChild(
+			el("p", "head", `Upgrade · Lv ${TIER_LEVEL[me.def.tier + 1]}`),
+		);
 		const grid = el("div", "grid");
 		for (const u of ups) {
 			const b = el("button", "up");
@@ -131,7 +135,7 @@ export class Hud {
 			grid.appendChild(b);
 		}
 		box.appendChild(grid);
-		const skip = el("button", "skip", "あとで");
+		const skip = el("button", "skip", "Later");
 		skip.addEventListener("pointerdown", (e) => {
 			e.stopPropagation();
 			this.onSkip();
@@ -146,10 +150,10 @@ export class Hud {
 		const b = scoreFor(Math.min(MAX_LEVEL, lv + 1));
 		const k = lv >= MAX_LEVEL ? 1 : (me.score - a) / (b - a);
 		($("#status .lv i") as HTMLElement).style.width = `${k * 100}%`;
-		$("#status .lv span").textContent = `Lv${lv} ${me.def.name}`;
+		$("#status .lv span").textContent = `Lv ${lv} ${me.def.name}`;
 		($("#status .score i") as HTMLElement).style.width =
 			`${Math.min(1, me.score / Math.max(1, top)) * 100}%`;
-		$("#status .score span").textContent = `スコア ${fmt(me.score)}`;
+		$("#status .score span").textContent = `Score ${fmt(me.score)}`;
 	}
 
 	private updateBoard(w: World): void {
@@ -182,17 +186,17 @@ export class Hud {
 	/** やられた画面 */
 	showDeath(me: Tank, frames: number): void {
 		$("#dead .by").textContent = me.killerName
-			? `${me.killerName}にやられた`
-			: "やられた";
+			? `Destroyed by ${me.killerName}`
+			: "You were destroyed";
 		const dl = $("#dead dl");
 		dl.innerHTML = "";
 		const sec = Math.floor(frames / 60);
 		const rows: [string, string][] = [
-			["スコア", fmt(me.score)],
-			["レベル", `Lv${levelOf(me.score)}`],
-			["戦車", me.def.name],
-			["倒した数", `${me.kills}`],
-			["生き残った時間", `${Math.floor(sec / 60)}分${sec % 60}秒`],
+			["Score", fmt(me.score)],
+			["Level", `${levelOf(me.score)}`],
+			["Tank", me.def.name],
+			["Kills", `${me.kills}`],
+			["Time alive", `${Math.floor(sec / 60)}m ${sec % 60}s`],
 		];
 		for (const [k, v] of rows) dl.append(el("dt", "", k), el("dd", "", v));
 		const ic = $("#dead .icon");

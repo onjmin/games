@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" width="320" height="180">
-	<title>まるタンク</title>
+	<title>Maru Tank</title>
 	<defs>
 		<pattern id="g" width="20" height="20" patternUnits="userSpaceOnUse">
 			<path d="M20 0H0V20" fill="none" stroke="#ffffff10" stroke-width="1.5" />

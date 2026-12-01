@@ -2,12 +2,15 @@
 
 import type { Barrel, TankDef } from "./tanks";
 import {
+	CELL,
+	CELLS,
 	HALF,
 	NEST,
 	SHAPE_INFO,
 	type Shape,
 	type Shot,
 	type Tank,
+	TEAM_COLORS,
 	type World,
 } from "./world";
 
@@ -236,6 +239,19 @@ export const drawWorld = (
 	c.lineWidth = 4;
 	c.strokeRect(-HALF, -HALF, HALF * 2, HALF * 2);
 
+	// 陣地
+	for (const b of w.bases) {
+		const col = TEAM_COLORS[b.side];
+		c.fillStyle = `${col}1c`;
+		c.fillRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
+		c.strokeStyle = `${col}66`;
+		c.lineWidth = 4;
+		c.setLineDash([22, 14]);
+		c.strokeRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
+		c.setLineDash([]);
+	}
+	if (w.walls) drawWalls(c, w, x0, y0, x1, y1);
+
 	// 図形
 	for (const s of w.shapes) {
 		if (!vis(s.x, s.y, s.r * 1.6)) continue;
@@ -283,6 +299,56 @@ export const drawWorld = (
 			c.fillText(t.name, t.x, ny);
 		}
 	}
+};
+
+/** 迷路の壁。外に面した辺だけ縁どる */
+const drawWalls = (
+	c: CanvasRenderingContext2D,
+	w: World,
+	x0: number,
+	y0: number,
+	x1: number,
+	y1: number,
+): void => {
+	const cx0 = Math.max(0, Math.floor((x0 + HALF) / CELL));
+	const cx1 = Math.min(CELLS - 1, Math.floor((x1 + HALF) / CELL));
+	const cy0 = Math.max(0, Math.floor((y0 + HALF) / CELL));
+	const cy1 = Math.min(CELLS - 1, Math.floor((y1 + HALF) / CELL));
+	c.fillStyle = "#2b3448";
+	for (let cy = cy0; cy <= cy1; cy++)
+		for (let cx = cx0; cx <= cx1; cx++)
+			if (w.wallCell(cx, cy))
+				c.fillRect(cx * CELL - HALF, cy * CELL - HALF, CELL, CELL);
+	c.strokeStyle = "#47536e";
+	c.lineWidth = 5;
+	c.lineCap = "square";
+	c.beginPath();
+	for (let cy = cy0; cy <= cy1; cy++)
+		for (let cx = cx0; cx <= cx1; cx++) {
+			if (!w.wallCell(cx, cy)) continue;
+			const x = cx * CELL - HALF;
+			const y = cy * CELL - HALF;
+			const edge = (nx: number, ny: number) =>
+				nx >= 0 && ny >= 0 && nx < CELLS && ny < CELLS && !w.wallCell(nx, ny);
+			if (edge(cx, cy - 1)) {
+				c.moveTo(x, y);
+				c.lineTo(x + CELL, y);
+			}
+			if (edge(cx, cy + 1)) {
+				c.moveTo(x, y + CELL);
+				c.lineTo(x + CELL, y + CELL);
+			}
+			if (edge(cx - 1, cy)) {
+				c.moveTo(x, y);
+				c.lineTo(x, y + CELL);
+			}
+			if (edge(cx + 1, cy)) {
+				c.moveTo(x + CELL, y);
+				c.lineTo(x + CELL, y + CELL);
+			}
+		}
+	c.stroke();
+	c.lineCap = "butt";
 };
 
 const fade = (
@@ -380,6 +446,32 @@ export const drawMinimap = (
 	c.beginPath();
 	c.arc(m(0), m(0), NEST * k, 0, Math.PI * 2);
 	c.fill();
+	for (const b of w.bases) {
+		c.fillStyle = `${TEAM_COLORS[b.side]}55`;
+		c.fillRect(m(b.x0), m(b.y0), (b.x1 - b.x0) * k, (b.y1 - b.y0) * k);
+	}
+	if (w.walls) {
+		c.fillStyle = "#6a7592aa";
+		for (let cy = 0; cy < CELLS; cy++)
+			for (let cx = 0; cx < CELLS; cx++)
+				if (w.wallCell(cx, cy))
+					c.fillRect(
+						m(cx * CELL - HALF),
+						m(cy * CELL - HALF),
+						CELL * k + 0.3,
+						CELL * k + 0.3,
+					);
+	}
+	// 味方
+	const p0 = w.player;
+	if (p0 && p0.side >= 0)
+		for (const t of w.tanks)
+			if (t !== p0 && !t.dead && t.team === p0.team) {
+				c.fillStyle = t.color;
+				c.beginPath();
+				c.arc(m(t.x), m(t.y), 2, 0, Math.PI * 2);
+				c.fill();
+			}
 	// 大きい五角形
 	for (const s of w.shapes)
 		if (s.type === "alpha" && !s.dead) {

@@ -2,10 +2,10 @@ import type { GameMeta } from "../shared/gameMeta";
 import thumbnail from "./thumb.svg";
 
 const meta: GameMeta = {
-	title: "まるタンク",
+	title: "Maru Tank",
 	genre: "戦車バトル（CPU対戦）",
 	description:
-		"図形を撃ってレベルを上げ、戦車を進化させる。強化を選んで、ほかの戦車を倒しながら1位を目指す。",
+		"図形を撃ってレベルを上げ、戦車を進化させる。FFA・迷路・チーム戦で、ほかの戦車を倒しながら1位を目指す。画面は英語。",
 	thumbnail,
 	color: "#4fd8b8",
 	order: 3,
