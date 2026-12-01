@@ -41,7 +41,7 @@ export interface TankDef {
 	fov?: number;
 	/** 移動の速さの倍率 */
 	speed?: number;
-	/** 体当たりの倍率 */
+	/** 体当たりの強化に足す段数（トゲ車など） */
 	body?: number;
 	/** 最大ドローン数 */
 	drones?: number;
@@ -118,7 +118,6 @@ export const TANKS: TankDef[] = [
 		barrels: [],
 		spike: true,
 		noGun: true,
-		body: 1.4,
 		speed: 1.1,
 	},
 	// ───────── Lv30 ─────────
@@ -247,7 +246,7 @@ export const TANKS: TankDef[] = [
 		barrels: [],
 		spike: true,
 		noGun: true,
-		body: 1.75,
+		body: 2,
 		speed: 1.05,
 	},
 	// ───────── Lv45 ─────────
@@ -398,7 +397,7 @@ export const TANKS: TankDef[] = [
 		barrels: [],
 		spike: true,
 		noGun: true,
-		body: 2.1,
+		body: 3,
 		speed: 1,
 	},
 ];

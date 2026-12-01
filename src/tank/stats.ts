@@ -28,17 +28,25 @@ export const levelOf = (score: number): number => {
 export const pointsAt = (lv: number): number =>
 	Math.min(lv - 1, 27) + (lv >= 30 ? Math.floor((lv - 27) / 3) : 0);
 
-/** 戦車の数値。s は強化の段階（0〜7）の配列 */
+/**
+ * 戦車の数値。s は強化の段階（0〜7）の配列。
+ * 体力・体当たり・弾の威力と耐久・装填は原作のwikiの式に合わせている。
+ * - 最大体力：50 + 2×(レベル-1) + 20×段階
+ * - 体当たり：(段階+5)×4（図形へ。戦車へは1.5倍、弾とドローンへは1/4。world.ts の hurt）
+ * - 弾の耐久（貫通）：2 + 段階ごとに基本の75%（1.5）
+ * - 弾の威力：7 + 3×段階
+ * - 装填：基本0.6秒 × 0.914^段階
+ */
 export const tankNumbers = (lv: number, s: number[]) => ({
 	radius: 26 * (1 + (lv - 1) * 0.008),
 	maxHp: 50 + 2 * (lv - 1) + 20 * s[1],
 	/** 1秒に回復する割合 */
 	regen: 0.008 + 0.012 * s[0],
-	body: 20 + 6 * s[2],
+	body: 4 * (5 + s[2]),
 	bulletSpeed: 5.5 + 0.75 * s[3],
-	bulletHp: 8 + 6 * s[4],
+	bulletHp: 2 + 1.5 * s[4],
 	bulletDmg: 7 + 3 * s[5],
-	reload: 36 * 0.91 ** s[6],
+	reload: 36 * 0.914 ** s[6],
 	speed: (3 + 0.25 * s[7]) * (1 - (lv - 1) * 0.006),
 	fov: 1 + (lv - 1) * 0.004,
 });

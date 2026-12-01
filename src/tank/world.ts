@@ -1,7 +1,9 @@
 // 戦場：戦車・図形・弾・ドローンの動きと当たり判定。
 //
-// 当たると、おたがいの「攻撃力」ぶん体力が減る。重なっている間は4フレームごとに減る
-// （弾の貫通が高いと、敵の中を進む間に何度も当たる）。体力が0になると、最後に当てた戦車の手柄になる。
+// 当たると、おたがいの「攻撃力」ぶん体力が減る。重なっている間は1秒に25回（原作の1ティック）減る。
+// 戦車の体当たりは、戦車へは1.5倍、弾とドローンへは1/4（原作のwikiの値）。
+// 弾は耐久（貫通）がなくなるまで当たり続けるので、体当たりの強い戦車ほど弾を早く消して受けるダメージが減る。
+// 体力が0になると、最後に当てた戦車の手柄になる。
 
 import {
 	levelOf,
@@ -17,7 +19,8 @@ import { type Barrel, TANK, type TankDef } from "./tanks";
 export const HALF = 2600;
 /** 真ん中の巣（大きい五角形と突撃三角が出る） */
 export const NEST = 640;
-const HIT_EVERY = 4;
+/** ダメージを与える回数（1秒あたり） */
+const TICKS = 25;
 const GRID = 140;
 
 export type Mode = "ffa" | "maze" | "teams2" | "teams4";
@@ -155,7 +158,7 @@ export class Body {
 	deadT = 0;
 	/** 当たって白く光るフレーム */
 	hitT = 0;
-	/** 相手の id → 最後に当たったフレーム */
+	/** 相手の id → 最後に当たったティック */
 	hits = new Map<number, number>();
 	/** 最後に当ててきた戦車（倒したときの手柄） */
 	lastBy: Tank | null = null;
@@ -188,7 +191,7 @@ export const SHAPE_INFO: Record<
 	pentagon: { sides: 5, r: 32, hp: 100, dmg: 12, xp: 130, color: "#8f86ff" },
 	alpha: { sides: 5, r: 92, hp: 3000, dmg: 20, xp: 3000, color: "#8f86ff" },
 	crasher: { sides: 3, r: 12, hp: 10, dmg: 8, xp: 15, color: "#ff8ad8" },
-	bigcrasher: { sides: 3, r: 18, hp: 20, dmg: 8, xp: 25, color: "#ff8ad8" },
+	bigcrasher: { sides: 3, r: 18, hp: 30, dmg: 8, xp: 25, color: "#ff8ad8" },
 };
 
 export class Shape extends Body {
@@ -339,7 +342,7 @@ export class Tank extends Body {
 		this.r = n.radius;
 		this.maxHp = n.maxHp;
 		this.hp = Math.min(this.maxHp, this.maxHp * k);
-		this.dmg = n.body * (this.def.body ?? 1);
+		this.dmg = n.body + 4 * (this.def.body ?? 0);
 		if (this.cd.length !== this.def.barrels.length) {
 			this.cd = this.def.barrels.map(() => 0);
 			this.recoil = this.def.barrels.map(() => 0);
@@ -1075,11 +1078,13 @@ export class World {
 		else if (!aBullet && !bBullet) this.push(a, b, nx, ny, over, 0.6);
 
 		// ダメージ
+		// 同じ相手には1ティックに1回だけ
+		const tick = Math.floor((this.frame * TICKS) / 60);
 		const last = a.hits.get(b.id);
-		if (last !== undefined && this.frame - last < HIT_EVERY) return;
-		a.hits.set(b.id, this.frame);
+		if (last !== undefined && last >= tick) return;
+		a.hits.set(b.id, tick);
 		if (a.hits.size > 40)
-			for (const [k, f] of a.hits) if (this.frame - f > 10) a.hits.delete(k);
+			for (const [k, f] of a.hits) if (tick - f > 4) a.hits.delete(k);
 		this.hurt(a, b);
 		this.hurt(b, a);
 	}
@@ -1119,15 +1124,12 @@ export class World {
 	private hurt(a: Body, b: Body): void {
 		if (a instanceof Tank && a.shield > 0) return;
 		if (b instanceof Tank && b.shield > 0) return;
+		// 戦車の体当たりは、戦車へは1.5倍、弾とドローンへは1/4
 		let dmg = b.dmg;
-		// 弾どうしは少し弱く当たる（撃ち合いで弾が消えすぎないように）
-		if (
-			a instanceof Shot &&
-			a.kind === "bullet" &&
-			b instanceof Shot &&
-			b.kind === "bullet"
-		)
-			dmg *= 0.6;
+		if (b instanceof Tank) {
+			if (a instanceof Tank) dmg *= 1.5;
+			else if (a instanceof Shot) dmg *= 0.25;
+		}
 		a.hp -= dmg;
 		if (!(a instanceof Shot && a.kind === "bullet")) a.hitT = 6;
 		const by = b instanceof Tank ? b : b instanceof Shot ? b.owner : null;
