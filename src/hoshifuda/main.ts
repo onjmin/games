@@ -8,7 +8,9 @@
 import "./style.css";
 import { bgm, isMuted, setMuted, unlockAudio } from "../shared/audio";
 import { chooseAction, chooseMulligan, LEVEL_NAME, type Level } from "./ai";
-import { DECKS, LEADERS, leaderOf, SKILLS } from "./cards";
+import { artImg, bigArtUrl, leaderUrl, warmArt } from "./art";
+import { CARD_LIST, DECKS, LEADERS, leaderOf, SKILLS } from "./cards";
+import { renderDeck } from "./deck";
 import {
 	type Action,
 	type CardDef,
@@ -26,6 +28,22 @@ import {
 } from "./engine";
 import * as fx from "./fx";
 import { BATTLE_BGM, TITLE_BGM } from "./music";
+import {
+	applyRank,
+	canFree,
+	cpuFor,
+	LEGEND_TIER,
+	loadProfile,
+	playDeck,
+	type Rank,
+	type RankResult,
+	rankLabel,
+	saveProfile,
+	starterDeck,
+	TIERS,
+	WIN_GOLD,
+} from "./save";
+import { renderShop } from "./shop";
 import { se } from "./sound";
 import {
 	bigCardHtml,
@@ -39,7 +57,6 @@ import { renderWiki } from "./wiki";
 
 const app = document.querySelector("#app") as HTMLElement;
 const SETTINGS_KEY = "hoshifuda:settings";
-const RECORD_KEY = "hoshifuda:record";
 
 interface Settings {
 	me: Cls;
@@ -69,10 +86,9 @@ const settings = loadJson<Settings>(SETTINGS_KEY, {
 });
 // 演出の 速さは「ふつう（1）」と「はやい（0.55）」の 2つだけ。こわれた 値で 演出が 消えないように
 settings.speed = settings.speed < 1 ? 0.55 : 1;
-const record = loadJson<{ win: number; lose: number }>(RECORD_KEY, {
-	win: 0,
-	lose: 0,
-});
+/** ゴールド・カード・デッキ・ランク（save.ts） */
+const prof = loadProfile();
+const saveProf = () => saveProfile(prof);
 
 addEventListener("pointerdown", () => unlockAudio());
 
@@ -103,95 +119,150 @@ const describeUnit = (u: Unit): string => {
 	return `<b style="color:${clsColor(d)}">${esc(d.name)}</b> <small>${u.atk}/${Math.max(0, u.hp)}${u.hp < u.maxHp ? `（最大${u.maxHp}）` : ""}${st ? `　${st}` : ""}</small><br>${esc(text || "（効果なし）")}`;
 };
 
-// ───────── タイトル ─────────
+// ───────── ホーム ─────────
 
-const showTitle = () => {
+/** ランクの しるし（盾と 宝石。レジェンドは 翼つき） */
+const emblemHtml = (tier: number, extra = ""): string =>
+	`<span class="emblem e${tier} ${extra}" style="--tc:${TIERS[tier].color}"><span class="em-wing l"></span><span class="em-wing r"></span><span class="em-body"><span class="em-gem"></span></span></span>`;
+
+const starsHtml = (r: Rank): string => {
+	if (r.tier >= LEGEND_TIER)
+		return `<span class="rk-legend">★ レジェンド ${r.legendWins}勝</span>`;
+	const n = TIERS[r.tier].stars;
+	return `<span class="rk-stars">${Array.from({ length: n }, (_, k) => `<i class="${k < r.stars ? "on" : ""}">★</i>`).join("")}</span>`;
+};
+
+const moneyHtml = () =>
+	`<span class="money"><i class="coin-ic"></i><b>${prof.gold}</b>G</span><span class="money"><i class="tk-ic"></i><b>${prof.tickets}</b>枚</span>`;
+
+const LEGENDS = CARD_LIST.filter((d) => d.legend);
+/** 効果で 出てくる カード（山札に 入らない） */
+const TOKEN_IDS = CARD_LIST.filter((d) => d.token).map((d) => d.id);
+
+const showHome = () => {
 	matchId++;
 	fx.clearFx();
 	bgm(TITLE_BGM);
-	const lv = settings.level;
-	const floating = ["🐉", "🔥", "🗡️", "✨", "🐺", "🌙", "🛡️", "🔮"]
-		.map(
-			(ic, i) =>
-				`<span class="tf" style="--i:${i};--x:${(i * 137) % 100}%">${ic}</span>`,
-		)
-		.join("");
+	const r = prof.rank;
+	const hero = LEGENDS[Math.floor(Math.random() * LEGENDS.length)];
+	const cpu = cpuFor(r);
 	app.innerHTML = `
-	<div class="title-screen">
-		<div class="title-bg">${floating}</div>
+	<div class="home">
+		<div class="home-bg" style="--hc:${clsColor(hero)}"><div class="hb-rays"></div><img class="hb-hero" src="${bigArtUrl(hero)}" alt=""><div class="hb-fade"></div></div>
+		<header class="home-top">${moneyHtml()}<button class="mini" id="mute">${isMuted() ? "🔇" : "🔊"}</button></header>
 		<h1 class="logo"><span>星札</span>デュエル</h1>
-		<p class="sub">リーダーを えらんで CPU と 対戦する カードバトル</p>
-		<h2>あなたの リーダー</h2>
-		<div class="leaders" id="me">
-			${LEADERS.map(
-				(
-					l,
-				) => `<button class="leader-pick${l.cls === settings.me ? " on" : ""}" data-cls="${l.cls}" style="--lc:${l.color}">
-				<span class="lp-icon">${l.icon}</span><span class="lp-job">${l.job}</span><span class="lp-name">${l.name}</span>
-			</button>`,
-			).join("")}
+		<p class="hero-name">${esc(hero.name)}</p>
+		<div class="rank-card" style="--tc:${TIERS[r.tier].color}">
+			${emblemHtml(r.tier)}
+			<div class="rk-info">
+				<b class="rk-name">${rankLabel(r)}</b>
+				${starsHtml(r)}
+				<small>${r.streak >= 2 ? `${r.streak}連勝中・` : ""}${prof.win}勝 ${prof.lose}敗</small>
+			</div>
 		</div>
-		<p class="lp-style" id="style"></p>
-		<div class="row">
-			<label>あいて <select id="cpu">
-				<option value="random">おまかせ</option>
-				${LEADERS.map((l) => `<option value="${l.cls}"${settings.cpu === l.cls ? " selected" : ""}>${l.job} ${l.name}</option>`).join("")}
-			</select></label>
-			<label>CPU の つよさ <select id="lv">
-				${LEVEL_NAME.map((n, i) => `<option value="${i}"${i === lv ? " selected" : ""}>${n}</option>`).join("")}
-			</select></label>
+		<button class="big-btn" id="rank">ランクマッチ<small>あいて：CPU（${LEVEL_NAME[cpu.level]}）・勝つと ${WIN_GOLD.rank}G</small></button>
+		<div class="home-grid">
+			<button class="tile" id="shop"><span class="tile-ic">📖</span>カードパック${canFree(prof) ? `<i class="badge">無料</i>` : ""}</button>
+			<button class="tile" id="deck"><span class="tile-ic">🃏</span>デッキ${prof.fresh.length ? `<i class="badge new">NEW</i>` : ""}</button>
+			<button class="tile" id="free"><span class="tile-ic">⚔️</span>フリー対戦</button>
+			<button class="tile" id="wiki"><span class="tile-ic">📜</span>図鑑・ルール</button>
+		</div>
+		<div class="row small">
 			<label>演出 <select id="spd">
 				<option value="1"${settings.speed >= 1 ? " selected" : ""}>ふつう</option>
 				<option value="0.55"${settings.speed < 1 ? " selected" : ""}>はやい</option>
 			</select></label>
-		</div>
-		<button class="big-btn" id="start">対戦スタート</button>
-		<div class="row">
-			<button class="btn" id="wiki">図鑑・ルール</button>
-			<button class="btn" id="mute">${isMuted() ? "🔇 音なし" : "🔊 音あり"}</button>
 			<a class="btn" href="${import.meta.env.BASE_URL}">ソフト棚へ</a>
 		</div>
-		<p class="rec">せいせき：${record.win}勝 ${record.lose}敗</p>
-	</div>`;
-	const style = app.querySelector("#style") as HTMLElement;
-	const upd = () => {
-		const l = leaderOf(settings.me);
-		style.innerHTML = `${esc(l.style)}<br><small>テンションスキル「${esc(SKILLS[l.cls].name)}」：${esc(SKILLS[l.cls].text)}</small>`;
-	};
-	upd();
-	app.querySelectorAll<HTMLButtonElement>(".leader-pick").forEach((b) => {
-		b.onclick = () => {
-			settings.me = b.dataset.cls as Cls;
-			app.querySelectorAll(".leader-pick").forEach((x) => {
-				x.classList.toggle("on", x === b);
-			});
-			b.animate([{ transform: "scale(1.15)" }, { transform: "scale(1)" }], 200);
-			upd();
-			se.pick();
-		};
-	});
-	const sel = (id: string) => app.querySelector(`#${id}`) as HTMLSelectElement;
-	sel("cpu").onchange = () => {
-		settings.cpu = sel("cpu").value as Cls | "random";
-	};
-	sel("lv").onchange = () => {
-		settings.level = Number(sel("lv").value) as Level;
-	};
-	sel("spd").onchange = () => {
-		settings.speed = Number(sel("spd").value);
-	};
-	(app.querySelector("#start") as HTMLElement).onclick = () => {
+		<p class="credit">モンスター素材：<a href="https://xn--zckm7hwc3bw468bgeql23b.jp/" target="_blank" rel="noopener">無料モンスター素材屋 ～商用OKの敵キャラ立ち絵フリー素材～</a></p>
+	</div>
+	<div id="overlay"></div>`;
+	const q = (s: string) => app.querySelector(s) as HTMLElement;
+	q("#rank").onclick = () => pickLeader(true);
+	q("#free").onclick = () => pickLeader(false);
+	q("#shop").onclick = () => renderShop(app, prof, saveProf, showHome);
+	q("#deck").onclick = () => renderDeck(app, prof, saveProf, showHome);
+	q("#wiki").onclick = () => renderWiki(app, showHome);
+	(q("#spd") as HTMLSelectElement).onchange = () => {
+		settings.speed = Number((q("#spd") as HTMLSelectElement).value);
 		saveJson(SETTINGS_KEY, settings);
-		void startMatch();
 	};
-	(app.querySelector("#wiki") as HTMLElement).onclick = () =>
-		renderWiki(app, showTitle);
-	(app.querySelector("#mute") as HTMLElement).onclick = (e) => {
+	q("#mute").onclick = () => {
 		setMuted(!isMuted());
-		(e.target as HTMLElement).textContent = isMuted()
-			? "🔇 音なし"
-			: "🔊 音あり";
+		q("#mute").textContent = isMuted() ? "🔇" : "🔊";
 	};
+};
+
+/** 対戦の まえ：リーダー（デッキ）を えらぶ */
+const pickLeader = (ranked: boolean) => {
+	const ov = overlay();
+	const draw = () => {
+		const l = leaderOf(settings.me);
+		const deck = playDeck(prof, settings.me);
+		const legends = deck.filter((id) => card(id).legend).length;
+		ov.innerHTML = `<div class="modal pick">
+			<h2>${ranked ? "ランクマッチ" : "フリー対戦"}</h2>
+			<div class="pick-leaders">${LEADERS.map(
+				(x) =>
+					`<button class="pl${x.cls === settings.me ? " on" : ""}" data-cls="${x.cls}" style="--lc:${x.color}"><img src="${leaderUrl(x.cls)}" alt="" draggable="false"><span>${x.job}</span><small>${x.name}</small></button>`,
+			).join("")}</div>
+			<p class="lp-style">${esc(l.style)}<br><small>テンションスキル「${esc(SKILLS[l.cls].name)}」：${esc(SKILLS[l.cls].text)}</small></p>
+			<p class="deck-note">デッキ ${deck.length}枚・レジェンドレア ${legends}枚</p>
+			${
+				ranked
+					? `<p class="deck-note">いま ${rankLabel(prof.rank)}：あいては CPU（${LEVEL_NAME[cpuFor(prof.rank).level]}）</p>`
+					: `<div class="row">
+				<label>あいて <select id="cpu">
+					<option value="random">おまかせ</option>
+					${LEADERS.map((x) => `<option value="${x.cls}"${settings.cpu === x.cls ? " selected" : ""}>${x.job} ${x.name}</option>`).join("")}
+				</select></label>
+				<label>つよさ <select id="lv">
+					${LEVEL_NAME.map((n, i) => `<option value="${i}"${i === settings.level ? " selected" : ""}>${n}</option>`).join("")}
+				</select></label>
+			</div>`
+			}
+			<button class="big-btn" id="go">対戦スタート</button>
+			<div class="row"><button class="btn" id="edit">デッキを 見る</button><button class="btn" id="close">もどる</button></div>
+		</div>`;
+		const q = (s: string) => ov.querySelector(s) as HTMLElement;
+		ov.querySelectorAll<HTMLElement>(".pl").forEach((b) => {
+			b.onclick = () => {
+				settings.me = b.dataset.cls as Cls;
+				se.pick();
+				draw();
+			};
+		});
+		const cpuSel = ov.querySelector("#cpu") as HTMLSelectElement | null;
+		if (cpuSel)
+			cpuSel.onchange = () => {
+				settings.cpu = cpuSel.value as Cls | "random";
+			};
+		const lvSel = ov.querySelector("#lv") as HTMLSelectElement | null;
+		if (lvSel)
+			lvSel.onchange = () => {
+				settings.level = Number(lvSel.value) as Level;
+			};
+		q("#go").onclick = () => {
+			saveJson(SETTINGS_KEY, settings);
+			saveProf();
+			void startMatch(ranked);
+		};
+		q("#edit").onclick = () => {
+			ov.innerHTML = "";
+			renderDeck(app, prof, saveProf, showHome, settings.me);
+		};
+		q("#close").onclick = () => {
+			ov.innerHTML = "";
+		};
+	};
+	draw();
+	ov.querySelector(".modal")?.animate(
+		[
+			{ transform: "translateY(30px) scale(.92)", opacity: 0 },
+			{ transform: "none", opacity: 1 },
+		],
+		{ duration: 220, easing: "ease-out" },
+	);
 };
 
 // ───────── 対戦の 状態 ─────────
@@ -211,6 +282,8 @@ let mode: Mode = { m: "idle" };
 let busy = false;
 let info = "";
 let cpuCls: Cls = "mg";
+/** ランクマッチか（フリー対戦なら 星は うごかない） */
+let ranked = false;
 /** 対戦ごとに ふえる 番号（こうさん・やりなおしの あと、前の 対戦の 演出や CPU が 動かないように） */
 let matchId = 0;
 /** さいごに 描いた MP・HP・テンション（へった／ふえた ところだけ 動かす） */
@@ -230,22 +303,35 @@ const ptOf = (r: Ref): fx.Pt | null => {
 	return el ? fx.center(el) : null;
 };
 
-const startMatch = async () => {
+const randomCls = (): Cls =>
+	LEADERS[Math.floor(Math.random() * LEADERS.length)].cls;
+
+const startMatch = async (rk: boolean) => {
 	matchId++;
 	const my = matchId;
-	cpuCls =
-		settings.cpu === "random"
-			? LEADERS[Math.floor(Math.random() * LEADERS.length)].cls
-			: settings.cpu;
-	level = settings.level;
+	ranked = rk;
+	let cpuDeck: string[];
+	if (rk) {
+		// ランクが 上がるほど CPU が かしこく、デッキも 完成形に なる
+		const c = cpuFor(prof.rank);
+		cpuCls = randomCls();
+		level = c.level as Level;
+		cpuDeck = c.full ? DECKS[cpuCls] : starterDeck(cpuCls);
+	} else {
+		cpuCls = settings.cpu === "random" ? randomCls() : settings.cpu;
+		level = settings.level;
+		cpuDeck = DECKS[cpuCls];
+	}
+	const myDeck = playDeck(prof, settings.me);
+	warmArt([...myDeck, ...cpuDeck, ...TOKEN_IDS]);
 	fx.setSpeed(settings.speed);
 	fx.setRush(false);
 	fx.clearFx();
 	g = new Game(
 		settings.me,
-		DECKS[settings.me],
+		myDeck,
 		cpuCls,
-		DECKS[cpuCls],
+		cpuDeck,
 		(Math.random() * 2 ** 32) >>> 0,
 	);
 	g.setup();
@@ -350,7 +436,7 @@ const unitHtml = (
 		.map((k) => `<i>${KW_NAME[k]}</i>`)
 		.join("");
 	return `<div class="${cls}" ${ref} style="--cc:${clsColor(d)};--bob:${(i * 0.37) % 1}s">
-		<span class="u-art"><span class="u-icon">${d.icon}</span></span>
+		<span class="u-art">${artImg(u.id, "u-img")}</span>
 		<span class="u-name">${esc(d.name)}</span>
 		<span class="u-marks">${marks}</span>
 		<span class="u-atk${u.atk > (d.atk ?? 0) ? " up" : ""}">${u.atk}</span>
@@ -387,10 +473,10 @@ const barHtml = (s: Side, tgt: boolean, acts: Action[]): string => {
 		: "";
 	const leader = `<div class="leader${tgt ? " tgt" : ""}${ready ? " ready" : ""}${sel ? " sel" : ""}${p.tempAtk > 0 ? " fired" : ""}" data-s="${s}" data-i="-1" style="--lc:${l.color}">
 		<span class="l-ring"></span>
-		<span class="l-icon">${l.icon}</span>
+		<span class="l-face c-${p.cls}"><img class="l-img" src="${leaderUrl(p.cls)}" alt="" draggable="false"></span>
 		<span class="l-hp${hpCls}">${Math.max(0, p.hp)}</span>
 		${atk > 0 ? `<span class="l-atk">${atk}</span>` : ""}
-		${p.weapon ? `<span class="l-weapon" title="${esc(card(p.weapon.id).name)}">${card(p.weapon.id).icon}<b>${p.weapon.dur}</b></span>` : ""}
+		${p.weapon ? `<span class="l-weapon" title="${esc(card(p.weapon.id).name)}">${artImg(p.weapon.id, "w-img")}<b>${p.weapon.dur}</b></span>` : ""}
 	</div>`;
 	const stats = `<div class="stats">
 		<div class="who">${s === 0 ? "あなた" : "CPU"}　${l.job} ${l.name} ${wall}</div>
@@ -889,6 +975,11 @@ const play = async (evs: Ev[]): Promise<void> => {
 						const to =
 							d.type === "weapon" ? ptOf({ s: 1, i: -1 }) : (tgt ?? null);
 						await fx.showCard(bigCardHtml(d), from, 900, to);
+					} else if (!d.legend) {
+						// CPU の ユニットは カードを 見せてから 場へ（レジェンドは カットインで 見せる）
+						se.reveal();
+						const to = e.slot !== undefined ? ptOf({ s: 1, i: e.slot }) : null;
+						await fx.showCard(bigCardHtml(d), from, 560, to);
 					}
 				}
 				if (d.type === "spell") {
@@ -914,17 +1005,18 @@ const play = async (evs: Ev[]): Promise<void> => {
 				if (!el) break;
 				const d = card(e.id);
 				const c = clsColor(d);
-				if (e.hand) {
+				if (e.hand && d.legend) {
+					// レジェンドレアだけ キャラの 絵が すべりこむ カットイン
 					el.style.visibility = "hidden";
 					se.whoosh();
-					setTimeout(() => (d.legend ? se.legend : se.cutStop)(), fx.ms(270));
+					setTimeout(se.legend, fx.ms(270));
 					await fx.summonCutin(
-						d.icon,
+						artImg(d.id, "ca-img", true),
 						esc(d.name),
-						`${d.atk} / ${d.hp}${d.legend ? "　★レジェンド" : ""}`,
+						`${d.atk} / ${d.hp}　★レジェンドレア`,
 						c,
 						fieldCenterY(e.ref.s),
-						!!d.legend,
+						true,
 					);
 					el.style.visibility = "";
 				}
@@ -1144,7 +1236,7 @@ const play = async (evs: Ev[]): Promise<void> => {
 				const l = leaderOf(p.cls);
 				se.skill();
 				await fx.skillCutin(
-					l.icon,
+					`<img class="sc-img" src="${leaderUrl(p.cls)}" alt="">`,
 					`${l.job} ${l.name}`,
 					SKILLS[p.cls].name,
 					l.color,
@@ -1277,8 +1369,8 @@ const vsIntro = async () => {
 	const me = leaderOf(g.p[0].cls);
 	const op = leaderOf(g.p[1].cls);
 	ov.innerHTML = `<div class="vs">
-		<div class="vs-side vs-op" style="--lc:${op.color}"><span class="vs-icon">${op.icon}</span><span class="vs-name">${op.job}<b>${op.name}</b></span><span class="vs-who">CPU（${LEVEL_NAME[level]}）</span></div>
-		<div class="vs-side vs-me" style="--lc:${me.color}"><span class="vs-icon">${me.icon}</span><span class="vs-name">${me.job}<b>${me.name}</b></span><span class="vs-who">あなた</span></div>
+		<div class="vs-side vs-op" style="--lc:${op.color}"><img class="vs-img" src="${leaderUrl(op.cls)}" alt=""><span class="vs-name">${op.job}<b>${op.name}</b></span><span class="vs-who">CPU（${LEVEL_NAME[level]}）</span>${ranked ? `<span class="vs-rank">${rankLabel(prof.rank)}</span>` : ""}</div>
+		<div class="vs-side vs-me" style="--lc:${me.color}"><img class="vs-img" src="${leaderUrl(me.cls)}" alt=""><span class="vs-name">${me.job}<b>${me.name}</b></span><span class="vs-who">あなた</span></div>
 		<div class="vs-text">VS</div>
 	</div>`;
 	const q = (s: string) => ov.querySelector(s) as HTMLElement;
@@ -1454,7 +1546,7 @@ const showMenu = () => {
 		<button class="big-btn" id="back">つづける</button>
 		<button class="btn" id="rules">図鑑・ルール</button>
 		<button class="btn" id="mute">${isMuted() ? "🔇 音なし" : "🔊 音あり"}</button>
-		<button class="btn" id="quit">こうさんして タイトルへ</button>
+		<button class="btn" id="quit">こうさんする</button>
 	</div>`;
 	(ov.querySelector("#back") as HTMLElement).onclick = () => {
 		ov.innerHTML = "";
@@ -1475,14 +1567,28 @@ const showMenu = () => {
 			: "🔊 音あり";
 	};
 	(ov.querySelector("#quit") as HTMLElement).onclick = () => {
-		if (g.winner === null) {
-			record.lose++;
-			saveJson(RECORD_KEY, record);
-		}
+		// こうさんは 負け（ランクマッチなら 星も へる）
+		if (g.winner !== null) return;
 		g.winner = 1;
-		busy = false;
-		showTitle();
+		g.p[0].hp = 0;
+		matchId++;
+		ov.innerHTML = "";
+		void gameOver();
 	};
+};
+
+/** 星の 列（ふえた 星・へった 星に しるしを つける） */
+const resultStars = (res: RankResult): string => {
+	const r = res.after;
+	if (r.tier >= LEGEND_TIER) return starsHtml(r);
+	const n = TIERS[r.tier].stars;
+	const same = !res.up && !res.down;
+	return `<span class="rk-stars big">${Array.from({ length: n }, (_, k) => {
+		const on = k < r.stars;
+		const gained = same && res.delta > 0 && on && k >= r.stars - res.delta;
+		const lost = same && res.delta < 0 && k === r.stars;
+		return `<i class="${on ? "on" : ""}${gained ? " gain" : ""}${lost ? " lost" : ""}" style="--d:${k * 90}ms">★</i>`;
+	}).join("")}</span>`;
 };
 
 const gameOver = async () => {
@@ -1493,9 +1599,13 @@ const gameOver = async () => {
 	render();
 	const w = g.winner;
 	const win = w === 0;
-	if (w === 0) record.win++;
-	else if (w === 1) record.lose++;
-	saveJson(RECORD_KEY, record);
+	// 記録・ゴールド・ランク
+	if (w === 0) prof.win++;
+	else if (w === 1) prof.lose++;
+	const gold = win ? (ranked ? WIN_GOLD.rank : WIN_GOLD.free) : 0;
+	prof.gold += gold;
+	const res = ranked && w !== 2 ? applyRank(prof, win) : null;
+	saveProf();
 	bgm(null);
 	// 負けた 側の リーダーが くだける
 	for (const s of [0, 1] as Side[]) {
@@ -1506,13 +1616,39 @@ const gameOver = async () => {
 	if (my !== matchId) return;
 	(win ? se.win : se.lose)();
 	const ov = overlay();
+	const tierUp = !!res?.tierUp;
+	const rankBlock = res
+		? `<div class="rk-result${res.up ? " up" : ""}${res.down ? " down" : ""}" style="--tc:${TIERS[res.after.tier].color}">
+			${emblemHtml(res.after.tier, tierUp ? "pop" : "")}
+			<div class="rk-info">
+				<b class="rk-name">${rankLabel(res.after)}</b>
+				${resultStars(res)}
+				<small>${
+					res.after.tier >= LEGEND_TIER && res.before.tier >= LEGEND_TIER
+						? win
+							? "レジェンドで 1勝！"
+							: "レジェンドは 星が へらない"
+						: res.delta > 0
+							? `星 +${res.delta}${res.delta > 1 ? "（連勝ボーナス）" : ""}`
+							: res.delta < 0
+								? "星 -1"
+								: win
+									? ""
+									: "これ以上 星は へらない"
+				}</small>
+			</div>
+		</div>
+		${tierUp ? `<p class="tier-up" style="--tc:${TIERS[res.after.tier].color}">ランクアップ！ ${TIERS[res.after.tier].name}<small>ほうび：${res.reward.gold}G・パック券 ${res.reward.tickets}枚</small></p>` : res.up ? `<p class="tier-up sub">段が 上がった！</p>` : res.down ? `<p class="tier-down">段が 下がった…</p>` : ""}`
+		: "";
 	ov.innerHTML = `<div class="modal result ${win ? "win" : w === 2 ? "draw" : "lose"}">
 		${win ? `<div class="rays"></div>` : ""}
 		<h2>${w === 2 ? "ひきわけ" : win ? "しょうり！" : "はいぼく…"}</h2>
-		<p>${leaderOf(g.p[0].cls).job} vs ${leaderOf(cpuCls).job}（${LEVEL_NAME[level]}）・${Math.ceil(g.turn / 2)}ターン</p>
-		<p>せいせき：${record.win}勝 ${record.lose}敗</p>
-		<button class="big-btn" id="again">もう一度</button>
-		<button class="btn" id="title">タイトルへ</button>
+		<p>${ranked ? "ランクマッチ" : "フリー対戦"}・${leaderOf(g.p[0].cls).job} vs ${leaderOf(cpuCls).job}（${LEVEL_NAME[level]}）・${Math.ceil(g.turn / 2)}ターン</p>
+		${rankBlock}
+		${gold ? `<p class="gold-get"><i class="coin-ic"></i>+${gold}G <small>（もちきん ${prof.gold}G）</small></p>` : ""}
+		<p class="small">せいせき：${prof.win}勝 ${prof.lose}敗</p>
+		<button class="big-btn" id="again">つぎの 対戦</button>
+		<button class="btn" id="home">ホームへ</button>
 	</div>`;
 	const h = ov.querySelector("h2") as HTMLElement;
 	h.animate(
@@ -1553,8 +1689,41 @@ const gameOver = async () => {
 			fx.ms(500),
 		);
 	}
-	(ov.querySelector("#again") as HTMLElement).onclick = () => void startMatch();
-	(ov.querySelector("#title") as HTMLElement).onclick = showTitle;
+	// 星が ともる・消える 演出
+	if (res) {
+		setTimeout(() => {
+			if (my !== matchId) return;
+			const st = ov.querySelector(".rk-result .gain, .rk-result .lost");
+			if (st) {
+				(res.delta > 0 ? se.coin : se.hit)();
+				fx.burst(fx.center(st), {
+					n: 14,
+					chars: ["★"],
+					colors: [TIERS[res.after.tier].color, "#fff"],
+					speed: [60, 180],
+					gravity: res.delta > 0 ? 0 : 300,
+					dur: 700,
+				});
+			}
+			const em = ov.querySelector(".rk-result .emblem");
+			if (tierUp && em) {
+				se.legend();
+				fx.screenFlash(TIERS[res.after.tier].color, 400, 0.5);
+				fx.ring(fx.center(em), TIERS[res.after.tier].color, 200, 700);
+				fx.burst(fx.center(em), {
+					n: 40,
+					chars: ["★", "✦"],
+					colors: [TIERS[res.after.tier].color, "#fff", "#ffd76a"],
+					speed: [100, 320],
+					gravity: 120,
+					dur: 1400,
+				});
+			}
+		}, fx.ms(900));
+	}
+	(ov.querySelector("#again") as HTMLElement).onclick = () =>
+		void startMatch(ranked);
+	(ov.querySelector("#home") as HTMLElement).onclick = showHome;
 };
 
-showTitle();
+showHome();

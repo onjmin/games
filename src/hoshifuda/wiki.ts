@@ -1,6 +1,7 @@
 // 図鑑・ルール（ゲームの 中の wiki）。カードの 一覧は cards.ts から 作るので、いつも 中身と 一致する。
 
-import { CARD_LIST, DECKS, LEADERS, SKILLS } from "./cards";
+import { leaderUrl } from "./art";
+import { CARD_LIST, LEADERS, SKILLS } from "./cards";
 import {
 	type CardDef,
 	HAND_MAX,
@@ -12,15 +13,29 @@ import {
 	START_HP,
 	TURN_LIMIT,
 } from "./engine";
+import {
+	CHARGE_MAX,
+	DUP_GOLD,
+	PACK_PRICE,
+	PACK_SIZE,
+	RARITY_NAME,
+	RARITY_ORDER,
+	RATES,
+	STREAK_BONUS,
+	SUBS,
+	TIERS,
+	WIN_GOLD,
+} from "./save";
 import { cardHtml, cardText, clsColor, esc, typeName } from "./view";
 
-type Tab = "rule" | "field" | "kw" | "leader" | "cards";
+type Tab = "rule" | "field" | "kw" | "leader" | "cards" | "pack";
 const TABS: [Tab, string][] = [
 	["rule", "きほん"],
 	["field", "盤面"],
 	["kw", "キーワード"],
 	["leader", "リーダー"],
 	["cards", "カード"],
+	["pack", "パック・ランク"],
 ];
 
 const RULE = `
@@ -28,7 +43,7 @@ const RULE = `
 <p>相手リーダーの HP（はじめ ${START_HP}）を 0 に すれば 勝ち。${TURN_LIMIT}ターン（おたがい ${TURN_LIMIT / 2}回ずつ）で 決着が つかなければ 引き分け。</p>
 <h3>デッキと 手札</h3>
 <ul>
-<li>デッキは 30枚。同じ カードは 2枚まで、<b>★レジェンド</b> は 1枚まで。リーダー専用カードと 共通カードを まぜる。</li>
+<li>デッキは 30枚。同じ カードは 2枚まで、<b>レジェンドレア</b> は 1枚まで。リーダー専用カードと 共通カードを まぜる。持っている 枚数までしか 入れられない（カードは カードパックで ふやす）。</li>
 <li>先攻・後攻は ランダム。はじめの 手札は 先攻 3枚・後攻 4枚。</li>
 <li><b>マリガン</b>：はじめの 手札は 好きな 枚数を 1回だけ 引きなおせる。</li>
 <li>自分の ターンの はじめに 1枚 引く。手札は ${HAND_MAX}枚まで（あふれた カードは 燃えて なくなる）。</li>
@@ -90,6 +105,43 @@ const FIELD = `
 <li>効果で 出る ユニットは 前列の 中→左→右、つぎに 後列の 順に 空いている マスへ 出る。</li>
 </ul>`;
 
+const pct = (x: number) => `${Math.round(x * 1000) / 10}%`;
+const PACK = () => `
+<h3>レアリティ</h3>
+<p>カードは 4段階。枠の 色で わかる。</p>
+<ul>${RARITY_ORDER.map((r) => `<li><b class="rt rt-${r}">${r}</b> ${RARITY_NAME[r]}：${CARD_LIST.filter((d) => !d.token && d.rarity === r).length}種</li>`).join("")}</ul>
+<p><b>レジェンドレア</b>の ユニットを 手札から 出すと、キャラの 絵が すべりこむ カットインが 入る。デッキには 1枚まで。</p>
+<h3>カードパック</h3>
+<ul>
+<li>1パック ${PACK_SIZE}枚・${PACK_PRICE}G。<b>6枚目は レア以上 確定</b>。10パック まとめても ひける。</li>
+<li><b>1日 1回 無料</b>で 1パック ひける。</li>
+<li>出る 確率（1〜5枚目）：${RARITY_ORDER.map((r) => `${r} ${pct(RATES.normal[r])}`).join("・")}。6枚目：${RARITY_ORDER.filter(
+	(r) => RATES.sure[r],
+)
+	.map((r) => `${r} ${pct(RATES.sure[r])}`)
+	.join("・")}。</li>
+<li><b>レジェンドレア チャージ</b>：レジェンドレアが 出ないまま ${CHARGE_MAX - 1}パック あけると、つぎの パックで かならず 1枚 出る。</li>
+<li>デッキに 入れられる 上限を こえた カードは ゴールドに かわる（${RARITY_ORDER.map((r) => `${r} ${DUP_GOLD[r]}G`).join("・")}）。</li>
+</ul>
+<h3>ゴールド</h3>
+<p>対戦に 勝つと もらえる：ランクマッチ ${WIN_GOLD.rank}G・フリー対戦 ${WIN_GOLD.free}G。ランクが 上がっても もらえる。</p>
+<h3>ランクマッチ</h3>
+<ul>
+<li>ランクは ${TIERS.map((t) => `<b style="color:${t.color}">${t.name}</b>`).join(" → ")} の 順に 上がる。レジェンド いがいは ${SUBS} → 1 の ${SUBS}段 ずつ。</li>
+<li>勝つと 星が 1つ ふえ、星が たまると 段が 上がる（1段に 要る 星：${TIERS.slice(
+	0,
+	-1,
+)
+	.map((t) => `${t.name} ${t.stars}`)
+	.join("・")}）。${STREAK_BONUS}連勝 いじょうは 星が 1つ 多い。</li>
+<li><b>負けると 星が 1つ へる</b>。星が 0 で 負けると 段が 下がる。ただし ランク（ブロンズ・シルバー…）を またいでは 下がらない。</li>
+<li>新しい ランクに 上がると ゴールドと パック券が もらえる。</li>
+<li>ランクが 上がるほど あいての CPU が かしこく なり、デッキも 本気に なる（ゴールド から）。</li>
+<li>レジェンドに なると 星は なくなり、勝ち数を きそう。</li>
+</ul>
+<h3>素材</h3>
+<p>カードと リーダーの 絵：<a href="https://xn--zckm7hwc3bw468bgeql23b.jp/" target="_blank" rel="noopener">無料モンスター素材屋 ～商用OKの敵キャラ立ち絵フリー素材～</a>（切りぬき・縮小して つかっています）。</p>`;
+
 const kwHtml = () =>
 	`<dl class="kw-list">${(Object.keys(KW_NAME) as Kw[])
 		.map((k) => `<dt>${KW_NAME[k]}</dt><dd>${esc(KW_HELP[k])}</dd>`)
@@ -98,10 +150,9 @@ const kwHtml = () =>
 const leaderHtml = () =>
 	LEADERS.map(
 		(l) => `<div class="wl" style="--lc:${l.color}">
-		<div class="wl-head"><span>${l.icon}</span><b>${l.job} ${l.name}</b></div>
+		<div class="wl-head"><img src="${leaderUrl(l.cls)}" alt=""><b>${l.job} ${l.name}</b></div>
 		<p>${esc(l.style)}</p>
 		<p>テンションスキル「<b>${esc(SKILLS[l.cls].name)}</b>」：${esc(SKILLS[l.cls].text)}</p>
-		<p><small>組みこみデッキ：${DECKS[l.cls].length}枚</small></p>
 	</div>`,
 	).join("");
 
@@ -126,7 +177,7 @@ const cardsHtml = (filter: string) => {
 const row = (d: CardDef) => `<div class="wcard">
 	${cardHtml(d)}
 	<div class="wc-text">
-		<b style="color:${clsColor(d)}">${esc(d.name)}</b>${d.legend ? " <span class='leg'>★レジェンド</span>" : ""}
+		<b style="color:${clsColor(d)}">${esc(d.name)}</b>${d.rarity ? ` <b class="rt rt-${d.rarity}">${d.rarity}</b>` : ""}
 		<small>${d.cost}MP ${typeName(d)}${d.type === "unit" ? ` ${d.atk}/${d.hp}` : d.type === "weapon" ? ` 攻撃${d.atk}・${d.dur}回` : ""}</small>
 		<p>${esc(cardText(d) || "（効果なし）")}</p>
 	</div>
@@ -145,7 +196,9 @@ export const renderWiki = (root: HTMLElement, onClose: () => void) => {
 						? kwHtml()
 						: tab === "leader"
 							? leaderHtml()
-							: cardsHtml(filter);
+							: tab === "pack"
+								? PACK()
+								: cardsHtml(filter);
 		root.innerHTML = `<div class="wiki">
 			<div class="wiki-head">
 				<button class="mini" id="wclose">← もどる</button>

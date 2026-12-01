@@ -12,6 +12,7 @@
 import { CARDS, SKILLS } from "./cards";
 
 export type Side = 0 | 1;
+export type Rarity = "N" | "R" | "SR" | "LR";
 export type Cls = "sw" | "mg" | "pr" | "bt" | "as";
 export type Kw =
 	| "taunt"
@@ -82,6 +83,9 @@ export interface CardDef {
 	/** 効果の 説明（キーワードは 自動で 前に つく） */
 	text?: string;
 	icon: string;
+	/** レアリティ（ノーマル・レア・スーパーレア・レジェンドレア）。効果で 出る ユニットには ない */
+	rarity?: Rarity;
+	/** レジェンドレアか（cards.ts が rarity から つける。デッキに 1枚まで・召喚の カットイン） */
 	legend?: boolean;
 	token?: boolean;
 	/** 特技は 必須。ユニットの とうじょう は ねらう 相手が いなければ 不発 */
