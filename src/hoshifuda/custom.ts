@@ -1,5 +1,6 @@
 // オリカ作成（デバッグ用）。開発サーバー（pnpm dev）のときだけ main.ts から読みこまれ、ビルドには入らない。
-// カードは JSON で書く。絵と音声は外部URLか data: URI（ファイルを選ぶと埋めこめる）。
+// カードは JSON で書く。絵と音声は外部URL・PCのファイルのパス・data: URI（ファイルを選ぶと埋めこめる）。
+// PCのファイルは開発サーバーの /__localfile から読む（vite-local-file.ts）。
 // 反映した JSON は localStorage に保存し、起動のたびにカードとして登録する。
 
 import "./custom.css";
@@ -197,6 +198,16 @@ const isInt = (v: unknown, lo: number, hi: number): v is number =>
 	typeof v === "number" && Number.isInteger(v) && v >= lo && v <= hi;
 const sgn = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
 
+/** PCのファイルのパス（C:\… ・ C:/… ・ \\サーバー\… ・ file:///…）なら、開発サーバーから読むURLにする */
+const localUrl = (v: string): string | null => {
+	let p: string | null = null;
+	if (/^file:\/\//i.test(v)) {
+		p = decodeURIComponent(v.replace(/^file:\/\/(localhost)?/i, ""));
+		if (/^\/[A-Za-z]:/.test(p)) p = p.slice(1);
+	} else if (/^[A-Za-z]:[\\/]/.test(v) || v.startsWith("\\\\")) p = v;
+	return p ? `/__localfile?p=${encodeURIComponent(p)}` : null;
+};
+
 const IMAGE_RE = /^(https?:\/\/|data:image\/|blob:|\/|\.\.?\/)/;
 const AUDIO_RE = /^(https?:\/\/|data:audio\/|blob:|\/|\.\.?\/)/;
 
@@ -219,6 +230,8 @@ const rawList = (data: unknown): unknown[] =>
 export interface Parsed {
 	cards: CardDef[];
 	errors: string[];
+	/** PCのファイルを指しているところ（あるかどうかを反映のあとで確かめる） */
+	files: { label: string; path: string; url: string }[];
 }
 
 export const parse = (src: string): Parsed => {
@@ -226,14 +239,20 @@ export const parse = (src: string): Parsed => {
 	try {
 		data = JSON.parse(src);
 	} catch (e) {
+		// "C:\Users…" のように \ を1つで書くと JSON として読めない
+		const hint = /"[A-Za-z]:\\(?!\\)/.test(src)
+			? `。パスの \\ は \\\\ と2つ重ねるか、/ で書く（例："C:/Users/me/a.png"）`
+			: "";
 		return {
 			cards: [],
-			errors: [`JSONとして読めない：${(e as Error).message}`],
+			errors: [`JSONとして読めない：${(e as Error).message}${hint}`],
+			files: [],
 		};
 	}
 	const raws = rawList(data);
 	const errors: string[] = [];
 	const cards: CardDef[] = [];
+	const files: Parsed["files"] = [];
 
 	// 先に id と名前を決める（召喚・手札に加えるで、ほかのオリカを指せるように）
 	const ids = raws.map((r, i) => {
@@ -311,19 +330,32 @@ export const parse = (src: string): Parsed => {
 		const media = (key: string, re: RegExp, what: string) => {
 			const v = raw[key];
 			if (v === undefined || v === "") return undefined;
+			const local = typeof v === "string" ? localUrl(v) : null;
+			if (local && typeof v === "string") {
+				files.push({ label: `${where}の${key}`, path: v, url: local });
+				return local;
+			}
 			if (typeof v !== "string" || !re.test(v)) {
 				err(`${key} は${what}`);
 				return undefined;
 			}
 			return v;
 		};
-		const image = media("image", IMAGE_RE, "画像のURLか data:image/… の文字列");
+		const image = media(
+			"image",
+			IMAGE_RE,
+			"画像のURL・PCのファイルのパス・data:image/… のどれか",
+		);
 		const bigImage = media(
 			"bigImage",
 			IMAGE_RE,
-			"画像のURLか data:image/… の文字列",
+			"画像のURL・PCのファイルのパス・data:image/… のどれか",
 		);
-		const voice = media("voice", AUDIO_RE, "音声のURLか data:audio/… の文字列");
+		const voice = media(
+			"voice",
+			AUDIO_RE,
+			"音声のURL・PCのファイルのパス・data:audio/… のどれか",
+		);
 
 		// 効果
 		const effects: Partial<Record<Trigger, Effect>> = {};
@@ -532,7 +564,7 @@ export const parse = (src: string): Parsed => {
 		if (type === "spell" && !d.play) err("特技には play を書く");
 		cards.push(d);
 	}
-	return { cards, errors };
+	return { cards, errors, files };
 };
 
 // ───────── 登録 ─────────
@@ -588,7 +620,7 @@ const write = (k: string, v: string): boolean => {
 /** 起動時：保存したオリカを登録する */
 export const initCustom = (prof: Profile, save: () => void): void => {
 	const src = read(KEY);
-	const r = src ? parse(src) : { cards: [], errors: [] };
+	const r = src ? parse(src) : { cards: [], errors: [], files: [] };
 	install(r.errors.length ? [] : r.cards);
 	syncProfile(prof, save);
 };
@@ -629,7 +661,8 @@ const SAMPLE = `[
 const HELP = `
 <h3>書き方</h3>
 <p>カードの配列を書いて「反映」を押す。反映したオリカは、デッキ編成・図鑑・テスト対戦で使える（持っている枚数は最大）。</p>
-<p>絵と音声は外部URL（CDNなど）か data: URI。各カードの「画像を埋めこむ」「音声を埋めこむ」でファイルを選ぶと、JSONに直接入る。</p>
+<p>絵と音声は外部URL（CDNなど）・PCのファイルのパス・data: URI のどれか。各カードの「画像を埋めこむ」「音声を埋めこむ」でファイルを選ぶと、JSONに直接入る。</p>
+<p>パスは "C:/Users/me/a.png" のように / で書くか、"C:\\\\Users\\\\me\\\\a.png" のように \\ を2つ重ねる。file:/// でもよい。使える形式は png・jpg・gif・webp・svg と mp3・wav・ogg・m4a など。</p>
 <p>この画面は開発サーバー（pnpm dev）でだけ出る。公開ページ（Pages）のビルドには入らない。</p>
 <h3>カードの項目</h3>
 <dl class="kw-list">
@@ -703,8 +736,27 @@ export const renderCustom = (host: CustomHost): void => {
 		bad = false;
 		msg = write(KEY, src)
 			? `${r.cards.length}枚を反映した`
-			: `${r.cards.length}枚を反映した。ただし保存できなかった（容量オーバー）。画像や音声を外部URLにするか、小さくする`;
+			: `${r.cards.length}枚を反映した。ただし保存できなかった（容量オーバー）。画像や音声を外部URLかPCのファイルのパスにするか、小さくする`;
 		se.pick();
+		draw();
+		void checkFiles(r.files);
+	};
+
+	/** PCのファイルがあるか確かめ、ないものを知らせる */
+	const checkFiles = async (files: Parsed["files"]) => {
+		const miss = (
+			await Promise.all(
+				files.map((f) =>
+					fetch(f.url, { method: "HEAD" }).then(
+						(res) => (res.ok ? null : f),
+						() => f,
+					),
+				),
+			)
+		).filter((f) => f !== null);
+		if (!miss.length) return;
+		bad = true;
+		msg += `<br>${miss.map((f) => `・${esc(f.label)}：ファイルが見つからない（${esc(f.path)}）`).join("<br>")}`;
 		draw();
 	};
 
