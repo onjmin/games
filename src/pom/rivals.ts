@@ -1,30 +1,30 @@
-// エリアの ボスとは べつの 強敵たち。
+// エリアのボスとは別の強敵たち。
 //
-// なぞの 剣士（kenshi）：笠を かぶり 赤い えりまきを なびかせる 旅の 剣士。
-//   各エリアの ステージの とちゅうで、画面の はしから とびこんで くる 中ボス。その エリアの 敵を 部下に つれている
-//   （エリア1 ドングリン・2 ハサミン・3 ユキマル・4 ヒノコ・5 ナイトン）。
-//   体力が なくなると たおれずに 部下ごと 空へ とびさる（りんごを おいていく）。
-//   会うたびに わざが 1つ ふえる。エリア5の 地図の おくの 道場で、本気の ボスとして まちかまえている。
-//   ・いあい（1回目〜）：刀を かまえて 光ったら（予告）ふみこんで 切る。4回目から 2れんぞく、おこると +1。
-//   ・つきかげ（1回目〜）：刀を ふりあげて（予告）地面を はしる 三日月。すいこめる（のみこむと 剣）。4回目から 上にも。
-//   ・ひらり（2回目〜）：とびあがり、真上から つきおろす。着地の あとに すき。
-//   ・かまえ（3回目〜）：青く 光る あいだ、前からの 攻撃を はじいて すぐ 切りかえす。うしろか 上から ねらう。
-//   ・いっせん（4回目〜）：きえて、ポムの 高さに 赤い 線（予告）→ 画面の はしから はしまで 切る。とぶか しゃがむ。
-//   ・よびだし：部下を 2人 よぶ（中ボスの ときだけ。部下は すいこめる）。
-//   ・刀の 雨（道場で おこったら）：床の しるしの 場所へ 刀が 落ちる。しるしの ない すきまに 立つ。
-//   剣士も 黒い 光を おっている。中ボスで 体力が なくなると、画面の 上を よこぎる 黒い 光に 気づき（!）、
-//   それを おって とびさる。道場で まけると ひざを つき、うなずいて、黒幕の いる 右上を 刀で さして さっていく。
-//   黒幕との たたかいで 黒幕が おこると かけつけ、いっせんで 結晶を ぜんぶ くだいて くれる（KenshiAlly）。
-// カゲポム（kage）：ポムの 影から 生まれた にせもの。ボスラッシュの さいごと、黒幕の 手前で まつ。
-//   エリア4・5では 遠くの 足場から ポムを 見て、わらって 黒い 光に なって きえる（Peek）。
-//   黒幕の 手前では、黒い 光が ポムの 影に とびこみ、影が はがれて カゲポムに なる（とりつかれて むらさきに 光る）。
-//   すがたは ポムの 色を ぬいた 影。ポムが いま もっている コピーの 形を まねる。
-//   ・かげダッシュ：ぎゅっと ちぢんで（予告）かべまで はしる。かべで 目を まわす。
-//   ・すいこみ：口を あけて ポムを すいよせ（予告）、影の 星を はく（かべで 止まると すいこめる）。
-//   ・ふみつけ：たかく とんで 真上から おちる。着地で 影の 星が 左右へ はしる。
-//   ・かがみ：むらさきに 光ったら（予告）しばらく ポムと 左右 反対に うごき、ポムが とぶと いっしょに とぶ。
-// 中ボス（エリアごとの 専用の 中ボス）は midbosses.ts。
-// 中ボスの たたかいでは 画面が とまり（world.ts の lock）、たおすまで 先へ すすめない。
+// なぞの剣士（kenshi）：笠をかぶり、赤いえりまきをなびかせる旅の剣士。
+//   各エリアのステージの途中で、画面の端から飛びこんでくる中ボス。そのエリアの敵を部下に連れている
+//   （エリア1ドングリン・2ハサミン・3ユキマル・4ヒノコ・5ナイトン）。
+//   体力がなくなると倒れずに部下ごと空へ飛び去る（りんごを置いていく）。
+//   会うたびに技が1つ増える。エリア5の地図の奥の道場で、本気のボスとして待ちかまえている。
+//   ・いあい（1回目〜）：刀を構えて光ったら（予告）踏みこんで切る。4回目から2連続、怒ると+1。
+//   ・つきかげ（1回目〜）：刀を振り上げて（予告）地面を走る三日月。吸いこめる（飲みこむと剣）。4回目から上にも。
+//   ・ひらり（2回目〜）：飛び上がり、真上から突き下ろす。着地のあとに隙。
+//   ・かまえ（3回目〜）：青く光る間、前からの攻撃をはじいてすぐ切り返す。後ろか上から狙う。
+//   ・いっせん（4回目〜）：消えて、ポムの高さに赤い線（予告）→画面の端から端まで切る。跳ぶかしゃがむ。
+//   ・よびだし：部下を2人呼ぶ（中ボスのときだけ。部下は吸いこめる）。
+//   ・刀の雨（道場で怒ったら）：床の印の場所へ刀が落ちる。印のない隙間に立つ。
+//   剣士も黒い光を追っている。中ボスで体力がなくなると、画面の上を横切る黒い光に気づき（!）、
+//   それを追って飛び去る。道場で負けるとひざをつき、うなずいて、黒幕のいる右上を刀で指して去っていく。
+//   黒幕との戦いで黒幕が怒ると駆けつけ、いっせんで結晶を全部砕いてくれる（KenshiAlly）。
+// カゲポム（kage）：ポムの影から生まれた偽物。ボスラッシュの最後と、黒幕の手前で待つ。
+//   エリア4・5では遠くの足場からポムを見て、笑って黒い光になって消える（Peek）。
+//   黒幕の手前では、黒い光がポムの影に飛びこみ、影がはがれてカゲポムになる（取りつかれて紫に光る）。
+//   姿はポムの色を抜いた影。ポムが今持っているコピーの形をまねる。
+//   ・かげダッシュ：ぎゅっと縮んで（予告）壁まで走る。壁で目を回す。
+//   ・すいこみ：口を開けてポムを吸い寄せ（予告）、影の星を吐く（壁で止まると吸いこめる）。
+//   ・ふみつけ：高く跳んで真上から落ちる。着地で影の星が左右へ走る。
+//   ・かがみ：紫に光ったら（予告）しばらくポムと左右反対に動き、ポムが跳ぶと一緒に跳ぶ。
+// 中ボス（エリアごとの専用の中ボス）は midbosses.ts。
+// 中ボス戦では画面が止まり（world.ts の lock）、倒すまで先へ進めない。
 
 import { noise, tone } from "../shared/audio";
 import { drawSprite, Pix, type Sprite, sprite } from "../shared/pixel";
@@ -76,7 +76,7 @@ const sfx = {
 	},
 };
 
-/** ボスを 出す（ふつうの ボスは bosses.ts に まかせる） */
+/** ボスを出す（普通のボスは bosses.ts に任せる） */
 export const spawnAnyBoss = (
 	kind: AnyBossKind,
 	cx: number,
@@ -92,7 +92,7 @@ export const spawnAnyBoss = (
 	return spawnBoss(kind, cx, bottom, hp);
 };
 
-/** 中ボスを 出す。area は 0〜4（体力が すこし ふえる） */
+/** 中ボスを出す。area は0〜4（体力が少し増える） */
 export const spawnMid = (
 	kind: MidKind,
 	cx: number,
@@ -103,15 +103,15 @@ export const spawnMid = (
 		? new Kenshi(cx, bottom, 10 + area * 3, area, true)
 		: spawnMidBoss(kind, cx, bottom, 12 + area * 3);
 
-/** 中ボスの 戦利品（たおした あとに 出す コピー。なければ none） */
+/** 中ボスの戦利品（倒したあとに出すコピー。なければ none） */
 export const midDrop = (b: Entity): Ability => midBossDrop(b);
 
-/** 中ボスが すがたを けすだけ（たおれて 消えない）か */
+/** 中ボスが姿を消すだけ（倒れて消えない）か */
 export const midFlees = (b: Entity): boolean => b instanceof Kenshi;
 
-// ───────────────── 出す もの ─────────────────
+// ───────────────── 出すもの ─────────────────
 
-/** 刀の ひとふり（見えない 当たり。もち主の 前に くっつく） */
+/** 刀のひと振り（見えない当たり。持ち主の前にくっつく） */
 class Slash extends Entity {
 	constructor(
 		private readonly owner: Entity & { dir: number },
@@ -153,7 +153,7 @@ class Slash extends Entity {
 	}
 }
 
-/** 剣士の 三日月（地面を はしる。すいこめる・のみこむと 剣） */
+/** 剣士の三日月（地面を走る。吸いこめる・飲みこむと剣） */
 class Crescent extends Entity {
 	constructor(cx: number, cy: number, vx: number) {
 		super();
@@ -207,7 +207,7 @@ class Crescent extends Entity {
 	}
 }
 
-/** カゲポムの 影の 星。とんでいる あいだは あぶない。かべで 止まると すいこめる */
+/** カゲポムの影の星。飛んでいる間は危ない。壁で止まると吸いこめる */
 class DarkStar extends Entity {
 	private calm = false;
 
@@ -284,7 +284,7 @@ class DarkStar extends Entity {
 	}
 }
 
-// ───────────────── 剣士の 絵 ─────────────────
+// ───────────────── 剣士の絵 ─────────────────
 
 export type KenPose =
 	| "stand"
@@ -307,7 +307,7 @@ const makeKenshi = (pose: KenPose, white: boolean): Sprite => {
 	const p = new Pix(KW, KH);
 	const cx = KCX;
 	const cy = KBASE - (pose === "kneel" ? 5 : 9);
-	// 刀（左むきに 描く）
+	// 刀（左向きに描く）
 	const blade = "#e8eef8";
 	const hilt = "#5a3a22";
 	const sword = (x0: number, y0: number, x1: number, y1: number) => {
@@ -317,7 +317,7 @@ const makeKenshi = (pose: KenPose, white: boolean): Sprite => {
 		p.line(x0 - dx * 3, y0 - dy * 3, x0, y0, hilt);
 		p.rect(x0 - 1, y0 - 1, 3, 3, "#d8b046");
 	};
-	// えりまき（体の 後ろ＝右へ なびく）
+	// えりまき（体の後ろ＝右へなびく）
 	const flap =
 		pose === "run1" || pose === "jump" ? 2 : pose === "run2" ? -1 : 0;
 	p.poly(
@@ -342,10 +342,10 @@ const makeKenshi = (pose: KenPose, white: boolean): Sprite => {
 				? "#6a70a8"
 				: "#3b4070",
 	);
-	// えりまきの まえ
+	// えりまきの前
 	p.rect(cx - 8, cy - 4, 16, 3, "#d8343e");
 	p.rect(cx - 8, cy - 2, 16, 1, "#a82030");
-	// 目（笠の かげで 光る）
+	// 目（笠の陰で光る）
 	p.rect(cx - 6, cy - 7, 2, 1, "#ffffff").rect(cx - 2, cy - 7, 2, 1, "#ffffff");
 	// 笠
 	p.poly(
@@ -381,11 +381,11 @@ const makeKenshi = (pose: KenPose, white: boolean): Sprite => {
 			sword(cx - 1, cy + 4, cx - 1, cy + 14);
 			break;
 		case "kneel":
-			// 刀を 地面に たてて ひざを つく
+			// 刀を地面に立ててひざをつく
 			sword(cx - 10, cy - 4, cx - 10, KBASE);
 			break;
 		case "point":
-			// 刀で ななめ 上を さす
+			// 刀で斜め上を指す
 			sword(cx - 6, cy - 6, cx - 20, cy - 20);
 			break;
 	}
@@ -404,7 +404,7 @@ export const kenshiSprite = (pose: KenPose, white: boolean): Sprite => {
 	return s;
 };
 
-// ───────────────── なぞの 剣士 ─────────────────
+// ───────────────── なぞの剣士 ─────────────────
 
 type KenState =
 	| "idle"
@@ -419,10 +419,10 @@ type KenState =
 	| "rest"
 	| "leave";
 
-/** 会うたびの 部下（エリア1〜5・道場） */
+/** 会うたびの部下（エリア1〜5・道場） */
 const CREW = ["w", "k", "i", "f", "j", "j"];
 
-/** その 列で 下へ さがして はじめの 立てる 床（px） */
+/** その列で下へ探して最初の立てる床（px） */
 const floorBelow = (w: World, x: number, fromY: number): number => {
 	const L = w.level;
 	for (let ty = Math.max(0, Math.floor(fromY / T)); ty < L.h; ty++)
@@ -430,7 +430,7 @@ const floorBelow = (w: World, x: number, fromY: number): number => {
 	return L.ph;
 };
 
-/** いっせんの 線（予告の 線は 剣士が 描く。これは 切った しゅんかんの 当たり） */
+/** いっせんの線（予告の線は剣士が描く。これは切った瞬間の当たり） */
 class Streak extends Entity {
 	constructor(x0: number, x1: number, cy: number) {
 		super();
@@ -458,7 +458,7 @@ class Streak extends Entity {
 	}
 }
 
-/** 空から 落ちる 刀の 雨（道場の 本気の とき） */
+/** 空から落ちる刀の雨（道場の本気のとき） */
 class FallBlade extends Entity {
 	constructor(
 		cx: number,
@@ -482,7 +482,7 @@ class FallBlade extends Entity {
 		if (this.bottom >= this.floor) {
 			this.dead = true;
 			w.sparkle(this.cx, this.floor - 4, 2);
-			// 床に 三日月の かけらを のこす（すいこめる）
+			// 床に三日月のかけらを残す（吸いこめる）
 			if (Math.random() < 0.5) w.add(new Crescent(this.cx, this.floor - 8, 0));
 		}
 	}
@@ -518,15 +518,15 @@ export class Kenshi extends BossBase<KenState> {
 	private lineX0 = 0;
 	private lineX1 = 0;
 	private rained = false;
-	/** にげる 黒い 光（中ボスの おわりに おう） */
+	/** 逃げる黒い光（中ボスの終わりに追う） */
 	private chase: Wisp | null = null;
-	/** 光を おって とびあがった フレーム */
+	/** 光を追って飛び上がったフレーム */
 	private gone = 0;
 
 	/**
-	 * rank：会った 回数（0〜4＝エリア1〜5の 中ボス、5＝道場）。会うたびに わざが 1つ ふえる
-	 * 0 いあい・つきかげ　1 ＋ひらり　2 ＋かまえ（はねかえし）　3 ＋いっせん　4 いあい・つきかげが 2れんぞく
-	 * 5（道場）ぜんぶ ＋ おこると 刀の 雨
+	 * rank：会った回数（0〜4＝エリア1〜5の中ボス、5＝道場）。会うたびに技が1つ増える
+	 * 0いあい・つきかげ　1＋ひらり　2＋かまえ（はね返し）　3＋いっせん　4いあい・つきかげが2連続
+	 * 5（道場）全部＋怒ると刀の雨
 	 */
 	constructor(
 		cx: number,
@@ -539,7 +539,7 @@ export class Kenshi extends BossBase<KenState> {
 		this.points = mid ? 3000 : 8000;
 	}
 
-	/** いあいの 予告の 長さ */
+	/** いあいの予告の長さ */
 	private get wind(): number {
 		return this.fury ? 14 : 22;
 	}
@@ -579,7 +579,7 @@ export class Kenshi extends BossBase<KenState> {
 	}
 
 	hurt(w: World, dmg: number, fromX: number): boolean {
-		// かまえ：前からの 攻撃を はじいて すぐに 切りかえす
+		// かまえ：前からの攻撃をはじいてすぐに切り返す
 		if (this.state === "guard" && this.st > 6) {
 			if (Math.sign(fromX - this.cx) === this.dir || fromX === this.cx) {
 				sfx.glint();
@@ -600,7 +600,7 @@ export class Kenshi extends BossBase<KenState> {
 		switch (this.state) {
 			case "sleep":
 				if (this.mid) {
-					// 画面の はしから とびこむ（とびこむ あいだは 当たらない）
+					// 画面の端から飛びこむ（飛びこむ間は当たらない）
 					if (this.st === 1) {
 						this.ex1 = this.x;
 						this.ey1 = this.y;
@@ -698,7 +698,7 @@ export class Kenshi extends BossBase<KenState> {
 						),
 					);
 				}
-				// 4回目 いじょう：上にも もう1つ
+				// 4回目以上：上にももう1つ
 				if (this.rank >= 4 && this.st === k + 14)
 					this.shoot(
 						w,
@@ -736,7 +736,7 @@ export class Kenshi extends BossBase<KenState> {
 				if (this.st > (this.fury ? 60 : 80)) this.go("idle");
 				break;
 			case "flash": {
-				// いっせん：きえて、ポムの 高さに 赤い 線（予告）→ 画面の はしから はしまで 切る
+				// いっせん：消えて、ポムの高さに赤い線（予告）→画面の端から端まで切る
 				const warn = this.fury ? 28 : 40;
 				if (this.st === 1) {
 					this.vx = 0;
@@ -763,7 +763,7 @@ export class Kenshi extends BossBase<KenState> {
 				break;
 			}
 			case "rain": {
-				// 刀の 雨：床の しるしの 場所へ 刀が 落ちる（すきまに 立つ）
+				// 刀の雨：床の印の場所へ刀が落ちる（隙間に立つ）
 				this.vx = 0;
 				if (this.st === 1) {
 					this.rained = true;
@@ -790,7 +790,7 @@ export class Kenshi extends BossBase<KenState> {
 			case "rest":
 				this.vx *= 0.8;
 				if (this.st > (this.fury ? 24 : 40)) {
-					// 道場：一度 おこったら もう一度 刀の 雨も
+					// 道場：一度怒ったらもう一度刀の雨も
 					if (
 						!this.mid &&
 						this.angry &&
@@ -836,8 +836,8 @@ export class Kenshi extends BossBase<KenState> {
 	}
 
 	/**
-	 * 中ボスの おわり：黒い 光が 画面の 上を よこぎる → 気づいて（!）→ おって とびさる。
-	 * 空へ とんだら true（ふつうの 落下は しない）
+	 * 中ボスの終わり：黒い光が画面の上を横切る→気づいて（!）→追って飛び去る。
+	 * 空へ飛んだら true（普通の落下はしない）
 	 */
 	private chaseTick(w: World): boolean {
 		const s = this.st;
@@ -847,7 +847,7 @@ export class Kenshi extends BossBase<KenState> {
 		}
 		if (s === 22) sfx.glint();
 		if (!this.gone) {
-			// 光を 目で おい、頭の 上を とおりすぎたら とびあがって おう
+			// 光を目で追い、頭の上を通り過ぎたら飛び上がって追う
 			if (s >= 22 && this.chase) this.dir = this.chase.cx < this.cx ? -1 : 1;
 			const passed = !!this.chase && this.chase.cx > this.cx + 24;
 			if (s < 40 || (!passed && s < 100)) return false;
@@ -868,7 +868,7 @@ export class Kenshi extends BossBase<KenState> {
 		return true;
 	}
 
-	/** 道場で まけた：ひざを つく → 立って うなずく → 右上（黒幕の ほう）を 刀で さす → とびさる */
+	/** 道場で負けた：ひざをつく→立ってうなずく→右上（黒幕のほう）を刀で指す→飛び去る */
 	private farewellTick(w: World): boolean {
 		const s = this.st;
 		if (s === 60) this.face(w);
@@ -940,7 +940,7 @@ export class Kenshi extends BossBase<KenState> {
 			);
 			// 気づいた！
 			if (this.mid && s >= 22 && !this.gone) bang(c, this.cx, this.bottom - 44);
-			// 刀の さきが きらっと 光る
+			// 刀の先がきらっと光る
 			if (!this.mid && s >= 110 && s < 146 && s % 8 < 4) {
 				const gx = Math.round(this.cx + this.dir * 20);
 				const gy = Math.round(this.bottom - 29);
@@ -950,7 +950,7 @@ export class Kenshi extends BossBase<KenState> {
 			}
 			return;
 		}
-		// いっせんの 予告の 線
+		// いっせんの予告の線
 		if (this.state === "flash" && this.hidden && this.st % 6 < 4) {
 			c.fillStyle = "#ff4a5a";
 			c.fillRect(
@@ -961,7 +961,7 @@ export class Kenshi extends BossBase<KenState> {
 			);
 		}
 		if (this.hidden) return;
-		// かまえ：青く 光る
+		// かまえ：青く光る
 		if (this.state === "guard" && this.st % 6 < 4) {
 			c.strokeStyle = "#8ad8ff";
 			c.lineWidth = 1;
@@ -973,7 +973,7 @@ export class Kenshi extends BossBase<KenState> {
 		let dx = 0;
 		if (this.state === "iai" && this.st < this.wind) dx = this.jitter(true);
 		drawSprite(c, s, this.cx + dx, this.bottom + 1, this.dir > 0);
-		// いあい・つきかげの 予告：刀が きらっと 光る
+		// いあい・つきかげの予告：刀がきらっと光る
 		if (
 			(this.state === "iai" && this.st < this.wind && this.st % 8 < 4) ||
 			(this.state === "wave" &&
@@ -992,7 +992,7 @@ export class Kenshi extends BossBase<KenState> {
 // ───────────────── カゲポム ─────────────────
 
 const shadowCache = new Map<string, Sprite>();
-/** ポムの 絵を 影の 色に ぬりかえる（ふちと 目は 赤く 光る） */
+/** ポムの絵を影の色に塗りかえる（ふちと目は赤く光る） */
 export const shadowSprite = (
 	pose: PomPose,
 	ab: Ability,
@@ -1042,7 +1042,7 @@ export class Kage extends BossBase<KageState> {
 	private trail: { x: number; y: number; pose: PomPose; dir: number }[] = [];
 	private dived = false;
 	private bounced = false;
-	/** 生まれる ところ（黒い 光の 位置・影が はがれた 場所・立つ 場所） */
+	/** 生まれるところ（黒い光の位置・影がはがれた場所・立つ場所） */
 	private wx = 0;
 	private wy = 0;
 	private peelX = 0;
@@ -1052,7 +1052,7 @@ export class Kage extends BossBase<KageState> {
 		cx: number,
 		bottom: number,
 		hp: number,
-		/** 黒い 光が ポムの 影から うみだす（黒幕の 手前） */
+		/** 黒い光がポムの影から生み出す（黒幕の手前） */
 		readonly born = false,
 	) {
 		super(cx, bottom, 13, 13, hp);
@@ -1060,7 +1060,7 @@ export class Kage extends BossBase<KageState> {
 		if (born) this.hide(true);
 	}
 
-	/** 黒い 光が 空から おりて ポムの 影に とびこみ、影が はがれて 立つ */
+	/** 黒い光が空から降りてポムの影に飛びこみ、影がはがれて立つ */
 	private birth(w: World): void {
 		const s = this.st;
 		const p = w.player;
@@ -1085,7 +1085,7 @@ export class Kage extends BossBase<KageState> {
 			sfx.mirror();
 		}
 		if (s >= 96) {
-			// 立つ 場所へ すべっていく
+			// 立つ場所へ滑っていく
 			const k = Math.min(1, (s - 96) / 40);
 			this.x =
 				this.peelX - this.w / 2 + (this.homeX - this.peelX + this.w / 2) * k;
@@ -1150,7 +1150,7 @@ export class Kage extends BossBase<KageState> {
 					this.face(w);
 					sfx.suck();
 				}
-				// すいよせる（ポムが 同じ 高さで 前に いるとき）
+				// 吸い寄せる（ポムが同じ高さで前にいるとき）
 				if (
 					this.st < k &&
 					Math.abs(p.cy - this.cy) < 24 &&
@@ -1219,7 +1219,7 @@ export class Kage extends BossBase<KageState> {
 			w.shake(12, 3);
 			se.stomp();
 			if (this.fury && !this.bounced) {
-				// おこると はねかえって もう いちど
+				// 怒ると跳ね返ってもう一度
 				this.bounced = true;
 				this.dir = -this.dir;
 				this.st = 8;
@@ -1240,7 +1240,7 @@ export class Kage extends BossBase<KageState> {
 			this.go("dizzy");
 			this.st = 20;
 		}
-		// のこぞう（おこると いつも、ダッシュと かがみの ときも）
+		// 残像（怒るといつも、ダッシュとかがみのときも）
 		if (
 			this.t % 3 === 0 &&
 			(this.angry || this.state === "dash" || this.state === "mirror")
@@ -1295,7 +1295,7 @@ export class Kage extends BossBase<KageState> {
 				drawWisp(c, this.wx, this.wy, this.t, 0.9);
 				return;
 			}
-			// 影が 地面から はがれて 立ちあがる
+			// 影が地面からはがれて立ち上がる
 			const k = Math.min(1, (s - 60) / 30);
 			const pose: PomPose =
 				s < 96 ? "stand" : Math.floor(s / 5) % 2 ? "run1" : "run2";
@@ -1322,7 +1322,7 @@ export class Kage extends BossBase<KageState> {
 		if (this.state === "dash" && this.st < (this.fury ? 16 : 26))
 			dx = this.jitter(true);
 		if (this.state === "roar" || this.state === "dying") dx = this.jitter(true);
-		// かがみの 予告：むらさきに 光る
+		// かがみの予告：紫に光る
 		if (this.state === "mirror" && this.st < 30 && this.st % 6 < 3) {
 			c.fillStyle = "#b07aff55";
 			c.beginPath();
@@ -1334,9 +1334,9 @@ export class Kage extends BossBase<KageState> {
 	}
 }
 
-// ───────────────── 物語の 出番 ─────────────────
+// ───────────────── 物語の出番 ─────────────────
 
-/** 「!」（気づいた しるし） */
+/** 「!」（気づいた印） */
 const bang = (c: CanvasRenderingContext2D, x: number, y: number): void => {
 	const bx = Math.round(x);
 	const by = Math.round(y);
@@ -1348,8 +1348,8 @@ const bang = (c: CanvasRenderingContext2D, x: number, y: number): void => {
 };
 
 /**
- * カゲポムの 伏線：遠くの 足場に あらわれて ポムを 見つめ、くすっと わらって
- * 影の ように とけ、小さな 黒い 光に なって にげる。さわっても いたくない。
+ * カゲポムの伏線：遠くの足場に現れてポムを見つめ、くすっと笑って
+ * 影のように溶け、小さな黒い光になって逃げる。触っても痛くない。
  */
 export class Peek extends Entity {
 	private dir = -1;
@@ -1368,7 +1368,7 @@ export class Peek extends Entity {
 		this.t++;
 		const p = w.player;
 		this.dir = p.cx < this.cx ? -1 : 1;
-		// 近づかれたら すぐ きえる
+		// 近づかれたらすぐ消える
 		if (!this.melt && (this.t > 110 || Math.abs(p.cx - this.cx) < 48))
 			this.melt = 1;
 		if (this.t === 60) sfx.giggle();
@@ -1401,8 +1401,8 @@ export class Peek extends Entity {
 }
 
 /**
- * 黒幕との たたかいに かけつける 剣士（みかた。当たらない）。
- * 画面の 左から とびこみ → 刀が 光り → 黒幕の 高さを いっせん（結晶が ぜんぶ くだける）→ ポムに うなずいて とびさる。
+ * 黒幕との戦いに駆けつける剣士（味方。当たらない）。
+ * 画面の左から飛びこみ→刀が光り→黒幕の高さをいっせん（結晶が全部砕ける）→ポムにうなずいて飛び去る。
  */
 export class KenshiAlly extends Entity {
 	private dir = 1;
@@ -1451,7 +1451,7 @@ export class KenshiAlly extends Entity {
 			sfx.glint();
 		}
 		if (s === 60) {
-			// いっせん：黒幕の 高さを 画面の はしから はしまで
+			// いっせん：黒幕の高さを画面の端から端まで
 			this.lineY = this.nox.cy;
 			this.lineX0 = w.camX + 6;
 			this.lineX1 = w.camX + W - 6;
@@ -1479,7 +1479,7 @@ export class KenshiAlly extends Entity {
 
 	draw(c: CanvasRenderingContext2D): void {
 		const s = this.t;
-		// いっせんの あと
+		// いっせんのあと
 		if (s >= 60 && s < 76) {
 			const k = (s - 60) / 16;
 			c.fillStyle = s < 64 ? "#ffffff" : `rgba(255,120,140,${1 - k})`;
@@ -1509,7 +1509,7 @@ export class KenshiAlly extends Entity {
 			this.bottom + 1 + (nod ? 1 : 0),
 			this.dir > 0,
 		);
-		// 刀が 光る（予告）
+		// 刀が光る（予告）
 		if (s >= 40 && s < 60 && s % 8 < 4) {
 			c.fillStyle = "#ffffff";
 			const gx = Math.round(this.cx + this.dir * 10);
@@ -1526,7 +1526,7 @@ const row = (inner: string): string => `X${inner}X`;
 const rep = (s: string, n: number): string[] => Array<string>(n).fill(s);
 const dots = (n: number): string => ".".repeat(n);
 
-/** 剣士の 道場（本気の たたかい）と カゲポムの 部屋。どちらも 14行・まんなかの 床は 立てる */
+/** 剣士の道場（本気の戦い）とカゲポムの部屋。どちらも14行・真ん中の床は立てる */
 export const RIVAL_ROOM: Record<"kenshi" | "kage", RoomDef> = {
 	kenshi: {
 		sky: "ruins",
@@ -1558,7 +1558,7 @@ export const RIVAL_ROOM: Record<"kenshi" | "kage", RoomDef> = {
 	},
 };
 
-/** 剣士の 道場への 道。屋根の ある 回廊（てつの とびらは スイッチで しばらく ひらく）→ 風の 塔 → 道場 */
+/** 剣士の道場への道。屋根のある回廊（鉄の扉はスイッチでしばらく開く）→風の塔→道場 */
 const hall = (): string[] => {
 	const r: string[][] = [];
 	for (let y = 0; y < 14; y++)
@@ -1571,7 +1571,7 @@ const hall = (): string[] => {
 	put(36, 4, "o.o.o");
 	put(35, 5, "=====");
 	put(17, 8, "===");
-	// てつの とびら（天井まで）
+	// 鉄の扉（天井まで）
 	for (let y = 2; y <= 11; y++) r[y][30] = "H";
 	put(2, 11, "P");
 	put(8, 11, "w");
@@ -1585,10 +1585,10 @@ const hall = (): string[] => {
 	return r.map((x) => x.join(""));
 };
 
-/** 風の 塔：左右 こうごの 棚を のぼる。ときどき 左へ 強い 風 */
+/** 風の塔：左右交互の棚を登る。時々左へ強い風 */
 const tower = (): string[] => {
 	const w = (inner: string): string => {
-		if (inner.length !== 18) throw new Error(`塔の 行の 長さ ${inner.length}`);
+		if (inner.length !== 18) throw new Error(`塔の行の長さ${inner.length}`);
 		return `X${inner}X`;
 	};
 	return [
@@ -1635,7 +1635,7 @@ export const RIVAL_ROAD: RoomDef[] = [
 	},
 ];
 
-/** ボスラッシュの はじまりの 部屋：すきな コピーを 1つ えらぶ（* に ならぶ） */
+/** ボスラッシュの始まりの部屋：好きなコピーを1つ選ぶ（* に並ぶ） */
 export const RUSH_GIFTS: Ability[] = [
 	"sword",
 	"axe",

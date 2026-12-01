@@ -1,7 +1,7 @@
 /**
- * 1秒 60回の 固定ステップで step を 回し、画面の 更新ごとに draw を 呼ぶ。
- * 120Hz の 画面でも 動きの 速さは かわらない。重くて おくれたときは 5ステップまで 取りもどし、
- * それ以上は 捨てる（タブを もどしたときに 早送りに ならないように）。
+ * 1秒60回の固定ステップで step を回し、画面の更新ごとに draw を呼ぶ。
+ * 120Hz の画面でも動きの速さは変わらない。重くて遅れたときは5ステップまで取り戻し、
+ * それ以上は捨てる（タブを戻したときに早送りにならないように）。
  */
 export const startLoop = (step: () => void, draw: () => void): void => {
 	const DT = 1000 / 60;
@@ -10,7 +10,7 @@ export const startLoop = (step: () => void, draw: () => void): void => {
 	const frame = (now: number) => {
 		let d = Math.min(now - last, 250);
 		last = now;
-		// 60Hz の 画面の ゆらぎ（16.2〜17.1ms）で 0回・2回に ならないように ぴったりに 寄せる
+		// 60Hz の画面の揺らぎ（16.2〜17.1ms）で0回・2回にならないようにぴったりに寄せる
 		if (Math.abs(d - DT) < 1) d = DT;
 		acc += d;
 		let n = 0;

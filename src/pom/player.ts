@@ -1,32 +1,32 @@
 // ポム（プレイヤー）。
 //
-// 動きの 決まり：
-// - ←→：いどう。同じ 向きを すばやく 2回 おすと ダッシュ（おしている あいだ 続く。空中でも いきおいが 残る）。
-// - A：ジャンプ。空中で もう一度 A で ふくらむ（ふくらむと A の 連打で 飛びつづけられる）。
-//   ドラゴンの ときは ふくらまずに はばたく（ふくらむより 速く 飛べる）。
-//   着地の 直前に おした A は ジャンプの 先行入力に する（ふくらまない）。
-//   ふくらみは B・↓・C で 空気の 玉に して はきだす。
-// - ↓：しゃがむ（当たり判定が 低く なる・強風でも ふんばれる）。しゃがんで A か B で スライディング（どの 能力でも 同じ）。
-//   雲や 動く 床の 上では ↓ ＋ A で 下りる。
-// - B：すいこむ（能力なし）。口に 入れたら B で 星を はく・↓ で のみこむ（能力が あれば コピー）。
-//   B を おしたまま なら まとめて すいこむ（数が 多いほど 強い 星）。ちがう 能力を 2つ 以上 のみこむと コピールーレット。
-//   能力が あると B は 能力の 技。どの 能力も 同じ 組みあわせで 技が かわる：
-//     B（地面）・ダッシュ中 B・空中 B・↑＋B・空中で ↓＋B・B を おしつづけて はなす（ため）。
-//   技の 一覧は consts.ts の ABILITY_HINT。つなげられる 技（剣の 3れんぞく など）は 技の とちゅうで B。
-// - C：能力を なかま（ヘルパー）に して よびだす。なかまが いるときや ↓ ＋ C は 能力を 星に して すてる。
-// - すてる ボタン（V・Backspace・パッドの セレクト・画面の「すてる」）：能力を 星に して すてる。
-//   能力が ないときに C で なかまを もどして、その 能力を もらう。
-// - ダメージを 受けると 能力は 星に なって 飛び出す。口に 入れた ものは そのまま。
+// 動きの決まり：
+// - ←→：移動。同じ向きを素早く2回押すとダッシュ（押している間続く。空中でも勢いが残る）。
+// - A：ジャンプ。空中でもう一度Aでふくらむ（ふくらむとAの連打で飛び続けられる）。
+//   ドラゴンのときはふくらまずに羽ばたく（ふくらむより速く飛べる）。
+//   着地の直前に押したAはジャンプの先行入力にする（ふくらまない）。
+//   ふくらみはB・↓・Cで空気の玉にして吐き出す。
+// - ↓：しゃがむ（当たり判定が低くなる・強風でも踏ん張れる）。しゃがんでAかBでスライディング（どの能力でも同じ）。
+//   雲や動く床の上では↓＋Aで下りる。
+// - B：吸いこむ（能力なし）。口に入れたらBで星を吐く・↓で飲みこむ（能力があればコピー）。
+//   Bを押したままならまとめて吸いこむ（数が多いほど強い星）。違う能力を2つ以上飲みこむとコピールーレット。
+//   能力があるとBは能力の技。どの能力も同じ組み合わせで技が変わる：
+//     B（地面）・ダッシュ中B・空中B・↑＋B・空中で↓＋B・Bを押し続けて離す（ため）。
+//   技の一覧は consts.ts の ABILITY_HINT。つなげられる技（剣の3連続など）は技の途中でB。
+// - C：能力をなかま（ヘルパー）にして呼び出す。なかまがいるときや↓＋Cは能力を星にして捨てる。
+// - 捨てるボタン（V・Backspace・パッドのセレクト・画面の「すてる」）：能力を星にして捨てる。
+//   能力がないときにCでなかまを戻して、その能力をもらう。
+// - ダメージを受けると能力は星になって飛び出す。口に入れたものはそのまま。
 //
-// 場所の 決まり：
-// - 水の 中：A で およぐ（水面近くで A なら 水から とびだす）。B は どの 能力でも 水てっぽう
-//   （↑＋B で 上・↓＋B で 下へ。下へ うつと すこし うきあがる）。ふくらみは ぬける。
-// - 氷の 床：すべる（こおりの スケートは ながく すべれる）。バネキノコ：はねる（A を おしていると もっと 高く）。
-// - 強風：おされる。しゃがむ・かべの かげ・いしで たえる。パラソルで 空中に いると 風に のって 遠くへ。
-// - 溶岩：いたくて 高く はねあがる（むてき中でも はねる）。とげ（床・天井）：いたい（ユニコーンの とっしん中は へいき）。
+// 場所の決まり：
+// - 水の中：Aで泳ぐ（水面近くでAなら水から飛び出す）。Bはどの能力でも水鉄砲
+//   （↑＋Bで上・↓＋Bで下へ。下へ撃つと少し浮き上がる）。ふくらみは抜ける。
+// - 氷の床：滑る（こおりのスケートは長く滑れる）。バネキノコ：跳ねる（Aを押しているともっと高く）。
+// - 強風：押される。しゃがむ・壁の陰・いしで耐える。パラソルで空中にいると風に乗って遠くへ。
+// - 溶岩：痛くて高く跳ね上がる（無敵中でも跳ねる）。トゲ（床・天井）：痛い（ユニコーンの突進中は平気）。
 //
-// 技の しくみ：this.act に いま 出している 技（MOVES の 1つ）を 入れ、毎フレーム step() で 動かす。
-// 技は 長さ（len）で おわる。dive の 技は 着地で おわり、diveLand() で 着地の わざ（地を はう 波など）を 出す。
+// 技のしくみ：this.act に今出している技（MOVESの1つ）を入れ、毎フレーム step() で動かす。
+// 技は長さ（len）で終わる。dive の技は着地で終わり、diveLand() で着地の技（地をはう波など）を出す。
 
 import type { Button, Input } from "../shared/input";
 import { drawSprite, type Sprite } from "../shared/pixel";
@@ -100,14 +100,14 @@ export type Mode =
 type HurtKind = "enemy" | "spike" | "ceil" | "lava";
 
 const SUCK_RANGE = 60;
-/** 1つ すいこんでから まだ 引きよせて いる ものを まつ 長さ（B を おしたまま） */
+/** 1つ吸いこんでから、まだ引き寄せているものを待つ長さ（Bを押したまま） */
 const GULP_WAIT = 40;
-/** 2回 おしで ダッシュに なる 間（フレーム） */
+/** 2回押しでダッシュになる間隔（フレーム） */
 const DOUBLE_TAP = 14;
 const SLIDE_T = 26;
-/** でんきの まくが 大ほうでんに なるまで（フレーム） */
+/** でんきの膜が大放電になるまで（フレーム） */
 const SPARK_FULL = 50;
-/** ため：B を おしつづけて 技が 出せるように なるまで（フレーム） */
+/** ため：Bを押し続けて技が出せるようになるまで（フレーム） */
 const CHARGE: Partial<Record<Ability, number>> = {
 	sword: 40,
 	axe: 50,
@@ -115,7 +115,7 @@ const CHARGE: Partial<Record<Ability, number>> = {
 	cutter: 40,
 	witch: 45,
 };
-/** ためて いる 見た目に なるまで */
+/** ためている見た目になるまで */
 const CHARGE_SHOW = 14;
 
 type MoveId =
@@ -168,26 +168,26 @@ type MoveId =
 	| "uStomp";
 
 interface MoveDef {
-	/** 長さ（フレーム）。dive は 着地まで */
+	/** 長さ（フレーム）。dive は着地まで */
 	len: number;
-	/** 技の あいだ ←→ で うごける はやさ */
+	/** 技の間に←→で動ける速さ */
 	mv?: number;
-	/** 横の いきおいは 技が きめる */
+	/** 横の勢いは技が決める */
 	free?: boolean;
-	/** むてき（はじめから この フレームまで。とげも へいき・溶岩は べつ） */
+	/** 無敵（初めからこのフレームまで。トゲも平気・溶岩は別） */
 	inv?: number;
-	/** 下へ おりる 技：着地で おわる */
+	/** 下へ降りる技：着地で終わる */
 	dive?: boolean;
-	/** A で ジャンプして ぬけられる（いきおいは のこる） */
+	/** Aでジャンプして抜けられる（勢いは残る） */
 	jumpOut?: boolean;
-	/** この 技の とちゅうで B を おすと つながる 技と、つなげられる フレーム */
+	/** この技の途中でBを押すとつながる技と、つなげられるフレーム */
 	next?: MoveId;
 	link?: number;
-	/** くるくる まわる（向きを 交互に 描く） */
+	/** くるくる回る（向きを交互に描く） */
 	spin?: boolean;
-	/** かべに ぶつかると はねかえって おわる */
+	/** 壁にぶつかると跳ね返って終わる */
 	bump?: boolean;
-	/** ぶつかった かべが この 道具で こわせるなら こわして すすむ */
+	/** ぶつかった壁がこの道具で壊せるなら壊して進む */
 	tool?: Tool;
 	pose?: PomPose;
 	grav?: number;
@@ -203,14 +203,14 @@ const MOVES: Record<MoveId, MoveDef> = {
 	hamUp: { len: 22, mv: 0.6 },
 	hamPound: { len: DIVE, mv: 0.4, dive: true, fall: 7, pose: "dive" },
 	hamGiga: { len: 34, mv: 0 },
-	// パラソル：3れんぞく ふり・たて とっしん・くるくる上昇・かさおとし
+	// パラソル：3連続振り・たて突進・くるくる上昇・かさおとし
 	paraSwing: { len: 16, mv: 0.8, next: "paraSwing2", link: 6 },
 	paraSwing2: { len: 16, mv: 0.8, next: "paraTwirl", link: 6 },
 	paraTwirl: { len: 26, mv: 1, spin: true },
 	paraRush: { len: 30, free: true, bump: true, jumpOut: true, tool: "star" },
 	paraHeli: { len: 34, mv: 1.2 },
 	paraDive: { len: DIVE, mv: 0.6, dive: true, fall: 6, pose: "dive" },
-	// ほのお（B おしっぱなしの 火の いきは 技でなく holdB）
+	// ほのお（B押しっぱなしの火の息は技でなく holdB）
 	fireDash: {
 		len: 26,
 		free: true,
@@ -239,11 +239,11 @@ const MOVES: Record<MoveId, MoveDef> = {
 	},
 	sparkBolt: { len: 26, mv: 0 },
 	sparkDrop: { len: DIVE, mv: 0.5, dive: true, fall: 6, pose: "dive" },
-	// ブーメラン（なげるのは 技でなく すぐ 出る）
+	// ブーメラン（投げるのは技でなくすぐ出る）
 	cutChop: { len: 12, mv: 0.6 },
 	cutDash: { len: 22, free: true, spin: true, bump: true, tool: "blade" },
 	cutDrop: { len: DIVE, mv: 0.6, dive: true, fall: 5, spin: true },
-	// いし（いしに なる・ごろごろは mode "stone"）
+	// いし（石になる・ごろごろは mode "stone"）
 	rockUp: { len: 26, mv: 0.8, inv: 16 },
 	// 剣
 	sw1: { len: 13, mv: 0.5, next: "sw2", link: 5 },
@@ -260,7 +260,7 @@ const MOVES: Record<MoveId, MoveDef> = {
 	axAir: { len: 22, mv: 1, grav: 0.18 },
 	axDrop: { len: DIVE, mv: 0.4, dive: true, fall: 6.5, pose: "dive" },
 	axWhirl: { len: 64, mv: 1.1, spin: true },
-	// ドラゴン（火の玉と 火の いきは すぐ 出る・はばたきは A）
+	// ドラゴン（火の玉と火の息はすぐ出る・羽ばたきはA）
 	dTriple: { len: 16, mv: 0.5 },
 	dDive: {
 		len: DIVE,
@@ -270,7 +270,7 @@ const MOVES: Record<MoveId, MoveDef> = {
 		fall: 6,
 		pose: "dive",
 	},
-	// 魔女（星と 足場は すぐ 出る）
+	// 魔女（星と足場はすぐ出る）
 	wBroom: {
 		len: 36,
 		free: true,
@@ -305,7 +305,7 @@ const MOVES: Record<MoveId, MoveDef> = {
 	uStomp: { len: DIVE, mv: 0.5, dive: true, fall: 6, pose: "dive" },
 };
 
-/** ユニコーンの 技（にじの あとが のこる） */
+/** ユニコーンの技（虹の跡が残る） */
 const RAINBOW_MOVES = new Set<MoveId>([
 	"uCharge",
 	"uUpper",
@@ -321,19 +321,19 @@ const RAINBOW = [
 	"#b88aff",
 ];
 
-/** いま 出している 技 */
+/** 今出している技 */
 interface Act {
 	id: MoveId;
-	/** 技を はじめてからの フレーム（0 から） */
+	/** 技を始めてからのフレーム（0から） */
 	k: number;
 	len: number;
-	/** この 技で もう 当てた 相手 */
+	/** この技でもう当てた相手 */
 	hit: Set<Entity>;
-	/** 技ごとの メモ（ダッシュから 出した・いなずまの 先 など） */
+	/** 技ごとのメモ（ダッシュから出した・稲妻の先など） */
 	n: number;
 }
 
-/** その フレームの 動きの 数値（技や 場所で かえる） */
+/** そのフレームの動きの数値（技や場所で変わる） */
 interface Phys {
 	maxV: number;
 	acc: number;
@@ -342,14 +342,14 @@ interface Phys {
 	freeX: boolean;
 }
 
-/** ぶきの 描きかた */
+/** 武器の描き方 */
 interface WeaponDraw {
 	kind: Weapon;
 	/** 0〜15（0＝前・4＝下・12＝上） */
 	step: number;
 	x: number;
 	y: number;
-	/** 体の 後ろに 描く */
+	/** 体の後ろに描く */
 	back: boolean;
 	scale?: number;
 }
@@ -363,7 +363,7 @@ export class Player {
 	vy = 0;
 	dir = 1;
 	onGround = false;
-	/** 乗っている 動く 床 */
+	/** 乗っている動く床 */
 	ride: Entity | null = null;
 	hp = MAX_HP;
 	inv = 0;
@@ -371,20 +371,20 @@ export class Player {
 	mode: Mode = "normal";
 	modeT = 0;
 	ability: Ability = "none";
-	/** 口の 中身。kinds＝のみこんだ ちがう 能力（2つ 以上で コピールーレット） */
+	/** 口の中身。kinds＝飲みこんだ違う能力（2つ以上でコピールーレット） */
 	mouth: { ability: Ability; count: number; kinds: Ability[] } | null = null;
-	/** コピールーレット：list を じゅんに まわす（i＝いまの もの） */
+	/** コピールーレット：list を順に回す（i＝今のもの） */
 	roulette: { list: Ability[]; i: number; t: number; at: number } | null = null;
-	/** 口に 入ってから たった 時間（すいこみ中に 2つめ・3つめを まつ） */
+	/** 口に入ってから経った時間（吸いこみ中に2つ目・3つ目を待つ） */
 	private gulpT = 0;
 	dying = false;
 	t = 0;
 	dashing = false;
 	ducking = false;
 	swimming = false;
-	/** パラソルで ふわり 中 */
+	/** パラソルでふわり中 */
 	gliding = false;
-	/** ドラゴンの はばたきで 飛んでいる */
+	/** ドラゴンの羽ばたきで飛んでいる */
 	flying = false;
 
 	private coyote = 0;
@@ -399,27 +399,27 @@ export class Player {
 	private tapDir = 0;
 	private tapT = -99;
 	private dashDir = 0;
-	/** スライディングを 当てた 直後：さわっても いたくない */
+	/** スライディングを当てた直後：触っても痛くない */
 	private guardT = 0;
-	/** 大技の あとの すき（うごけない） */
+	/** 大技のあとのすき（動けない） */
 	private lagT = 0;
-	/** いま 出している 技 */
+	/** 今出している技 */
 	private act: Act | null = null;
-	/** 技の とちゅうで おした B（つぎの 技へ つなぐ） */
+	/** 技の途中で押したB（次の技へつなぐ） */
 	private bufB = 0;
-	/** B おしっぱなしの 技（火の いき・こおりの いき・でんきの まく・ドラゴンの 火） */
+	/** B押しっぱなしの技（火の息・氷の息・でんきの膜・ドラゴンの火） */
 	private holding = false;
-	/** B を おしつづけた フレーム（ため） */
+	/** Bを押し続けたフレーム（ため） */
 	private chargeT = 0;
-	/** 空中で 1回だけ の 技を つかった しるし（着地で もどる） */
+	/** 空中で1回だけの技を使った印（着地で戻る） */
 	private airUsed = new Set<string>();
-	/** いし：ごろごろ ころがる のこり・ずしんと おちる */
+	/** いし：ごろごろ転がる残り・ずしんと落ちる */
 	private roll = 0;
 	private rollAng = 0;
 	private heavy = false;
-	/** にじの あと */
+	/** 虹の跡 */
 	private trail: { x: number; y: number; t: number }[] = [];
-	/** A を いま おしているか（バネキノコで 高く はねる） */
+	/** Aを今押しているか（バネキノコで高く跳ねる） */
 	private jumpHeldNow = false;
 	firing = false;
 	sparking = false;
@@ -439,7 +439,7 @@ export class Player {
 		return this.y + this.h;
 	}
 
-	/** 敵に 当たる 箱（体より 少し 小さい。しゃがみ・スライディングは 低い） */
+	/** 敵に当たる箱（体より少し小さい。しゃがみ・スライディングは低い） */
 	hitbox(): { x: number; y: number; w: number; h: number } {
 		const low = this.ducking || this.mode === "slide";
 		return low
@@ -476,7 +476,7 @@ export class Player {
 		this.resetMoves();
 	}
 
-	/** 技の 状態を ぜんぶ やめる */
+	/** 技の状態を全部やめる */
 	private resetMoves(): void {
 		this.act = null;
 		this.bufB = 0;
@@ -491,7 +491,7 @@ export class Player {
 		this.airUsed.clear();
 	}
 
-	/** 1つ やられて やりなおす とき */
+	/** 1つやられてやり直すとき */
 	refill(): void {
 		this.hp = MAX_HP;
 		this.ability = "none";
@@ -507,7 +507,7 @@ export class Player {
 		if (this.jumpBuf > 0) this.jumpBuf--;
 		if (this.bufB > 0) this.bufB--;
 		this.modeT++;
-		// コピールーレットを まわして いる あいだは うごけない（とめた フレームの B も 技に しない）
+		// コピールーレットを回している間は動けない（止めたフレームのBも技にしない）
 		const spinning = !!this.roulette;
 		if (spinning) this.spinRoulette(w, input);
 		const ctl = this.stun === 0 && this.lagT === 0 && !spinning;
@@ -537,7 +537,7 @@ export class Player {
 		else if (this.coyote > 0) this.coyote--;
 		const canJump = this.onGround || this.coyote > 0;
 
-		// ダッシュ：同じ 向きを すばやく 2回
+		// ダッシュ：同じ向きを素早く2回
 		for (const d of [-1, 1]) {
 			if (!hit(d < 0 ? "left" : "right")) continue;
 			if (
@@ -559,7 +559,7 @@ export class Player {
 		this.updateCharge(w, held, ctl);
 
 		if (this.swimming && (this.mode === "normal" || this.mode === "full")) {
-			// ───── 水の 中 ─────
+			// ───── 水の中 ─────
 			ph.maxV = SWIM_V;
 			ph.acc = 0.1;
 			ph.grav = SWIM_GRAVITY;
@@ -568,7 +568,7 @@ export class Player {
 			const wy = w.waterY ?? 0;
 			if (hit("a")) {
 				if (this.cy < wy + 9) {
-					// 水面から とびだす
+					// 水面から飛び出す
 					this.vy = -JUMP * 0.92;
 					this.jumpHeld = true;
 					se.splash();
@@ -579,7 +579,7 @@ export class Player {
 					w.bubble(this.cx, this.y);
 				}
 			}
-			// どの 能力でも B は 水てっぽう。↑で 上・↓で 下へ（下へ うつと すこし うきあがる）
+			// どの能力でもBは水鉄砲。↑で上・↓で下へ（下へ撃つと少し浮き上がる）
 			if (hit("b") && this.throwT === 0) {
 				if (this.mode === "full") this.spit(w);
 				else {
@@ -601,7 +601,7 @@ export class Player {
 				}
 			} else if (this.mode === "full" && hit("down")) this.startSwallow();
 			if (this.mode === "normal" && hit("c")) this.pressC(w, held);
-			// すてる ボタン：いつでも 能力を 星に して すてる
+			// 捨てるボタン：いつでも能力を星にして捨てる
 			if (hit("d") && this.ability !== "none") this.dropAbility(w, true);
 			if (this.t % 50 === 0) w.bubble(this.mouthX, this.y + 2);
 		} else
@@ -626,7 +626,7 @@ export class Player {
 					ph.maxV = 0;
 					ph.acc = 0.25;
 					const pulling = this.suck(w);
-					// 1つ 入っても B を おしたまま まだ 引きよせて いれば まとめて すいこむ
+					// 1つ入ってもBを押したまま、まだ引き寄せていればまとめて吸いこむ
 					if (this.mouth) this.gulpT++;
 					if (
 						this.mouth &&
@@ -637,7 +637,7 @@ export class Player {
 						this.gulpT = 0;
 						se.gulp();
 					} else if (this.mouth) {
-						// まだ すいこみ中
+						// まだ吸いこみ中
 					} else if (!held("b") && this.modeT > 16) {
 						this.mode = "normal";
 						this.modeT = 0;
@@ -663,7 +663,7 @@ export class Player {
 						this.mouth = null;
 						this.mode = "normal";
 						this.modeT = 0;
-						// ちがう 能力を 2つ 以上 のみこんだら ルーレットで きめる
+						// 違う能力を2つ以上飲みこんだらルーレットで決める
 						if (kinds.length >= 2)
 							this.roulette = {
 								list: kinds,
@@ -688,7 +688,7 @@ export class Player {
 					if (this.modeT % 5 === 0 && this.onGround)
 						w.dust(this.cx - this.dir * 5, this.bottom);
 					if (this.modeT > 8 && hit("a") && canJump) {
-						// すべりながら ジャンプ：いきおいを のこす
+						// 滑りながらジャンプ：勢いを残す
 						this.mode = "normal";
 						this.modeT = 0;
 						this.dashing = ix === this.dir;
@@ -706,7 +706,7 @@ export class Player {
 			}
 		this.updateTrail();
 
-		// ダッシュを やめる：手を はなした・ふりかえった・技を 出した
+		// ダッシュをやめる：手を離した・振り返った・技を出した
 		if (
 			this.dashing &&
 			(ix !== this.dashDir ||
@@ -720,14 +720,14 @@ export class Player {
 		)
 			this.dashing = false;
 
-		// 短く おすと 低く とぶ
+		// 短く押すと低く跳ぶ
 		if (this.jumpHeld && !held("a")) {
 			if (this.vy < 0) this.vy *= 0.45;
 			this.jumpHeld = false;
 		}
 		if (this.vy >= 0) this.jumpHeld = false;
 
-		// 横：おした 向きへは acc で 速く、止まる・ふりかえるは 地面なら すばやく（氷の 上は すべる）
+		// 横：押した向きへは acc で速く、止まる・振り返るは地面なら素早く（氷の上は滑る）
 		if (!ph.freeX) {
 			let acc = ph.acc;
 			if (icy) acc = this.dashing ? 0.08 : 0.05;
@@ -742,11 +742,11 @@ export class Player {
 			else if (this.vx < target) this.vx = Math.min(target, this.vx + a);
 			else if (this.vx > target) this.vx = Math.max(target, this.vx - a);
 		}
-		// たて
+		// 縦
 		if (this.vy > ph.maxFall) this.vy = Math.max(ph.maxFall, this.vy - 0.35);
 		else this.vy = Math.min(ph.maxFall, this.vy + ph.grav);
 
-		// 強風に おされる（その フレームだけ 横に 足す）
+		// 強風に押される（そのフレームだけ横に足す）
 		const drift = this.windDrift(w);
 		this.vx += drift;
 		const wasGround = this.onGround;
@@ -774,7 +774,7 @@ export class Player {
 		else if (this.onCeilSpike(w)) this.hurt(w, this.cx, "ceil");
 	}
 
-	/** ふつうの ときの 入力（技・ジャンプ・はばたき・B・C） */
+	/** 普通のときの入力（技・ジャンプ・羽ばたき・B・C） */
 	private normal(
 		w: World,
 		held: (b: Button) => boolean,
@@ -789,7 +789,7 @@ export class Player {
 		}
 		this.holdB(w, held);
 		if (this.act) {
-			// でんきの 大ほうでん（はなした しゅんかん）
+			// でんきの大放電（離した瞬間）
 			this.runAct(w, held, hit, ix, canJump, ph);
 			return;
 		}
@@ -807,7 +807,7 @@ export class Player {
 		else if (this.dashing) ph.maxV = DASH;
 		if (this.chargeT >= CHARGE_SHOW && CHARGE[this.ability])
 			ph.maxV = Math.min(ph.maxV, 0.9);
-		// パラソル：空中では ゆっくり おちる（↓ で はやく）
+		// パラソル：空中ではゆっくり落ちる（↓で速く）
 		if (
 			this.ability === "parasol" &&
 			!this.onGround &&
@@ -817,7 +817,7 @@ export class Player {
 			this.gliding = true;
 			ph.maxFall = 1;
 		}
-		// ドラゴン：はばたいて 飛ぶ（ふくらむより 速い）
+		// ドラゴン：羽ばたいて飛ぶ（ふくらむより速い）
 		if (this.flying) {
 			if (this.onGround || this.ability !== "dragon") this.flying = false;
 			else {
@@ -851,11 +851,11 @@ export class Player {
 			return;
 		}
 		if (this.mode === "normal" && hit("c")) this.pressC(w, held);
-		// すてる ボタン：いつでも 能力を 星に して すてる
+		// 捨てるボタン：いつでも能力を星にして捨てる
 		if (hit("d") && this.ability !== "none") this.dropAbility(w, true);
 	}
 
-	/** 水に 入った・出た */
+	/** 水に入った・出た */
 	private updateWater(w: World): void {
 		const wy = w.waterY;
 		const was = this.swimming;
@@ -866,12 +866,12 @@ export class Player {
 			for (let i = 0; i < 4; i++) w.bubble(this.cx + (i - 1.5) * 4, wy + 4);
 			this.vy *= 0.35;
 			this.dashing = false;
-			// 技は 水に 入ると やめる（いしは しずむ）
+			// 技は水に入るとやめる（いしは沈む）
 			const roll = this.roll;
 			this.resetMoves();
 			if (this.mode === "stone" && roll > 0) this.vx *= 0.3;
 			if (this.mode === "puffed" || this.mode === "inhale") {
-				// ふくらみは 水の 中で ぬける
+				// ふくらみは水の中で抜ける
 				if (this.mode === "puffed")
 					w.add(new AirPuff(this.mouthX, this.cy, this.dir));
 				this.mode = "normal";
@@ -883,7 +883,7 @@ export class Player {
 		}
 	}
 
-	/** 強風で 横に 流される ぶん */
+	/** 強風で横に流される分 */
 	private windDrift(w: World): number {
 		if (this.mode === "stone" || this.swimming || this.dying) return 0;
 		const push = w.windPush(this);
@@ -921,7 +921,7 @@ export class Player {
 			return;
 		}
 		if (this.mode === "stone" && fallV > 2.4) {
-			// ずしん：下の ひびわれ・くいを こわし、下の 敵を つぶす
+			// ずしん：下のひび割れ・杭を壊し、下の敵をつぶす
 			w.shake(8, 2);
 			se.thud();
 			w.dust(this.cx, this.bottom);
@@ -932,7 +932,7 @@ export class Player {
 				3,
 				this.cx,
 			);
-			// いんせき（空中で ↓＋B）：地を はう 岩の 波
+			// いんせき（空中で↓＋B）：地をはう岩の波
 			if (this.heavy) {
 				this.waves(w, "rock", "stone", 2);
 				w.shake(12, 3);
@@ -948,7 +948,7 @@ export class Player {
 		}
 	}
 
-	/** 地面で A：雲・動く 床の 上で ↓ なら 下りる・しゃがんで いれば スライディング・ほかは ジャンプ */
+	/** 地面でA：雲・動く床の上で↓なら下りる・しゃがんでいればスライディング・ほかはジャンプ */
 	private groundA(w: World, held: (b: Button) => boolean): void {
 		this.jumpBuf = 0;
 		if (held("down") && (this.onCloud(w) || this.ride)) {
@@ -970,7 +970,7 @@ export class Player {
 		se.jump();
 	}
 
-	/** ドラゴンの はばたき */
+	/** ドラゴンの羽ばたき */
 	private flap(): void {
 		this.flying = true;
 		this.vy = -2.4;
@@ -996,12 +996,12 @@ export class Player {
 		se.swallow();
 	}
 
-	/** スライディングが 敵に 当たった。効いたら true（そのときは いたくない） */
+	/** スライディングが敵に当たった。効いたら true（そのときは痛くない） */
 	slideHit(w: World, e: Entity): boolean {
 		if (!e.hurt(w, 2, this.cx)) return false;
 		this.guardT = 14;
 		if (!e.dead) {
-			// たおしきれない 相手（ボスなど）は はねかえる
+			// 倒しきれない相手（ボスなど）は跳ね返る
 			this.mode = "normal";
 			this.modeT = 0;
 			this.vx = -this.dir * 1.6;
@@ -1010,7 +1010,7 @@ export class Player {
 		return true;
 	}
 
-	/** 足もとの 少し 下に 立てる 場所が ある（先行入力の 判定） */
+	/** 足もとの少し下に立てる場所がある（先行入力の判定） */
 	private groundBelow(w: World): boolean {
 		for (const dy of [4, 10, 16])
 			for (const x of [this.x + 2, this.x + this.w - 2])
@@ -1027,13 +1027,13 @@ export class Player {
 
 	// ───────── 能力：入力 ─────────
 
-	/** B を おした：能力と 組みあわせ（ダッシュ・空中・↑・空中で ↓）で 技を えらぶ */
+	/** Bを押した：能力と組み合わせ（ダッシュ・空中・↑・空中で↓）で技を選ぶ */
 	private pressB(w: World, held: (b: Button) => boolean): void {
 		const up = held("up");
 		const air = !this.onGround;
 		const down = air && held("down");
 		const dash = this.dashing;
-		/** 空中で 1回だけの 技（着地で もどる） */
+		/** 空中で1回だけの技（着地で戻る） */
 		const once = (key: string) => !this.airUsed.has(key);
 		const go = (id: MoveId, n = 0) => this.startAct(id, n);
 		switch (this.ability) {
@@ -1117,7 +1117,7 @@ export class Player {
 		}
 	}
 
-	/** ため：B を おしつづけて 光ったら、はなすと 大技 */
+	/** ため：Bを押し続けて光ったら、離すと大技 */
 	private updateCharge(
 		w: World,
 		held: (b: Button) => boolean,
@@ -1136,7 +1136,7 @@ export class Player {
 				w.sparkle(this.cx, this.cy, 4);
 			}
 			if (!this.act && this.chargeT >= CHARGE_SHOW) {
-				// 光の つぶが あつまってくる
+				// 光の粒が集まってくる
 				if (this.chargeT < need && this.t % 3 === 0) {
 					const a = Math.random() * Math.PI * 2;
 					w.wind(
@@ -1153,7 +1153,7 @@ export class Player {
 		this.chargeT = 0;
 	}
 
-	/** ためて はなした */
+	/** ためて離した */
 	private release(w: World): void {
 		switch (this.ability) {
 			case "sword":
@@ -1174,7 +1174,7 @@ export class Player {
 		}
 	}
 
-	/** B おしっぱなしの 技（火の いき・こおりの いき・でんきの まく・ドラゴンの 火の いき） */
+	/** B押しっぱなしの技（火の息・氷の息・でんきの膜・ドラゴンの火の息） */
 	private holdB(w: World, held: (b: Button) => boolean): void {
 		if (!this.holding) {
 			this.holdT = 0;
@@ -1211,7 +1211,7 @@ export class Player {
 				break;
 			}
 			case "dragon":
-				// 火の玉の あとも おしつづけると 火の いき（ほのおより 太い）
+				// 火の玉のあとも押し続けると火の息（ほのおより太い）
 				if (h > 14) {
 					this.firing = true;
 					if (h % 3 === 1)
@@ -1244,7 +1244,7 @@ export class Player {
 		this.act = null;
 	}
 
-	/** 技を 1フレーム すすめる */
+	/** 技を1フレーム進める */
 	private runAct(
 		w: World,
 		held: (b: Button) => boolean,
@@ -1262,7 +1262,7 @@ export class Player {
 		if (m.grav !== undefined) ph.grav = m.grav;
 		if (m.fall !== undefined) ph.maxFall = m.fall;
 		if (m.dive) ph.grav = 0.5;
-		// パラソルは 技の あいだも ふわり
+		// パラソルは技の間もふわり
 		if (
 			this.ability === "parasol" &&
 			!m.dive &&
@@ -1291,7 +1291,7 @@ export class Player {
 		if (m.dive ? a.k > DIVE : a.k >= a.len) this.endAct();
 	}
 
-	// ───────── 能力：技の 中身 ─────────
+	// ───────── 能力：技の中身 ─────────
 
 	private step(
 		w: World,
@@ -1315,7 +1315,7 @@ export class Player {
 				}
 				break;
 			case "hamSpin":
-				// ぐるぐるハンマー：まわりながら すすむ
+				// ぐるぐるハンマー：回りながら進む
 				this.vx = d * Math.max(0.8, 2.6 - k * 0.05);
 				if (k % 9 === 0) {
 					a.hit.clear();
@@ -1325,7 +1325,7 @@ export class Player {
 				if (k % 6 === 0 && this.smashFront(w, "hammer", 12)) se.hammer();
 				break;
 			case "hamUp":
-				// かちあげ：上の ひびわれ・くいの 下からも こわす
+				// かちあげ：上のひび割れ・杭の下からも壊す
 				if (k === 0 && this.onGround) this.vy = -2.6;
 				if (k === 4) se.whoosh();
 				if (k >= 5 && k <= 11) {
@@ -1338,7 +1338,7 @@ export class Player {
 				}
 				break;
 			case "hamPound":
-				// じならし：まっすぐ おちて 着地で 地を はう 波
+				// じならし：まっすぐ落ちて着地で地をはう波
 				if (k === 0) {
 					this.vy = -1.6;
 					se.whoosh();
@@ -1346,7 +1346,7 @@ export class Player {
 				this.strike(w, this.below(16, 6), 3);
 				break;
 			case "hamGiga":
-				// おおきづち（ため）：2マス 先まで こわす 大ぶり
+				// おおきづち（ため）：2マス先まで壊す大振り
 				if (k === 10) se.whoosh();
 				if (k >= 12 && k <= 18) this.strike(w, this.front(30, 14, 2), 6);
 				if (k === 12) {
@@ -1378,7 +1378,7 @@ export class Player {
 				}
 				break;
 			case "paraTwirl":
-				// 3回目：くるくる まわって まわり じゅうに 当てる
+				// 3回目：くるくる回って周りじゅうに当てる
 				if (k === 0) {
 					se.spin();
 					this.vy = Math.min(this.vy, this.onGround ? -2.2 : -1.4);
@@ -1387,7 +1387,7 @@ export class Player {
 				this.strike(w, this.around(18), 2);
 				break;
 			case "paraRush": {
-				// かさの たて：前の とびどうぐを はじきながら とっしん
+				// かさのたて：前の飛び道具をはじきながら突進
 				this.vx = d * (k < 22 ? 3 : 3 - (k - 22) * 0.3);
 				if (k % 10 === 0) a.hit.clear();
 				this.strike(w, this.front(14, 4, 0), 2);
@@ -1400,7 +1400,7 @@ export class Player {
 				break;
 			}
 			case "paraHeli":
-				// くるくる上昇：かさを まわして ふわっと 上がる
+				// くるくる上昇：傘を回してふわっと上がる
 				if (k === 0) se.spin();
 				if (k < 14) this.vy = Math.max(this.vy - 0.55, -2.8);
 				else {
@@ -1414,7 +1414,7 @@ export class Player {
 				if (k % 8 === 0) se.glide();
 				break;
 			case "paraDive": {
-				// かさおとし：とじた かさで まっすぐ おりる。敵に 当たると はねる
+				// かさおとし：閉じた傘でまっすぐ降りる。敵に当たると跳ねる
 				const got = this.strike(w, this.below(12, 8), 2);
 				if (got.length) {
 					this.vy = -4;
@@ -1426,7 +1426,7 @@ export class Player {
 
 			// ───── ほのお ─────
 			case "fireDash":
-				// 火の玉タックル：むてきで まっすぐ。こおり・つたを とかして すすむ
+				// 火の玉タックル：無敵でまっすぐ。氷・つたを溶かして進む
 				if (k === 0) {
 					se.fire();
 					this.vy = Math.min(this.vy, 0);
@@ -1439,7 +1439,7 @@ export class Player {
 				if (k % 8 === 0) se.fire();
 				break;
 			case "fireRise":
-				// ほのおの はしら：火を ふきおろして 上へ
+				// ほのおのはしら：火を噴き下ろして上へ
 				if (k === 0) {
 					this.vy = -5.4;
 					this.airUsed.add("rise");
@@ -1456,7 +1456,7 @@ export class Player {
 				}
 				break;
 			case "fireMeteor":
-				// 流星おとし：下の こおりを とかしながら おちる。着地で 火が 走る
+				// 流星おとし：下の氷を溶かしながら落ちる。着地で火が走る
 				if (k === 0) {
 					this.vy = Math.max(this.vy, 2);
 					se.fire();
@@ -1468,7 +1468,7 @@ export class Player {
 
 			// ───── こおり ─────
 			case "iceSkate": {
-				// スケート：氷の 上では ながく すべる。足もとの 溶岩は かためて わたる
+				// スケート：氷の上では長く滑る。足もとの溶岩は固めて渡る
 				if (k === 0) {
 					se.icebreath();
 					if (this.onTile(w, TILE.ICE)) a.len += 22;
@@ -1489,7 +1489,7 @@ export class Player {
 				break;
 			}
 			case "iceSpikes":
-				// つらら三本：上と ななめ上へ
+				// つらら三本：上と斜め上へ
 				if (k === 4) {
 					for (const [dx, vy] of [
 						[0, -3.4],
@@ -1502,7 +1502,7 @@ export class Player {
 				}
 				break;
 			case "iceStomp":
-				// しもふみ：下の 溶岩を かためて その上に おりる
+				// しもふみ：下の溶岩を固めてその上に降りる
 				if (k === 0) {
 					this.vy = Math.max(this.vy, 1.5);
 					se.icebreath();
@@ -1519,7 +1519,7 @@ export class Player {
 
 			// ───── でんき ─────
 			case "sparkBurst": {
-				// 大ほうでん：ひろがる でんきの わ
+				// 大放電：広がる電気の輪
 				if (k === 0) {
 					se.burst();
 					w.flash(3);
@@ -1538,7 +1538,7 @@ export class Player {
 				break;
 			}
 			case "sparkRush":
-				// いなずまタックル：むてきで まっすぐ
+				// いなずまタックル：無敵でまっすぐ
 				this.vx = d * (k < 18 ? 3.6 : 3.6 - (k - 18) * 0.5);
 				if (k % 6 === 0) {
 					a.hit.clear();
@@ -1548,7 +1548,7 @@ export class Player {
 				this.smashFront(w, "star", 10);
 				break;
 			case "sparkBolt": {
-				// かみなりの はしら：頭の 上へ のびる。ほしブロックは つきやぶる
+				// かみなりのはしら：頭の上へ伸びる。ほしブロックは突き破る
 				const tx = Math.floor(this.cx / T);
 				const ty0 = Math.floor((this.y - 2) / T);
 				let top = this.y - 96;
@@ -1573,7 +1573,7 @@ export class Player {
 				break;
 			}
 			case "sparkDrop":
-				// ずどん：おりて 着地で 地を はう でんき
+				// ずどん：降りて着地で地をはう電気
 				if (k === 0) {
 					this.vy = Math.max(this.vy, 2);
 					se.spark();
@@ -1584,13 +1584,13 @@ export class Player {
 
 			// ───── ブーメラン ─────
 			case "cutChop":
-				// てがたな（ブーメランが とんでいる あいだ）
+				// てがたな（ブーメランが飛んでいる間）
 				if (k === 0) se.slash();
 				if (k >= 2 && k <= 6) this.strike(w, this.front(14, 4, 0), 1);
 				if (k === 2) this.smashFront(w, "blade", 10);
 				break;
 			case "cutDash":
-				// せんぷう切り：刃を まわして とっしん
+				// せんぷう切り：刃を回して突進
 				if (k === 0) se.spin();
 				this.vx = d * (k < 16 ? 3.4 : 3.4 - (k - 16) * 0.5);
 				if (k % 8 === 0) a.hit.clear();
@@ -1598,7 +1598,7 @@ export class Player {
 				if (k % 4 === 0) this.smashFront(w, "blade", 10);
 				break;
 			case "cutDrop": {
-				// 回転おとし：下の つたも 切る。敵で はねる
+				// 回転おとし：下のつたも切る。敵で跳ねる
 				if (k === 0) {
 					this.vy = Math.max(this.vy, 1.5);
 					se.spin();
@@ -1615,7 +1615,7 @@ export class Player {
 
 			// ───── いし ─────
 			case "rockUp":
-				// いしあたま：頭だけ いしに して とびあがる。上の ひびわれを こわす
+				// いしあたま：頭だけ石にして跳び上がる。上のひび割れを壊す
 				if (k === 0) {
 					this.vy = -4.6;
 					this.airUsed.add("rockUp");
@@ -1639,7 +1639,7 @@ export class Player {
 				if (k === 3) this.smashFront(w, "blade", 12);
 				break;
 			case "sw3":
-				// しめの 大切り：ふみこんで ふりおろす
+				// しめの大切り：踏みこんで振り下ろす
 				this.vx = k < 8 ? d * 2.2 : this.vx * 0.6;
 				if (k === 6) {
 					se.slashBig();
@@ -1650,7 +1650,7 @@ export class Player {
 				if (k >= 6 && k <= 12) this.strike(w, this.front(24, 14, 4), 4);
 				break;
 			case "swThrust":
-				// つき：ダッシュの いきおいで まっすぐ つらぬく
+				// つき：ダッシュの勢いでまっすぐ貫く
 				if (k === 0) se.thrust();
 				this.vx = d * (k < 10 ? 4.2 : Math.max(0, 4.2 - (k - 10) * 0.5));
 				this.strike(
@@ -1666,7 +1666,7 @@ export class Player {
 				if (k % 3 === 0) this.smashFront(w, "blade", 16);
 				break;
 			case "swSpin":
-				// 回転切り（空中）：はじめの 1回は ふわっと うく
+				// 回転切り（空中）：初めの1回はふわっと浮く
 				if (k === 0) {
 					se.spin();
 					if (!this.airUsed.has("spin")) {
@@ -1694,7 +1694,7 @@ export class Player {
 				}
 				break;
 			case "swPlunge": {
-				// したづき：敵に 当たると はねる（空中の 技も もう一度 つかえる）
+				// したづき：敵に当たると跳ねる（空中の技ももう一度使える）
 				if (k === 0) {
 					this.vy = Math.max(this.vy, 1.5);
 					se.thrust();
@@ -1710,7 +1710,7 @@ export class Player {
 				break;
 			}
 			case "swWave":
-				// つるぎの 波（ため）
+				// つるぎの波（ため）
 				if (k === 3) {
 					w.add(new SwordWave(this.cx + d * 10, this.cy, d));
 					se.wave();
@@ -1720,7 +1720,7 @@ export class Player {
 
 			// ───── 斧 ─────
 			case "axChop":
-				// まき割り（ダッシュから なら ふみこむ）。まるたを 割る
+				// まき割り（ダッシュからなら踏みこむ）。丸太を割る
 				this.vx = a.n && k < 8 ? d * 2.4 : this.vx * 0.7;
 				if (k === 8) se.whoosh();
 				if (k === 10) {
@@ -1730,7 +1730,7 @@ export class Player {
 				if (k >= 10 && k <= 15) this.strike(w, this.front(24, 10, 2), 4);
 				break;
 			case "axSlam":
-				// たたきつけ：地を はう 波が まるた・つたを 割って すすむ
+				// たたきつけ：地をはう波が丸太・つたを割って進む
 				if (k === 6) se.whoosh();
 				if (k === 12) {
 					this.smashFront(w, "axe", 14);
@@ -1751,7 +1751,7 @@ export class Player {
 				if (k >= 12 && k <= 16) this.strike(w, this.front(26, 6, 4), 5);
 				break;
 			case "axAir":
-				// 空中わり：前と 下に ふりおろす
+				// 空中わり：前と下に振り下ろす
 				if (k === 4) se.whoosh();
 				if (k === 6) {
 					se.chop();
@@ -1760,7 +1760,7 @@ export class Player {
 				if (k >= 6 && k <= 12) this.strike(w, this.front(22, 8, 10), 4);
 				break;
 			case "axDrop":
-				// 大木おとし：下の まるたを 割りながら おちる
+				// 大木おとし：下の丸太を割りながら落ちる
 				if (k === 0) {
 					this.vy = -2;
 					se.whoosh();
@@ -1769,7 +1769,7 @@ export class Player {
 				this.strike(w, this.below(14, 8), 4);
 				break;
 			case "axWhirl":
-				// つむじかぜ（ため）：←→で むきを かえながら まわる。おわると 目が まわる
+				// つむじかぜ（ため）：←→で向きを変えながら回る。終わると目が回る
 				if (ix !== 0) this.dir = ix;
 				if (k % 10 === 0) {
 					a.hit.clear();
@@ -1785,7 +1785,7 @@ export class Player {
 
 			// ───── ドラゴン ─────
 			case "dTriple":
-				// 三つまた火の玉：上・ななめ上・前
+				// 三つまた火の玉：上・斜め上・前
 				if (k === 3) {
 					for (const ang of [-1.2, -0.7, -0.2])
 						w.add(
@@ -1801,7 +1801,7 @@ export class Player {
 				}
 				break;
 			case "dDive":
-				// ななめ急降下：むてき。ひびわれを こわし、着地で 火が 走る
+				// 斜め急降下：無敵。ひび割れを壊し、着地で火が走る
 				if (k === 0) {
 					this.flying = false;
 					se.swoop();
@@ -1816,7 +1816,7 @@ export class Player {
 
 			// ───── 魔女 ─────
 			case "wBroom":
-				// ほうき とっしん：おちずに まっすぐ とぶ（すきまを こえられる）
+				// ほうき突進：落ちずにまっすぐ飛ぶ（すき間を越えられる）
 				if (k === 0) {
 					se.broom();
 					this.airUsed.add("broom");
@@ -1828,7 +1828,7 @@ export class Player {
 				if (k % 3 === 0) w.sparkle(this.cx - d * 12, this.bottom, 1);
 				break;
 			case "wLift":
-				// ほうきで 上へ
+				// ほうきで上へ
 				if (k === 0) {
 					se.broom();
 					this.airUsed.add("lift");
@@ -1839,7 +1839,7 @@ export class Player {
 				if (k % 3 === 0) w.sparkle(this.cx, this.bottom + 4, 1);
 				break;
 			case "wBurst":
-				// 星の はなび（ため）：8ほうこうに 星を とばす
+				// 星のはなび（ため）：8方向に星を飛ばす
 				if (k === 4) {
 					for (let i = 0; i < 8; i++) {
 						const ang = (i * Math.PI) / 4;
@@ -1860,7 +1860,7 @@ export class Player {
 
 			// ───── ユニコーン ─────
 			case "uCharge": {
-				// つの とっしん：むてき・とげの 上も 走れる。B を おしつづけると ながく
+				// つの突進：無敵・トゲの上も走れる。Bを押し続けると長く
 				if (k === 0) se.neigh();
 				if (held("b") && k < 84) a.len = Math.max(a.len, k + 9);
 				const left = a.len - k;
@@ -1898,7 +1898,7 @@ export class Player {
 				}
 				break;
 			case "uGallop":
-				// 空かけ：空中を まっすぐ かける
+				// 空かけ：空中をまっすぐ駆ける
 				if (k === 0) {
 					se.gallop();
 					this.airUsed.add("gallop");
@@ -1908,7 +1908,7 @@ export class Player {
 				this.strike(w, this.front(12, 4, 2), 3);
 				break;
 			case "uStomp": {
-				// ひづめふみ：敵に 当たると 高く はねて 空中の 技が もどる
+				// ひづめふみ：敵に当たると高く跳ねて空中の技が戻る
 				if (k === 0) this.vy = Math.max(this.vy, 2);
 				const got = this.strike(w, this.below(14, 8), 3);
 				if (got.length) {
@@ -1922,7 +1922,7 @@ export class Player {
 		}
 	}
 
-	/** おりる 技の 着地 */
+	/** 降りる技の着地 */
 	private diveLand(w: World, id: MoveId): void {
 		this.endAct();
 		w.dust(this.cx, this.bottom);
@@ -1992,10 +1992,10 @@ export class Player {
 		}
 	}
 
-	/** かべに ぶつかった（とっしん技は はねかえる・ごろごろ岩は とまる） */
+	/** 壁にぶつかった（突進技は跳ね返る・ごろごろ岩は止まる） */
 	private bumpWall(w: World): void {
 		const a = this.act;
-		// こわせる かべなら こわして そのまま すすむ
+		// 壊せる壁なら壊してそのまま進む
 		const tool = this.roll > 0 ? "stone" : a ? MOVES[a.id].tool : undefined;
 		if (tool && this.smashFront(w, tool, 8)) return;
 		if (a && MOVES[a.id].bump) {
@@ -2014,12 +2014,12 @@ export class Player {
 		}
 	}
 
-	/** いしの あいだ（ごろごろ岩も） */
+	/** いしの間（ごろごろ岩も） */
 	private stoneStep(w: World, hit: (b: Button) => boolean, ph: Phys): void {
-		// いし：うごけない・むてき。B か A で もどる
+		// いし：動けない・無敵。BかAで戻る
 		ph.freeX = true;
 		if (this.roll > 0) {
-			// ごろごろ岩：まえの ひびわれ かべを こわして ころがる
+			// ごろごろ岩：前のひび割れ壁を壊して転がる
 			this.roll--;
 			this.vx = this.dir * (this.roll > 10 ? 3.2 : this.roll * 0.32);
 			this.smashFront(w, "stone", 9);
@@ -2065,7 +2065,7 @@ export class Player {
 		se.cutter();
 	}
 
-	/** おのなげ（もどってくるまで つぎは なげられない） */
+	/** おの投げ（戻ってくるまで次は投げられない） */
 	private throwAxe(w: World): void {
 		if (this.axe && !this.axe.dead) return;
 		this.axe = new ThrownAxe(this, this.dir);
@@ -2074,7 +2074,7 @@ export class Player {
 		se.whoosh();
 	}
 
-	/** ドラゴンの 火の玉（おしつづけると 火の いきに なる） */
+	/** ドラゴンの火の玉（押し続けると火の息になる） */
 	private shootFire(w: World): void {
 		this.holding = true;
 		this.holdT = 0;
@@ -2092,7 +2092,7 @@ export class Player {
 		se.fireball();
 	}
 
-	/** 魔女の おいかける 星（3つまで） */
+	/** 魔女の追いかける星（3つまで） */
 	private castStar(w: World): void {
 		this.stars = this.stars.filter((s) => !s.dead);
 		if (this.stars.length >= 3 || this.throwT > 6) return;
@@ -2109,7 +2109,7 @@ export class Player {
 		se.magic();
 	}
 
-	/** まほうの 足場（空中で 1回。足もとに 出る） */
+	/** 魔法の足場（空中で1回。足もとに出る） */
 	private makeSlab(w: World): void {
 		this.airUsed.add("slab");
 		if (this.slab && !this.slab.dead) {
@@ -2118,7 +2118,7 @@ export class Player {
 		}
 		this.slab = new MagicPlatform(this.cx, this.bottom + 2);
 		w.add(this.slab);
-		// その場で 止まって 次の フレームで 乗る
+		// その場で止まって次のフレームで乗る
 		this.vy = 0;
 		this.flying = false;
 		this.throwT = 10;
@@ -2128,7 +2128,7 @@ export class Player {
 
 	// ───────── 能力：当たり ─────────
 
-	/** 体の 前の 箱：len px 前へ・up px 上へ・dn px 下へ */
+	/** 体の前の箱：len px 前へ・up px 上へ・dn px 下へ */
 	private front(len: number, up = 6, dn = 2): Box {
 		return {
 			x: this.dir > 0 ? this.x + this.w - 2 : this.x - len + 2,
@@ -2147,12 +2147,12 @@ export class Player {
 		return { x: this.cx - wd / 2, y: this.bottom - 4, w: wd, h: h + 4 };
 	}
 
-	/** 技の 当たり（同じ 技で 同じ 相手には 1回） */
+	/** 技の当たり（同じ技で同じ相手には1回） */
 	private strike(w: World, box: Box, dmg: number): Entity[] {
 		return hitArea(w, box, dmg, this.cx, this.act?.hit);
 	}
 
-	/** こおらせる 当たり：こおる 敵は 氷に、ほかは いたい */
+	/** 凍らせる当たり：凍る敵は氷に、ほかは痛い */
 	private freezeHit(w: World, box: Box, dmg: number): void {
 		const once = this.act?.hit;
 		for (const e of w.entities) {
@@ -2163,7 +2163,7 @@ export class Player {
 		}
 	}
 
-	/** 着地の まわりに 当てる（大技の 着地） */
+	/** 着地の周りに当てる（大技の着地） */
 	private landHit(w: World, dmg: number): void {
 		hitArea(
 			w,
@@ -2173,7 +2173,7 @@ export class Player {
 		);
 	}
 
-	/** 左右に 地を はう 波を 出す */
+	/** 左右に地をはう波を出す */
 	private waves(
 		w: World,
 		look: WaveLook,
@@ -2187,7 +2187,7 @@ export class Player {
 			);
 	}
 
-	/** 前の マス（体の 上と 下の 行）を こわす */
+	/** 前のマス（体の上と下の行）を壊す */
 	private smashFront(
 		w: World,
 		tool: Tool,
@@ -2204,7 +2204,7 @@ export class Player {
 		return any;
 	}
 
-	/** 頭の 上の マス */
+	/** 頭の上のマス */
 	private smashAbove(w: World, tool: Tool): boolean {
 		const ty = Math.floor((this.y - 6) / T);
 		let any = false;
@@ -2216,7 +2216,7 @@ export class Player {
 		return any;
 	}
 
-	/** 足の 下の マス */
+	/** 足の下のマス */
 	private smashBelow(w: World, tool: Tool): boolean {
 		const ty = Math.floor((this.bottom + 2) / T);
 		let any = false;
@@ -2228,7 +2228,7 @@ export class Player {
 		return any;
 	}
 
-	/** まわりの ほしブロックを こわす */
+	/** 周りのほしブロックを壊す */
 	private breakStarsAround(w: World, r: number): void {
 		const tx0 = Math.floor((this.cx - r) / T);
 		const tx1 = Math.floor((this.cx + r) / T);
@@ -2243,7 +2243,7 @@ export class Player {
 					w.breakTile(tx, ty);
 	}
 
-	/** すいこみ：口の 前の 扇形に いる すいこめる ものを 引きよせる。まだ 引きよせ中の 数を かえす */
+	/** 吸いこみ：口の前の扇形にいる吸いこめるものを引き寄せる。まだ引き寄せ中の数を返す */
 	private suck(w: World): number {
 		let pulling = 0;
 		const mx = this.mouthX;
@@ -2269,7 +2269,7 @@ export class Player {
 			e.y += ((my - e.cy) / d) * step;
 			pulling++;
 		}
-		// ほしブロックも はがして すいこむ（口の 高さの 行だけ。石の かべの 向こうは とどかない）
+		// ほしブロックもはがして吸いこむ（口の高さの行だけ。石の壁の向こうは届かない）
 		if (this.modeT % 6 === 3) {
 			const rows = [
 				...new Set([Math.floor((my - 5) / T), Math.floor((my + 5) / T)]),
@@ -2288,7 +2288,7 @@ export class Player {
 				if (wall) break;
 			}
 		}
-		// 吸いこみの 風
+		// 吸いこみの風
 		if (this.modeT % 3 === 0)
 			w.wind(
 				mx + this.dir * (20 + Math.random() * 36),
@@ -2308,17 +2308,17 @@ export class Player {
 				this.mouth.kinds.push(e.ability);
 			this.mouth.count++;
 			if (this.mouth.ability === "none") this.mouth.ability = e.ability;
-			// 2つめ 以上：ほっぺが ふくらむ 合図
+			// 2つ目以上：ほっぺがふくらむ合図
 			se.gulp();
 			w.sparkle(this.mouthX, this.mouthY, 3);
 		}
 		if (e.enemy && e.points) w.addScore(e.points, e.cx, e.y);
 	}
 
-	/** はきだす。すいこんだ 数が 多いほど 強い 星（2つで 大きな 星・3つ 以上で きょだい星） */
+	/** 吐き出す。吸いこんだ数が多いほど強い星（2つで大きな星・3つ以上で巨大星） */
 	private spit(w: World): void {
 		const n = this.mouth?.count ?? 1;
-		// 大きな 星ほど すこし 高く（床に めりこまないように）
+		// 大きな星ほど少し高く（床にめりこまないように）
 		const sy =
 			n >= 3 ? this.bottom - 11 : n >= 2 ? this.bottom - 9 : this.cy - 1;
 		w.add(new StarShot(this.mouthX, sy, this.dir, n));
@@ -2340,7 +2340,7 @@ export class Player {
 		se.exhale();
 	}
 
-	/** コピールーレット：だんだん ゆっくり まわる。B か A で とめる（とめなければ じどうで とまる） */
+	/** コピールーレット：だんだんゆっくり回る。BかAで止める（止めなければ自動で止まる） */
 	private spinRoulette(w: World, input: Input): void {
 		const r = this.roulette;
 		if (!r) return;
@@ -2363,13 +2363,13 @@ export class Player {
 		this.resetMoves();
 		w.freeze(40);
 		w.flash(6);
-		// 文字は 出さない：能力の アイコンを 出す
+		// 文字は出さない：能力のアイコンを出す
 		w.showAbility(ab);
 		w.sparkle(this.cx, this.cy, 10);
 		se.copy();
 	}
 
-	/** C：なかまを よぶ・もどす・能力を すてる */
+	/** C：なかまを呼ぶ・戻す・能力を捨てる */
 	private pressC(w: World, held: (b: Button) => boolean): void {
 		if (this.ability !== "none") {
 			if (held("down") || w.helper) this.dropAbility(w, true);
@@ -2395,7 +2395,7 @@ export class Player {
 		se.drop();
 	}
 
-	/** 能力を なかまに して よびだす */
+	/** 能力をなかまにして呼び出す */
 	private summon(w: World): void {
 		const h = new Helper(this.cx, this.bottom, this.ability, this.dir);
 		w.helper = h;
@@ -2408,14 +2408,14 @@ export class Player {
 		se.summon();
 	}
 
-	/** なかまを もどして、その 能力を もらう */
+	/** なかまを戻して、その能力をもらう */
 	private recall(w: World, h: Helper): void {
 		h.leave(w);
 		this.gain(w, h.ability);
 		se.recall();
 	}
 
-	/** でんき：まわりの 敵と ほしブロックに 当てる */
+	/** でんき：周りの敵とほしブロックに当てる */
 	private sparkHit(w: World, r: number): void {
 		for (const e of w.entities)
 			if (e.enemy && !e.dead && Math.hypot(e.cx - this.cx, e.cy - this.cy) < r)
@@ -2425,8 +2425,8 @@ export class Player {
 
 	// ───────── ダメージ ─────────
 
-	/** ダメージ。受けたら true。溶岩は むてき中でも はねあがる */
-	/** dmg：へる 体力（ボスの 一撃は 2） */
+	/** ダメージ。受けたら true。溶岩は無敵中でも跳ね上がる */
+	/** dmg：減る体力（ボスの一撃は2） */
 	hurt(w: World, fromX: number, kind: HurtKind = "enemy", dmg = 1): boolean {
 		if (this.dying || w.missing) return false;
 		if (kind === "lava") {
@@ -2442,7 +2442,7 @@ export class Player {
 		}
 		if (this.inv > 0 || this.guardT > 0) return false;
 		if (this.mode === "stone" && kind !== "lava") return false;
-		// むてきの 技（とっしん など）：敵も とげも へいき
+		// 無敵の技（突進など）：敵もトゲも平気
 		const a = this.act;
 		if (a && a.k < (MOVES[a.id].inv ?? 0) && kind !== "lava") return false;
 		this.hp = Math.max(0, this.hp - dmg);
@@ -2457,7 +2457,7 @@ export class Player {
 					: kind === "ceil"
 						? 1.5
 						: -2.6;
-		// 口の 中身は そのまま（ほおばった まま ふっとぶ）。ほかの 動きは やめる（ルーレットも はずれ）
+		// 口の中身はそのまま（ほおばったまま吹っ飛ぶ）。ほかの動きはやめる（ルーレットも外れ）
 		this.roulette = null;
 		if (this.mode !== "full" && this.mode !== "swallow") {
 			this.mode = "normal";
@@ -2484,7 +2484,7 @@ export class Player {
 		se.heal();
 	}
 
-	/** 足の 下の マス（左右の 足の どちらか） */
+	/** 足の下のマス（左右の足のどちらか） */
 	private onTile(w: World, tile: number): boolean {
 		const ty = Math.floor((this.bottom + 1) / T);
 		return [this.x + 1, this.x + this.w - 1].some(
@@ -2522,7 +2522,7 @@ export class Player {
 		return false;
 	}
 
-	/** にじの あとを すすめる */
+	/** 虹の跡を進める */
 	private updateTrail(): void {
 		for (const p of this.trail) p.t++;
 		this.trail = this.trail.filter((p) => p.t < 14);
@@ -2579,7 +2579,7 @@ export class Player {
 		return "stand";
 	}
 
-	/** かぶりものの ゆれ（つばさの はばたき など） */
+	/** かぶりものの揺れ（翼の羽ばたきなど） */
 	private flick(): number {
 		switch (this.ability) {
 			case "dragon":
@@ -2596,7 +2596,7 @@ export class Player {
 		}
 	}
 
-	/** いま もっている ぶきの 描きかた */
+	/** 今持っている武器の描き方 */
 	private weapon(): WeaponDraw | null {
 		if (this.swimming || this.dying || this.stun > 0) return null;
 		const a = this.act;
@@ -2612,7 +2612,7 @@ export class Player {
 		});
 		const pick = (list: number[], k: number) =>
 			list[Math.min(list.length - 1, Math.max(0, k))];
-		/** 頭の 上に ふりかぶる */
+		/** 頭の上に振りかぶる */
 		const raised = (step: number): WeaponDraw => ({
 			...at(step),
 			x: this.cx - this.dir * 1,
@@ -2620,7 +2620,7 @@ export class Player {
 		});
 		if (!a) {
 			if (this.mode !== "normal") return null;
-			// もっているだけ（剣は かまえ・斧は かつぐ）
+			// 持っているだけ（剣は構え・斧は担ぐ）
 			if (this.ability === "sword")
 				return {
 					...at(this.chargeT >= CHARGE_SHOW ? 10 : 13),
@@ -2712,7 +2712,7 @@ export class Player {
 		} else drawSprite(c, s, wp.x, wp.y, flip);
 	}
 
-	/** かさを 手に もって ふって いる（drawFx・weapon が かさを かく）とき */
+	/** 傘を手に持って振っている（drawFx・weapon が傘を描く）とき */
 	private brollyOut(): boolean {
 		const a = this.act;
 		if (this.ability !== "parasol" || !a) return false;
@@ -2744,14 +2744,14 @@ export class Player {
 		this.drawTrail(c);
 		const wp = this.weapon();
 		if (wp?.back) this.drawWeapon(c, wp);
-		// かさを ふって いる あいだは 頭の かさを しまう（かさが 2本に 見えないように）
+		// 傘を振っている間は頭の傘をしまう（傘が2本に見えないように）
 		const body: Sprite = pomSprite(
 			this.pose(),
 			this.brollyOut() ? "none" : this.ability,
 			this.flick(),
 		);
 		if (this.mode === "stone" && this.rollAng !== 0) {
-			// ごろごろ：90度 きざみで まわす（ドットが くずれない）
+			// ごろごろ：90度刻みで回す（ドットが崩れない）
 			const q = Math.round(this.rollAng / (Math.PI / 2)) * (Math.PI / 2);
 			c.save();
 			c.translate(Math.round(this.cx), Math.round(this.cy));
@@ -2763,7 +2763,7 @@ export class Player {
 		this.drawFx(c, w, it);
 	}
 
-	/** にじの あと（ユニコーン） */
+	/** 虹の跡（ユニコーン） */
 	private drawTrail(c: CanvasRenderingContext2D): void {
 		for (const p of this.trail) {
 			c.globalAlpha = 1 - p.t / 14;
@@ -2775,7 +2775,7 @@ export class Player {
 		c.globalAlpha = 1;
 	}
 
-	/** 技の 見た目（切った あと・ほのおの よろい・いなずま など） */
+	/** 技の見た目（切った跡・ほのおのよろい・稲妻など） */
 	private drawFx(
 		c: CanvasRenderingContext2D,
 		w: World,
@@ -2785,7 +2785,7 @@ export class Player {
 		const d = this.dir;
 		if (this.sparking)
 			drawZaps(c, this.cx, this.cy, this.holdT >= SPARK_FULL ? 30 : 24, w.t);
-		// ためおわり：光の つぶが まわる
+		// ため終わり：光の粒が回る
 		const need = CHARGE[this.ability];
 		if (need && this.chargeT >= need && !a)
 			for (const o of [0, Math.PI]) {
@@ -2859,7 +2859,7 @@ export class Player {
 			case "fireDash":
 			case "fireMeteor":
 			case "fireRise":
-				// ほのおの よろい
+				// ほのおのよろい
 				for (let i = 0; i < 6; i++) {
 					const ang = (i / 6) * Math.PI * 2 + k * 0.4;
 					drawSprite(
@@ -2886,7 +2886,7 @@ export class Player {
 				drawZaps(c, cx, cy, 12, w.t);
 				break;
 			case "sparkBurst":
-				// ひろがる でんきの わ
+				// 広がる電気の輪
 				for (let i = 0; i < 28; i++) {
 					const ang = (i / 28) * Math.PI * 2 + k * 0.1;
 					const r = a.n + Math.sin(i * 2.7 + k) * 2;
@@ -2913,7 +2913,7 @@ export class Player {
 	}
 }
 
-/** 切った あとの 弧（from→to は 0〜15 の 向き。p は 0〜4 の すすみ） */
+/** 切った跡の弧（from→to は0〜15の向き。p は0〜4の進み） */
 const slashArc = (
 	c: CanvasRenderingContext2D,
 	cx: number,
@@ -2947,7 +2947,7 @@ const slashArc = (
 	}
 };
 
-/** まわる 技の わ */
+/** 回る技の輪 */
 const ringArc = (
 	c: CanvasRenderingContext2D,
 	cx: number,
@@ -2967,7 +2967,7 @@ const ringArc = (
 	}
 };
 
-/** いなずま（下から 上へ ぎざぎざ） */
+/** 稲妻（下から上へぎざぎざ） */
 const drawBolt = (
 	c: CanvasRenderingContext2D,
 	cx: number,

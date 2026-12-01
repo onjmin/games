@@ -1,5 +1,5 @@
-// エントリページ：src/<id>/meta.ts を 集めて ソフトの 一覧を 並べる。
-// ソフトを 足すときは src/<id>/ に index.html と meta.ts を 置くだけで よい（vite.config.ts も 同じ 決まりで 拾う）。
+// エントリページ：src/<id>/meta.ts を集めてソフトの一覧を並べる。
+// ソフトを足すときは src/<id>/ に index.html と meta.ts を置くだけでよい（vite.config.ts も同じ決まりで拾う）。
 
 import "./style.css";
 import type { GameMeta } from "./shared/gameMeta";
@@ -56,14 +56,14 @@ if (list) {
 		list.appendChild(li);
 	}
 
-	// まだ ない ソフトの 空きスロット（棚らしさ）
+	// まだないソフトの空きスロット（棚らしさ）
 	const empty = el("li", "");
 	const slot = el("div", "soft soft-empty");
-	slot.append(el("p", "", "つぎの ソフト"), el("p", "", "じゅんびちゅう…"));
+	slot.append(el("p", "", "次のソフト"), el("p", "", "準備中…"));
 	empty.appendChild(slot);
 	list.appendChild(empty);
 
-	// 矢印キーで となりの ソフトへ
+	// 矢印キーで隣のソフトへ
 	const links = [...list.querySelectorAll<HTMLAnchorElement>("a.soft")];
 	addEventListener("keydown", (e) => {
 		const i = links.indexOf(document.activeElement as HTMLAnchorElement);

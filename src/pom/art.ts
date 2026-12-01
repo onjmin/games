@@ -1,13 +1,13 @@
-// ドット絵（ぜんぶ コードで 描く。画像ファイルは 使わない）。
+// ドット絵（全部コードで描く。画像ファイルは使わない）。
 //
-// 主人公の ポムは ミント色の まんまるに 若葉の 芽が 生えた オリジナルの キャラ。
-// コピー能力を 持つと 頭の 芽が かわる（ほのお＝火・ブーメラン＝はちまきと 刃・でんき＝電球・
-// こおり＝氷の かんむり・いし＝小石の ぼうし・パラソル＝かさ・ハンマー＝赤い はちまき・
-// つるぎ＝銀の かぶとと 赤い 羽・おの＝こうしの ニットぼう・ドラゴン＝つのと とさかと 小さな つばさ・
-// まじょ＝とんがりぼうし・ユニコーン＝金の つのと にじの たてがみ）。
-// 能力の アイコン（abilityIcon）・技の ぶき（weaponSprite）も ここ。文字の かわりに アイコンで 能力を しめす。
-// 敵・ボス・道具・マス・背景も ここで 描く。色の 表を かえれば 塗りかえられる。
-// 作った 絵は 1回だけ 作って 覚えておく（pomSprite など）。
+// 主人公のポムは、ミント色のまん丸に若葉の芽が生えたオリジナルキャラ。
+// コピー能力を持つと頭の芽が変わる（ほのお＝火・ブーメラン＝はちまきと刃・でんき＝電球・
+// こおり＝氷の冠・いし＝小石の帽子・パラソル＝傘・ハンマー＝赤いはちまき・
+// つるぎ＝銀の兜と赤い羽・おの＝格子のニット帽・ドラゴン＝角ととさかと小さな翼・
+// まじょ＝とんがり帽子・ユニコーン＝金の角と虹のたてがみ）。
+// 能力のアイコン（abilityIcon）・技の武器（weaponSprite）もここ。文字の代わりにアイコンで能力を示す。
+// 敵・ボス・道具・マス・背景もここで描く。色の表を変えれば塗り替えられる。
+// 絵は1回だけ作って覚えておく（pomSprite など）。
 
 import { Pix, type Sprite, sprite, starPoints } from "../shared/pixel";
 import type { Ability } from "./consts";
@@ -55,14 +55,14 @@ export type PomPose =
 	| "swim2"
 	| "stone"
 	| "dead"
-	/** 下へ つっこむ（たてに のびる） */
+	/** 下へ突っこむ（縦に伸びる） */
 	| "dive"
-	/** ためている（ぎゅっと ちぢむ） */
+	/** ためている（ぎゅっと縮む） */
 	| "charge"
-	/** ほうきに すわる */
+	/** ほうきに座る */
 	| "ride";
 
-/** ポムの 絵の 大きさと 足もと（いちばん 下の 足の 行＝27、ふち＝28） */
+/** ポムの絵の大きさと足元（一番下の足の行＝27、ふち＝28） */
 const PW = 30;
 const PH = 30;
 const PCX = 15;
@@ -74,12 +74,12 @@ type Mouth = "dot" | "o" | "big" | "line" | "none";
 interface PomShape {
 	rx: number;
 	ry: number;
-	/** 足の 位置：[後ろ足 x, 後ろ足 y, 前足 x, 前足 y]（cx・BASE からの ずれ） */
+	/** 足の位置：[後ろ足 x, 後ろ足 y, 前足 x, 前足 y]（cx・BASE からのずれ） */
 	feet: [number, number, number, number];
 	footR?: [number, number];
 	face: Face;
 	mouth: Mouth;
-	/** 前に ふくらむ ほっぺ（ほおばり） */
+	/** 前にふくらむほっぺ（ほおばり） */
 	cheek?: boolean;
 	lift?: number;
 }
@@ -253,10 +253,10 @@ const SHAPES: Record<PomPose, PomShape> = {
 	},
 };
 
-/** いしに なった ポムの 色 */
+/** いしになったポムの色 */
 const ROCK = { body: "#b0a8a0", sh: "#857d78", hi: "#e0dad2", ol: "#3a3530" };
 
-/** 体の 塗り：左上から 光が 当たる 陰影 */
+/** 体の塗り：左上から光が当たる陰影 */
 const bodyShade =
 	(body: string, sh: string, hi: string) =>
 	(nx: number, ny: number): string => {
@@ -272,13 +272,13 @@ const makePom = (pose: PomPose, ability: Ability, flick: number): Sprite => {
 	const cy = BASE - s.ry + 0.6 - (s.lift ?? 0);
 	const [frx, fry] = s.footR ?? [2.8, 1.6];
 	const rock = pose === "stone";
-	// 足（体の 後ろ）
+	// 足（体の後ろ）
 	const footY = BASE - fry + 0.9;
 	if (!rock) {
 		p.ellipse(cx + s.feet[0], footY + s.feet[1], frx, fry, POM.foot);
 		p.ellipse(cx + s.feet[2], footY + s.feet[3], frx, fry, POM.foot);
 	}
-	// ドラゴン：せなかの つばさ（体の 後ろ。flick で はばたく）
+	// ドラゴン：背中の翼（体の後ろ。flick で羽ばたく）
 	if (ability === "dragon" && !rock) drawWing(p, cx - s.rx + 3, cy - 1, flick);
 	// 体
 	const shade = rock
@@ -286,7 +286,7 @@ const makePom = (pose: PomPose, ability: Ability, flick: number): Sprite => {
 		: bodyShade(POM.body, POM.sh, POM.hi);
 	p.ellipse(cx, cy, s.rx, s.ry, shade);
 	if (rock) {
-		// いし：ひびと こけ。顔は ねむった まま
+		// いし：ひびと苔。顔は眠ったまま
 		p.line(cx - 5, cy + 1, cx - 3, cy + 3, ROCK.sh).line(
 			cx - 3,
 			cy + 3,
@@ -303,7 +303,7 @@ const makePom = (pose: PomPose, ability: Ability, flick: number): Sprite => {
 	}
 	if (s.cheek) p.ellipse(cx + s.rx - 3.2, cy + 1.6, 4, 4.2, shade);
 
-	// 顔（右向きで 描く。左向きは 反転）
+	// 顔（右向きで描く。左向きは反転）
 	const big = s.rx > 9;
 	const ex1 = cx + (big ? 3 : s.cheek ? 1 : 1);
 	const ex2 = ex1 + 3;
@@ -367,7 +367,7 @@ const makePom = (pose: PomPose, ability: Ability, flick: number): Sprite => {
 			break;
 	}
 
-	// 頭の 芽（能力で かわる）
+	// 頭の芽（能力で変わる）
 	const top = p.topOf(cx);
 	drawHeadgear(p, cx, top, ability, flick);
 
@@ -386,7 +386,7 @@ const drawHeadgear = (
 ): void => {
 	switch (ability) {
 		case "none":
-			// 若葉の 芽
+			// 若葉の芽
 			p.set(cx, top - 1, POM.stem).set(cx, top - 2, POM.stem);
 			p.set(cx - 1, top - 2, POM.leaf).set(cx - 2, top - 2, POM.leaf);
 			p.set(cx - 2, top - 3, POM.leafHi);
@@ -429,7 +429,7 @@ const drawHeadgear = (
 			break;
 		}
 		case "ice": {
-			// 氷の かんむり
+			// 氷の冠
 			p.pattern(
 				["...w...", "..wcd..", "w.wcd.w", "cdwcdcd"],
 				{ w: "#ffffff", c: "#8fe3ff", d: "#3f9fd0" },
@@ -440,7 +440,7 @@ const drawHeadgear = (
 			break;
 		}
 		case "stone":
-			// 小石の ぼうし
+			// 小石の帽子
 			p.ellipse(cx, top + 1.5, 5, 3.2, (nx, ny) =>
 				ny > 0.2
 					? null
@@ -453,7 +453,7 @@ const drawHeadgear = (
 			p.set(cx + 3, top, ROCK.sh).set(cx - 2, top + 1, ROCK.sh);
 			break;
 		case "parasol": {
-			// 頭の 上で ひらいた かさ
+			// 頭の上で開いた傘
 			const ccy = top - 4;
 			p.line(cx, top - 1, cx, ccy, "#7a4a2a");
 			p.ellipse(cx + 0.5, ccy, 8.5, 5, (nx, ny) =>
@@ -474,8 +474,8 @@ const drawHeadgear = (
 			p.set(cx - 1, top + 1, "#ffffff");
 			break;
 		case "sword": {
-			// 銀の かぶとと 赤い 羽かざり
-			// 目の 行まで かぶる（目は のぞき窓）
+			// 銀の兜と赤い羽飾り
+			// 目の行までかぶる（目はのぞき窓）
 			cap(p, top, 2, (x, y) =>
 				y <= top - 1 && x < cx - 1
 					? "#ffffff"
@@ -493,7 +493,7 @@ const drawHeadgear = (
 			break;
 		}
 		case "axe": {
-			// 赤と 黒の こうしの ニット帽と ぼんぼり
+			// 赤と黒の格子のニット帽とぼんぼり
 			cap(p, top, 1, (x, y) =>
 				y >= top + 1
 					? "#f0e0c8"
@@ -505,13 +505,13 @@ const drawHeadgear = (
 			break;
 		}
 		case "dragon":
-			// 小さな つのと たてがみの とげ
+			// 小さな角とたてがみのトゲ
 			p.pattern(["c...c", "c..cc", "cc.c."], { c: "#fff0c0" }, cx - 1, top - 3);
 			p.set(cx - 4, top, "#ff8a2a").set(cx - 5, top + 2, "#ff8a2a");
 			p.set(cx - 3, top - 1, "#ff8a2a");
 			break;
 		case "witch": {
-			// とんがり ぼうし（先が ゆれる）
+			// とんがり帽子（先が揺れる）
 			const tip = flick % 2;
 			p.poly(
 				[
@@ -530,7 +530,7 @@ const drawHeadgear = (
 			break;
 		}
 		case "unicorn": {
-			// おでこの 金の つのと にじの たてがみ
+			// おでこの金の角と虹のたてがみ
 			p.poly(
 				[
 					[cx + 1.5, top + 2],
@@ -551,7 +551,7 @@ const drawHeadgear = (
 	}
 };
 
-/** 頭に かぶる もの：体の 上の 行を 塗りかえ、上へ まるく もりあげる */
+/** 頭にかぶるもの：体の上の行を塗り替え、上へ丸く盛り上げる */
 const cap = (
 	p: Pix,
 	top: number,
@@ -573,7 +573,7 @@ const cap = (
 				p.set(x, y, col(x, y));
 };
 
-/** ドラゴンの つばさ（コウモリがた）。(x, y) が つけね */
+/** ドラゴンの翼（コウモリ型）。(x, y) が付け根 */
 const drawWing = (p: Pix, x: number, y: number, flick: number): void => {
 	const up = flick % 2 === 0;
 	const pts: [number, number][] = up
@@ -598,7 +598,7 @@ const drawWing = (p: Pix, x: number, y: number, flick: number): void => {
 		p.line(x, y, pts[i][0], pts[i][1], "#4fa83a");
 };
 
-/** はちまき：体の 上から 2〜3行目を 塗り、結び目の はしを 後ろへ なびかせる */
+/** はちまき：体の上から2〜3行目を塗り、結び目の端を後ろへなびかせる */
 const band = (
 	p: Pix,
 	top: number,
@@ -656,7 +656,7 @@ export type EnemyKind =
 	| "tako"
 	| "gryph";
 
-/** かさの しま（上半分の だ円） */
+/** かさの縞（上半分の楕円） */
 const stripes =
 	(a: string, b: string) =>
 	(nx: number, ny: number): string | null =>
@@ -679,7 +679,7 @@ const makeEnemy = (kind: EnemyKind, frame: number): Sprite => {
 	const p = new Pix(EW, EH);
 	switch (kind) {
 		case "acorn": {
-			// ドングリン：どんぐりの 帽子を かぶった ころころ
+			// ドングリン：どんぐりの帽子をかぶったころころ
 			feet2(p, frame, "#6b3c1c");
 			p.ellipse(9, 10.6, 5.6, 4.8, bodyShade("#e0a868", "#c48848", "#f8d8a8"));
 			p.ellipse(9, 7.2, 6.6, 3.6, (_nx, ny) =>
@@ -695,7 +695,7 @@ const makeEnemy = (kind: EnemyKind, frame: number): Sprite => {
 			break;
 		}
 		case "ember": {
-			// ヒノコ：頭が 燃えている 赤い まる
+			// ヒノコ：頭が燃えている赤い丸
 			feet2(p, frame, "#8a2416");
 			p.ellipse(9, 11, 5.5, 4.8, bodyShade("#f0553a", "#c83a28", "#ffa08a"));
 			const rows =
@@ -709,7 +709,7 @@ const makeEnemy = (kind: EnemyKind, frame: number): Sprite => {
 			break;
 		}
 		case "bird": {
-			// キリハ：とさかが 刃に なっている 青い 鳥
+			// キリハ：とさかが刃になっている青い鳥
 			p.pattern(["b.", "bb", "b."], { b: "#2f7fd8" }, 2, 8);
 			p.ellipse(9, 10, 5.8, 4.4, (nx, ny) =>
 				ny > 0.15 && nx > -0.3
@@ -727,7 +727,7 @@ const makeEnemy = (kind: EnemyKind, frame: number): Sprite => {
 			break;
 		}
 		case "zap": {
-			// ピリリ：触角の 先から でんきを 出す 黄色い まる
+			// ピリリ：触角の先から電気を出す黄色い丸
 			const charge = frame === 2;
 			feet2(p, frame, "#c08a10");
 			p.line(7, 7, 5, 3, "#6b5210").line(11, 7, 13, 3, "#6b5210");
@@ -747,7 +747,7 @@ const makeEnemy = (kind: EnemyKind, frame: number): Sprite => {
 			break;
 		}
 		case "yuki": {
-			// ユキマル：青い マフラーの 雪だま。つめたい いきを はく（frame 2）
+			// ユキマル：青いマフラーの雪玉。冷たい息を吐く（frame 2）
 			feet2(p, frame, "#5a7aa8");
 			p.ellipse(9, 10.6, 5.6, 5, bodyShade("#ffffff", "#c8daf0", "#ffffff"));
 			for (let x = 0; x < EW; x++)
@@ -761,7 +761,7 @@ const makeEnemy = (kind: EnemyKind, frame: number): Sprite => {
 			break;
 		}
 		case "goro": {
-			// ゴロ：こけの 生えた 小石。いしに なる（frame 2）
+			// ゴロ：苔の生えた小石。いしになる（frame 2）
 			const st = frame === 2;
 			if (!st) feet2(p, frame, "#5a5048");
 			p.ellipse(
@@ -782,7 +782,7 @@ const makeEnemy = (kind: EnemyKind, frame: number): Sprite => {
 			break;
 		}
 		case "kasa": {
-			// カサッコ：しまの かさで ふわふわ 下りてくる
+			// カサッコ：縞の傘でふわふわ下りてくる
 			const sway = frame % 2 === 0 ? 0 : 1;
 			p.line(9, 4, 9, 10, "#7a4a2a");
 			p.ellipse(9 + sway * 0.6, 6.5, 7.5, 4.6, stripes("#5ab0ff", "#ffffff"));
@@ -794,7 +794,7 @@ const makeEnemy = (kind: EnemyKind, frame: number): Sprite => {
 			break;
 		}
 		case "tonten": {
-			// トンテン：ヘルメットの もぐら。木づちを ふりおろす（2＝ふりあげ・3＝ふりおろし）
+			// トンテン：ヘルメットのモグラ。木づちを振り下ろす（2＝振り上げ・3＝振り下ろし）
 			feet2(p, frame >= 2 ? 0 : frame, "#5a3a20");
 			p.ellipse(9, 11, 5.6, 4.8, bodyShade("#a8784a", "#80583a", "#d0a070"));
 			p.ellipse(9, 7.6, 5.4, 2.8, (_nx, ny) => (ny > 0.2 ? null : "#ffcf3a"));
@@ -817,7 +817,7 @@ const makeEnemy = (kind: EnemyKind, frame: number): Sprite => {
 			break;
 		}
 		case "fish": {
-			// プクリ：まるい 魚。水が ひくと ぴちぴち はねる（frame 2）
+			// プクリ：丸い魚。水が引くとぴちぴち跳ねる（frame 2）
 			const t2 = frame % 2 === 0;
 			p.poly(
 				t2
@@ -849,7 +849,7 @@ const makeEnemy = (kind: EnemyKind, frame: number): Sprite => {
 			break;
 		}
 		case "crab": {
-			// ハサミン：よこ歩きの かに
+			// ハサミン：横歩きのカニ
 			const a = frame % 2 === 0 ? 0 : 1;
 			for (const [x0, x1] of [
 				[5, 2],
@@ -873,7 +873,7 @@ const makeEnemy = (kind: EnemyKind, frame: number): Sprite => {
 			break;
 		}
 		case "burr": {
-			// イガグリ：とげとげの いが。すいこめない
+			// イガグリ：トゲトゲのいが。吸いこめない
 			for (let i = 0; i < 8; i++) {
 				const a = (i * Math.PI) / 4 + (frame % 2) * 0.2;
 				p.line(
@@ -891,7 +891,7 @@ const makeEnemy = (kind: EnemyKind, frame: number): Sprite => {
 			return sprite(p, 9, 9);
 		}
 		case "knight": {
-			// ナイトン：まるい よろいの 小さな 騎士。赤い 羽かざり（2＝ふりかぶり・3＝切る）
+			// ナイトン：丸い鎧の小さな騎士。赤い羽飾り（2＝振りかぶり・3＝切る）
 			feet2(p, frame >= 2 ? 0 : frame, "#4a5068");
 			const SW = { s: "#e0e8f4", g: "#ffcf3a", h: "#8a5228" };
 			if (frame === 2) {
@@ -921,7 +921,7 @@ const makeEnemy = (kind: EnemyKind, frame: number): Sprite => {
 			break;
 		}
 		case "kikori": {
-			// キコリス：おのを かついだ りす。赤い こうしの ぼうし（2＝ふりかぶり・3＝なげた）
+			// キコリス：斧をかついだリス。赤い格子の帽子（2＝振りかぶり・3＝投げた）
 			feet2(p, frame >= 2 ? 0 : frame, "#6b3c1c");
 			p.ellipse(4, 8, 3.4, 5.4, (nx, ny) =>
 				ny < -0.55 ? "#f0c08a" : nx * 0.5 + ny > 0.4 ? "#a05a28" : "#c87a3a",
@@ -951,7 +951,7 @@ const makeEnemy = (kind: EnemyKind, frame: number): Sprite => {
 			break;
 		}
 		case "drako": {
-			// ドラコロ：ちいさな ドラゴン。はばたいて 飛ぶ（2＝火を はく）
+			// ドラコロ：小さなドラゴン。羽ばたいて飛ぶ（2＝火を吐く）
 			const up = frame % 2 === 0;
 			p.poly(
 				up
@@ -999,7 +999,7 @@ const makeEnemy = (kind: EnemyKind, frame: number): Sprite => {
 			break;
 		}
 		case "majo": {
-			// マジョリン：ほうきに のった 見習い 魔女（2＝つえを ふる）
+			// マジョリン：ほうきに乗った見習い魔女（2＝杖を振る）
 			p.line(1, 14, 17, 13, "#8a5228").line(1, 15, 17, 14, "#a86a3a");
 			const fl = frame % 2;
 			p.pattern(
@@ -1040,7 +1040,7 @@ const makeEnemy = (kind: EnemyKind, frame: number): Sprite => {
 			break;
 		}
 		case "pony": {
-			// ユニポコ：ユニコーンの 子ども（2＝足で かく・3＝とっしん）
+			// ユニポコ：ユニコーンの子ども（2＝足でかく・3＝突進）
 			const charge = frame === 3;
 			const down = frame >= 2;
 			const legs = charge
@@ -1068,7 +1068,7 @@ const makeEnemy = (kind: EnemyKind, frame: number): Sprite => {
 			break;
 		}
 		case "gargo": {
-			// ガーゴ：いせきの 石像。0＝ねむる 石・1／2＝目を さまして はばたく
+			// ガーゴ：遺跡の石像。0＝眠る石・1／2＝目を覚まして羽ばたく
 			const awake = frame > 0;
 			const G = bodyShade("#9aa0b2", "#6b7086", "#c3c8d6");
 			if (awake) {
@@ -1116,7 +1116,7 @@ const makeEnemy = (kind: EnemyKind, frame: number): Sprite => {
 			break;
 		}
 		case "tako": {
-			// スミッコ：水に すむ 小さな たこ（2＝すみを ふく）
+			// スミッコ：水にすむ小さなタコ（2＝墨を吹く）
 			const squirt = frame === 2;
 			const w = frame % 2;
 			for (const [i, x] of [5, 8, 11, 14].entries()) {
@@ -1139,7 +1139,7 @@ const makeEnemy = (kind: EnemyKind, frame: number): Sprite => {
 			break;
 		}
 		case "gryph": {
-			// グリピィ：グリフォンの ひな（0／1＝はばたく・2＝まいおりる）
+			// グリピィ：グリフォンのひな（0／1＝羽ばたく・2＝舞い降りる）
 			p.line(4, 12, 1, 10, "#d8a050").set(0, 9, "#8a5a20").set(1, 9, "#8a5a20");
 			p.ellipse(8.6, 10.6, 5, 4.2, bodyShade("#e8b868", "#c89040", "#f8d8a0"));
 			p.ellipse(13, 7.6, 3.6, 3.4, bodyShade("#ffffff", "#e8e0d0", "#ffffff"));
@@ -1178,7 +1178,7 @@ export const enemySprite = (kind: EnemyKind, frame: number): Sprite => {
 	return s;
 };
 
-// ───────────────── ボス：ゴロンガ（こけむした 岩の 大男） ─────────────────
+// ───────────────── ボス：ゴロンガ（苔むした岩の大男） ─────────────────
 
 export type BossFace = "normal" | "angry" | "dizzy";
 
@@ -1200,7 +1200,7 @@ const makeBoss = (face: BossFace, white: boolean): Sprite => {
 	p.line(13, 30, 16, 34, "#6b7086").line(16, 34, 15, 37, "#6b7086");
 	p.line(38, 14, 41, 18, "#6b7086");
 	p.line(33, 37, 37, 36, "#6b7086");
-	// うで
+	// 腕
 	p.ellipse(6.5, 31, 4.6, 5.2, bodyShade("#8d93a6", "#6b7086", "#c3c8d6"));
 	p.ellipse(47.5, 31, 4.6, 5.2, bodyShade("#8d93a6", "#6b7086", "#c3c8d6"));
 	// 目
@@ -1216,7 +1216,7 @@ const makeBoss = (face: BossFace, white: boolean): Sprite => {
 		const pc = face === "angry" ? "#e8402a" : "#2a2d3a";
 		p.rect(22, 23, 2, 3, pc).rect(35, 23, 2, 3, pc);
 	}
-	// まゆ
+	// 眉
 	const brow = face === "dizzy" ? 0 : 1;
 	p.line(16, 18 - brow, 23, 20 + brow, "#2a2d3a").line(
 		16,
@@ -1413,7 +1413,7 @@ const makeOneUp = (): Sprite => {
 	return sprite(p, 7, 8);
 };
 
-/** うきいかだ（しおに のって 上がり下がり） */
+/** 浮きいかだ（潮に乗って上がり下がり） */
 const makeRaft = (): HTMLCanvasElement => {
 	const p = new Pix(26, 10);
 	for (let i = 0; i < 3; i++) {
@@ -1426,7 +1426,7 @@ const makeRaft = (): HTMLCanvasElement => {
 	return p.canvas();
 };
 
-/** 動く 石の 床（いせき） */
+/** 動く石の床（遺跡） */
 const makeSlab = (): HTMLCanvasElement => {
 	const p = new Pix(34, 10);
 	p.rect(1, 1, 32, 8, "#c8b890");
@@ -1509,7 +1509,7 @@ const makeShard = (r: number, cold: boolean): Sprite => {
 	return sprite(p, c, c);
 };
 
-/** ハンマー：にぎりを (11, 11) に して 3つの 向き（ふりあげ・まえ・ふりおろし） */
+/** ハンマー：握りを (11, 11) にして3つの向き（振り上げ・前・振り下ろし） */
 const makeHammer = (ang: number): Sprite => {
 	const p = new Pix(26, 26);
 	const ox = 13;
@@ -1519,7 +1519,7 @@ const makeHammer = (ang: number): Sprite => {
 	p.line(ox, oy, ox + ca * 7, oy + sa * 7, "#8a5228");
 	const hx = ox + ca * 9;
 	const hy = oy + sa * 9;
-	// 頭（柄と 直角に 長い 四角）
+	// 頭（柄と直角に長い四角）
 	const corner = (u: number, v: number): [number, number] => [
 		hx + ca * u - sa * v,
 		hy + sa * u + ca * v,
@@ -1536,7 +1536,7 @@ const makeHammer = (ang: number): Sprite => {
 	return sprite(p, ox, oy);
 };
 
-/** パラソルを まえに ふる */
+/** パラソルを前に振る */
 const makeParasolSwing = (): Sprite => {
 	const p = new Pix(12, 20);
 	p.ellipse(2, 10, 9, 9, (nx, ny) =>
@@ -1550,11 +1550,11 @@ const makeParasolSwing = (): Sprite => {
 	return sprite(p, 0, 10);
 };
 
-// ───────────────── ぶき（16の 向き。にぎりが 基準点） ─────────────────
+// ───────────────── 武器（16の向き。握りが基準点） ─────────────────
 
 export type Weapon = "sword" | "axe" | "hammer" | "broom" | "brolly";
 
-/** 右向きで 描き、ang（ラジアン・下が プラス）だけ まわす。u＝先の ほう、v＝横 */
+/** 右向きで描き、ang（ラジアン・下がプラス）だけ回す。u＝先の方、v＝横 */
 const makeWeapon = (kind: Weapon, ang: number): Sprite => {
 	if (kind === "hammer") return makeHammer(ang);
 	const p = new Pix(36, 36);
@@ -1586,7 +1586,7 @@ const makeWeapon = (kind: Weapon, ang: number): Sprite => {
 		case "axe":
 			quad(-4, 12, -0.9, 0.9, "#a86a3a");
 			seg(-4, 0.4, 12, 0.4, "#8a5228");
-			// 刃（v の プラスがわ）と うしろの でっぱり
+			// 刃（v のプラス側）と後ろの出っぱり
 			p.poly(
 				[at(7.5, 1), at(12.5, 1), at(14.5, 7.5), at(10, 6.5), at(5.5, 7.5)],
 				"#c9d3e3",
@@ -1608,7 +1608,7 @@ const makeWeapon = (kind: Weapon, ang: number): Sprite => {
 			p.outline("#3a2410");
 			break;
 		case "brolly":
-			// とじた パラソル（先が とがる）
+			// 閉じたパラソル（先がとがる）
 			quad(-4, 0, -0.7, 0.7, "#7a4a2a");
 			p.poly([at(0, -2.6), at(0, 2.6), at(11, 0.8), at(11, -0.8)], "#ff8fc0");
 			seg(1, -1, 10, -0.4, "#fff0f6");
@@ -1620,7 +1620,7 @@ const makeWeapon = (kind: Weapon, ang: number): Sprite => {
 };
 
 const weaponCache = new Map<string, Sprite>();
-/** ぶきの 絵。step は 0〜15（22.5度 きざみ・0＝前・4＝下・12＝上） */
+/** 武器の絵。step は0〜15（22.5度刻み・0＝前・4＝下・12＝上） */
 export const weaponSprite = (kind: Weapon, step: number): Sprite => {
 	const st = ((Math.round(step) % 16) + 16) % 16;
 	const key = `${kind}:${st}`;
@@ -1632,7 +1632,7 @@ export const weaponSprite = (kind: Weapon, step: number): Sprite => {
 	return s;
 };
 
-/** ドラゴンの 火の玉（r＝半径） */
+/** ドラゴンの火の玉（r＝半径） */
 const makeFireball = (r: number): Sprite => {
 	const n = Math.ceil(r * 2 + 4);
 	const p = new Pix(n, n);
@@ -1651,7 +1651,7 @@ const makeFireball = (r: number): Sprite => {
 	return sprite(p, c, c);
 };
 
-/** すみの 玉（すいこめる） */
+/** 墨の玉（吸いこめる） */
 const makeInk = (): Sprite => {
 	const p = new Pix(12, 12);
 	p.ellipse(6, 6.4, 4, 3.6, bodyShade("#3a2a50", "#241a36", "#7a6a9a"));
@@ -1661,7 +1661,7 @@ const makeInk = (): Sprite => {
 	return sprite(p, 6, 6);
 };
 
-/** なげた おの（小さく くるくる） */
+/** 投げた斧（小さくくるくる） */
 const makeSmallAxe = (): Sprite => {
 	const p = new Pix(14, 14);
 	p.line(3, 11, 9, 4, "#a86a3a").line(4, 11, 10, 4, "#8a5228");
@@ -1680,7 +1680,7 @@ const makeSmallAxe = (): Sprite => {
 	return sprite(p, 7, 7);
 };
 
-/** つるぎの 波（三日月） */
+/** つるぎの波（三日月） */
 const makeWave = (): Sprite => {
 	const p = new Pix(12, 20);
 	p.ellipse(3, 10, 8, 9, (nx, ny) => {
@@ -1691,7 +1691,7 @@ const makeWave = (): Sprite => {
 	return sprite(p, 6, 10);
 };
 
-/** まほうの 足場 */
+/** 魔法の足場 */
 const makeMagicSlab = (): HTMLCanvasElement => {
 	const p = new Pix(26, 8);
 	p.rect(1, 1, 24, 6, "#b88aff");
@@ -1783,9 +1783,9 @@ export const items = (): ReturnType<typeof sprites> => {
 	return _items;
 };
 
-// ───────────────── 能力の アイコン（文字の かわり） ─────────────────
+// ───────────────── 能力のアイコン（文字の代わり） ─────────────────
 
-/** 14×14 の アイコン。描いて ふちどる。基準点は まんなか */
+/** 14×14のアイコン。描いて縁取る。基準点は真ん中 */
 const icon = (draw: (p: Pix) => void, ol: string): Sprite => {
 	const p = new Pix(14, 14);
 	draw(p);
@@ -1794,7 +1794,7 @@ const icon = (draw: (p: Pix) => void, ol: string): Sprite => {
 };
 
 const ICON_DRAW: Record<Ability, [(p: Pix) => void, string]> = {
-	// ポムの 顔と 若葉
+	// ポムの顔と若葉
 	none: [
 		(p) => {
 			p.ellipse(7, 8.4, 5.2, 4.6, bodyShade(POM.body, POM.sh, POM.hi));
@@ -2011,7 +2011,7 @@ const ICON_DRAW: Record<Ability, [(p: Pix) => void, string]> = {
 				],
 				"#ffd84a",
 			);
-			// らせんの すじ
+			// らせんの筋
 			for (const k of [0.18, 0.4, 0.62]) {
 				const cx = 3.5 + 9 * k;
 				const cy = 11.8 - 11.3 * k;
@@ -2033,7 +2033,7 @@ const ICON_DRAW: Record<Ability, [(p: Pix) => void, string]> = {
 };
 
 const iconCache = new Map<Ability, Sprite>();
-/** 能力の アイコン（14×14・基準点は まんなか）。文字の かわりに HUD や 地図で 使う */
+/** 能力のアイコン（14×14・基準点は真ん中）。文字の代わりにHUDや地図で使う */
 export const abilityIcon = (ab: Ability): Sprite => {
 	let s = iconCache.get(ab);
 	if (!s) {
@@ -2053,36 +2053,36 @@ export const TILE = {
 	CLOUD: 3,
 	STAR: 4,
 	SPIKE: 5,
-	/** すべる 氷の 床 */
+	/** 滑る氷の床 */
 	ICE: 6,
-	/** こおりの ブロック（ほのお・ハンマーで こわれる） */
+	/** 氷のブロック（ほのお・ハンマーで壊れる） */
 	ICEBLOCK: 7,
-	/** ひびわれ ブロック（いし・ハンマーで こわれる） */
+	/** ひび割れブロック（いし・ハンマーで壊れる） */
 	CRACK: 8,
-	/** 乗ると くずれる 岩（しばらくで もどる） */
+	/** 乗ると崩れる岩（しばらくで戻る） */
 	CRUMBLE: 9,
-	/** 溶岩（さわると いたくて はねあがる） */
+	/** 溶岩（触ると痛くて跳ね上がる） */
 	LAVA: 10,
-	/** くい（ハンマー・いしで うちこむ） */
+	/** 杭（ハンマー・いしで打ちこむ） */
 	STAKE: 11,
 	/** バネキノコ */
 	BOUNCE: 12,
-	/** リズム ブロック（交互に 出たり 消えたり） */
+	/** リズムブロック（交互に出たり消えたり） */
 	RHYTHM_A: 13,
 	RHYTHM_B: 14,
-	/** スイッチで ひらく 鉄の とびら */
+	/** スイッチで開く鉄の扉 */
 	GATE: 15,
-	/** こおりで かためた 溶岩 */
+	/** こおりで固めた溶岩 */
 	COOLED: 16,
-	/** 天井の トゲ */
+	/** 天井のトゲ */
 	SPIKE_DOWN: 17,
-	/** つたの カーテン（剣・ブーメラン・斧で 切れる・ほのおで もえる） */
+	/** ツタのカーテン（剣・ブーメラン・斧で切れる・ほのおで燃える） */
 	VINE: 18,
-	/** まるたの かべ（斧だけが 割れる） */
+	/** 丸太の壁（斧だけが割れる） */
 	WOOD: 19,
 } as const;
 
-/** つたの 色（こい・ふつう・明るい・はっぱ・うしろの かげ） */
+/** ツタの色（濃い・普通・明るい・葉っぱ・後ろの影） */
 const VINE_PAL: Record<Theme, [string, string, string, string, string]> = {
 	meadow: ["#2e7a3a", "#4fae48", "#9be06a", "#6fd36a", "#1a3a24"],
 	beach: ["#4a6a2a", "#7a9a3a", "#c8e070", "#a8c850", "#2a3a1a"],
@@ -2091,7 +2091,7 @@ const VINE_PAL: Record<Theme, [string, string, string, string, string]> = {
 	ruins: ["#1e5a34", "#3a8a44", "#8ad070", "#5aae58", "#102a1c"],
 };
 
-/** まるたの 色（皮・木・年輪・すきま） */
+/** 丸太の色（皮・木・年輪・隙間） */
 const WOOD_PAL: Record<Theme, [string, string, string, string]> = {
 	meadow: ["#8a5228", "#e8b878", "#c08848", "#3a2410"],
 	beach: ["#9a8a70", "#ece0c8", "#c8b898", "#4a4030"],
@@ -2100,7 +2100,7 @@ const WOOD_PAL: Record<Theme, [string, string, string, string]> = {
 	ruins: ["#5a4a30", "#b89868", "#8a7048", "#241a10"],
 };
 
-/** 地面の 色の くみあわせ（ステージごと） */
+/** 地面の色の組み合わせ（ステージごと） */
 export type Theme = "meadow" | "beach" | "snow" | "volcano" | "ruins";
 
 interface GroundPal {
@@ -2163,7 +2163,7 @@ const GROUND_PAL: Record<Theme, GroundPal> = {
 	},
 };
 
-/** マスの 絵。地面は 上が 空いていれば 草（雪・砂）つき。 */
+/** マスの絵。地面は上が空いていれば草（雪・砂）つき。 */
 const makeTile = (kind: string, v: number, theme: Theme): HTMLCanvasElement => {
 	const p = new Pix(T, T);
 	const rnd = (i: number) => {
@@ -2340,7 +2340,7 @@ const makeTile = (kind: string, v: number, theme: Theme): HTMLCanvasElement => {
 			p.rect(4, 3, 8, 2, "#9aa3b5");
 			p.rect(4, 3, 8, 1, "#d0d6e2");
 			if (v === 1) {
-				// いちばん 上：まるい 頭
+				// 一番上：丸い頭
 				p.clear(4, 0).clear(11, 0);
 				p.rect(5, 0, 6, 1, "#e0a060");
 			}
@@ -2385,7 +2385,7 @@ const makeTile = (kind: string, v: number, theme: Theme): HTMLCanvasElement => {
 			break;
 		}
 		case "vine": {
-			// つたの カーテン。v：0／1＝ならびの ちがい、2／3＝いちばん 上（えだから たれる）
+			// ツタのカーテン。v：0／1＝並びの違い、2／3＝一番上（枝から垂れる）
 			const [dk, md, lt, lf, back] = VINE_PAL[theme];
 			p.rect(0, 0, T, T, back);
 			const top = v >= 2;
@@ -2395,7 +2395,7 @@ const makeTile = (kind: string, v: number, theme: Theme): HTMLCanvasElement => {
 					const x = x0 + (Math.floor((y + i * 3 + v * 5) / 5) % 2);
 					p.set(x, y, md).set(x + 1, y, dk);
 				}
-				// はっぱ
+				// 葉っぱ
 				for (let k = 0; k < 2; k++) {
 					const ly = ((i * 5 + k * 8 + v * 3) % 14) + 1;
 					const lx = x0 + (k % 2 ? 2 : -1);
@@ -2412,7 +2412,7 @@ const makeTile = (kind: string, v: number, theme: Theme): HTMLCanvasElement => {
 			break;
 		}
 		case "wood": {
-			// まるたの こぐち を つんだ かべ。v：0／1＝ずらし、2／3＝いちばん 上
+			// 丸太の木口を積んだ壁。v：0／1＝ずらし、2／3＝一番上
 			const [bark, wood, ring, gap] = WOOD_PAL[theme];
 			p.rect(0, 0, T, T, gap);
 			const off = v % 2 ? 4 : 0;
@@ -2548,18 +2548,18 @@ const SKY: Record<Sky, SkyPal> = {
 	},
 };
 
-/** x を W で ぐるっと まわした ときの 距離（つなぎ目を なくす） */
+/** x を W でぐるっと回したときの距離（つなぎ目をなくす） */
 const wrapDx = (x: number, px: number): number =>
 	((((x - px) % W) + W * 1.5) % W) - W / 2;
 
-/** 横に つながる 遠景（幅 W） */
+/** 横につながる遠景（幅 W） */
 const makeFar = (sky: Sky): HTMLCanvasElement => {
 	const s = SKY[sky];
 	const p = new Pix(W, 90);
 	const k = (n: number, x: number) => Math.sin((2 * Math.PI * n * x) / W);
 	switch (sky) {
 		case "sea": {
-			// 水平線の 島
+			// 水平線の島
 			for (let x = 0; x < W; x++) {
 				let top = 90;
 				for (const [px, w, h] of [
@@ -2578,7 +2578,7 @@ const makeFar = (sky: Sky): HTMLCanvasElement => {
 			break;
 		}
 		case "snow": {
-			// ぎざぎざの 雪山
+			// ぎざぎざの雪山
 			const peaks = [
 				[20, 64],
 				[90, 82],
@@ -2615,7 +2615,7 @@ const makeFar = (sky: Sky): HTMLCanvasElement => {
 			break;
 		}
 		case "volcano": {
-			// まんなかの 火山と 低い 山
+			// 真ん中の火山と低い山
 			for (let x = 0; x < W; x++) {
 				const dx = wrapDx(x, 160);
 				let top = 70 + 8 * k(3, x) + 4 * k(7, x);
@@ -2626,14 +2626,14 @@ const makeFar = (sky: Sky): HTMLCanvasElement => {
 					p.set(x, Math.floor(top), s.farHi);
 					p.set(x, Math.floor(top) + 1, "#c84a2a");
 				}
-				// 流れる 溶岩の すじ
+				// 流れる溶岩の筋
 				if (Math.abs(dx - 6) < 1 && top < 60)
 					for (let y = Math.floor(top) + 2; y < 50; y++) p.set(x, y, "#a8301a");
 			}
 			break;
 		}
 		case "ruins": {
-			// くずれた 塔と 柱
+			// 崩れた塔と柱
 			for (let x = 0; x < W; x++) {
 				const top = 74 + 6 * k(2, x) + 3 * k(5, x);
 				for (let y = Math.floor(top); y < 90; y++) p.set(x, y, s.far);
@@ -2648,7 +2648,7 @@ const makeFar = (sky: Sky): HTMLCanvasElement => {
 			pillar(52, 8, 38);
 			pillar(250, 10, 52);
 			pillar(276, 8, 30);
-			// 大きな 塔（窓つき）
+			// 大きな塔（窓つき）
 			for (let x = 130; x < 166; x++)
 				for (let y = 8 + Math.abs(148 - x) * 0.2; y < 90; y++)
 					p.set(x, Math.floor(y), s.far);
@@ -2663,7 +2663,7 @@ const makeFar = (sky: Sky): HTMLCanvasElement => {
 			break;
 		}
 		case "cave": {
-			// 上から 下まで つながる 岩の 柱
+			// 上から下までつながる岩の柱
 			for (const [px, w] of [
 				[30, 14],
 				[120, 20],
@@ -2703,7 +2703,7 @@ const makeNear = (sky: Sky): HTMLCanvasElement => {
 			return p.canvas();
 		}
 		case "snow": {
-			// 雪を かぶった もみの木
+			// 雪をかぶったモミの木
 			for (let x = 0; x < W; x++)
 				for (let y = 60; y < 70; y++) p.set(x, y, s.near);
 			for (const [tx, h] of [
@@ -2730,7 +2730,7 @@ const makeNear = (sky: Sky): HTMLCanvasElement => {
 			return p.canvas();
 		}
 		case "volcano": {
-			// とがった 黒い 岩
+			// とがった黒い岩
 			for (let x = 0; x < W; x++) {
 				const t1 = Math.abs(((x * 13) % 37) - 18) * 1.4;
 				const top = 26 + t1 + Math.sin(x * 0.05) * 8;
@@ -2771,7 +2771,7 @@ const makeNear = (sky: Sky): HTMLCanvasElement => {
 		for (let y = Math.floor(top); y < 70; y++) p.set(x, y, s.near);
 	}
 	p.outline(s.nearOl);
-	// 草の 点々
+	// 草の点々
 	for (let i = 0; i < 40; i++) {
 		const x = (i * 37) % W;
 		const y = 40 + ((i * 13) % 26);
@@ -2814,13 +2814,13 @@ const bgOf = (sky: Sky) => {
 	return b;
 };
 
-/** 0〜1 の かんたんな 乱数（i で きまる） */
+/** 0〜1の簡単な乱数（i で決まる） */
 const hash = (i: number): number => {
 	const x = Math.sin(i * 91.345) * 47453.5453;
 	return x - Math.floor(x);
 };
 
-/** 空・雲・遠い 山・近い 丘（視差）・ふる 雪や 火の粉。cam は 画面左上の 世界座標。 */
+/** 空・雲・遠い山・近い丘（視差）・降る雪や火の粉。cam は画面左上の世界座標。 */
 export const drawBackground = (
 	c: CanvasRenderingContext2D,
 	sky: Sky,
@@ -2835,7 +2835,7 @@ export const drawBackground = (
 		c.fillRect(0, i * bh, W, bh);
 	});
 	const b = bgOf(sky);
-	// 雲：ゆっくり 流れる
+	// 雲：ゆっくり流れる
 	if (sky === "day" || sky === "sea") {
 		const span = W + 80;
 		[
@@ -2848,7 +2848,7 @@ export const drawBackground = (
 			c.drawImage(b.clouds[k], Math.round(cx), Math.round(y - camY * 0.04));
 		});
 	}
-	// 星と 月（いせき）
+	// 星と月（遺跡）
 	if (sky === "ruins") {
 		for (let i = 0; i < 30; i++) {
 			if ((t + i * 13) % 90 < 8) continue;
@@ -2872,7 +2872,7 @@ export const drawBackground = (
 		c.drawImage(img, ox - W, yy);
 	};
 	tile(b.far, 0.2, H - 108);
-	// 火山の けむり
+	// 火山の煙
 	if (sky === "volcano") {
 		const vx = 160 - ((camX * 0.2) % W);
 		for (let i = 0; i < 6; i++) {
@@ -2893,7 +2893,7 @@ export const drawBackground = (
 		}
 	}
 	tile(b.near, 0.45, H - 92);
-	// 前の かざり
+	// 前の飾り
 	if (sky === "snow")
 		for (let i = 0; i < 50; i++) {
 			const sp = 0.35 + hash(i) * 0.5;

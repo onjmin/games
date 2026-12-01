@@ -1,22 +1,22 @@
-// BGM（手書きの オリジナル。既存の 曲の 旋律は 借りていない）。@onjmin/dtm の playMML で 鳴らす。
+// BGM（手書きのオリジナル。既存の曲の旋律は借りていない）。@onjmin/dtm の playMML で鳴らす。
 //
-// 曲づくりの きまり（どの 曲も 同じ）：
-// - 旋律は 2小節の 動機を くり返し、少し かえて こたえる（A A' B A"）。口ずさめる 高さ（だいたい G4〜A5）。
-// - 明るい 長調が もと。II7・III7 などの ドミナントで つぎの コードへ ひっぱり、
-//   さいごは IV → IVm（同じ 主音の 短調から かりる）や sus4 → 7 で ふわっと 頭へ もどす。
-// - 16小節（ミニゲームは 8小節）で 20〜30びょう。さいごの 小節は 頭の コードへ 向かう 形に して、ループの つぎめを なくす。
-// - 旋律だけ 手で 書き、のこりは コード名から 作る：
-//   ベース（はずむ・歩く・きざむ・ボサ）、伴奏（裏拍・分散和音・つっこみ）、
-//   2本目（やまびこ＝旋律を 8分 おくらせて 小さく・16分の きらきら・のばし）。
+// 曲作りの決まり（どの曲も同じ）：
+// - 旋律は2小節の動機を繰り返し、少し変えて答える（A A' B A"）。口ずさめる高さ（だいたい G4〜A5）。
+// - 明るい長調が基本。II7・III7 などのドミナントで次のコードへ引っぱり、
+//   最後は IV→IVm（同じ主音の短調から借りる）や sus4→7 でふわっと頭へ戻す。
+// - 16小節（ミニゲームは8小節）で20〜30秒。最後の小節は頭のコードへ向かう形にして、ループのつなぎ目をなくす。
+// - 旋律だけ手で書き、残りはコード名から作る：
+//   ベース（はずむ・歩く・刻む・ボサ）、伴奏（裏拍・分散和音・つっこみ）、
+//   2本目（やまびこ＝旋律を8分遅らせて小さく・16分のきらきら・伸ばし）。
 //
-// MML の 書きかたは unj-reze の bgm-library.ts と 同じ：1小節＝192ステップ・4/4。o4c＝真ん中の ド（MIDI 60）。
-// 旋律の bars は 小節ごとに 空白で 区切り、小節の 頭で 必ず o（オクターブ）を 書き直す。
-// 小節の 長さと 強拍（1・3拍め）の 音が コードに 合っているかは checkSheets() で しらべられる（開発用）。
+// MMLの書き方は unj-reze の bgm-library.ts と同じ：1小節＝192ステップ・4/4。o4c＝真ん中のド（MIDI 60）。
+// 旋律の bars は小節ごとに空白で区切り、小節の頭で必ず o（オクターブ）を書き直す。
+// 小節の長さと強拍（1・3拍目）の音がコードに合っているかは checkSheets() で調べられる（開発用）。
 
 interface Track {
-	/** GM の 楽器名（#t<n>inst=） */
+	/** GMの楽器名（#t<n>inst=） */
 	inst: string;
-	/** ベロシティ 0-127 */
+	/** ベロシティ0-127 */
 	v: number;
 	bars: string[];
 }
@@ -35,7 +35,7 @@ const build = (tempo: number, drum: string, tracks: Track[]): string => {
 	return `${decl};${body}#end;`;
 };
 
-// ───────────────── 音と コード ─────────────────
+// ───────────────── 音とコード ─────────────────
 
 const BAR = 192;
 const PCS: Record<string, number> = {
@@ -64,13 +64,13 @@ const LENS = Object.keys(LEN)
 	.map(Number)
 	.sort((a, b) => b - a);
 
-/** 音（MIDI の 高さ・null は 休み）と 長さ（ステップ） */
+/** 音（MIDIの高さ・null は休み）と長さ（ステップ） */
 interface Ev {
 	m: number | null;
 	steps: number;
 }
 
-/** 1つの 音を MML に。長さが 半端なら 音の あとに 休みを たす */
+/** 1つの音をMMLに。長さが半端なら音のあとに休みを足す */
 const emit = ({ m, steps }: Ev): string => {
 	let out = "";
 	let left = steps;
@@ -87,7 +87,7 @@ const emit = ({ m, steps }: Ev): string => {
 	return out;
 };
 
-/** 旋律の MML を 音の ならびに */
+/** 旋律のMMLを音の並びに */
 const parse = (bars: string[]): Ev[][] => {
 	let oct = 4;
 	return bars.map((b) => {
@@ -124,7 +124,7 @@ const QUALITY: Record<string, number[]> = {
 };
 
 interface Chord {
-	/** ベースの 音（分数コードなら 分母） */
+	/** ベースの音（分数コードなら分母） */
 	bass: number;
 	/** 根音・3度・5度…（ピッチクラス） */
 	tones: number[];
@@ -134,7 +134,7 @@ interface Chord {
 const chord = (sym: string): Chord => {
 	const m = /^([A-G])([#b]?)([^/]*)(?:\/([A-G])([#b]?))?$/.exec(sym);
 	const iv = m ? QUALITY[m[3]] : undefined;
-	if (!m || !iv) throw new Error(`知らない コード: ${sym}`);
+	if (!m || !iv) throw new Error(`知らないコード: ${sym}`);
 	const pc = (l: string, acc: string) =>
 		(PCS[l.toLowerCase()] + (acc === "#" ? 1 : acc === "b" ? -1 : 0) + 12) % 12;
 	const root = pc(m[1], m[2]);
@@ -144,18 +144,18 @@ const chord = (sym: string): Chord => {
 	};
 };
 
-/** 小節の 前半・後半の コード（1つだけなら 両方 同じ） */
+/** 小節の前半・後半のコード（1つだけなら両方同じ） */
 const halves = (bar: string): [Chord, Chord] => {
 	const [a, b] = bar.split(" ");
 	const ca = chord(a);
 	return [ca, b ? chord(b) : ca];
 };
 
-/** ピッチクラスを lo 以上で いちばん 低い 高さに */
+/** ピッチクラスを lo 以上でいちばん低い高さに */
 const up = (pc: number, lo: number): number =>
 	lo + ((((pc - lo) % 12) + 12) % 12);
 
-/** 根音から 数えた 5度（減5度・増5度も） */
+/** 根音から数えた5度（減5度・増5度も） */
 const fifthOf = (c: Chord): number => (c.tones[2] - c.tones[0] + 12) % 12;
 
 // ───────────────── ベース ─────────────────
@@ -169,7 +169,7 @@ const bassBar = (
 ): Ev[] => {
 	const root = (c: Chord) => up(c.bass, 36);
 	const five = (c: Chord) => root(c) + fifthOf(c);
-	/** つぎの 小節の 根音へ 半音で よる（同じ コードなら r） */
+	/** 次の小節の根音へ半音で寄る（同じコードなら r） */
 	const lead = (r: number, cur: Chord): number => {
 		const to = root(next);
 		if (next.bass === cur.bass) return r;
@@ -233,7 +233,7 @@ const bassBar = (
 
 type CompStyle = "off" | "arp8" | "push" | "hold" | "arp16";
 
-/** コードの 音を lo から 上へ ならべる（根音・3度・5度・オクターブ上の 根音） */
+/** コードの音を lo から上へ並べる（根音・3度・5度・オクターブ上の根音） */
 const voicing = (c: Chord, lo: number): number[] => {
 	const v0 = up(c.tones[0], lo);
 	const v1 = up(c.tones[1], v0 + 1);
@@ -246,7 +246,7 @@ const compBar = (style: CompStyle, [h0, h1]: [Chord, Chord]): Ev[] => {
 	const same = h0 === h1;
 	switch (style) {
 		case "off": {
-			// 裏拍で 3度と 5度を こうごに（チャッ・チャッ）
+			// 裏拍で3度と5度を交互に（チャッ・チャッ）
 			const a = voicing(h0, 58);
 			const b = voicing(h1, 58);
 			return [
@@ -268,7 +268,7 @@ const compBar = (style: CompStyle, [h0, h1]: [Chord, Chord]): Ev[] => {
 				: [a[0], a[1], a[2], a[3], b[0], b[1], b[2], b[3]].map((m) => e(m));
 		}
 		case "arp16": {
-			// きらきら：16分で 上がって 下がる
+			// きらきら：16分で上がって下がる
 			const out: Ev[] = [];
 			for (const h of [h0, h1]) {
 				const v = voicing(h, 60);
@@ -292,7 +292,7 @@ const compBar = (style: CompStyle, [h0, h1]: [Chord, Chord]): Ev[] => {
 	}
 };
 
-/** やまびこ：旋律を 8分 おくらせる（さいごの 8分は ループの 頭で きえる） */
+/** やまびこ：旋律を8分遅らせる（最後の8分はループの頭で消える） */
 const echo = (lead: Ev[][]): string[] => {
 	const all = lead.flat();
 	const out: Ev[] = [{ m: null, steps: 24 }];
@@ -306,7 +306,7 @@ const echo = (lead: Ev[][]): string[] => {
 	return [out.map(emit).join("")];
 };
 
-// ───────────────── 曲の 楽譜 ─────────────────
+// ───────────────── 曲の楽譜 ─────────────────
 
 interface Part {
 	inst: string;
@@ -314,14 +314,14 @@ interface Part {
 }
 
 interface Sheet {
-	/** 曲の 名前（コメント用） */
+	/** 曲の名前（コメント用） */
 	title: string;
 	tempo: number;
 	drum: string;
-	/** 小節ごとの コード（空白で 2つ ならべると 前半・後半） */
+	/** 小節ごとのコード（空白で2つ並べると前半・後半） */
 	chords: string[];
 	lead: Part & { bars: string[] };
-	/** 2本目（なくても よい） */
+	/** 2本目（なくてもよい） */
 	sub?: Part & { style: "echo" | "arp16" | "hold" };
 	comp: Part & { style: CompStyle };
 	bass: Part & { style: BassStyle };
@@ -363,15 +363,15 @@ const song = (s: Sheet): string => {
 	return build(s.tempo, s.drum, tracks);
 };
 
-// ───────────────── ステージの 曲 ─────────────────
+// ───────────────── ステージの曲 ─────────────────
 
 /**
- * そよかぜ そうげん — ニ長調・150BPM・16小節（約26びょう）。
- * 「ラ〜 レッ・ラ シ ラ ファ#」の ファンファーレの 動機が 何度も もどってくる。
+ * そよかぜ草原 — ニ長調・150BPM・16小節（約26秒）。
+ * 「ラ〜 レッ・ラシラファ#」のファンファーレの動機が何度も戻ってくる。
  * D6 | G | E7 | A7 | D6 | F#7 | Bm D7 | G A7 ‖ G | A | F#m | Bm | Em7 | A7 | G Gm | D A7
  */
 const MEADOW: Sheet = {
-	title: "そよかぜ そうげん",
+	title: "そよかぜ草原",
 	tempo: 150,
 	drum: "8beat",
 	chords: [
@@ -420,11 +420,11 @@ const MEADOW: Sheet = {
 };
 
 /**
- * しおかぜ みさき — ヘ長調・128BPM・16小節（約30びょう）・ボサ。スチールドラムの 「ド・ラ〜ファ ラソファ」。
+ * 潮風の岬 — ヘ長調・128BPM・16小節（約30秒）・ボサ。スチールドラムの「ド・ラ〜ファラソファ」。
  * F | Dm7 | Gm7 | C7 | F | A7 | Dm7 | Gm7 C7 ‖ Bb | C | Am7 | Dm | Gm7 | C7 | Bb Bdim | F/C C7
  */
 const COVE: Sheet = {
-	title: "しおかぜ みさき",
+	title: "潮風の岬",
 	tempo: 128,
 	drum: "bossa",
 	chords: [
@@ -473,12 +473,12 @@ const COVE: Sheet = {
 };
 
 /**
- * ふぶきの やま — ホ短調 → ハ長調の サビ・140BPM・16小節（約27びょう）。
- * 「シ〜 ミ・レ シ ソ」の さみしい 動機が、サビで 「ソ〜 ミ・ソ ラ ソ」と 明るく ひらける。
+ * 吹雪の山 — ホ短調→ハ長調のサビ・140BPM・16小節（約27秒）。
+ * 「シ〜 ミ・レシソ」の寂しい動機が、サビで「ソ〜 ミ・ソラソ」と明るく開ける。
  * Em7 | Cmaj7 | Am7 | B7 | Em7 | Cmaj7 | Am D | G B7 ‖ C | D | Bm7 | Em | Am7 | D7 | C Cm | Bsus4 B7
  */
 const SNOW: Sheet = {
-	title: "ふぶきの やま",
+	title: "吹雪の山",
 	tempo: 140,
 	drum: "light_backbeat",
 	chords: [
@@ -527,12 +527,12 @@ const SNOW: Sheet = {
 };
 
 /**
- * ほのおの やま — ニ短調・164BPM・16小節（約23びょう）。
- * 低い レを たたきつづける リフ（レレ ラ・レレ ド・レレ レ）→ サビは 6度・7度の 和音で のぼりつめる。
+ * 炎の山 — ニ短調・164BPM・16小節（約23秒）。
+ * 低いレを叩き続けるリフ（レレラ・レレド・レレレ）→サビは6度・7度の和音で上りつめる。
  * Dm | Bb C | Dm | Gm A7 | Dm | Bb C | Gm A7 | Dm A7 ‖ Bb | C | Am | Dm | Bb | C | Gm E7 | A7
  */
 const VOLCANO: Sheet = {
-	title: "ほのおの やま",
+	title: "炎の山",
 	tempo: 164,
 	drum: "16beat",
 	chords: [
@@ -580,12 +580,12 @@ const VOLCANO: Sheet = {
 };
 
 /**
- * ふるい いせき — イ短調（ドリア）・124BPM・16小節（約31びょう）。歩く ベースと やまびこの 笛。
- * 「ミ ラ・シ ド〜 シ ラ」の 動機を IV の D7 で 明るく ずらす。
+ * 古い遺跡 — イ短調（ドリア）・124BPM・16小節（約31秒）。歩くベースとやまびこの笛。
+ * 「ミラ・シド〜 シラ」の動機をIVの D7 で明るくずらす。
  * Am7 | D7 | Am7 | D7 | Fmaj7 | E7 | Am7 D7 | Fmaj7 E7 ‖ Dm7 | G7 | Cmaj7 | Fmaj7 | Bm7-5 | E7 | F G | Esus4 E7
  */
 const RUINS: Sheet = {
-	title: "ふるい いせき",
+	title: "古い遺跡",
 	tempo: 124,
 	drum: "light_backbeat",
 	chords: [
@@ -633,7 +633,7 @@ const RUINS: Sheet = {
 	bass: { inst: "Fretless Bass", v: 86, style: "walk" },
 };
 
-/** ステージの 曲 */
+/** ステージの曲 */
 export const BGM = {
 	meadow: song(MEADOW),
 	cove: song(COVE),
@@ -643,8 +643,8 @@ export const BGM = {
 };
 
 /**
- * ボス — ハ短調・176BPM・16小節（約22びょう）。きざむ ベースと 金管の つっこみ。
- * 前半は 「ソ ド・ド ミ♭ レ ド」の 問いかけ、後半は Fm → B♭ → E♭ と のぼる 勇ましい サビ。
+ * ボス — ハ短調・176BPM・16小節（約22秒）。刻むベースと金管のつっこみ。
+ * 前半は「ソド・ドミ♭ レド」の問いかけ、後半は Fm → B♭ → E♭ と上る勇ましいサビ。
  * Cm | Cm | Ab | Bb | Cm | Cm | Ab Bb | G7 ‖ Fm | Bb | Eb | Ab | Dm7-5 | G7 | Ab Bb | G7
  */
 const BOSS: Sheet = {
@@ -698,10 +698,10 @@ const BOSS: Sheet = {
 
 export const BOSS_BGM = song(BOSS);
 
-// ───────────────── ミニゲームの 曲（8小節） ─────────────────
+// ───────────────── ミニゲームの曲（8小節） ─────────────────
 
 /**
- * わたげ — ヘ長調・144BPM。フルートの 「ド ファ ラ〜 ラ ソ ファ」。
+ * わたげ — ヘ長調・144BPM。フルートの「ドファラ〜 ラソファ」。
  * F | A7 | Dm7 | Bb C | F | D7 | Gm7 C7 | F C7
  */
 const MG_FIELD: Sheet = {
@@ -729,7 +729,7 @@ const MG_FIELD: Sheet = {
 };
 
 /**
- * つり — ハ長調・112BPM・ボサ。ビブラフォンが 「ミ〜 ソ・（休み）シ ラ ソ」と のんびり。
+ * つり — ハ長調・112BPM・ボサ。ビブラフォンが「ミ〜 ソ・（休み）シラソ」とのんびり。
  * Cmaj7 | Am7 | Dm7 | G7 | Cmaj7 | A7 | Dm7 G7 | C G7
  */
 const MG_SEA: Sheet = {
@@ -756,7 +756,7 @@ const MG_SEA: Sheet = {
 };
 
 /**
- * そり — ト長調・176BPM。かけあがる 分散和音で すべりおりる。
+ * そり — ト長調・176BPM。駆け上がる分散和音で滑り降りる。
  * G | Em | C | D7 | G | B7 | Em C | Am D7
  */
 const MG_SNOW: Sheet = {
@@ -784,7 +784,7 @@ const MG_SNOW: Sheet = {
 };
 
 /**
- * かざん — ホ短調・184BPM。16分で かけまわる のこぎり波。
+ * かざん — ホ短調・184BPM。16分で駆け回るのこぎり波。
  * Em | C D | Em | Am B7 | Em | C D | Am B7 | C B7
  */
 const MG_LAVA: Sheet = {
@@ -810,7 +810,7 @@ const MG_LAVA: Sheet = {
 	bass: { inst: "Synth Bass 2", v: 92, style: "drive" },
 };
 
-/** ミニゲームの 曲 */
+/** ミニゲームの曲 */
 export const MG_BGM = {
 	field: song(MG_FIELD),
 	sea: song(MG_SEA),
@@ -818,7 +818,7 @@ export const MG_BGM = {
 	lava: song(MG_LAVA),
 };
 
-// ───────────────── しらべる（開発用） ─────────────────
+// ───────────────── 調べる（開発用） ─────────────────
 
 const SHEETS = [
 	MEADOW,
@@ -834,17 +834,17 @@ const SHEETS = [
 ];
 
 /**
- * 楽譜の まちがいを さがす：小節の 長さ・強拍（1・3拍め）の 音が コードに ない（経過音なら わざと でも よい）。
- * ブラウザの コンソールで import("/pom/music.ts").then((m) => m.checkSheets())
+ * 楽譜の間違いを探す：小節の長さ・強拍（1・3拍目）の音がコードにない（経過音ならわざとでもよい）。
+ * ブラウザのコンソールで import("/pom/music.ts").then((m) => m.checkSheets())
  */
 export const checkSheets = (): string[] => {
 	const out: string[] = [];
 	for (const s of SHEETS) {
 		if (s.lead.bars.length !== s.chords.length)
-			out.push(`${s.title}: 小節の 数が ちがう`);
+			out.push(`${s.title}: 小節の数がちがう`);
 		parse(s.lead.bars).forEach((bar, i) => {
 			const len = bar.reduce((n, x) => n + x.steps, 0);
-			if (len !== BAR) out.push(`${s.title} ${i + 1}小節: 長さ ${len}`);
+			if (len !== BAR) out.push(`${s.title} ${i + 1}小節: 長さ${len}`);
 			const hs = halves(s.chords[i] ?? "C");
 			let at = 0;
 			for (const x of bar) {
@@ -852,7 +852,7 @@ export const checkSheets = (): string[] => {
 					const c = hs[at === 0 ? 0 : 1];
 					if (!c.tones.includes(x.m % 12))
 						out.push(
-							`${s.title} ${i + 1}小節 ${at === 0 ? 1 : 3}拍: ${NAMES[x.m % 12]}（${s.chords[i]}）`,
+							`${s.title} ${i + 1}小節${at === 0 ? 1 : 3}拍: ${NAMES[x.m % 12]}（${s.chords[i]}）`,
 						);
 				}
 				at += x.steps;

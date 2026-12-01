@@ -1,29 +1,29 @@
-// 中ボス（ステージの とちゅうで 画面が とまる たたかい）。エリアごとに 1体、専用の 絵と わざ。
+// 中ボス（ステージの途中で画面が止まる戦い）。エリアごとに1体、専用の絵と技。
 //
-// どの 中ボスも：画面の はしから とびこんで くる（とびこむ あいだは 当たらない）→ ほえる → たたかい。
-//   わざの 前には 予告、あとには すき。ポムが 手ぶらで すいこめる ものも ない ときは、すいこめる ものを 出す わざを えらぶ。
-//   たおすと その 中ボスの コピーの 星と りんごを おとす。
+// どの中ボスも：画面の端から飛びこんでくる（飛びこむ間は当たらない）→ほえる→戦い。
+//   技の前には予告、後には隙。ポムが手ぶらで吸いこめるものもないときは、吸いこめるものを出す技を選ぶ。
+//   倒すとその中ボスのコピーの星とりんごを落とす。
 //
-// 1 ホリドン（そうげん・ハンマー）：ヘルメットの もぐら。
-//   ・もぐる：ふるえて もぐり、土の もりあがりが ポムを おう → 止まって ゆれたら 下から とびだす。
-//   ・つるはし：ふりあげて（予告）地面を たたき、左右に 地ひびきが はしる（とびこえる）。おこると 2回。
-//   ・つちなげ：土くれを 3つ なげる（地面で 止まると すいこめる）。
-// 2 ヤドカリ大将（みさき・いし）：大きな まき貝に すむ やどかり。
-//   ・はさみ：横あるきで ちかづき、はさみを ふりあげて（予告）つきだす。
-//   ・からごろ：貝に こもって（攻撃が きかない）ぐるぐる → かべで はねかえって ころがる。止まると 目を まわす（すき）。
-//   ・あわ：あわを 3つ（5つ）ふく。ゆっくり ポムへ ただよう（すいこめる）。
-// 3 ユキダルマン（雪山・こおり）：バケツの ぼうしの 雪だるま。
-//   ・ゆきだま：雪玉を なげる（地面で 止まると すいこめる）。
-//   ・ごろごろ：大きな 雪玉に なって ころがる（予告：その場で まわる）。かべで はねかえり、止まると すき。
-//   ・ふぶき：いきを すって（予告）、ひくい 雪と たかい 雪を 交互に ふく（ひくいのは とぶ・たかいのは 立つ）。
-// 4 ヒバチン（火山・ほのお）：火の ついた 石の ひばち。
-//   ・ぴょんぴょん：3回 はねて ちかづき、着地した ところに 火が のこる。
-//   ・ひばしら：床の 3か所が 赤く 光り（予告）、火の 柱が 立つ。
-//   ・ひのこ：火の玉を なげる。さめると すみ（すいこめる）。
-// 5 マドウショ（いせき・まじょ）：目の ある 魔法の 本。ずっと 飛んでいる。
-//   ・ページ：ひらいて（予告）ページを 扇に とばす。かべや 床に ささった ページは すいこめる。
-//   ・とじおとし：とじて（攻撃が きかない）ポムの 上へ → ななめに つっこむ。床に ささって すき。
-//   ・ほしの まほう：ゆっくり ポムを おう 星を 3つ。
+// 1ホリドン（草原・ハンマー）：ヘルメットのモグラ。
+//   ・もぐる：震えて潜り、土の盛り上がりがポムを追う→止まって揺れたら下から飛び出す。
+//   ・つるはし：振り上げて（予告）地面を叩き、左右に地響きが走る（跳び越える）。怒ると2回。
+//   ・つちなげ：土くれを3つ投げる（地面で止まると吸いこめる）。
+// 2ヤドカリ大将（岬・いし）：大きな巻き貝にすむヤドカリ。
+//   ・はさみ：横歩きで近づき、はさみを振り上げて（予告）突き出す。
+//   ・からごろ：貝にこもって（攻撃が効かない）ぐるぐる→壁で跳ね返って転がる。止まると目を回す（隙）。
+//   ・あわ：泡を3つ（5つ）吹く。ゆっくりポムへ漂う（吸いこめる）。
+// 3ユキダルマン（雪山・こおり）：バケツの帽子の雪だるま。
+//   ・ゆきだま：雪玉を投げる（地面で止まると吸いこめる）。
+//   ・ごろごろ：大きな雪玉になって転がる（予告：その場で回る）。壁で跳ね返り、止まると隙。
+//   ・ふぶき：息を吸って（予告）、低い雪と高い雪を交互に吹く（低いのは跳ぶ・高いのは立つ）。
+// 4ヒバチン（火山・ほのお）：火のついた石の火鉢。
+//   ・ぴょんぴょん：3回跳ねて近づき、着地した所に火が残る。
+//   ・ひばしら：床の3か所が赤く光り（予告）、火の柱が立つ。
+//   ・ひのこ：火の玉を投げる。冷めると炭（吸いこめる）。
+// 5マドウショ（遺跡・まじょ）：目のある魔法の本。ずっと飛んでいる。
+//   ・ページ：開いて（予告）ページを扇状に飛ばす。壁や床に刺さったページは吸いこめる。
+//   ・とじおとし：閉じて（攻撃が効かない）ポムの上へ→斜めに突っこむ。床に刺さって隙。
+//   ・ほしのまほう：ゆっくりポムを追う星を3つ。
 
 import { noise, tone } from "../shared/audio";
 import { drawSprite, Pix, type Sprite, sprite } from "../shared/pixel";
@@ -55,7 +55,7 @@ const sfx = {
 		tone({ freq: 900, to: 600, dur: 0.08, type: "square", vol: 0.08 }),
 };
 
-/** その 列で 下へ さがして はじめの 立てる 床（px） */
+/** その列を下へ探して最初に立てる床（px） */
 const floorAt = (w: World, x: number, fromY: number): number => {
 	const L = w.level;
 	for (let ty = Math.max(0, Math.floor(fromY / T)); ty < L.h; ty++)
@@ -63,11 +63,11 @@ const floorAt = (w: World, x: number, fromY: number): number => {
 	return L.ph;
 };
 
-// ───────────────── 出す もの ─────────────────
+// ───────────────── 出すもの ─────────────────
 
 type ArcLook = "clod" | "snow" | "fire" | "page";
 
-/** なげる もの。とんでいる あいだは あぶない。止まると すいこめる（火は さめて すみに なる） */
+/** 投げるもの。飛んでいる間は危ない。止まると吸いこめる（火は冷めて炭になる） */
 class Arc extends Entity {
 	private restT = -1;
 
@@ -126,7 +126,7 @@ class Arc extends Entity {
 		}
 		this.vy = Math.min(this.vy + this.g, MAX_FALL);
 		if (this.look === "page") {
-			// ページは まっすぐ とんで かべに ささる
+			// ページはまっすぐ飛んで壁に刺さる
 			this.x += this.vx;
 			this.y += this.vy;
 			const L = w.level;
@@ -219,7 +219,7 @@ class Arc extends Entity {
 	}
 }
 
-/** 床に のこる 火（しばらく あぶない） */
+/** 床に残る火（しばらく危ない） */
 class Patch extends Entity {
 	constructor(
 		cx: number,
@@ -253,7 +253,7 @@ class Patch extends Entity {
 	}
 }
 
-/** 床を はしる 地ひびき（とびこえる） */
+/** 床を走る地響き（跳び越える） */
 class Shock extends Entity {
 	constructor(cx: number, bottom: number, vx: number) {
 		super();
@@ -291,7 +291,7 @@ class Shock extends Entity {
 	}
 }
 
-/** 火の 柱（予告の 光 → 柱） */
+/** 火の柱（予告の光→柱） */
 class Pillar extends Entity {
 	constructor(
 		cx: number,
@@ -339,7 +339,7 @@ class Pillar extends Entity {
 	}
 }
 
-/** ただよう あわ（ポムへ ゆっくり。すいこめる） */
+/** 漂う泡（ポムへゆっくり。吸いこめる） */
 class Bubble extends Entity {
 	constructor(cx: number, cy: number, vx: number) {
 		super();
@@ -392,7 +392,7 @@ class Bubble extends Entity {
 	}
 }
 
-/** まっすぐ とぶ 雪（ふぶき）・ポムを おう 星（まほう） */
+/** まっすぐ飛ぶ雪（ふぶき）・ポムを追う星（まほう） */
 class Dart extends Entity {
 	constructor(
 		cx: number,
@@ -463,7 +463,7 @@ class Dart extends Entity {
 	}
 }
 
-/** 体の 前の 見えない 当たり（はさみ） */
+/** 体の前の見えない当たり（はさみ） */
 class Reach extends Entity {
 	constructor(
 		private readonly owner: Entity & { dir: number },
@@ -519,7 +519,7 @@ const done = (p: Pix, white: boolean, ax: number, ay: number, ol = OL) => {
 	return sprite(white ? p.silhouette("#ffffff") : p, ax, ay);
 };
 
-/** バツの 目（目を まわす） */
+/** バツの目（目を回す） */
 const xEye = (p: Pix, x: number, y: number) => {
 	p.set(x, y, "#1a1c28")
 		.set(x + 2, y, "#1a1c28")
@@ -536,7 +536,7 @@ const moleSprite = (pose: MolePose, white: boolean): Sprite =>
 		const by = 42;
 		const wood = "#6a4a2a";
 		const steel = "#8a94a8";
-		// つるはし（体の 後ろ）
+		// つるはし（体の後ろ）
 		if (pose === "raise") {
 			p.line(cx + 6, by - 16, cx + 12, 4, wood).line(
 				cx + 7,
@@ -574,7 +574,7 @@ const moleSprite = (pose: MolePose, white: boolean): Sprite =>
 		// 体
 		p.ellipse(cx, by - 14, 15, 13, shade("#8a5a3a", "#5a3a24", "#b07a50"));
 		p.ellipse(cx - 5, by - 11, 8, 7, "#e0c090");
-		// はな
+		// 鼻
 		p.ellipse(cx - 15, by - 16, 4.5, 3.2, "#ff9ec4");
 		p.rect(cx - 20, by - 17, 2, 2, "#6a1f3a");
 		// 目
@@ -598,10 +598,10 @@ const moleSprite = (pose: MolePose, white: boolean): Sprite =>
 		);
 		p.rect(cx - 15, by - 26, 28, 2, "#e0a820");
 		p.rect(cx - 9, by - 32, 5, 4, "#fff4a0");
-		// つめ
+		// 爪
 		p.ellipse(cx - 13, by - 6, 5, 3.5, "#f0e0c0");
 		p.line(cx - 17, by - 6, cx - 12, by - 6, "#b8a080");
-		// たたきつけ：つるはしは 前の 地面
+		// 叩きつけ：つるはしは前の地面
 		if (pose === "slam") {
 			p.line(cx - 10, by - 12, cx - 22, by - 4, wood).line(
 				cx - 10,
@@ -629,7 +629,7 @@ const hermitSprite = (pose: HermitPose, white: boolean): Sprite =>
 		const by = 40;
 		const red = "#e05a3a";
 		if (pose !== "shell") {
-			// あし
+			// 足
 			for (const dx of [-14, -8, -2])
 				p.line(cx + dx, by - 10, cx + dx - 3, by - 1, "#b03a2a").line(
 					cx + dx + 1,
@@ -640,7 +640,7 @@ const hermitSprite = (pose: HermitPose, white: boolean): Sprite =>
 				);
 			// 体
 			p.ellipse(cx - 8, by - 12, 10, 7, shade(red, "#b03a2a", "#ff9a7a"));
-			// 目の くき
+			// 目の茎
 			p.line(cx - 12, by - 17, cx - 14, by - 27, "#b03a2a").line(
 				cx - 7,
 				by - 17,
@@ -659,7 +659,7 @@ const hermitSprite = (pose: HermitPose, white: boolean): Sprite =>
 						.set(ex + 1, ey + 1, "#1a1c28");
 				else p.rect(ex - 1, ey, 2, 2, "#1a1c28");
 			}
-			// 大きな はさみ
+			// 大きなはさみ
 			if (pose === "snap") {
 				p.line(cx - 14, by - 12, cx - 30, by - 14, "#b03a2a").line(
 					cx - 14,
@@ -682,7 +682,7 @@ const hermitSprite = (pose: HermitPose, white: boolean): Sprite =>
 				p.rect(cx - 26, by - 15, 5, 1, "#7a2018");
 			}
 		}
-		// まき貝
+		// 巻き貝
 		const sx = cx + 6;
 		const sy = by - 17;
 		p.ellipse(sx, sy, 15, 15, shade("#e8a0b0", "#c07080", "#ffe0e8"));
@@ -711,13 +711,13 @@ const snowSprite = (pose: SnowPose, white: boolean): Sprite =>
 		const by = 50;
 		const sn = shade("#ffffff", "#c8dcf0", "#ffffff");
 		const twig = "#6a4a2a";
-		// うでの 枝
+		// 腕の枝
 		p.line(cx + 10, by - 18, cx + 18, by - 26, twig);
 		if (pose === "throw") {
 			p.line(cx - 10, by - 18, cx - 14, by - 38, twig);
 			p.ellipse(cx - 14, by - 42, 4.5, 4.5, "#ffffff");
 		} else p.line(cx - 10, by - 18, cx - 20, by - 24, twig);
-		// 体と 頭
+		// 体と頭
 		p.ellipse(cx, by - 12, 13, 12, sn);
 		p.ellipse(cx, by - 31, 9, 8, sn);
 		// ボタン
@@ -744,7 +744,7 @@ const snowSprite = (pose: SnowPose, white: boolean): Sprite =>
 			2,
 			"#2a4080",
 		);
-		// 目・はな・口
+		// 目・鼻・口
 		if (pose === "dizzy") {
 			xEye(p, cx - 6, by - 35);
 			xEye(p, cx - 1, by - 35);
@@ -769,7 +769,7 @@ const snowSprite = (pose: SnowPose, white: boolean): Sprite =>
 		return done(p, white, cx, by + 1, "#3a4a6a");
 	});
 
-/** ごろごろの 大きな 雪玉（まわして 描く） */
+/** ごろごろの大きな雪玉（回して描く） */
 const snowBall = (white: boolean): Sprite =>
 	memo(`snowball:${white}`, () => {
 		const p = new Pix(32, 32);
@@ -816,7 +816,7 @@ const brazierSprite = (pose: BrazierPose, f: number, white: boolean): Sprite =>
 		fl(1, "#e04a2a");
 		fl(0.7, "#ff9a2a");
 		fl(0.4, "#ffe14d");
-		// あし
+		// 足
 		p.rect(cx - 11, by - 7, 4, 7, "#4a4450").rect(
 			cx + 7,
 			by - 7,
@@ -824,7 +824,7 @@ const brazierSprite = (pose: BrazierPose, f: number, white: boolean): Sprite =>
 			7,
 			"#4a4450",
 		);
-		// ひばち
+		// 火鉢
 		p.poly(
 			[
 				[cx - 15, top],
@@ -850,7 +850,7 @@ const brazierSprite = (pose: BrazierPose, f: number, white: boolean): Sprite =>
 			1,
 			"#b0aab8",
 		);
-		// かお（ひかる 目）
+		// 顔（光る目）
 		const ey = top + 6;
 		if (pose === "dizzy") {
 			xEye(p, cx - 9, ey);
@@ -876,14 +876,14 @@ const tomeSprite = (pose: TomePose, white: boolean): Sprite =>
 			p.rect(cx - 10, cy - 13, 20, 26, "#5a2a90");
 			p.rect(cx - 12, cy - 15, 24, 2, gold).rect(cx - 12, cy + 13, 24, 2, gold);
 			p.rect(cx - 12, cy - 15, 2, 30, gold);
-			// とじた 目
+			// 閉じた目
 			p.line(cx - 6, cy, cx + 6, cy, "#ff4a7a");
 			p.set(cx - 7, cy - 1, "#ff4a7a").set(cx + 7, cy - 1, "#ff4a7a");
 			return done(p, white, cx, cy, "#1a1028");
 		}
 		const up = pose === "flap" ? 5 : 0;
 		const page = "#f0e8d0";
-		// 左右の ページ（下に 表紙が のぞく）
+		// 左右のページ（下に表紙がのぞく）
 		p.poly(
 			[
 				[cx - 1, cy - 9],
@@ -926,14 +926,14 @@ const tomeSprite = (pose: TomePose, white: boolean): Sprite =>
 			p.line(cx + 5, y, cx + 17, y - up + i, "#a89878");
 		}
 		p.rect(cx - 1, cy - 10, 2, 21, "#4a2a70");
-		// まん中の 目
+		// 真ん中の目
 		p.ellipse(cx, cy - 1, 5, 4, "#ffffff");
 		if (pose === "dizzy") xEye(p, cx - 1, cy - 2);
 		else p.rect(cx - 1, cy - 3, 3, 4, "#ff4a7a");
 		return done(p, white, cx, cy, "#1a1028");
 	});
 
-// ───────────────── 中ボスの もと ─────────────────
+// ───────────────── 中ボスのもと ─────────────────
 
 abstract class MidBase<S extends string> extends BossBase<S | "dizzy"> {
 	abstract readonly drop: Ability;
@@ -946,12 +946,12 @@ abstract class MidBase<S extends string> extends BossBase<S | "dizzy"> {
 		this.points = 3000;
 	}
 
-	/** sleep の あいだ：画面の はしから とびこむ。ついたら ほえる */
+	/** sleep の間：画面の端から飛びこむ。着いたらほえる */
 	protected enter(w: World, fly = false): void {
 		if (this.st === 1) {
 			this.ex1 = this.x;
 			this.ey1 = this.y;
-			// たたかう 場所の そとから（カメラが まだ よっている とちゅうでも）
+			// 戦う場所の外から（カメラがまだ寄っている途中でも）
 			const a = w.arena;
 			const side = this.cx > (a.x0 + a.x1) / 2 ? 1 : -1;
 			this.ex0 = side > 0 ? a.x1 + 8 : a.x0 - this.w - 8;
@@ -979,7 +979,7 @@ abstract class MidBase<S extends string> extends BossBase<S | "dizzy"> {
 	protected fall(w: World, g = 0.3): { wallX: boolean; wallY: boolean } {
 		this.vy = Math.min(this.vy + g, 7);
 		const r = w.moveBody(this);
-		// たたかう 場所の はしは かべ（ころがる わざで 画面の そとへ 出ていかない。はしで はねかえる）
+		// 戦う場所の端は壁（転がる技で画面の外へ出ていかない。端で跳ね返る）
 		let wall = r.wallX;
 		const lk = w.lock;
 		if (lk && !this.hidden && this.state !== "dying") {
@@ -1016,7 +1016,7 @@ abstract class MidBase<S extends string> extends BossBase<S | "dizzy"> {
 		return false;
 	}
 
-	/** ぐるぐるの 星（目を まわしている） */
+	/** ぐるぐるの星（目を回している） */
 	protected stars(c: CanvasRenderingContext2D): void {
 		if (this.state !== "dizzy") return;
 		c.fillStyle = "#ffe14d";
@@ -1032,7 +1032,7 @@ abstract class MidBase<S extends string> extends BossBase<S | "dizzy"> {
 	}
 }
 
-// ───────────────── 1 ホリドン ─────────────────
+// ───────────────── 1ホリドン ─────────────────
 
 type MoleState = "idle" | "dig" | "pound" | "throw";
 
@@ -1071,7 +1071,7 @@ class Mole extends MidBase<MoleState> {
 				}
 				break;
 			case "dig":
-				// 0〜20：ふるえて もぐる → もりあがりが おう → ゆれて → とびだす
+				// 0〜20：震えて潜る→盛り上がりが追う→揺れて→飛び出す
 				if (this.st === 20) {
 					this.under = true;
 					this.hide(true);
@@ -1137,7 +1137,7 @@ class Mole extends MidBase<MoleState> {
 	draw(c: CanvasRenderingContext2D): void {
 		if (this.state === "sleep" && this.st < 2) return;
 		if (this.under) {
-			// 土の もりあがり（とびだす 前は ゆれる）
+			// 土の盛り上がり（飛び出す前は揺れる）
 			const jit = this.vx === 0 && this.st % 4 < 2 ? 1 : 0;
 			const x = Math.round(this.cx) + jit;
 			const b = Math.round(this.bottom);
@@ -1168,7 +1168,7 @@ class Mole extends MidBase<MoleState> {
 	}
 }
 
-// ───────────────── 2 ヤドカリ大将 ─────────────────
+// ───────────────── 2ヤドカリ大将 ─────────────────
 
 type HermitState = "idle" | "snap" | "roll" | "bubble";
 
@@ -1315,7 +1315,7 @@ class Hermit extends MidBase<HermitState> {
 	}
 }
 
-// ───────────────── 3 ユキダルマン ─────────────────
+// ───────────────── 3ユキダルマン ─────────────────
 
 type SnowState = "idle" | "throw" | "roll" | "blizzard";
 
@@ -1395,7 +1395,7 @@ class Snowman extends MidBase<SnowState> {
 					this.face(w);
 					se.inhale();
 				}
-				// ひくい 雪（とぶ）と たかい 雪（立てば 当たらない）を 交互に
+				// 低い雪（跳ぶ）と高い雪（立てば当たらない）を交互に
 				const gap = this.fury ? 22 : 30;
 				if (
 					this.st >= wind &&
@@ -1461,7 +1461,7 @@ class Snowman extends MidBase<SnowState> {
 	}
 }
 
-// ───────────────── 4 ヒバチン ─────────────────
+// ───────────────── 4ヒバチン ─────────────────
 
 type BrazierState = "idle" | "hop" | "pillar" | "spit";
 
@@ -1566,7 +1566,7 @@ class Brazier extends MidBase<BrazierState> {
 	}
 }
 
-// ───────────────── 5 マドウショ ─────────────────
+// ───────────────── 5マドウショ ─────────────────
 
 type TomeState = "idle" | "pages" | "slam" | "magic" | "stuck";
 
@@ -1594,7 +1594,7 @@ class Tome extends MidBase<TomeState> {
 		return super.hurt(w, dmg, fromX);
 	}
 
-	/** ポムの すこし 上を ふわふわ */
+	/** ポムの少し上をふわふわ */
 	private hover(w: World, speed = 0.03): void {
 		const p = w.player;
 		const tx = clamp(p.cx - this.dir * 50, w.camX + 30, w.camX + W - 30);
@@ -1674,7 +1674,7 @@ class Tome extends MidBase<TomeState> {
 					sfx.clank();
 				}
 				if (this.phase === 0) {
-					// ポムの ななめ上へ
+					// ポムの斜め上へ
 					const tx = p.cx - this.dir * 70;
 					this.x += clamp((tx - this.cx) * 0.08, -3, 3);
 					this.y += clamp((w.camY + 24 - this.y) * 0.08, -3, 3);
@@ -1791,6 +1791,6 @@ export const spawnMidBoss = (
 	}
 };
 
-/** 中ボスが おとす コピー（中ボスで なければ none） */
+/** 中ボスが落とすコピー（中ボスでなければ none） */
 export const midBossDrop = (e: Entity): Ability =>
 	e instanceof MidBase ? e.drop : "none";

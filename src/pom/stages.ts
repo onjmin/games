@@ -1,6 +1,6 @@
-// 5つの エリア。1つの エリアは ステージ 3つ＋おまけ＋ミニゲーム＋ボス。
-// 地図の 文字は level.ts の 先頭、部屋の 中身は area1〜5.ts、設計の ねらいは STAGES.md。
-// 名前は 画面に 出さない（地図は アイコンと 色だけ）。
+// 5つのエリア。1つのエリアはステージ3つ＋おまけ＋ミニゲーム＋ボス。
+// 地図の文字は level.ts の先頭、部屋の中身は area1〜5.ts、設計の狙いは STAGES.md。
+// 名前は画面に出さない（地図はアイコンと色だけ）。
 
 import * as A1 from "./area1";
 import * as A2 from "./area2";
@@ -24,7 +24,7 @@ export type BgmKey = "meadow" | "cove" | "snow" | "volcano" | "ruins";
 export type StageKind = "stage" | "ex" | "boss" | "rush";
 
 export interface StageDef {
-	/** セーブの かぎ（"1-1"・"1-ex"・"1-boss"） */
+	/** セーブのキー（"1-1"・"1-ex"・"1-boss"） */
 	id: string;
 	/** 0〜4 */
 	area: number;
@@ -32,25 +32,25 @@ export interface StageDef {
 	color: string;
 	bgm: BgmKey;
 	rooms: RoomDef[];
-	/** ボスの しゅるいと 体力（ボスの ステージだけ） */
+	/** ボスの種類と体力（ボスのステージだけ） */
 	boss?: AnyBossKind;
 	bossHp?: number;
-	/** 部屋ごとに ボスが いて、たおすと つぎの 部屋への 扉が 出る（ボスラッシュ・黒幕） */
+	/** 部屋ごとにボスがいて、倒すと次の部屋への扉が出る（ボスラッシュ・黒幕） */
 	chain?: boolean;
 }
 
 export interface AreaDef {
 	color: string;
-	/** 地図の 地面の 色 */
+	/** 地図の地面の色 */
 	ground: string;
 	bgm: BgmKey;
-	/** ふつうの ステージ 3つ */
+	/** 普通のステージ3つ */
 	stages: StageDef[];
 	ex: StageDef;
 	boss: StageDef;
-	/** なぞの 剣士の 道場（エリア5だけ） */
+	/** なぞの剣士の道場（エリア5だけ） */
 	rival?: StageDef;
-	/** 真の 黒幕（エリア5だけ） */
+	/** 真の黒幕（エリア5だけ） */
 	final?: StageDef;
 	game: GameKind;
 }
@@ -65,11 +65,11 @@ interface AreaSrc {
 	boss: BossKind;
 	bossHp: number;
 	game: GameKind;
-	/** 中ボス：[ステージ（0〜2）, 部屋, 左の 列, 床の 行, しゅるい]。列から 20マスは たいらな 床 */
+	/** 中ボス：[ステージ（0〜2）, 部屋, 左の列, 床の行, 種類]。列から20マスは平らな床 */
 	mids: [number, number, number, number, MidKind][];
-	/** おまけの さいごに まつ 大きな ボス */
+	/** おまけの最後に待つ大きなボス */
 	giant?: "robo" | "roc";
-	/** カゲポムが 遠くから のぞく：[ステージ（0〜2）, 部屋, ポムが こえる 列] */
+	/** カゲポムが遠くからのぞく：[ステージ（0〜2）, 部屋, ポムが越える列] */
 	peek?: [number, number, number];
 }
 
@@ -156,8 +156,8 @@ const SRC: AreaSrc[] = [
 ];
 
 /**
- * 中ボスの 場所に 足場の 雲を おく（床から 2マス上）。地ひびき・ころがり・いっせんを よける ところ。
- * 剣士は まん中に 1つ、ほかは 左右に 1つずつ。空いている マス（.）だけ かえる
+ * 中ボスの場所に足場の雲を置く（床から2マス上）。地ひびき・ころがり・いっせんをよける場所。
+ * 剣士は真ん中に1つ、ほかは左右に1つずつ。空いているマス（.）だけ変える
  */
 const arenaClouds = (
 	rows: string[],
@@ -179,7 +179,7 @@ const arenaClouds = (
 
 const GIANT_HP = { robo: 48, roc: 42 } as const;
 
-/** おまけの さいごの 部屋の ゴールの 星を、大きな ボスの 部屋への 扉に かえる（星の 下の 床に 立てる） */
+/** おまけの最後の部屋のゴールの星を、大きなボスの部屋への扉に変える（星の下の床に立てる） */
 const goalToDoor = (r: RoomDef): RoomDef => {
 	const rows = [...r.rows];
 	const ty = rows.findIndex((s) => s.includes("G"));
@@ -269,7 +269,7 @@ export const AREAS: AreaDef[] = SRC.map((s, area) => {
 								bossHp: 40,
 								possessed: true,
 							},
-							// 黒い 光が ポムの 影から うみだした カゲポム
+							// 黒い光がポムの影から生み出したカゲポム
 							{
 								...RIVAL_ROOM.kage,
 								bossKind: "kage",
@@ -284,7 +284,7 @@ export const AREAS: AreaDef[] = SRC.map((s, area) => {
 	};
 });
 
-/** ボスラッシュ：コピーを えらんで、ボスを 7体 つづけて たおす（さいごは カゲポム） */
+/** ボスラッシュ：コピーを選んで、ボスを7体続けて倒す（最後はカゲポム） */
 export const RUSH: StageDef = {
 	id: "rush",
 	area: SRC.length - 1,
@@ -311,7 +311,7 @@ export const RUSH: StageDef = {
 	],
 };
 
-/** ぜんぶの ステージ（エリア順・ステージ→おまけ→ボス） */
+/** 全部のステージ（エリア順・ステージ→おまけ→ボス） */
 export const ALL_STAGES: StageDef[] = AREAS.flatMap((a) => [
 	...a.stages,
 	a.ex,
@@ -323,7 +323,7 @@ export const ALL_STAGES: StageDef[] = AREAS.flatMap((a) => [
 export const stageById = (id: string): StageDef | undefined =>
 	ALL_STAGES.find((s) => s.id === id);
 
-/** ステージの ひみつの たねの 場所（"部屋:列:行"） */
+/** ステージのひみつのたねの場所（"部屋:列:行"） */
 export const seedKeys = (st: StageDef): string[] =>
 	st.rooms.flatMap((r, room) =>
 		r.rows.flatMap((row, ty) =>

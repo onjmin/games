@@ -1,4 +1,4 @@
-/* エントリページ（ソフトの 棚） */
+/* エントリページ（ソフトの棚） */
 
 :root {
 	color-scheme: dark;
@@ -64,7 +64,7 @@ body {
 	gap: 22px;
 }
 
-/* ソフト 1本＝カートリッジ */
+/* ソフト1本＝カートリッジ */
 .soft {
 	--soft-color: #8ff0cf;
 	display: flex;

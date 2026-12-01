@@ -1,19 +1,19 @@
 /**
- * ドット絵の 画面。
+ * ドット絵の画面。
  *
- * - low … 論理解像度（例 320×180）の 小さい キャンバス。ゲームの 世界は ここに 1ドット＝1ピクセルで 描く。
- * - canvas … 表示用。low を 整数倍に 拡大して 写す（にじまない）。そのあと 文字（HUD）を
- *   論理座標の まま 高解像度で 描ける（present() が 変換を 合わせる）。
+ * - low …論理解像度（例320×180）の小さいキャンバス。ゲームの世界はここに1ドット＝1ピクセルで描く。
+ * - canvas …表示用。low を整数倍に拡大して写す（にじまない）。そのあと文字（HUD）を
+ *   論理座標のまま高解像度で描ける（present() が変換を合わせる）。
  *
- * 拡大率は 端末の ピクセル（devicePixelRatio 込み）で 整数に そろえる。整数だと 小さく なりすぎる
- * （入る 大きさの 8割 未満）ときだけ 端数の 倍率に する。
+ * 拡大率は端末のピクセル（devicePixelRatio 込み）で整数にそろえる。整数だと小さくなりすぎる
+ * （入る大きさの8割未満）ときだけ端数の倍率にする。
  */
 export class Screen {
 	readonly canvas: HTMLCanvasElement;
 	readonly ctx: CanvasRenderingContext2D;
 	readonly low: HTMLCanvasElement;
 	readonly lctx: CanvasRenderingContext2D;
-	/** 論理 1ドットが 表示キャンバスの 何ピクセルか */
+	/** 論理1ドットが表示キャンバスの何ピクセルか */
 	dot = 1;
 
 	constructor(
@@ -61,7 +61,7 @@ export class Screen {
 		this.canvas.style.height = `${ch / dpr}px`;
 	}
 
-	/** low を 表示へ 写し、そのあと ctx に 論理座標で 描けるように する。 */
+	/** low を表示へ写し、そのあと ctx に論理座標で描けるようにする。 */
 	present(): void {
 		const c = this.ctx;
 		c.setTransform(1, 0, 0, 1, 0, 0);
@@ -74,6 +74,6 @@ export class Screen {
 
 const get2d = (cv: HTMLCanvasElement): CanvasRenderingContext2D => {
 	const c = cv.getContext("2d");
-	if (!c) throw new Error("canvas 2d が 使えません");
+	if (!c) throw new Error("canvas 2d が使えません");
 	return c;
 };

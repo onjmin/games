@@ -1,4 +1,4 @@
-/** ふちどり つきの 文字（高解像度の 画面に、論理座標で） */
+/** ふちどり付きの文字（高解像度の画面に、論理座標で） */
 
 export const FONT = '"DotGothic16", system-ui, sans-serif';
 
@@ -6,7 +6,7 @@ export interface TextOpts {
 	size?: number;
 	color?: string;
 	align?: CanvasTextAlign;
-	/** ふちの 色 */
+	/** ふちの色 */
 	ol?: string;
 }
 

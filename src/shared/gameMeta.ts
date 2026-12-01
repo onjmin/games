@@ -1,22 +1,22 @@
 /**
- * ソフト 1本の 名札。src/<id>/meta.ts が default export する。
- * エントリページ（src/main.ts）は これを 集めて 一覧に 並べる。
+ * ソフト1本の名札。src/<id>/meta.ts が default export する。
+ * エントリページ（src/main.ts）はこれを集めて一覧に並べる。
  */
 export interface GameMeta {
-	/** ソフトの 名前 */
+	/** ソフトの名前 */
 	title: string;
-	/** ジャンル（アクション・パズル など） */
+	/** ジャンル（アクション・パズルなど） */
 	genre: string;
-	/** 一覧に 出す ひとこと */
+	/** 一覧に出す一言 */
 	description: string;
-	/** 一覧の 絵（import した 画像の URL） */
+	/** 一覧の絵（import した画像の URL） */
 	thumbnail: string;
-	/** ラベルの 色（カードの ふちどり） */
+	/** ラベルの色（カードのふちどり） */
 	color: string;
-	/** 小さいほど 前に 並ぶ */
+	/** 小さいほど前に並ぶ */
 	order: number;
-	/** 「試作」など、名前の 横に 出す 札 */
+	/** 「試作」など、名前の横に出す札 */
 	badge?: string;
-	/** あそびかたの 短い メモ（一覧の カードに 出す） */
+	/** 遊び方の短いメモ（一覧のカードに出す） */
 	controls?: string;
 }

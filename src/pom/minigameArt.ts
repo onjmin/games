@@ -1,11 +1,11 @@
-// ミニゲームの ドット絵（ぜんぶ コードで 描く）。作るのは はじめて 要ったとき 1回だけ。
+// ミニゲームのドット絵（全部コードで描く）。作るのは初めて要ったとき1回だけ。
 //
-// わたげ・そり・ゆきだるま・ジャンプ台・つりの うき・さかな（と その かげ）・ながぐつ・うに・
-// ひのいし・手前の 火山・リズムの おと玉、それと エリア地図に 出す 16×16 の アイコン。
+// 綿毛・そり・雪だるま・ジャンプ台・釣りのうき・魚（とその影）・長靴・ウニ・
+// 火の石・手前の火山・リズムの音玉、それとエリア地図に出す16×16のアイコン。
 
 import { Pix, type Sprite, sprite, starPoints } from "../shared/pixel";
 
-/** 左上から 光が 当たる 陰影（art.ts と 同じ 考えかた） */
+/** 左上から光が当たる陰影（art.ts と同じ考え方） */
 const shade =
 	(body: string, sh: string, hi: string) =>
 	(nx: number, ny: number): string => {
@@ -16,16 +16,16 @@ const shade =
 
 // ───────── わたげ（草原） ─────────
 
-/** たんぽぽの わたげ：ふわふわの 玉と 下に たね。rot で 毛の 向きを ずらす */
+/** たんぽぽの綿毛：ふわふわの玉と下に種。rot で毛の向きをずらす */
 const fluffPix = (rot: number, r = 5.4): Pix => {
 	const n = Math.ceil(r * 2 + 6);
 	const p = new Pix(n, n + 6);
 	const cx = n / 2;
 	const cy = n / 2;
-	// くき と たね
+	// 茎と種
 	p.line(Math.floor(cx), Math.floor(cy + 2), Math.floor(cx), n + 2, "#b8c49a");
 	p.ellipse(cx, n + 3, 1.3, 1.8, "#a0703a");
-	// 毛の 玉
+	// 毛の玉
 	p.ellipse(cx, cy, r, r, (nx, ny) =>
 		nx * 0.5 + ny * 0.8 > 0.55 ? "#dfe8f8" : "#f6f9ff",
 	);
@@ -69,16 +69,16 @@ const makeSled = (): Sprite => {
 const makeSnowman = (): Sprite => {
 	const p = new Pix(20, 34);
 	const snow = shade("#ffffff", "#c8daf0", "#ffffff");
-	// うで（えだ）
+	// 腕（枝）
 	p.line(4, 21, 0, 17, "#7a4a2a").line(1, 18, 0, 16, "#7a4a2a");
 	p.line(15, 21, 19, 18, "#7a4a2a");
 	p.ellipse(10, 26, 7.4, 6.6, snow);
 	p.ellipse(10, 14.5, 5.4, 5, snow);
-	// バケツの ぼうし
+	// バケツの帽子
 	p.rect(6, 7, 9, 2, "#3a4a7a");
 	p.rect(7, 3, 7, 4, "#4f63a0");
 	p.rect(7, 3, 2, 4, "#6f83c0");
-	// 顔（左を 向く：すべってくる ポムの ほう）
+	// 顔（左を向く：滑ってくるポムの方）
 	p.set(7, 13, "#1c2440").set(10, 13, "#1c2440");
 	p.set(6, 15, "#ff8a2a").set(5, 15, "#ff8a2a").set(4, 16, "#e06a10");
 	p.set(7, 17, "#1c2440").set(8, 17, "#1c2440");
@@ -201,7 +201,7 @@ const FISH_LOOK: Record<FishKind, FishLook> = {
 	},
 };
 
-/** 右を 向いた さかな。frame で しっぽを ふる */
+/** 右を向いた魚。frame でしっぽを振る */
 const fishPix = (kind: FishKind, frame: number): Pix => {
 	const f = FISH_LOOK[kind];
 	const tail = Math.max(3, f.rx * 0.8);
@@ -288,7 +288,7 @@ const makeFireRock = (frame: number): Sprite => {
 	p.ellipse(8, 8.4, 5.6, 5.2, shade("#5a2a24", "#3a1614", "#8a4a3a"));
 	p.line(4, 7, 7, 9, glow).line(7, 9, 10, 6, glow).line(7, 9, 8, 12, glow);
 	p.set(11, 10, glow);
-	// ふちが 赤く 光る
+	// 縁が赤く光る
 	for (let y = 0; y < 16; y++)
 		for (let x = 0; x < 16; x++) {
 			if (!p.get(x, y)) continue;
@@ -299,7 +299,7 @@ const makeFireRock = (frame: number): Sprite => {
 	return sprite(p, 8, 8);
 };
 
-/** 手前の 大きな 火山（火口は 上の まんなか (100, 4)） */
+/** 手前の大きな火山（火口は上の真ん中 (100, 4)） */
 const makeVolcano = (): HTMLCanvasElement => {
 	const w = 200;
 	const h = 100;
@@ -313,7 +313,7 @@ const makeVolcano = (): HTMLCanvasElement => {
 		],
 		"#4a2230",
 	);
-	// 右がわの かげ
+	// 右側の影
 	p.poly(
 		[
 			[100, 5],
@@ -323,13 +323,13 @@ const makeVolcano = (): HTMLCanvasElement => {
 		],
 		"#3a1826",
 	);
-	// 岩の すじ
+	// 岩の筋
 	for (let i = 0; i < 9; i++) {
 		const x = 30 + i * 18;
 		const y0 = 40 + ((i * 37) % 30);
 		p.line(x, y0, x + 6, y0 + 10, "#5a2c3a");
 	}
-	// 流れる 溶岩
+	// 流れる溶岩
 	const lava = (x0: number, len: number, sway: number) => {
 		for (let y = 6; y < len; y++) {
 			const x = Math.round(x0 + Math.sin(y * 0.15) * sway + (y - 6) * 0.08);
@@ -346,7 +346,7 @@ const makeVolcano = (): HTMLCanvasElement => {
 	return p.canvas();
 };
 
-// ───────── リズム（いせき） ─────────
+// ───────── リズム（遺跡） ─────────
 
 const GLYPH: Record<"A" | "B", string[]> = {
 	A: [".##.", "#..#", "####", "#..#", "#..#"],
@@ -369,7 +369,7 @@ const makeNote = (
 	return sprite(p, 10, 10);
 };
 
-/** 判定の わく（輪っか） */
+/** 判定の枠（輪っか） */
 const makeRing = (c: string, hi: string): Sprite => {
 	const p = new Pix(24, 24);
 	p.ellipse(12, 12, 10.5, 10.5, (nx, ny) => {
@@ -429,7 +429,7 @@ export const mgArt = (): ReturnType<typeof build> => {
 	return _art;
 };
 
-// ───────── エリア地図の アイコン（16×16） ─────────
+// ───────── エリア地図のアイコン（16×16） ─────────
 
 export type IconKind = "watage" | "tsuri" | "sori" | "kazan" | "taiko";
 
@@ -437,7 +437,7 @@ const makeIcon = (kind: IconKind): Sprite => {
 	const p = new Pix(16, 16);
 	switch (kind) {
 		case "watage": {
-			// たんぽぽの わたげ
+			// たんぽぽの綿毛
 			p.line(8, 9, 8, 15, "#3e9c4a");
 			p.set(9, 13, "#6fd36a").set(10, 12, "#6fd36a").set(7, 14, "#6fd36a");
 			p.ellipse(8, 6, 5.2, 5.2, (nx, ny) =>
@@ -458,7 +458,7 @@ const makeIcon = (kind: IconKind): Sprite => {
 			break;
 		}
 		case "tsuri": {
-			// うきと さかな
+			// うきと魚
 			p.rect(0, 7, 16, 1, "#8fd0ff");
 			p.rect(5, 1, 1, 3, "#3a2a1a");
 			p.ellipse(5.5, 5.5, 2.6, 2.6, (_nx, ny) =>
@@ -490,7 +490,7 @@ const makeIcon = (kind: IconKind): Sprite => {
 			break;
 		}
 		case "kazan": {
-			// 火山と ふきだす 火
+			// 火山と噴き出す火
 			p.poly(
 				[
 					[0, 16],
@@ -518,7 +518,7 @@ const makeIcon = (kind: IconKind): Sprite => {
 			break;
 		}
 		case "taiko": {
-			// おと玉
+			// 音玉
 			p.ellipse(8, 8, 6.6, 6.6, shade("#4fd8c4", "#2a9a8e", "#c8fff4"));
 			p.pattern(GLYPH.A, { "#": "#ffffff" }, 6, 5);
 			p.poly(starPoints(13, 3, 3, 1.4), "#ffe14d");

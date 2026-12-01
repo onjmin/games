@@ -1,16 +1,16 @@
-// なかま（ヘルパー）：コピーした 能力を C で すてて よびだす 味方。
+// なかま（ヘルパー）：コピーした能力をCで捨てて呼び出す味方。
 //
-// - ポムの 少し 後ろを ついて歩き（キリハ・ドラコロ・マジョリンは 飛んで・カサッコは ふわりと おりて）、
-//   近くに 敵が いると 能力で こうげきする。
-//   ヒノコ・ユキマルは いきを はき、ピリリは でんき、キリハは ブーメラン、カサッコは かさを ふり、
-//   トンテンは 木づちで たたき（くいも うちこむ）、ゴロは とびあがって いしに なって おちる。
-//   ナイトンは 剣で 切り（つたも 切る）、キコリスは 斧で わる・遠くへは 斧を なげる（まるたも わる）、
-//   ドラコロは 火の玉（つたを もやす）、マジョリンは おいかける 星、ユニポコは つので とっしん（とっしん中は むてき）。
-// - こわせる マス（つた・まるた・こおり・ひびわれ）に 道を ふさがれると、こうげきで こわして すすむ。
-// - 敵に さわったり とげに 乗ったりすると いたい（体力 HELPER_HP）。たおれると 能力の 星を 落とす。
-// - はなれすぎたり 穴に 落ちたりすると ポムの そばへ ワープする。扉も いっしょに くぐる。
-// - ポムが 能力なしで C を おすと もどってきて、ポムが その 能力を もらう。
-// - ポムが リンゴを 食べると、近くに いる なかまも 回復する（おすそわけ）。
+// - ポムの少し後ろをついて歩き（キリハ・ドラコロ・マジョリンは飛んで、カサッコはふわりと下りて）、
+//   近くに敵がいると能力で攻撃する。
+//   ヒノコ・ユキマルは息を吐き、ピリリは電気、キリハはブーメラン、カサッコは傘を振り、
+//   トンテンは木づちで叩き（くいも打ちこむ）、ゴロは跳び上がって石になって落ちる。
+//   ナイトンは剣で切り（つたも切る）、キコリスは斧で割る・遠くへは斧を投げる（丸太も割る）、
+//   ドラコロは火の玉（つたを燃やす）、マジョリンは追いかける星、ユニポコは角で突進（突進中は無敵）。
+// - 壊せるマス（つた・丸太・氷・ひび割れ）に道をふさがれると、攻撃で壊して進む。
+// - 敵に触ったりトゲに乗ったりするとダメージ（体力 HELPER_HP）。倒れると能力の星を落とす。
+// - 離れすぎたり穴に落ちたりするとポムのそばへワープする。扉も一緒にくぐる。
+// - ポムが能力なしでCを押すと戻ってきて、ポムがその能力をもらう。
+// - ポムがリンゴを食べると、近くにいるなかまも回復する（おすそわけ）。
 
 import { drawSprite } from "../shared/pixel";
 import { type EnemyKind, enemySprite, TILE, weaponSprite } from "./art";
@@ -45,14 +45,14 @@ import type { World } from "./world";
 interface Kind {
 	kind: EnemyKind;
 	name: string;
-	/** こうげきの 長さ・やすみ（フレーム） */
+	/** 攻撃の長さ・休み（フレーム） */
 	atk: number;
 	cool: number;
-	/** 飛んで ついてくる（かべも すりぬける） */
+	/** 飛んでついてくる（壁もすり抜ける） */
 	fly?: boolean;
-	/** この 道具で こわせる マスに 道を ふさがれたら、こうげきで こわす */
+	/** この道具で壊せるマスに道をふさがれたら、攻撃で壊す */
 	tool?: Tool;
-	/** この 中に 敵が いれば こうげき */
+	/** この中に敵がいれば攻撃 */
 	reach: (dx: number, dy: number) => boolean;
 }
 
@@ -150,9 +150,9 @@ const KINDS: Record<Exclude<Ability, "none">, Kind> = {
 	},
 };
 
-/** キコリスが 斧を なげずに ふる きょり */
+/** キコリスが斧を投げずに振る距離 */
 const CHOP_NEAR = 30;
-/** ユニポコが 足ぶみ してから とっしんする まで */
+/** ユニポコが足踏みしてから突進するまで */
 const PAW = 8;
 
 const HEART = [".x.x.", "xxxxx", ".xxx.", "..x.."];
@@ -165,23 +165,23 @@ export class Helper extends Entity {
 	private atkT = 0;
 	private coolT = 0;
 	private lostT = 0;
-	/** とげ・溶岩の 手前で ポムを まっている フレーム */
+	/** トゲ・溶岩の手前でポムを待っているフレーム */
 	private waitT = 0;
-	/** けがの あと、すこしして ポムの そばへ */
+	/** けがの後、少ししてポムのそばへ */
 	private warpSoon = 0;
 	private boomerang: Boomerang | null = null;
 	private axe: ThrownAxe | null = null;
 	private sparking = false;
 	private swingHit = new Set<Entity>();
-	/** こんどの こうげきで ねらう 向き（火の玉・星） */
+	/** 次の攻撃で狙う向き（火の玉・星） */
 	private aimX = 1;
 	private aimY = 0;
-	/** キコリス：こんどは なげる */
+	/** キコリス：次は投げる */
 	private throwing = false;
 
 	constructor(cx: number, bottom: number, ab: Ability, dir: number) {
 		super();
-		if (ab === "none") throw new Error("能力の ない なかまは いない");
+		if (ab === "none") throw new Error("能力のないなかまはいない");
 		this.k = KINDS[ab];
 		this.name = this.k.name;
 		this.ability = ab;
@@ -191,7 +191,7 @@ export class Helper extends Entity {
 		this.y = bottom - this.h;
 		this.hp = HELPER_HP;
 		this.dir = dir;
-		// ぽんと 前へ 出てくる
+		// ぽんと前へ出てくる
 		this.vx = dir * 1.8;
 		this.vy = this.k.fly ? -1.5 : -3.2;
 	}
@@ -200,27 +200,27 @@ export class Helper extends Entity {
 		return !!this.k.fly;
 	}
 
-	/** ゴロが いしに なっている */
+	/** ゴロが石になっている */
 	get rock(): boolean {
 		return this.ability === "stone" && this.atkT > 0;
 	}
 
-	/** ユニポコが とっしん中 */
+	/** ユニポコが突進中 */
 	get charging(): boolean {
 		return this.ability === "unicorn" && this.atkT > 0 && this.atkStep > PAW;
 	}
 
-	/** むてき（いし・とっしん） */
+	/** 無敵（石・突進） */
 	get guard(): boolean {
 		return this.rock || this.charging;
 	}
 
-	/** こうげきを はじめてからの フレーム（1 から） */
+	/** 攻撃を始めてからのフレーム（1から） */
 	private get atkStep(): number {
 		return this.k.atk - this.atkT;
 	}
 
-	/** 前の こうげきの 箱 */
+	/** 前の攻撃の箱 */
 	private front(len: number): Box {
 		return {
 			x: this.dir > 0 ? this.x + this.w - 2 : this.x - len + 2,
@@ -234,7 +234,7 @@ export class Helper extends Entity {
 		return this.dir > 0 ? this.x + this.w + 1 : this.x - 1;
 	}
 
-	/** 前の マス（体の 上と 下の 行）を こわす */
+	/** 前のマス（体の上と下の行）を壊す */
 	private smashFront(w: World, tool: Tool, dist: number): boolean {
 		const tx = Math.floor((this.cx + this.dir * dist) / T);
 		let any = false;
@@ -251,7 +251,7 @@ export class Helper extends Entity {
 		if (this.coolT > 0) this.coolT--;
 		this.sparking = false;
 
-		// こうげき（敵が いなければ、道を ふさぐ こわせる マス）
+		// 攻撃（敵がいなければ、道をふさぐ壊せるマス）
 		if (this.atkT === 0 && this.coolT === 0) {
 			const foe = this.findFoe(w);
 			const wall = foe ? 0 : this.blocker(w);
@@ -259,22 +259,22 @@ export class Helper extends Entity {
 		}
 		const busy = this.atkT > 0 && this.attack(w);
 
-		// うごき：ポムの 少し 後ろへ（ポムの 前を こわせる かべが ふさいでいたら、こわしに 前へ 出る）
+		// 動き：ポムの少し後ろへ（ポムの前を壊せる壁がふさいでいたら、壊しに前へ出る）
 		const p = w.player;
 		const tx = this.wallSpot(w) ?? p.cx - p.dir * 22;
 		if (this.flies) this.fly(w, tx, busy);
 		else if (this.inWater(w)) this.swim(w, tx, busy);
 		else this.walk(w, tx, busy);
 
-		// はなれすぎ・画面の 外に 長く いる・穴に 落ちた → ポムの そばへ
+		// 離れすぎ・画面の外に長くいる・穴に落ちた→ポムのそばへ
 		const far = Math.hypot(p.cx - this.cx, p.cy - this.cy) > 220;
 		this.lostT = w.onScreen(this) ? 0 : this.lostT + 1;
-		// とげ・溶岩の 手前で まちくたびれたら（ポムが むこうの 地面に いる）ポムの そばへ
+		// トゲ・溶岩の手前で待ちくたびれたら（ポムが向こうの地面にいる）ポムのそばへ
 		const waited =
 			this.waitT > 40 && p.onGround && !this.hazardUnder(w, p.cx, p.bottom);
 		if (far || waited || this.lostT > 90 || this.y > w.level.ph) this.warp(w);
 		else if (!this.flies && w.lavaHit(this)) {
-			// 溶岩・とげに ふれたら 1回 いたがって、ポムの そばへ もどる（何度も ふまない）
+			// 溶岩・トゲに触れたら1回痛がって、ポムのそばへ戻る（何度も踏まない）
 			if (this.damage(w, this.cx, true) && !this.dead) this.warpSoon = 24;
 			this.vy = -5.4;
 		} else if (this.onSpike(w) || this.onCeilSpike(w)) {
@@ -299,7 +299,7 @@ export class Helper extends Entity {
 		}
 		switch (this.ability) {
 			case "stone":
-				// とびあがって いしに なる
+				// 跳び上がって石になる
 				this.vy = -4.2;
 				this.vx = this.dir * 1.1;
 				se.stoneOn();
@@ -313,14 +313,14 @@ export class Helper extends Entity {
 				}
 				break;
 			case "axe":
-				// 遠くの 敵には 斧を なげる（もどるまで つぎは なげない）
+				// 遠くの敵には斧を投げる（戻るまで次は投げない）
 				this.throwing = !!foe && Math.abs(foe.cx - this.cx) > CHOP_NEAR;
 				if (this.throwing && this.axe && !this.axe.dead) this.atkT = 0;
 				break;
 		}
 	}
 
-	/** こうげきを 1フレーム すすめる。うごきを 止めるなら true */
+	/** 攻撃を1フレーム進める。動きを止めるなら true */
 	private attack(w: World): boolean {
 		this.atkT--;
 		const k = this.atkStep;
@@ -356,19 +356,19 @@ export class Helper extends Entity {
 				if (k === 10) se.whoosh();
 				if (k >= 12 && k <= 16) {
 					const got = this.swing(w, 18, 3);
-					// くいも うちこむ
+					// くいも打ちこむ
 					if (k === 12 && (this.smashFront(w, "hammer", 14) || got.length))
 						se.hammer();
 				}
 				return true;
 			case "stone":
-				// いしの あいだは むてき。おちて 敵を つぶす
+				// 石の間は無敵。落ちて敵をつぶす
 				hitArea(w, this, 3, this.cx, this.swingHit, this);
 				return !this.onGround || k > 6;
 			case "cutter":
 				return false;
 			case "sword":
-				// ふりかぶって 切る（つたも 切る）
+				// 振りかぶって切る（つたも切る）
 				if (k === 2) se.slash();
 				if (k >= 4 && k <= 8) this.swing(w, 18, 2);
 				if (k === 4) this.smashFront(w, "blade", 14);
@@ -381,7 +381,7 @@ export class Helper extends Entity {
 						se.whoosh();
 					}
 				} else {
-					// まき割り（まるたも わる）
+					// まき割り（丸太も割る）
 					if (k === 8) se.whoosh();
 					if (k === 10) {
 						se.chop();
@@ -391,7 +391,7 @@ export class Helper extends Entity {
 				}
 				return true;
 			case "dragon":
-				// 火の玉（つたを もやす・こおりを とかす）
+				// 火の玉（つたを燃やす・氷を溶かす）
 				if (k === 6) {
 					w.add(
 						new Fireball(this.mouthX, this.cy, this.aimX * 3, this.aimY * 3),
@@ -400,7 +400,7 @@ export class Helper extends Entity {
 				}
 				return k < 14;
 			case "witch":
-				// おいかける 星
+				// 追いかける星
 				if (k === 6) {
 					w.add(
 						new MagicStar(
@@ -415,7 +415,7 @@ export class Helper extends Entity {
 				}
 				return k < 12;
 			case "unicorn":
-				// 足ぶみ してから とっしん（むてき）
+				// 足踏みしてから突進（無敵）
 				if (k <= PAW) {
 					this.vx = 0;
 					if (k === 1) se.neigh();
@@ -435,12 +435,12 @@ export class Helper extends Entity {
 		}
 	}
 
-	/** 前に ふる こうげき */
+	/** 前に振る攻撃 */
 	private swing(w: World, len: number, dmg: number): Entity[] {
 		return hitArea(w, this.front(len), dmg, this.cx, this.swingHit, this);
 	}
 
-	/** こうげきが とどく 敵（画面の 中で いちばん 近い もの） */
+	/** 攻撃が届く敵（画面内で一番近いもの） */
 	private findFoe(w: World): Entity | null {
 		let best: Entity | null = null;
 		let bd = Number.POSITIVE_INFINITY;
@@ -459,7 +459,7 @@ export class Helper extends Entity {
 		return best;
 	}
 
-	/** 体の 前（d の 向き・dist px 先）の マスが この なかまで こわせるか */
+	/** 体の前（d の向き・dist px 先）のマスをこのなかまが壊せるか */
 	private breakable(w: World, b: Box, d: number, dist: number): boolean {
 		const tool = this.k.tool;
 		if (!tool) return false;
@@ -471,13 +471,13 @@ export class Helper extends Entity {
 		return false;
 	}
 
-	/** 目の 前に こわせる マスが あれば その 向き（なければ 0） */
+	/** 目の前に壊せるマスがあればその向き（なければ0） */
 	private blocker(w: World): number {
 		if (this.flies || !this.onGround) return 0;
 		return this.breakable(w, this, this.dir, 12) ? this.dir : 0;
 	}
 
-	/** ポムの 前を こわせる マスが ふさいでいたら、こわしに 行く 場所（x） */
+	/** ポムの前を壊せるマスがふさいでいたら、壊しに行く場所（x） */
 	private wallSpot(w: World): number | null {
 		if (!this.k.tool || this.flies || this.atkT > 0) return null;
 		const p = w.player;
@@ -493,9 +493,9 @@ export class Helper extends Entity {
 		let target = 0;
 		if (!busy && Math.abs(dx) > 8)
 			target = Math.sign(dx) * (gap > 70 || p.dashing ? 2.6 : 1.6);
-		// ふっとび中・いし・とっしんの あいだは まかせる
+		// ふっとび中・石・突進の間は任せる
 		if (this.invT > 50 || this.rock || this.charging) target = this.vx;
-		// とびこえ中に 下が とげ・溶岩なら ブレーキを かけず、むこう岸まで すすむ
+		// 跳び越え中に下がトゲ・溶岩ならブレーキをかけず、向こう岸まで進む
 		else if (!this.onGround && this.hazardBelow(w, this.cx))
 			target = this.dir * Math.max(2.6, Math.abs(this.vx));
 		const a = this.onGround ? 0.25 : 0.15;
@@ -514,7 +514,7 @@ export class Helper extends Entity {
 				p.onGround &&
 				p.bottom < this.bottom - 20 &&
 				Math.abs(p.cx - this.cx) < 48;
-			// とげ・溶岩：みじかければ とびこえ、ながければ 手前で まつ
+			// トゲ・溶岩：短ければ跳び越え、長ければ手前で待つ
 			const run = this.hazardRun(w, this.dir);
 			if (run > 0 && run <= 4) {
 				this.vy = -JUMP * 1.1;
@@ -532,7 +532,7 @@ export class Helper extends Entity {
 		const wasGround = this.onGround;
 		if (w.moveBody(this).wallX) {
 			this.vx = 0;
-			// とっしんが かべに ぶつかったら おわり
+			// 突進が壁にぶつかったら終わり
 			if (this.charging) {
 				this.atkT = 1;
 				w.dust(this.cx + this.dir * 6, this.cy);
@@ -547,10 +547,10 @@ export class Helper extends Entity {
 		}
 	}
 
-	/** 飛ぶ なかまは 飛んで ついてくる（かべも すりぬける） */
+	/** 飛ぶなかまは飛んでついてくる（壁もすり抜ける） */
 	private fly(w: World, tx: number, busy: boolean): void {
 		const p = w.player;
-		// 部屋の はしの かべには めりこまない
+		// 部屋の端の壁にはめりこまない
 		tx = Math.max(T + 8, Math.min(w.level.pw - T - 8, tx));
 		const ty = p.y - 10 + Math.sin(this.t * 0.08) * 4;
 		if (!busy) {
@@ -577,7 +577,7 @@ export class Helper extends Entity {
 		w.sparkle(this.cx, this.cy, 4);
 	}
 
-	/** 扉を くぐった あと：ポムの 位置に 置く */
+	/** 扉をくぐった後：ポムの位置に置く */
 	placeAt(cx: number, bottom: number): void {
 		this.x = cx - this.w / 2;
 		this.y = bottom - this.h;
@@ -588,7 +588,7 @@ export class Helper extends Entity {
 		this.axe = null;
 	}
 
-	/** 敵に 当たった。受けたら true（いし・とっしんの あいだは へいき。溶岩は べつ） */
+	/** 敵に当たった。受けたら true（石・突進の間は平気。溶岩は別） */
 	damage(w: World, fromX: number, lava = false): boolean {
 		if (this.invT > 0 || this.dead || (this.guard && !lava)) return false;
 		this.hp--;
@@ -598,12 +598,12 @@ export class Helper extends Entity {
 		this.vy = this.flies ? 0 : -2.4;
 		se.helperHurt();
 		if (this.hp <= 0) {
-			// たおれた：能力は 星に なって のこる
+			// 倒れた：能力は星になって残る
 			this.dead = true;
 			w.helper = null;
 			w.poof(this.cx, this.cy);
 			w.add(new AbilityStar(this.cx, this.cy, this.ability, -this.dir));
-			w.say("なかまが たおれた…", this.cx, this.y);
+			w.say("なかまが倒れた…", this.cx, this.y);
 			se.helperDown();
 		}
 		return true;
@@ -615,20 +615,20 @@ export class Helper extends Entity {
 		w.sparkle(this.cx, this.cy, 4);
 	}
 
-	/** ポムに もどる */
+	/** ポムに戻る */
 	leave(w: World): void {
 		this.dead = true;
 		w.helper = null;
 		w.poof(this.cx, this.cy);
 	}
 
-	/** 水の 中か */
+	/** 水の中か */
 	private inWater(w: World): boolean {
 		const wy = w.waterY;
 		return wy !== null && this.cy > wy;
 	}
 
-	/** その 足もとが とげ・溶岩か（px） */
+	/** その足元がトゲ・溶岩か（px） */
 	private hazardUnder(w: World, x: number, bottom: number): boolean {
 		const tx = Math.floor(x / T);
 		for (const ty of [
@@ -641,7 +641,7 @@ export class Helper extends Entity {
 		return false;
 	}
 
-	/** 真下の 最初の 足場が とげ・溶岩か（空中で 着地先を 見る） */
+	/** 真下の最初の足場がトゲ・溶岩か（空中で着地先を見る） */
 	private hazardBelow(w: World, x: number): boolean {
 		const tx = Math.floor(x / T);
 		const ty0 = Math.floor((this.bottom - 1) / T);
@@ -653,7 +653,7 @@ export class Helper extends Entity {
 		return false;
 	}
 
-	/** 前に つづく とげ・溶岩の 長さ（マス。なければ 0。すぐ 前に なければ 0） */
+	/** 前に続くトゲ・溶岩の長さ（マス。なければ0。すぐ前になければ0） */
 	private hazardRun(w: World, d: number): number {
 		const edge = d > 0 ? this.x + this.w : this.x;
 		let n = 0;
@@ -665,7 +665,7 @@ export class Helper extends Entity {
 		return n;
 	}
 
-	/** 泳ぐ：ポムの 高さへ。ポムが 水の 上なら 水面から とびだす */
+	/** 泳ぐ：ポムの高さへ。ポムが水の上なら水面から飛び出す */
 	private swim(w: World, tx: number, busy: boolean): void {
 		const p = w.player;
 		const wy = w.waterY ?? this.y;
@@ -673,17 +673,17 @@ export class Helper extends Entity {
 		const want = busy ? 0 : Math.abs(dx) > 8 ? Math.sign(dx) * 1.4 : 0;
 		this.vx += Math.max(-0.12, Math.min(0.12, want - this.vx));
 		if (!busy && want !== 0) this.dir = Math.sign(want);
-		// ポムが 水の 上 → 水面の すぐ下を めざす。下が とげなら すこし 上へ
+		// ポムが水の上→水面のすぐ下を目指す。下がトゲなら少し上へ
 		const pOut = p.cy < wy;
 		let ty = pOut ? wy + 6 : p.cy;
-		// 真下・すぐ前の とげの 上を とおる
+		// 真下・すぐ前のトゲの上を通る
 		const top = this.spikeTopNear(w);
 		if (top !== null) ty = Math.min(ty, top - 4 - this.h / 2);
 		this.vy += Math.max(-0.14, Math.min(0.12, (ty - this.cy) * 0.03));
 		this.vy = Math.max(-1.8, Math.min(SWIM_FALL, this.vy * 0.96));
 		if (top !== null && this.bottom > top - 2)
 			this.vy = Math.min(this.vy, -1.2);
-		// 水面で ポムが 上に いる → とびだす
+		// 水面でポムが上にいる→飛び出す
 		if (
 			pOut &&
 			this.cy - wy < 10 &&
@@ -696,7 +696,7 @@ export class Helper extends Entity {
 			this.vx = 0;
 			this.vy = Math.min(this.vy, -1);
 		}
-		// 天井の とげの 下では すこし 下へ
+		// 天井のトゲの下では少し下へ
 		const above = w.level.get(
 			Math.floor(this.cx / T),
 			Math.floor((this.y - 4) / T),
@@ -704,7 +704,7 @@ export class Helper extends Entity {
 		if (above === TILE.SPIKE_DOWN) this.vy = Math.max(this.vy, 0.6);
 	}
 
-	/** 泳ぎ中：足もと〜すぐ前に ある 上むき とげの 上はし（px。なければ null） */
+	/** 泳ぎ中：足元〜すぐ前にある上向きトゲの上端（px。なければ null） */
 	private spikeTopNear(w: World): number | null {
 		const cols = [this.x, this.x + this.w, this.cx + this.dir * 20].map((x) =>
 			Math.floor(x / T),
@@ -731,12 +731,12 @@ export class Helper extends Entity {
 		return w.level.get(tx, ty) === TILE.SPIKE && this.bottom > ty * T + 7;
 	}
 
-	/** いまの こま（0・1＝あるく／飛ぶ、2・3＝こうげき） */
+	/** 今のコマ（0・1＝歩く／飛ぶ、2・3＝攻撃） */
 	private frame(): number {
 		const moving = Math.abs(this.vx) > 0.2 || !this.onGround;
 		const f = Math.floor(this.t / (moving ? 6 : 12)) % 2;
 		if (this.atkT === 0) {
-			// キコリスは 斧が もどるまで 手ぶら
+			// キコリスは斧が戻るまで手ぶら
 			if (this.ability === "axe" && this.axe && !this.axe.dead) return 3;
 			return this.rock ? 2 : f;
 		}
@@ -772,7 +772,7 @@ export class Helper extends Entity {
 			this.bottom + (this.flies ? 4 : 0),
 			flip,
 		);
-		// キコリスの まき割り：斧を ふりおろす
+		// キコリスのまき割り：斧を振り下ろす
 		if (this.ability === "axe" && this.atkT > 0 && !this.throwing) {
 			const k = this.atkStep;
 			if (k >= 10) {
@@ -787,7 +787,7 @@ export class Helper extends Entity {
 			}
 		}
 		if (this.sparking) drawZaps(c, this.cx, this.cy, 22, w.t);
-		// なかまの しるし（ハート）
+		// なかまの印（ハート）
 		const hx = Math.round(this.cx) - 2;
 		const hy = Math.round(this.y) - 9 + (Math.floor(this.t / 20) % 2);
 		HEART.forEach((row, y) => {

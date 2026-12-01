@@ -1,5 +1,5 @@
-// ステージの 上の もの：敵・ボス・道具・しかけ・プレイヤーの 弾。
-// 座標は 世界の px（x, y は 左上）。描くときは World が カメラぶん ずらして くれる。
+// ステージ上のもの：敵・ボス・道具・仕掛け・プレイヤーの弾。
+// 座標はワールドの px（x, y は左上）。描くときは World がカメラの分ずらす。
 
 import { drawSprite } from "../shared/pixel";
 import { enemySprite, items, TILE, tileImg } from "./art";
@@ -18,41 +18,41 @@ export abstract class Entity {
 	t = 0;
 	dead = false;
 	onGround = false;
-	/** プレイヤーの 攻撃が 当たる */
+	/** プレイヤーの攻撃が当たる */
 	enemy = false;
-	/** なかまが ねらう 敵（スイッチや つららは ねらわない） */
+	/** なかまが狙う敵（スイッチやつららは狙わない） */
 	foe = false;
-	/** すいこめる */
+	/** 吸いこめる */
 	inhalable = false;
-	/** こおりの いきで こおる */
+	/** こおりの息で凍る */
 	freezable = false;
-	/** すいこんで のみこむと もらえる 能力 */
+	/** 吸いこんで飲みこむともらえる能力 */
 	ability: Ability = "none";
-	/** さわると プレイヤーが いたい */
+	/** 触るとプレイヤーにダメージ */
 	harmful = false;
-	/** 当たると 2 へる（ボスの 体と ボスが 出した もの。中ボスは のぞく） */
+	/** 当たると2減る（ボスの体とボスが出したもの。中ボスは除く） */
 	heavy = false;
-	/** プレイヤーに ぶつかると いっしょに こわれる（ふつうの 敵） */
+	/** プレイヤーにぶつかると一緒に壊れる（普通の敵） */
 	breaksOnTouch = false;
-	/** 弾が つきぬけない（ボス） */
+	/** 弾が突き抜けない（ボス） */
 	blocksShots = false;
-	/** 敵の とびどうぐ（パラソルの たてで はじける） */
+	/** 敵の飛び道具（パラソルの盾ではじける） */
 	shot = false;
-	/** 上に 乗れる 動く 床。dx・dy は この フレームで 動いた ぶん */
+	/** 上に乗れる動く床。dx・dy はこのフレームで動いた分 */
 	platform = false;
 	dx = 0;
 	dy = 0;
-	/** 乗っている 動く 床 */
+	/** 乗っている動く床 */
 	ride: Entity | null = null;
 	hp = 1;
 	invT = 0;
-	/** すいこまれ中（数フレーム 残る）。この あいだは 自分で 動かない */
+	/** 吸いこまれ中（数フレーム残る）。この間は自分で動かない */
 	pulledT = 0;
-	/** 0＝奥（扉・旗）、1＝ふつう、2＝手前（弾） */
+	/** 0＝奥（扉・旗）、1＝普通、2＝手前（弾） */
 	layer = 1;
-	/** 倒した ときの 点 */
+	/** 倒したときの点 */
 	points = 100;
-	/** 黒い 光に とりつかれている（むらさきに 光り、すこし はやい。1回 当てると 光が にげて ふつうに もどる） */
+	/** 黒い光に取りつかれている（紫に光り、少し速い。1回当てると光が逃げて普通に戻る） */
 	possessed = false;
 
 	get cx(): number {
@@ -68,13 +68,13 @@ export abstract class Entity {
 	abstract update(w: World): void;
 	abstract draw(c: CanvasRenderingContext2D, w: World): void;
 
-	/** プレイヤーが さわった */
+	/** プレイヤーが触った */
 	touch(_w: World): void {}
 
-	/** プレイヤーの 攻撃が 当たった。効いたら true */
+	/** プレイヤーの攻撃が当たった。効いたら true */
 	hurt(w: World, dmg: number, _fromX: number): boolean {
 		if (!this.enemy || this.invT > 0 || this.dead) return false;
-		// とりつかれて いたら、さいしょの 1回は 黒い 光を おいだすだけ
+		// 取りつかれていたら、最初の1回は黒い光を追い出すだけ
 		if (this.possessed) {
 			w.purify(this);
 			this.invT = 24;
@@ -96,7 +96,7 @@ export abstract class Entity {
 		se.defeat();
 	}
 
-	/** すいこまれて いたら true（AI を 止める） */
+	/** 吸いこまれていたら true（AIを止める） */
 	protected pulled(): boolean {
 		if (this.pulledT > 0) {
 			this.pulledT--;
@@ -145,7 +145,7 @@ abstract class Enemy extends Entity {
 		this.breaksOnTouch = true;
 	}
 
-	/** 歩く 敵：がけと かべで 折りかえす */
+	/** 歩く敵：崖と壁で折り返す */
 	protected walk(w: World, speed: number): void {
 		if (this.onGround) {
 			const ahead = this.dir > 0 ? this.x + this.w + 1 : this.x - 1;
@@ -166,7 +166,7 @@ abstract class Enemy extends Entity {
 	}
 }
 
-/** ドングリン：歩いて、がけと かべで 折りかえす */
+/** ドングリン：歩いて、崖と壁で折り返す */
 export class Acorn extends Enemy {
 	constructor(cx: number, bottom: number) {
 		super(cx, bottom, 12, 11);
@@ -187,7 +187,7 @@ export class Acorn extends Enemy {
 	}
 }
 
-/** ヒノコ：プレイヤーへ むかって ぴょんぴょん はねる。のみこむと ほのお */
+/** ヒノコ：プレイヤーに向かってぴょんぴょん跳ねる。飲みこむとほのお */
 export class Ember extends Enemy {
 	private hopT = 50;
 	constructor(cx: number, bottom: number) {
@@ -221,7 +221,7 @@ export class Ember extends Enemy {
 	}
 }
 
-/** キリハ：波を えがいて 飛ぶ。のみこむと ブーメラン */
+/** キリハ：波を描いて飛ぶ。飲みこむとブーメラン */
 export class Bird extends Enemy {
 	private x0: number;
 	private y0: number;
@@ -253,7 +253,7 @@ export class Bird extends Enemy {
 	}
 }
 
-/** ピリリ：ゆっくり 歩いて、ときどき まわりに でんきを 出す。のみこむと でんき */
+/** ピリリ：ゆっくり歩き、ときどき周りに電気を出す。飲みこむとでんき */
 export class Zap extends Enemy {
 	private phase: "walk" | "charge" | "spark" = "walk";
 	private pt = 0;
@@ -306,7 +306,7 @@ export class Zap extends Enemy {
 	}
 }
 
-/** イガグリ：上下に ゆれる とげの いが。すいこめない */
+/** イガグリ：上下に揺れるトゲのイガ。吸いこめない */
 export class Burr extends Enemy {
 	private y0: number;
 	constructor(cx: number, bottom: number) {
@@ -331,7 +331,7 @@ export class Burr extends Enemy {
 	}
 }
 
-/** ユキマル：近づくと つめたい いきを はく。のみこむと こおり */
+/** ユキマル：近づくと冷たい息を吐く。飲みこむとこおり */
 export class Yuki extends Enemy {
 	private blowing = false;
 	private pt = 0;
@@ -384,7 +384,7 @@ export class Yuki extends Enemy {
 	}
 }
 
-/** ゴロ：近づくと とびあがって いしに なり、ずしんと おちる。のみこむと いし */
+/** ゴロ：近づくと跳び上がって石になり、ずしんと落ちる。飲みこむといし */
 export class Goro extends Enemy {
 	private st: "walk" | "jump" | "rock" = "walk";
 	private pt = 0;
@@ -435,7 +435,7 @@ export class Goro extends Enemy {
 			this.fallOut(w);
 			return;
 		}
-		// いし：しばらく うごかない（攻撃も 効かない）
+		// 石：しばらく動かない（攻撃も効かない）
 		this.vx = 0;
 		if (this.pt > 70) {
 			this.st = "walk";
@@ -464,7 +464,7 @@ export class Goro extends Enemy {
 	}
 }
 
-/** カサッコ：かさで ふわふわ 下りてきて、地面では 歩く。のみこむと パラソル */
+/** カサッコ：傘でふわふわ下りてきて、地面では歩く。飲みこむとパラソル */
 export class Kasa extends Enemy {
 	private floating = true;
 	constructor(cx: number, bottom: number) {
@@ -496,7 +496,7 @@ export class Kasa extends Enemy {
 	}
 }
 
-/** トンテン：近づくと 木づちを ふりおろす。のみこむと ハンマー */
+/** トンテン：近づくと木づちを振り下ろす。飲みこむとハンマー */
 export class Tonten extends Enemy {
 	private st: "walk" | "wind" | "swing" = "walk";
 	private pt = 0;
@@ -559,7 +559,7 @@ export class Tonten extends Enemy {
 	}
 }
 
-/** プクリ：水の 中を およぐ 魚。水が ひくと ぴちぴち はねるだけ */
+/** プクリ：水中を泳ぐ魚。水が引くとぴちぴち跳ねるだけ */
 export class Fish extends Enemy {
 	private flop = false;
 	constructor(cx: number, bottom: number) {
@@ -589,7 +589,7 @@ export class Fish extends Enemy {
 			this.vy += (tvy - this.vy) * 0.08;
 			if (w.moveBody(this).wallX) this.dir *= -1;
 		} else {
-			// 水が ひいた：ぴちぴち
+			// 水が引いた：ぴちぴち
 			this.flop = true;
 			this.vy = Math.min(this.vy + GRAVITY, MAX_FALL);
 			if (this.onGround) {
@@ -615,7 +615,7 @@ export class Fish extends Enemy {
 	}
 }
 
-/** ハサミン：よこ歩きして、ときどき 立ちどまる かに */
+/** ハサミン：横歩きして、ときどき立ち止まるカニ */
 export class Crab extends Enemy {
 	private pt = 0;
 	constructor(cx: number, bottom: number) {
@@ -637,9 +637,9 @@ export class Crab extends Enemy {
 	}
 }
 
-// ───────────── 剣・斧・ふしぎな いきもの ─────────────
+// ───────────── 剣・斧・ふしぎな生き物 ─────────────
 
-/** ナイトン：まるい よろいの 小さな 騎士。近づくと 剣を ふりかぶって 切る。のみこむと 剣 */
+/** ナイトン：丸いよろいの小さな騎士。近づくと剣を振りかぶって切る。飲みこむと剣 */
 export class Knight extends Enemy {
 	private st: "walk" | "raise" | "slash" = "walk";
 	private pt = 0;
@@ -675,7 +675,7 @@ export class Knight extends Enemy {
 			this.pt = 0;
 			if (w.onScreen(this)) se.slash();
 		} else if (this.st === "slash") {
-			// ふみこんで 切る
+			// 踏みこんで切る
 			if (this.pt < 6) this.vx = this.dir * 1.2;
 			if (this.pt < 10)
 				hurtFriends(
@@ -714,7 +714,7 @@ export class Knight extends Enemy {
 	}
 }
 
-/** キコリス：おのを かついだ りす。見つけると おのを 弧を えがいて なげる。のみこむと 斧 */
+/** キコリス：斧をかついだリス。見つけると斧を弧を描いて投げる。飲みこむと斧 */
 export class Kikoris extends Enemy {
 	private st: "walk" | "wind" | "empty" = "walk";
 	private pt = 0;
@@ -759,7 +759,7 @@ export class Kikoris extends Enemy {
 			this.pt = 0;
 			se.whoosh();
 		} else if (this.st === "empty" && (this.axe?.dead || this.pt > 110)) {
-			// おのが もどってくるまで まつ（あたらしい おのを とりだす）
+			// 斧が戻ってくるまで待つ（新しい斧を取り出す）
 			this.axe = null;
 			this.st = "walk";
 			this.cool = 90;
@@ -777,7 +777,7 @@ export class Kikoris extends Enemy {
 	}
 }
 
-/** キコリスの おの：弧を えがいて とぶ（すいこめる・こうげきで はじける） */
+/** キコリスの斧：弧を描いて飛ぶ（吸いこめる・攻撃ではじける） */
 export class EnemyAxe extends Entity {
 	constructor(cx: number, cy: number, dir: number, dist: number) {
 		super();
@@ -785,7 +785,7 @@ export class EnemyAxe extends Entity {
 		this.h = 10;
 		this.x = cx - 5;
 		this.y = cy - 5;
-		// とどく きょりに あわせて なげる つよさを かえる（だいたい 44 フレームで 着地）
+		// 届く距離に合わせて投げる強さを変える（だいたい44フレームで着地）
 		this.vx = dir * Math.max(1.2, Math.min(2.6, dist / 44));
 		this.vy = -3.6;
 		this.enemy = true;
@@ -820,7 +820,7 @@ export class EnemyAxe extends Entity {
 	}
 }
 
-/** ドラコロ：ちいさな ドラゴン。ふわふわ 飛び、ときどき 小さな 火の玉を はく。のみこむと ドラゴン */
+/** ドラコロ：小さなドラゴン。ふわふわ飛び、ときどき小さな火の玉を吐く。飲みこむとドラゴン */
 export class Drako extends Enemy {
 	private readonly x0: number;
 	private y0: number;
@@ -841,7 +841,7 @@ export class Drako extends Enemy {
 		}
 		const p = w.player;
 		this.dir = this.facing(w);
-		// プレイヤーの ほうへ 少し よる（もとの 場所から 48px まで）
+		// プレイヤーの方へ少し寄る（元の場所から48px まで）
 		const tx = Math.max(
 			this.x0 - 48,
 			Math.min(this.x0 + 48, p.cx - this.w / 2),
@@ -883,7 +883,7 @@ export class Drako extends Enemy {
 	}
 }
 
-/** ドラコロの 小さな 火の玉（こうげきで けせる） */
+/** ドラコロの小さな火の玉（攻撃で消せる） */
 export class EnemyFire extends Entity {
 	constructor(x: number, cy: number, dir: number, vy: number) {
 		super();
@@ -921,7 +921,7 @@ export class EnemyFire extends Entity {
 	}
 }
 
-/** マジョリン：ほうきに のった 見習い 魔女。波を えがいて 飛び、きらきらを まく。のみこむと 魔女 */
+/** マジョリン：ほうきに乗った見習い魔女。波を描いて飛び、きらきらをまく。飲みこむと魔女 */
 export class Majo extends Enemy {
 	private readonly x0: number;
 	private y0: number;
@@ -943,7 +943,7 @@ export class Majo extends Enemy {
 		if (this.cast > 0) {
 			this.cast--;
 			if (this.cast === 10) {
-				// プレイヤーへ むけて 3つ ばらまく
+				// プレイヤーに向けて3つばらまく
 				const p = w.player;
 				const a = Math.atan2(p.cy - this.cy, p.cx - this.cx);
 				for (const d of [-0.4, 0, 0.4])
@@ -979,7 +979,7 @@ export class Majo extends Enemy {
 	}
 }
 
-/** マジョリンの きらきら（ゆっくり とぶ・こうげきで けせる） */
+/** マジョリンのきらきら（ゆっくり飛ぶ・攻撃で消せる） */
 export class Twinkle extends Entity {
 	constructor(cx: number, cy: number, vx: number, vy: number) {
 		super();
@@ -1016,7 +1016,7 @@ export class Twinkle extends Entity {
 	}
 }
 
-/** ユニポコ：ユニコーンの 子ども。ポムを 見つけると 足で 地面を かいて とっしん。のみこむと ユニコーン */
+/** ユニポコ：ユニコーンの子ども。ポムを見つけると足で地面をかいて突進。飲みこむとユニコーン */
 export class Pony extends Enemy {
 	private st: "walk" | "paw" | "charge" | "rest" = "walk";
 	private pt = 0;
@@ -1098,7 +1098,7 @@ export class Pony extends Enemy {
 	}
 }
 
-/** ガーゴ：いせきの 石像。そばを とおると 目を さまして とびかかり、また 石に もどる */
+/** ガーゴ：遺跡の石像。そばを通ると目を覚まして飛びかかり、また石に戻る */
 export class Gargoyle extends Enemy {
 	private st: "stone" | "wake" | "swoop" | "back" = "stone";
 	private pt = 0;
@@ -1113,7 +1113,7 @@ export class Gargoyle extends Enemy {
 		this.hy = this.y;
 		this.sleep(true);
 	}
-	/** 石の あいだは かざり（さわっても いたくない・すいこめない） */
+	/** 石の間は飾り（触っても痛くない・吸いこめない） */
 	private sleep(on: boolean): void {
 		this.harmful = !on;
 		this.inhalable = !on;
@@ -1143,7 +1143,7 @@ export class Gargoyle extends Enemy {
 			case "wake":
 				this.y = this.hy - Math.min(8, this.pt * 0.4);
 				if (this.pt > 26) {
-					// ねらいを きめて まっすぐ とびかかる
+					// 狙いを決めてまっすぐ飛びかかる
 					const dx = p.cx - this.cx;
 					const dy = p.cy - this.cy;
 					const d = Math.max(1, Math.hypot(dx, dy));
@@ -1216,7 +1216,7 @@ export class Gargoyle extends Enemy {
 	}
 }
 
-/** スミッコ：水に すむ 小さな たこ。ふわふわ およいで、すみの 玉を ふく（すみは すいこめる） */
+/** スミッコ：水にすむ小さなタコ。ふわふわ泳いで、墨の玉を吹く（墨は吸いこめる） */
 export class Kraken extends Enemy {
 	private pt = 60;
 	private squirt = 0;
@@ -1237,7 +1237,7 @@ export class Kraken extends Enemy {
 				Math.abs(p.cx - this.cx) < 100 &&
 				Math.abs(p.cy - this.cy) < 48;
 			if (near) this.dir = p.cx < this.cx ? -1 : 1;
-			// ふわっと 上がって ゆっくり しずむ
+			// ふわっと上がってゆっくり沈む
 			const tvx = near ? this.dir * 0.35 : Math.sin(this.t * 0.02) * 0.3;
 			if (this.t % 50 === 0) this.vy = -0.9;
 			this.vy = Math.min(this.vy + 0.03, 0.4);
@@ -1259,7 +1259,7 @@ export class Kraken extends Enemy {
 			}
 			if (w.moveBody(this).wallX) this.dir *= -1;
 		} else {
-			// 水が ない：ぴちぴち
+			// 水がない：ぴちぴち
 			this.flop = true;
 			this.vy = Math.min(this.vy + GRAVITY, MAX_FALL);
 			if (this.onGround) {
@@ -1285,7 +1285,7 @@ export class Kraken extends Enemy {
 	}
 }
 
-/** スミッコの すみ：ゆっくり ただよう。すいこんで はきかえせる */
+/** スミッコの墨：ゆっくり漂う。吸いこんで吐き返せる */
 export class InkBlob extends Entity {
 	constructor(cx: number, cy: number, vx: number, vy: number) {
 		super();
@@ -1326,7 +1326,7 @@ export class InkBlob extends Entity {
 	}
 }
 
-/** グリピィ：グリフォンの ひな。高い ところを まわり、ねらいを さだめて ななめに まいおりる */
+/** グリピィ：グリフォンのひな。高い所を回り、狙いを定めて斜めに舞い降りる */
 export class Gryph extends Enemy {
 	private st: "circle" | "aim" | "swoop" | "climb" = "circle";
 	private pt = 0;
@@ -1365,13 +1365,13 @@ export class Gryph extends Enemy {
 				return;
 			}
 			case "aim":
-				// その場で はばたいて ねらう（予告）
+				// その場で羽ばたいて狙う（予告）
 				this.dir = this.facing(w);
 				this.y -= this.pt < 10 ? 0.4 : 0;
 				if (this.pt > 30) {
 					const dx = p.cx - this.cx;
 					const dy = Math.max(16, p.cy - this.cy);
-					// いつも ななめ（よこ 2.4・たては 1.2〜3.2）
+					// いつも斜め（横2.4・縦1.2〜3.2）
 					this.vx = (Math.sign(dx) || this.dir) * 2.4;
 					this.vy = Math.max(
 						1.2,
@@ -1431,7 +1431,7 @@ export class Gryph extends Enemy {
 	}
 }
 
-/** 地図の 文字 → 敵 */
+/** 地図の文字→敵 */
 export const ENEMY_OF: Record<string, (cx: number, bottom: number) => Entity> =
 	{
 		w: (x, b) => new Acorn(x, b),
@@ -1455,7 +1455,7 @@ export const ENEMY_OF: Record<string, (cx: number, bottom: number) => Entity> =
 		z: (x, b) => new Gryph(x, b),
 	};
 
-/** ユキマルの つめたい いき（プレイヤーに 当たると いたい） */
+/** ユキマルの冷たい息（プレイヤーに当たるとダメージ） */
 export class ColdPuff extends Entity {
 	constructor(x: number, cy: number, dir: number) {
 		super();
@@ -1486,9 +1486,9 @@ export class ColdPuff extends Entity {
 	}
 }
 
-// ───────────────── ボスの 石（ゴロンガは bosses.ts） ─────────────────
+// ───────────────── ボスの石（ゴロンガは bosses.ts） ─────────────────
 
-/** ボスが なげる 石。すいこめる（はきだすと 星に なる） */
+/** ボスが投げる石。吸いこめる（吐き出すと星になる） */
 export class BossRock extends Entity {
 	private bounced = false;
 	constructor(cx: number, cy: number, vx: number, vy: number) {
@@ -1577,7 +1577,7 @@ export class Apple extends Entity {
 		this.dead = true;
 		w.player.heal(w, 2);
 		w.sparkle(this.cx, this.cy, 6);
-		// 近くの なかまにも おすそわけ
+		// 近くのなかまにもおすそわけ
 		const h = w.helper;
 		if (h && Math.hypot(h.cx - this.cx, h.cy - this.cy) < 96) h.heal(w, 2);
 	}
@@ -1591,7 +1591,7 @@ export class Apple extends Entity {
 	}
 }
 
-/** ひみつの たね（ステージに 3つ）。前に とった ものは うすく 見える */
+/** ひみつのたね（ステージに3つ）。前に取ったものは薄く見える */
 export class Seed extends Entity {
 	constructor(
 		cx: number,
@@ -1627,7 +1627,7 @@ export class Seed extends Entity {
 	}
 }
 
-/** 1UP（ポムの 人形） */
+/** 1UP（ポムの人形） */
 export class OneUp extends Entity {
 	constructor(
 		cx: number,
@@ -1658,14 +1658,14 @@ export class OneUp extends Entity {
 	}
 }
 
-/** すてた／落とした 能力の 星。はねまわって、しばらくで 消える。すいこむと また 使える */
+/** 捨てた／落とした能力の星。跳ね回って、しばらくすると消える。吸いこむとまた使える */
 export class AbilityStar extends Entity {
 	constructor(
 		cx: number,
 		cy: number,
 		ab: Ability,
 		dir: number,
-		/** その場で ふわふわ まつ（ボスラッシュの えらぶ 星。消えない） */
+		/** その場でふわふわ待つ（ボスラッシュで選ぶ星。消えない） */
 		private readonly stay = false,
 	) {
 		super();
@@ -1702,7 +1702,7 @@ export class AbilityStar extends Entity {
 	}
 }
 
-/** すいこまれて 飛んでいる ほしブロック */
+/** 吸いこまれて飛んでいるほしブロック */
 export class FlyingBlock extends Entity {
 	constructor(x: number, y: number) {
 		super();
@@ -1733,7 +1733,7 @@ export class FlyingBlock extends Entity {
 	}
 }
 
-/** くずれて 落ちていく 岩（見た目だけ） */
+/** 崩れて落ちていく岩（見た目だけ） */
 export class FallingTile extends Entity {
 	constructor(tx: number, ty: number) {
 		super();
@@ -1776,7 +1776,7 @@ export class Door extends Entity {
 	}
 }
 
-/** 中間の 旗：とおると そこから やりなおせる */
+/** 中間の旗：通るとそこからやり直せる */
 export class Flag extends Entity {
 	constructor(
 		cx: number,
@@ -1805,7 +1805,7 @@ export class Flag extends Entity {
 	}
 }
 
-/** ゴールの 星（ステージの おわり・ボスを たおすと 出る） */
+/** ゴールの星（ステージの終わり・ボスを倒すと出る） */
 export class GoalStar extends Entity {
 	private y0: number;
 	constructor(cx: number, cy: number, drop = true) {
@@ -1839,9 +1839,9 @@ export class GoalStar extends Entity {
 	}
 }
 
-// ───────────────── しかけ ─────────────────
+// ───────────────── 仕掛け ─────────────────
 
-/** スイッチ：どんな 攻撃でも たたくと 鉄の とびらが しばらく ひらく */
+/** スイッチ：どんな攻撃でも叩くと鉄の扉がしばらく開く */
 export class Switch extends Entity {
 	constructor(cx: number, bottom: number) {
 		super();
@@ -1883,7 +1883,7 @@ export class Switch extends Entity {
 	}
 }
 
-/** 溶岩の ふんか：ぶくぶく（予告）→ 火の 柱 */
+/** 溶岩の噴火：ぶくぶく（予告）→火の柱 */
 export class Geyser extends Entity {
 	private readonly base: number;
 	private readonly offset: number;
@@ -1938,7 +1938,7 @@ export class Geyser extends Entity {
 	}
 }
 
-/** つらら：下を とおると ふるえて 落ちる。しばらくで また のびる */
+/** つらら：下を通ると震えて落ちる。しばらくするとまた伸びる */
 export class Icicle extends Entity {
 	private st: "hang" | "shake" | "fall" | "gone" = "hang";
 	private pt = 0;
@@ -2007,7 +2007,7 @@ export class Icicle extends Entity {
 		this.die(w);
 		return true;
 	}
-	/** くだける（消えずに、しばらくで のびなおす） */
+	/** 砕ける（消えずに、しばらくすると伸び直す） */
 	die(w: World): void {
 		if (this.st === "gone") return;
 		this.st = "gone";
@@ -2024,7 +2024,7 @@ export class Icicle extends Entity {
 	}
 }
 
-/** うきいかだ：水面に うかぶ（しおが 満ちると いっしょに 上がる）。上に 乗れる */
+/** うきいかだ：水面に浮かぶ（潮が満ちると一緒に上がる）。上に乗れる */
 export class Raft extends Entity {
 	private readonly restY: number;
 	constructor(cx: number, bottom: number, level: Level) {
@@ -2057,7 +2057,7 @@ export class Raft extends Entity {
 	}
 }
 
-/** 動く 床：| まで 行って もどる（m＝横・l＝たて） */
+/** 動く床：| まで行って戻る（m＝横・l＝縦） */
 export class Lift extends Entity {
 	private readonly ax: number;
 	private readonly ay: number;
@@ -2109,7 +2109,7 @@ export class Lift extends Entity {
 				this.wait = 40;
 			}
 		}
-		// はしで ゆっくりに なる
+		// 端でゆっくりになる
 		const e = 0.5 - Math.cos(this.k * Math.PI) / 2;
 		this.x = this.ax + (this.bx - this.ax) * e;
 		this.y = this.ay + (this.by - this.ay) * e;
@@ -2121,9 +2121,9 @@ export class Lift extends Entity {
 	}
 }
 
-// ───────────────── プレイヤー（と なかま）の 攻撃 ─────────────────
+// ───────────────── プレイヤー（となかま）の攻撃 ─────────────────
 
-/** 箱に 重なった 敵に 当てる。当たった 敵の 配列を 返す */
+/** 箱に重なった敵に当てる。当たった敵の配列を返す */
 export const hitArea = (
 	w: World,
 	box: Box,
@@ -2150,9 +2150,9 @@ const strike = (
 ): Entity[] => hitArea(w, self, dmg, self.cx, once, self);
 
 /**
- * 何で こわれるか：
- * star＝ほしブロックだけ・fire＝こおりと つた（もえ広がる）も・hammer＝こおり・ひびわれ・くい・
- * stone＝ひびわれ・くい・blade（剣・ブーメラン）＝つた・axe＝つたと まるた（まるたは 斧だけ）
+ * 何で壊れるか：
+ * star＝ほしブロックだけ・fire＝氷とつた（燃え広がる）も・hammer＝氷・ひび割れ・くい・
+ * stone＝ひび割れ・くい・blade（剣・ブーメラン）＝つた・axe＝つたと丸太（丸太は斧だけ）
  */
 export type Tool =
 	| "none"
@@ -2181,7 +2181,7 @@ export const breaks = (tool: Tool, tile: number): boolean => {
 	}
 };
 
-/** こわせる マスなら こわす（くいは いちばん 上を 1つ うちこむ・つたに 火は もえ広がる） */
+/** 壊せるマスなら壊す（くいは一番上を1つ打ちこむ・つたに付いた火は燃え広がる） */
 export const smashTile = (
 	w: World,
 	tx: number,
@@ -2201,7 +2201,7 @@ export const smashTile = (
 	return true;
 };
 
-/** 箱の 四すみの マスを しらべる。hit＝かたい マスに ふれた・wall＝こわせない マスが あった */
+/** 箱の四隅のマスを調べる。hit＝固いマスに触れた・wall＝壊せないマスがあった */
 const touchTiles = (
 	w: World,
 	e: Box,
@@ -2223,18 +2223,18 @@ const touchTiles = (
 	return { hit, wall };
 };
 
-/** マスに 当たったか。こわせる マスなら こわす */
+/** マスに当たったか。壊せるマスなら壊す */
 const hitTile = (w: World, e: Entity, tool: Tool): boolean =>
 	touchTiles(w, e, tool).hit;
 
-/** 箱に 重なった プレイヤーと なかまを いたくする（敵の こうげき） */
+/** 箱に重なったプレイヤーとなかまにダメージ（敵の攻撃） */
 const hurtFriends = (w: World, box: Box, fromX: number): void => {
 	if (overlap(box, w.player.hitbox())) w.player.hurt(w, fromX);
 	const h = w.helper;
 	if (h && overlap(box, h)) h.damage(w, fromX);
 };
 
-/** 敵を こおらせて けとばせる 氷に する */
+/** 敵を凍らせて蹴とばせる氷にする */
 export const freezeFoe = (w: World, e: Entity): void => {
 	e.dead = true;
 	w.add(new FrozenCube(e.cx, e.bottom));
@@ -2243,8 +2243,8 @@ export const freezeFoe = (w: World, e: Entity): void => {
 };
 
 /**
- * はきだした 星。すいこんだ 数で 強く なる：
- * 1つ＝小さな 星（3）・2つ＝大きな 星（5・つらぬく）・3つ 以上＝きょだい星（7・つらぬき ほしブロックも つきやぶる）
+ * 吐き出した星。吸いこんだ数で強くなる：
+ * 1つ＝小さな星（3）・2つ＝大きな星（5・貫く）・3つ以上＝巨大星（7・貫いてほしブロックも突き破る）
  */
 export class StarShot extends Entity {
 	private readonly big: boolean;
@@ -2269,7 +2269,7 @@ export class StarShot extends Entity {
 				1,
 			);
 		const hit = strike(w, this, this.mega ? 7 : this.big ? 5 : 3);
-		// マスとの 当たりは まんなかの 高さ 10 だけ（大きな 星が 足もとの 床で すぐ きえないように）
+		// マスとの当たりは真ん中の高さ10だけ（大きな星が足元の床ですぐ消えないように）
 		const core = { x: this.x, y: this.cy - 5, w: this.w, h: 10 };
 		const tile = touchTiles(w, core, "star");
 		if (hit.length && (!this.big || hit.some((e) => e.blocksShots)))
@@ -2293,7 +2293,7 @@ export class StarShot extends Entity {
 	}
 }
 
-/** ふくらみを はきだした 空気の 玉 */
+/** ふくらみを吐き出した空気の玉 */
 export class AirPuff extends Entity {
 	constructor(x: number, cy: number, dir: number) {
 		super();
@@ -2317,7 +2317,7 @@ export class AirPuff extends Entity {
 	}
 }
 
-/** 水の 中で はく 水てっぽう。aim：0＝前・-1＝上・1＝下（ポムの 頭の 上・足の 下から） */
+/** 水中で吐く水鉄砲。aim：0＝前・-1＝上・1＝下（ポムの頭の上・足の下から） */
 export class WaterShot extends Entity {
 	private readonly aim: number;
 	constructor(x: number, cy: number, dir: number, aim = 0) {
@@ -2330,7 +2330,7 @@ export class WaterShot extends Entity {
 			this.y = cy - 3;
 			this.vx = dir * 3.2;
 		} else {
-			// たて むき：x は ポムの まんなか、cy は 頭の 上 か 足の 下
+			// 縦向き：x はポムの真ん中、cy は頭の上か足の下
 			this.w = 7;
 			this.h = 9;
 			this.x = x - this.w / 2;
@@ -2355,7 +2355,7 @@ export class WaterShot extends Entity {
 			drawSprite(c, items().drop, this.cx, this.cy, this.vx < 0);
 			return;
 		}
-		// しずくの とがった ほうを すすむ むきへ（右むきの 絵を 90度 まわす）
+		// しずくのとがった方を進む向きへ（右向きの絵を90度回す）
 		c.save();
 		c.translate(Math.round(this.cx), Math.round(this.cy));
 		c.rotate((this.aim * Math.PI) / 2);
@@ -2364,7 +2364,7 @@ export class WaterShot extends Entity {
 	}
 }
 
-/** ほのおの 粒 */
+/** ほのおの粒 */
 export class Flame extends Entity {
 	constructor(x: number, cy: number, dir: number, baseVx: number) {
 		super();
@@ -2390,9 +2390,9 @@ export class Flame extends Entity {
 	}
 }
 
-/** こおりの いき：敵を こおらせ（ボスには 少し 効く）、溶岩を かためる。つめたい 空気は 下へ 流れる */
+/** こおりの息：敵を凍らせ（ボスには少し効く）、溶岩を固める。冷たい空気は下へ流れる */
 export class IceShard extends Entity {
-	/** vy を わたすと その むきに とぶ（つらら・しもふみ） */
+	/** vy を渡すとその向きに飛ぶ（つらら・しもふみ） */
 	constructor(x: number, cy: number, dir: number, baseVx: number, vy?: number) {
 		super();
 		this.w = 7;
@@ -2410,13 +2410,13 @@ export class IceShard extends Entity {
 		this.vy += 0.04;
 		for (const e of w.entities) {
 			if (!e.enemy || e.dead || !overlap(this, e)) continue;
-			// こおらせて けとばせる 氷に する
+			// 凍らせて蹴とばせる氷にする
 			if (e.freezable) freezeFoe(w, e);
 			else e.hurt(w, 1, this.cx);
 			this.dead = true;
 			return;
 		}
-		// 溶岩を かためる（すぐ 下も 見る）
+		// 溶岩を固める（すぐ下も見る）
 		for (const y of [this.cy, this.bottom + 3]) {
 			const tx = Math.floor(this.cx / T);
 			const ty = Math.floor(y / T);
@@ -2434,7 +2434,7 @@ export class IceShard extends Entity {
 	}
 }
 
-/** こおった 敵：さわると けとばせて、すべって 敵を たおす。しばらくで とける */
+/** 凍った敵：触ると蹴とばせて、滑って敵を倒す。しばらくすると溶ける */
 export class FrozenCube extends Entity {
 	private kicked = false;
 	constructor(cx: number, bottom: number) {
@@ -2490,7 +2490,7 @@ export class FrozenCube extends Entity {
 	}
 }
 
-/** ブーメラン：前へ 飛んで、もどってくる。とちゅうの 敵を みんな 切り、つたも 切る */
+/** ブーメラン：前へ飛んで戻ってくる。途中の敵をみんな切り、つたも切る */
 export class Boomerang extends Entity {
 	private hitOnce = new Set<Entity>();
 	private ax: number;
@@ -2498,7 +2498,7 @@ export class Boomerang extends Entity {
 	constructor(
 		private owner: Box & { cx: number; cy: number },
 		dir: number,
-		/** big＝ためて なげた 大ブーメラン・up＝ななめ上へ なげる */
+		/** big＝ためて投げた大ブーメラン・up＝斜め上へ投げる */
 		opt: { big?: boolean; up?: boolean } = {},
 	) {
 		super();
@@ -2524,7 +2524,7 @@ export class Boomerang extends Entity {
 		this.x += this.vx;
 		this.y += this.vy;
 		if (this.t % 8 === 0) se.cutter();
-		// 大きい ブーメランは あいてが 入れかわれば また 切る
+		// 大きいブーメランは相手が入れ替わればまた切る
 		if (this.big && this.t % 16 === 0) this.hitOnce.clear();
 		strike(w, this, this.big ? 3 : 2, this.hitOnce);
 		hitTile(w, this, "blade");
@@ -2537,7 +2537,7 @@ export class Boomerang extends Entity {
 	}
 }
 
-/** ドラゴンの 火の玉：まっすぐ とんで はじける。こおりを とかし、つたを もやす */
+/** ドラゴンの火の玉：まっすぐ飛んではじける。氷を溶かし、つたを燃やす */
 export class Fireball extends Entity {
 	constructor(
 		x: number,
@@ -2563,7 +2563,7 @@ export class Fireball extends Entity {
 		const hit = strike(w, this, this.big ? 3 : 2);
 		if (hit.length || hitTile(w, this, "fire") || this.t > 70) this.burst(w);
 	}
-	/** はじけて まわりにも 少し 当たる */
+	/** はじけて周りにも少し当たる */
 	private burst(w: World): void {
 		this.dead = true;
 		hitArea(w, { x: this.cx - 10, y: this.cy - 10, w: 20, h: 20 }, 1, this.cx);
@@ -2583,7 +2583,7 @@ export class Fireball extends Entity {
 	}
 }
 
-/** 魔女の 星：いちばん 近い 敵（スイッチも）を おいかける。homing＝false なら まっすぐ */
+/** 魔女の星：一番近い敵（スイッチも）を追いかける。homing＝false ならまっすぐ */
 export class MagicStar extends Entity {
 	private target: Entity | null = null;
 	constructor(
@@ -2650,7 +2650,7 @@ export class MagicStar extends Entity {
 	}
 }
 
-/** つるぎの 波：ためて はなつ 三日月。敵を つらぬき、つたを 切って すすむ */
+/** つるぎの波：ためて放つ三日月。敵を貫き、つたを切って進む */
 export class SwordWave extends Entity {
 	private hitOnce = new Set<Entity>();
 	constructor(x: number, cy: number, dir: number) {
@@ -2677,7 +2677,7 @@ export class SwordWave extends Entity {
 	}
 }
 
-/** なげた おの：弧を えがいて とび、もどってくる。まるたも つたも わる */
+/** 投げた斧：弧を描いて飛び、戻ってくる。丸太もつたも割る */
 export class ThrownAxe extends Entity {
 	private hitOnce = new Set<Entity>();
 	private back = false;
@@ -2705,7 +2705,7 @@ export class ThrownAxe extends Entity {
 				this.hitOnce.clear();
 			}
 		} else {
-			// もちぬしへ まっすぐ もどる（かべは すりぬける）
+			// 持ち主へまっすぐ戻る（壁はすり抜ける）
 			const dx = this.owner.cx - this.cx;
 			const dy = this.owner.cy - this.cy;
 			const d = Math.max(1, Math.hypot(dx, dy));
@@ -2726,12 +2726,12 @@ export class ThrownAxe extends Entity {
 	}
 }
 
-/** 地を はう 波の 見た目 */
+/** 地を這う波の見た目 */
 export type WaveLook = "rock" | "spark" | "frost" | "fire" | "star";
 
 /**
- * 地を はう 波（じならし・たたきつけ・でんき・しも・ほのお）。床に そって すすみ、1マスの 段差は おりる。
- * 前の マスが tool で こわせれば こわして すすむ。frost は 敵を こおらせ、前の 溶岩を かためる
+ * 地を這う波（じならし・たたきつけ・でんき・しも・ほのお）。床に沿って進み、1マスの段差は下りる。
+ * 前のマスが tool で壊せれば壊して進む。frost は敵を凍らせ、前の溶岩を固める
  */
 export class Shockwave extends Entity {
 	private hitOnce = new Set<Entity>();
@@ -2762,7 +2762,7 @@ export class Shockwave extends Entity {
 			this.end(w);
 			return;
 		}
-		// 前の 足もと：しもは 溶岩を かためて わたる
+		// 前の足元：しもは溶岩を固めて渡る
 		const gy = Math.floor((this.bottom + 2) / T);
 		if (this.look === "frost" && L.get(ftx, gy) === TILE.LAVA)
 			w.coolLava(ftx, gy);
@@ -2800,7 +2800,7 @@ export class Shockwave extends Entity {
 					this.look === "rock"
 						? ["#a08a6a", "#d8c8a8"]
 						: ["#8fe3ff", "#ffffff"];
-				// とがった いわ（しも）が つきでる
+				// とがった岩（しも）が突き出る
 				for (const [ox, h] of [
 					[-4, 5],
 					[0, 9],
@@ -2830,7 +2830,7 @@ export class Shockwave extends Entity {
 	}
 }
 
-/** 魔女の まほうの 足場（上に 乗れる・しばらくで 消える） */
+/** 魔女の魔法の足場（上に乗れる・しばらくすると消える） */
 export class MagicPlatform extends Entity {
 	constructor(
 		cx: number,
@@ -2867,7 +2867,7 @@ export class MagicPlatform extends Entity {
 	}
 }
 
-/** もえている つた：しばらくで もえつき、となりの つたに うつる */
+/** 燃えているつた：しばらくすると燃えつき、隣のつたに移る */
 export class Burn extends Entity {
 	constructor(
 		readonly tx: number,
@@ -2915,7 +2915,7 @@ export class Burn extends Entity {
 	}
 }
 
-/** つたに 火を つける（もう もえていれば なにもしない） */
+/** つたに火をつける（もう燃えていれば何もしない） */
 export const ignite = (w: World, tx: number, ty: number): void => {
 	if (
 		w.entities.some(
@@ -2926,7 +2926,7 @@ export const ignite = (w: World, tx: number, ty: number): void => {
 	w.add(new Burn(tx, ty));
 };
 
-/** でんきの ぎざぎざ（ドットの 線） */
+/** 電気のぎざぎざ（ドットの線） */
 export const drawZaps = (
 	c: CanvasRenderingContext2D,
 	cx: number,

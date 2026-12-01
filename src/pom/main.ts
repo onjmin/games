@@ -1,9 +1,9 @@
-// ふわふわポム：場面（タイトル・エリアの 地図・あそぶ・ミニゲーム・結果・エンディング）の 切りかえと 起動。
+// ふわふわポム：場面（タイトル・エリアの地図・遊ぶ・ミニゲーム・結果・エンディング）の切り替えと起動。
 //
-// セーブ（localStorage "games:pom:save2"）：クリアした ステージ・ステージごとの ひみつの たねと ハイスコア・
-// ミニゲームの ベストと メダル・つぎの ステージへ もっていく コピーと なかま。
-// 地図には 名前を 出さない（アイコン・色・点だけ）。
-// セーブが あるときは タイトルに DELETE DATA が 出る（たしかめてから けす。音の 設定は のこす）。
+// セーブ（localStorage "games:pom:save2"）：クリアしたステージ・ステージごとのひみつのたねとハイスコア・
+// ミニゲームのベストとメダル・次のステージへ持っていくコピーとなかま。
+// 地図には名前を出さない（アイコン・色・点だけ）。
+// セーブがあるときはタイトルに DELETE DATA が出る（確認してから消す。音の設定は残す）。
 
 import "../shared/base.css";
 import { bgm, isMuted, setMuted } from "../shared/audio";
@@ -44,19 +44,19 @@ interface GameRec {
 }
 
 interface Save {
-	/** クリアした ステージの id */
+	/** クリアしたステージの id */
 	clear: string[];
-	/** ステージごとの とった たね */
+	/** ステージごとの取ったたね */
 	seeds: Record<string, string[]>;
-	/** ステージごとの ハイスコア */
+	/** ステージごとのハイスコア */
 	best: Record<string, number>;
 	games: Record<string, GameRec>;
-	/** つぎの ステージへ もっていく コピーと なかま（ゲームオーバーで なくなる） */
+	/** 次のステージへ持っていくコピーとなかま（ゲームオーバーでなくなる） */
 	carry: Carry | null;
-	/** さいごに いた 地図の 場所 */
+	/** 最後にいた地図の場所 */
 	area: number;
 	node: number;
-	/** ボスラッシュの いちばん はやい 時間（フレーム。まだ なら 0） */
+	/** ボスラッシュの最速タイム（フレーム。まだなら0） */
 	rush: number;
 }
 
@@ -117,19 +117,19 @@ const writeSave = (): void => {
 	try {
 		localStorage.setItem(SAVE_KEY, JSON.stringify(save));
 	} catch {
-		// 保存できなくても 遊べる
+		// 保存できなくても遊べる
 	}
 };
 
 const stageEl = document.getElementById("stage");
-if (!stageEl) throw new Error("#stage が ありません");
+if (!stageEl) throw new Error("#stage がありません");
 const screen = new Screen(stageEl, W, H);
 const input = new Input({
 	touch: [
 		{ button: "a", label: "A", right: 20, bottom: 40, size: 72 },
 		{ button: "b", label: "B", right: 104, bottom: 18, size: 72 },
 		{ button: "c", label: "なかま", right: 24, bottom: 128, size: 50 },
-		{ button: "d", label: "すてる", right: 150, bottom: 104, size: 42 },
+		{ button: "d", label: "捨てる", right: 150, bottom: 104, size: 42 },
 		{ button: "start", label: "≡", right: 94, bottom: 132, size: 42 },
 	],
 });
@@ -149,19 +149,19 @@ let paused = false;
 let menuI = 0;
 let sceneT = 0;
 const save = readSave();
-/** ステージに 入った ときに もっていた コピー（やりなおし・とちゅうで やめた ときに もどす） */
+/** ステージに入ったときに持っていたコピー（やり直し・途中でやめたときに戻す） */
 let carryIn: Carry | null = null;
-/** 結果で 新しく ハイスコア */
+/** 結果で新しくハイスコア */
 let newBest = false;
-/** さっきの 結果で 新しく いけるように なった 地図の 点（点滅させる） */
+/** さっきの結果で新しく行けるようになった地図の点（点滅させる） */
 let fresh = new Set<string>();
 
-/** セーブを けすか たしかめている */
+/** セーブを消すか確認している */
 let askDelete = false;
-/** 「けしました」を 出す のこり フレーム */
+/** 「けしました」を出す残りフレーム */
 let deletedT = 0;
 
-/** けす ものが ある（クリア・たね・記録・もっている コピー・地図の 場所） */
+/** 消すものがある（クリア・たね・記録・持っているコピー・地図の場所） */
 const hasSave = (): boolean =>
 	save.clear.length > 0 ||
 	Object.keys(save.seeds).length > 0 ||
@@ -175,7 +175,7 @@ const deleteSave = (): void => {
 	try {
 		localStorage.removeItem(SAVE_KEY);
 	} catch {
-		// けせなくても 中身は からに する
+		// 消せなくても中身は空にする
 	}
 	Object.assign(save, emptySave());
 	carryIn = null;
@@ -183,7 +183,7 @@ const deleteSave = (): void => {
 	newBest = false;
 };
 
-/** ボスラッシュは エリア5の ボスを たおすと 出る */
+/** ボスラッシュはエリア5のボスを倒すと出る */
 const titleMenu = (): string[] => [
 	"START",
 	...(save.clear.includes(AREAS[AREAS.length - 1].boss.id)
@@ -194,7 +194,7 @@ const titleMenu = (): string[] => [
 	...(hasSave() ? ["DELETE DATA"] : []),
 ];
 
-/** フレーム → 分:秒.1/100 */
+/** フレーム→分:秒.1/100 */
 const clock = (f: number): string => {
 	const sec = f / 60;
 	const m = Math.floor(sec / 60);
@@ -220,7 +220,7 @@ const go = (s: Scene): void => {
 	menuI = 0;
 };
 
-/** 上下で えらび、A で きめる。きめたら 番号 */
+/** 上下で選び、Aで決める。決めたら番号 */
 const menu = (n: number): number | null => {
 	if (input.pressed("up")) {
 		menuI = (menuI + n - 1) % n;
@@ -237,7 +237,7 @@ const menu = (n: number): number | null => {
 	return null;
 };
 
-// ───────── あそべるか ─────────
+// ───────── 遊べるか ─────────
 
 const cleared = (id: string): boolean => save.clear.includes(id);
 
@@ -251,13 +251,13 @@ const areaSeeds = (a: number): [number, number] => {
 	return [got, all];
 };
 
-/** おまけに 入るのに いる たね */
+/** おまけに入るのに要るたね */
 const EX_NEED = 6;
 
 const areaOpen = (a: number): boolean =>
 	a === 0 || cleared(AREAS[a - 1].boss.id);
 
-// ───────── 地図の 点 ─────────
+// ───────── 地図の点 ─────────
 
 type NodeKind = "stage" | "ex" | "boss" | "game" | "rival" | "final";
 interface MapNode {
@@ -265,11 +265,11 @@ interface MapNode {
 	st: StageDef | null;
 	x: number;
 	y: number;
-	/** ステージの 番号（1〜3） */
+	/** ステージの番号（1〜3） */
 	n: number;
 }
 
-/** 点の ならび：0〜2 ステージ・3 ボス・4 ミニゲーム・5 おまけ・6 剣士の 道場（エリア5だけ） */
+/** 点の並び：0〜2ステージ・3ボス・4ミニゲーム・5おまけ・6剣士の道場（エリア5だけ） */
 const nodesOf = (a: number): MapNode[] => {
 	const ar = AREAS[a];
 	const ns: MapNode[] = [
@@ -297,7 +297,7 @@ const nodeOpen = (a: number, i: number): boolean => {
 	return areaSeeds(a)[0] >= EX_NEED;
 };
 
-/** 地図の みち（つながっている 点） */
+/** 地図の道（つながっている点） */
 const LINKS: [number, number][] = [
 	[0, 1],
 	[1, 2],
@@ -325,7 +325,7 @@ const nodeDone = (a: number, i: number): boolean => {
 	return !!n.st && cleared(n.st.id);
 };
 
-// ───────── 場面の 切りかえ ─────────
+// ───────── 場面の切り替え ─────────
 
 const startStage = (st: StageDef, carry: Carry | null): void => {
 	carryIn = carry;
@@ -352,7 +352,7 @@ const toMap = (): void => {
 	go("map");
 };
 
-/** あそび おわった：セーブに のこす */
+/** 遊び終わった：セーブに残す */
 const finish = (w: World): void => {
 	const id = w.stage.id;
 	if (w.stage.kind === "rush") {
@@ -374,7 +374,7 @@ const finish = (w: World): void => {
 	} else save.carry = null;
 	const after = openSet();
 	fresh = new Set([...after].filter((k) => !before.has(k)));
-	// ボスを たおしたら つぎの エリアへ
+	// ボスを倒したら次のエリアへ
 	if (clear && w.stage.kind === "boss" && w.stage.area < AREAS.length - 1) {
 		save.area = w.stage.area + 1;
 		save.node = 0;
@@ -393,7 +393,7 @@ const finishGame = (kind: GameKind, mg: Minigame): void => {
 	writeSave();
 };
 
-// ───────── 地図の 操作 ─────────
+// ───────── 地図の操作 ─────────
 
 const DIRS = {
 	left: [-1, 0],
@@ -402,7 +402,7 @@ const DIRS = {
 	down: [0, 1],
 } as const;
 
-/** その 向きで いちばん 近い あいている 点 */
+/** その向きで一番近い、開いている点 */
 const nearest = (dx: number, dy: number): number | null => {
 	const ns = nodesOf(save.area);
 	const cur = ns[save.node];
@@ -415,7 +415,7 @@ const nearest = (dx: number, dy: number): number | null => {
 		const along = vx * dx + vy * dy;
 		if (along <= 4) return;
 		const side = Math.abs(vx * dy - vy * dx);
-		// みちで つながっている 点を ひいきする
+		// 道でつながっている点を優先する
 		const linked = LINKS.some(
 			([a, b]) => (a === save.node && b === i) || (b === save.node && a === i),
 		);
@@ -479,7 +479,7 @@ const step = (): void => {
 	if (scene === "title") {
 		if (deletedT > 0) deletedT--;
 		if (askDelete) {
-			// NO が さいしょ（まちがえて A を 2回 おしても けえない）。B でも やめる
+			// NOが最初（間違えてAを2回押しても消えない）。Bでもやめる
 			const ch = input.pressed("b") ? 0 : menu(2);
 			if (ch === 0) {
 				askDelete = false;
@@ -579,7 +579,7 @@ const step = (): void => {
 		if (w.result === "over" || (w.result === "clear" && w.clearT > 200)) {
 			finish(w);
 			w.hideBanner();
-			// 黒幕を たおしたら エンディング
+			// 黒幕を倒したらエンディング
 			if (w.result === "clear" && w.stage.id === "final") {
 				world = null;
 				bgm(BGM.meadow);
@@ -603,7 +603,7 @@ const step = (): void => {
 			return;
 		}
 		if (sceneT > 50 && input.anyPressed("a", "start")) {
-			// クリアしたら つぎに いける 点に カーソルを あわせる
+			// クリアしたら次に行ける点にカーソルを合わせる
 			if (w.result === "clear" && w.stage.area === save.area) {
 				const nx = [...fresh]
 					.map((k) => k.split(":").map(Number))
@@ -615,7 +615,7 @@ const step = (): void => {
 	}
 };
 
-// 開発中だけ：ブラウザの コンソールから 様子を 見る（window.__pom.world など）
+// 開発中だけ：ブラウザのコンソールから様子を見る（window.__pom.world など）
 if (import.meta.env.DEV)
 	Object.assign(window, {
 		__pom: {
@@ -632,7 +632,7 @@ if (import.meta.env.DEV)
 				return save;
 			},
 			stages: ALL_STAGES,
-			/** id（"2-3" など）で ステージを はじめる */
+			/** id（"2-3" など）でステージを始める */
 			startStage(
 				id: string,
 				ability: Ability = "none",
@@ -679,13 +679,13 @@ const drawTitleWorld = (c: CanvasRenderingContext2D): void => {
 		c.drawImage(tileImg("grass", ((v % 4) + 4) % 4), x, gy);
 		c.drawImage(tileImg("dirt", ((v % 4) + 4) % 4), x, gy + T);
 	}
-	// ポムが はねる
+	// ポムが跳ねる
 	const k = (sceneT % 70) / 70;
 	const hop = k < 0.5 ? Math.sin(k * 2 * Math.PI) * 26 : 0;
 	const pose =
 		k < 0.25 ? "jump" : k < 0.5 ? "fall" : k < 0.58 ? "land" : "walk1";
 	drawSprite(c, pomSprite(pose, "none", 0), 64, gy - hop);
-	// ドングリンが 歩いてくる
+	// ドングリンが歩いてくる
 	const ex = W + 20 - ((sceneT * 0.5) % (W + 60));
 	drawSprite(
 		c,
@@ -698,11 +698,11 @@ const drawTitleWorld = (c: CanvasRenderingContext2D): void => {
 
 // ───────── エンディング ─────────
 //
-// 夕方の 草原。黒い 光から ときはなたれた 5体の ボスが ならんで 歩いていき（ポムの 前で はねる）、
-// 右の がけに 剣士が おりて うなずき、空を 刀で さして さっていく。
-// さいごに カゲポムが 歩いてきて、ポムの となりで ちぢみ、ポムの 足もとの 影に もどる。夜に なって THE END。
+// 夕方の草原。黒い光から解き放たれた5体のボスが並んで歩いていき（ポムの前で跳ねる）、
+// 右の崖に剣士が降りてうなずき、刀で空を指して去っていく。
+// 最後にカゲポムが歩いてきて、ポムの隣で縮み、ポムの足元の影に戻る。夜になって THE END。
 
-/** エンディングの きざみ（フレーム） */
+/** エンディングの刻み（フレーム） */
 const END = {
 	parade: 60,
 	ken: 740,
@@ -713,7 +713,7 @@ const END = {
 
 const POM_X = 96;
 
-/** 行進する ボス（左むきの 絵を 右むきに して 描く） */
+/** 行進するボス（左向きの絵を右向きにして描く） */
 const PARADE: ((f: number) => {
 	img: HTMLCanvasElement;
 	ax: number;
@@ -726,7 +726,7 @@ const PARADE: ((f: number) => {
 	() => bossSprite("normal"),
 ];
 
-/** 小さな ハート */
+/** 小さなハート */
 const heart = (c: CanvasRenderingContext2D, x: number, y: number): void => {
 	const hx = Math.round(x);
 	const hy = Math.round(y);
@@ -747,7 +747,7 @@ const drawEndingWorld = (c: CanvasRenderingContext2D): void => {
 		c.drawImage(tileImg("grass", v % 4), x, gy);
 		c.drawImage(tileImg("dirt", v % 4), x, gy + T);
 	}
-	// 右の がけ
+	// 右の崖
 	const cliffX = 256;
 	const cliffY = gy - 2 * T;
 	for (let x = cliffX; x < W; x += T) {
@@ -756,7 +756,7 @@ const drawEndingWorld = (c: CanvasRenderingContext2D): void => {
 		c.drawImage(tileImg("dirt", v % 4), x, cliffY + T);
 	}
 
-	// ボスの 行進（ポムの 前を とおる とき はねて ハート）
+	// ボスの行進（ポムの前を通るとき跳ねてハート）
 	let cheer = false;
 	for (let i = 0; i < PARADE.length; i++) {
 		const k = t - END.parade - i * 80;
@@ -773,7 +773,7 @@ const drawEndingWorld = (c: CanvasRenderingContext2D): void => {
 		}
 	}
 
-	// 剣士：がけに おりて、うなずき、空を さして さっていく
+	// 剣士：崖に降りて、うなずき、空を指して去っていく
 	const kt = t - END.ken;
 	if (kt >= 0 && kt < 200) {
 		const kx = 290;
@@ -804,7 +804,7 @@ const drawEndingWorld = (c: CanvasRenderingContext2D): void => {
 		drawSprite(c, kenshiSprite(pose, false), kxx, ky, right);
 	}
 
-	// カゲポム：歩いてきて ポムを 見つめ、ちぢんで ポムの 影に もどる
+	// カゲポム：歩いてきてポムを見つめ、縮んでポムの影に戻る
 	const gt = t - END.kage;
 	const merged = gt >= 150;
 	const kageNear = gt >= 50 && !merged;
@@ -829,7 +829,7 @@ const drawEndingWorld = (c: CanvasRenderingContext2D): void => {
 		c.restore();
 		if (gt >= 80 && gt < 110) heart(c, POM_X - 12, gy - 26);
 	}
-	// ポムの 足もとの 影（もどった カゲポム）
+	// ポムの足元の影（戻ったカゲポム）
 	if (merged) {
 		c.fillStyle = "#2a1a4a66";
 		c.beginPath();
@@ -843,7 +843,7 @@ const drawEndingWorld = (c: CanvasRenderingContext2D): void => {
 	const pose = joy ? (hop > 3 ? "jump" : "land") : "stand";
 	drawSprite(c, pomSprite(pose, "none", 0), POM_X, gy - hop, kageNear);
 
-	// 夜に なる
+	// 夜になる
 	if (t >= END.night - 40) {
 		const k = Math.min(1, (t - (END.night - 40)) / 80);
 		c.fillStyle = `rgba(10,8,30,${0.55 * k})`;
@@ -858,7 +858,7 @@ const drawEndingWorld = (c: CanvasRenderingContext2D): void => {
 		}
 		c.globalAlpha = 1;
 	}
-	// 白から ひらく
+	// 白から開く
 	if (t < 40) {
 		c.fillStyle = `rgba(255,255,255,${1 - t / 40})`;
 		c.fillRect(0, 0, W, H);
@@ -893,12 +893,12 @@ const drawEndingHud = (c: CanvasRenderingContext2D): void => {
 
 const AREA_SKY: Sky[] = ["day", "sea", "snow", "volcano", "ruins"];
 
-/** 地図：エリアの 空と 地面、みち、点 */
+/** 地図：エリアの空と地面、道、点 */
 const drawMapWorld = (c: CanvasRenderingContext2D): void => {
 	const a = save.area;
 	const ar = AREAS[a];
 	drawBackground(c, AREA_SKY[a], sceneT * 0.3, 30, sceneT);
-	// 地面の 丘
+	// 地面の丘
 	c.fillStyle = ar.ground;
 	c.beginPath();
 	c.moveTo(0, H);
@@ -910,7 +910,7 @@ const drawMapWorld = (c: CanvasRenderingContext2D): void => {
 	c.fillStyle = "#14112a44";
 	c.fillRect(0, 140, W, H - 140);
 	const ns = nodesOf(a);
-	// みち（点線）
+	// 道（点線）
 	for (const [i, j] of LINKS) {
 		const p = ns[i];
 		const q = ns[j];
@@ -939,7 +939,7 @@ const drawMapWorld = (c: CanvasRenderingContext2D): void => {
 		c.fillStyle = !open ? "#3a3366" : isNew ? "#ffffff" : ar.color;
 		c.fillRect(x - 10, y - 2, 20, 6);
 		if (!open) {
-			// かぎ
+			// 鍵
 			c.fillStyle = "#14112a";
 			c.fillRect(x - 3, y - 12, 6, 6);
 			c.fillStyle = "#8a84b8";
@@ -950,14 +950,14 @@ const drawMapWorld = (c: CanvasRenderingContext2D): void => {
 			return;
 		}
 		if (n.kind === "stage") {
-			// ステージ番号の 点（1〜3）
+			// ステージ番号の点（1〜3）
 			for (let k = 0; k < n.n; k++) {
 				c.fillStyle = "#14112a";
 				c.fillRect(x - n.n * 3 + k * 6, y - 1, 4, 4);
 			}
 			if (done) drawSprite(c, it.starBit, x, y - 9);
 		} else if (n.kind === "boss") {
-			// ボスの しるし：かんむり
+			// ボスの印：冠
 			c.fillStyle = "#14112a";
 			c.fillRect(x - 8, y - 15, 16, 12);
 			c.fillStyle = done ? "#ffe14d" : "#ff7a3d";
@@ -966,7 +966,7 @@ const drawMapWorld = (c: CanvasRenderingContext2D): void => {
 			c.fillStyle = "#ffffff";
 			c.fillRect(x - 1, y - 8, 2, 2);
 		} else if (n.kind === "final") {
-			// 黒い 光
+			// 黒い光
 			const r = 6 + Math.sin(sceneT * 0.15);
 			c.fillStyle = "#3a1d63aa";
 			c.beginPath();
@@ -979,7 +979,7 @@ const drawMapWorld = (c: CanvasRenderingContext2D): void => {
 			c.fillStyle = "#ff4a7a";
 			c.fillRect(x - 1, y - 10, 2, 2);
 		} else if (n.kind === "rival") {
-			// 剣士の しるし：笠と 刀
+			// 剣士の印：笠と刀
 			c.fillStyle = "#14112a";
 			c.fillRect(x - 9, y - 15, 18, 12);
 			c.fillStyle = done ? "#ffe14d" : "#d8b46a";
@@ -999,7 +999,7 @@ const drawMapWorld = (c: CanvasRenderingContext2D): void => {
 			if (done) drawSprite(c, it.starBit, x + 10, y - 12);
 		}
 	});
-	// ポム（えらんでいる 点で はねる）
+	// ポム（選んでいる点で跳ねる）
 	const p = ns[save.node];
 	const hop = Math.abs(Math.sin(sceneT * 0.12)) * 5;
 	drawSprite(c, pomSprite("stand", "none", 0), p.x, p.y - 3 - hop);
@@ -1031,7 +1031,7 @@ const totalSeeds = (): [number, number] => {
 	return [got, all];
 };
 
-/** HUD に アイコンを 大きく（高解像度の 画面へ） */
+/** HUDにアイコンを大きく（高解像度の画面へ） */
 const icon = (
 	c: CanvasRenderingContext2D,
 	s: { img: HTMLCanvasElement; ax: number; ay: number },
@@ -1103,7 +1103,7 @@ const drawTitleHud = (c: CanvasRenderingContext2D): void => {
 		color: "#8ff0cf",
 		ol: "#1d3b35",
 	});
-	text(c, "すいこんで コピーして すすめ！", W / 2, 54, {
+	text(c, "吸いこんでコピーして進め！", W / 2, 54, {
 		size: 9,
 		align: "center",
 	});
@@ -1116,7 +1116,7 @@ const drawTitleHud = (c: CanvasRenderingContext2D): void => {
 			align: "center",
 			color: "#ff9ec4",
 		});
-		text(c, "クリア・たね・記録が すべて きえます（もどせません）", W / 2, 84, {
+		text(c, "クリア・たね・記録がすべて消えます（元に戻せません）", W / 2, 84, {
 			size: 7,
 			align: "center",
 		});
@@ -1136,16 +1136,16 @@ const drawTitleHud = (c: CanvasRenderingContext2D): void => {
 	}
 	const help = input.usingTouch
 		? [
-				"←→ を すばやく 2回で ダッシュ　↓＋A スライディング",
-				"A ジャンプ（空中で ふくらむ・水中で およぐ）　B すいこむ・わざ　↓ のみこむ",
-				"なかま＝能力を なかまに する（もう一度で もどす）　すてる＝能力を すてる　≡ ポーズ",
-				"↑＋B 上へ わざ　空中で ↓＋B 下へ わざ（水中は 水てっぽうの むき）",
+				"←→を素早く2回でダッシュ　↓＋Aでスライディング",
+				"Aジャンプ（空中でふくらむ・水中で泳ぐ）　B吸いこむ・技　↓飲みこむ",
+				"なかま＝能力をなかまにする（もう一度で戻す）　捨てる＝能力を捨てる　≡ポーズ",
+				"↑＋Bで上へ技　空中で↓＋Bで下へ技（水中は水鉄砲の向き）",
 			]
 		: [
-				"←→ いどう（すばやく 2回で ダッシュ）　↑ 扉に はいる　Esc ポーズ",
-				"Z ジャンプ（空中で ふくらむ・水中で およぐ）　X すいこむ・わざ　↓ のみこむ",
-				"↓＋Z スライディング　C なかまを よぶ・もどす　V 能力を すてる",
-				"↑＋X 上へ わざ　空中で ↓＋X 下へ わざ（水中は 水てっぽうの むき）",
+				"←→移動（素早く2回でダッシュ）　↑扉に入る　Escポーズ",
+				"Zジャンプ（空中でふくらむ・水中で泳ぐ）　X吸いこむ・技　↓飲みこむ",
+				"↓＋Zでスライディング　Cなかまを呼ぶ・戻す　V能力を捨てる",
+				"↑＋Xで上へ技　空中で↓＋Xで下へ技（水中は水鉄砲の向き）",
 			];
 	help.forEach((s, i) => {
 		text(c, s, W / 2, 136 + i * 11, { size: 7, align: "center" });
@@ -1154,7 +1154,7 @@ const drawTitleHud = (c: CanvasRenderingContext2D): void => {
 
 const drawMapHud = (c: CanvasRenderingContext2D): void => {
 	const a = save.area;
-	// エリアの 点（いま いる エリアは 大きく）
+	// エリアの点（今いるエリアは大きく）
 	AREAS.forEach((ar, i) => {
 		const x = W / 2 - (AREAS.length - 1) * 9 + i * 18;
 		const on = i === a;
@@ -1168,7 +1168,7 @@ const drawMapHud = (c: CanvasRenderingContext2D): void => {
 		c.arc(x, 10, on ? 5 : 3.5, 0, Math.PI * 2);
 		c.fill();
 	});
-	// となりの エリアへ いける しるし
+	// 隣のエリアへ行ける印
 	const pulse = 0.6 + Math.sin(sceneT * 0.15) * 0.4;
 	c.fillStyle = `rgba(255,225,77,${pulse})`;
 	if (a < AREAS.length - 1 && areaOpen(a + 1)) {
@@ -1185,13 +1185,13 @@ const drawMapHud = (c: CanvasRenderingContext2D): void => {
 		c.lineTo(14, 96);
 		c.fill();
 	}
-	// もっている コピーと なかま
+	// 持っているコピーとなかま
 	const cr = save.carry;
 	c.fillStyle = "#14112acc";
 	roundRect(c, 4, 4, 44, 24, 4);
 	icon(c, abilityIcon(cr?.ability ?? "none"), 15, 16, 1.4);
 	if (cr?.helper) icon(c, abilityIcon(cr.helper), 36, 16, 1.1, 0.85);
-	// えらんでいる 点の ようす（たね・ハイスコア・メダル）
+	// 選んでいる点の様子（たね・ハイスコア・メダル）
 	const n = nodesOf(a)[save.node];
 	const open = nodeOpen(a, save.node);
 	c.fillStyle = "#14112acc";
@@ -1297,7 +1297,7 @@ const drawResult = (c: CanvasRenderingContext2D, w: World): void => {
 			align: "center",
 			color: "#ffe14d",
 		});
-	// もちかえる コピーと なかま
+	// 持ち帰るコピーとなかま
 	if (clear && !rush) {
 		const cr = w.carryOut();
 		icon(c, abilityIcon(cr.ability), W / 2 - 10, 142, 1.4);
@@ -1358,7 +1358,7 @@ const draw = (): void => {
 	}
 };
 
-// フォントを 待ってから 始める（読めなくても 1.5秒で 始める）
+// フォントを待ってから始める（読めなくても1.5秒で始める）
 const fontReady = Promise.race([
 	document.fonts?.load(`10px ${FONT}`) ?? Promise.resolve(),
 	new Promise((r) => setTimeout(r, 1500)),

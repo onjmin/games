@@ -1,55 +1,55 @@
-// ボス（エリアの さいごに 1体ずつ）と、その たたかいの 部屋。
+// ボス（エリアの最後に1体ずつ）と、その戦いの部屋。
 //
-// どの ボスも 同じ きまり：
-// - 近づくか 1.5びょう たつと 起きて ほえる（画面が ゆれる。名前の 文字は 出さない）。
-// - わざの 前には かならず 予告（ためる 絵・ふるえ・音）が あり、わざの あとに すきが ある。
-// - 体力が 半分を きると おこる（angry）：予告が みじかく、わざが ふえる・はやく なる。
-//   わざの 長さは わざを はじめた ときの おこり（fury）で きめる（とちゅうで かわっても こわれない）。
-// - のうりょく なしでも かてる：すいこめる もの（はきだすと 星。小さい 星 3・大きい 星 5）を いつも 出す。
-//   部屋に すいこめる ものが 1つも ないときは、つぎの わざを「すいこめる ものを 出す わざ」に する。
-// - たおれると、出していた あぶない ものは ぜんぶ ポンと 消える。
-// - パラソルで 上から ふってきた ボスを うけとめると、ボスに 2 ダメージ（たおれは しない）。
-// - ボスは 手ごわい（中ボスは のぞく ものも ある）：
-//   ・体や 出した ものに 当たると 2 へる（heavy。中ボスは 1）。
-//   ・うごきが はやい（world.ts の hasten：ふだん 1.12ばい・おこると 1.25ばい・本気で 1.4ばい。中ボスも）。
-//     はやめても ボスの むてき時間（invT）は へらさない（ポムの 攻撃の 回数は ふえない）。
-//   ・体力が 1/4 を きると「本気」：画面が ゆれて 赤く 光り、そのあと ずっと 赤い もやを まとう。
-//     わざの とちゅうでも 形は かえない（かくれている わざが こわれないように）。
+// どのボスも同じ決まり：
+// - 近づくか1.5秒たつと起きて吠える（画面が揺れる。名前の文字は出さない）。
+// - 技の前には必ず予告（ためる絵・震え・音）があり、技の後に隙がある。
+// - 体力が半分を切ると怒る（angry）：予告が短く、技が増える・速くなる。
+//   技の長さは技を始めたときの怒り（fury）で決める（途中で変わっても壊れない）。
+// - 能力なしでも勝てる：吸いこめるもの（吐き出すと星。小さい星3・大きい星5）をいつも出す。
+//   部屋に吸いこめるものが1つもないときは、次の技を「吸いこめるものを出す技」にする。
+// - 倒れると、出していた危ないものは全部ポンと消える。
+// - パラソルで上から降ってきたボスを受け止めると、ボスに2ダメージ（倒れはしない）。
+// - ボスは手ごわい（中ボスは除くものもある）：
+//   ・体や出したものに当たると2減る（heavy。中ボスは1）。
+//   ・動きが速い（world.ts の hasten：普段1.12倍・怒ると1.25倍・本気で1.4倍。中ボスも）。
+//     速めてもボスの無敵時間（invT）は減らさない（ポムの攻撃の回数は増えない）。
+//   ・体力が1/4を切ると「本気」：画面が揺れて赤く光り、その後ずっと赤いもやをまとう。
+//     技の途中でも形は変えない（隠れている技が壊れないように）。
 //
-// ポヨタケ（kinoko・そうげん）：バネキノコの 大きな キノコ。かさの 上は バネ（のると たかく はねる）。
-//   ・ぽよんジャンプ：ちぢんで ためて（予告）、プレイヤーへ 2回（おこると 3回）はねる。下を くぐれる。
-//   ・ほうし：かさを ふるわせて（予告）、ほうしを 3つ（4つ）まく。ふわふわ おちて きて、
-//     地面に つくと コタケ（小さな バネキノコ）が 生える。ほうしも コタケも すいこめる。コタケに のると はねる。
-//   ・ばねドスン：ふかく ちぢんで（予告）、画面の 上へ とびだす。かげが プレイヤーを おいかけ、
-//     止まって 赤く 光ったら（予告）落ちてくる。着地で じひびき（左右に はしる 低い 波。とびこえる）、
-//     かさから ほうしが こぼれる。そのあと しばらく うごけない（すき）。おこると 2回 つづけて 落ちる。
-// シオマネキング（kani・みさき）：かたほうの はさみだけ 大きな かに。しおの 満ち引きで わざが かわる。
-//   ・満ちる すこし 前：大きな はさみを ふって しおを まねく（予告。この あいだは すき）。
-//   ・引き潮（陸）：はさみドスン（はさみを ふりあげて 予告 → 目の前を たたき、アサリを 2つ（3つ）はじく）／
-//     よこばしり（はさみを あげて カチカチ 予告 → かべまで はしる。とびこえる → かべで 目を まわす すき）／
-//     あわ（口を ぶくぶく → ゆっくり ただよう あわを 3つ（4つ））。
-//   ・満ち潮（水の 中）：あわの 柱（あわが 水面まで のぼって、水面で プレイヤーへ ただよう。いかだの 上から すいこめる）／
-//     つきあげ（プレイヤーの 下へ あるき、足もとから あわが ふきだしたら（予告）水面まで とびあがる。おこると 2回）。
-//   水の 中では 水てっぽう（1）か、口に いれてきた ものを はく 星で たたく。
-// フブキザル（fubuki・雪山）：ヤツデの うちわを もった 雪ざる。部屋の 左右の はしを とびうつる。
-//   ・ゆきだま：雪玉を かかげて（予告）2つ（3つ）なげる。地面で 止まった 雪玉は すいこめる。
-//   ・おおかぜ：うちわを たかく かかげて（予告・風の 音）、プレイヤーを むこうへ ふきとばす 風を おこす。
-//     しゃがむと ほとんど おされない。柱の かげ（風上 3マス 以内に かべ）なら まったく おされない。
-//     風に のって 雪の かたまりが とぶ（立っていると 当たる・しゃがむと 頭の 上を こえる・すいこめる）。
-//   ・つららおとし：ちぢんで とびあがり ドスン → 天井に つららが 3本（5本）出て ふるえ（予告）、落ちる。
-//     1本は プレイヤーの 真上。落ちた つららは 氷の かけらに なって すいこめる。
-//   ・とびうつり：ちぢんで（予告）反対の はしへ 大きく とぶ（うちわの 風の 向きが かわる）。
-// ヨウガンウパ（magma・火山）：溶岩だまりに すむ ウーパールーパー。溶岩から 顔を 出して たたかう。
-//   ・ひのたま：ほっぺを ふくらませて（予告）、火の玉を 3つ（5つ）ばらまく。地面で しばらく もえて、
-//     さめると 黒い 石に なる（すいこめる）。
-//   ・アーチジャンプ：ちぢんで（予告）もう 1つの 溶岩だまりへ 大きく とぶ。とちゅうで 溶岩の しずくを
-//     おとす（地面で さめて 石に なる）。おこると すぐ とびかえす。
-//   ・もぐって とびだし：もぐって、プレイヤーに 近い 溶岩だまりが ぶくぶく（予告）→ まっすぐ とびだす。
-//     おこると もう 1つの 溶岩だまりから 火の 柱も 出る（同じ 予告）。
-//   ・おか あるき：溶岩から 地面へ とびだして ゆっくり あるき、また 溶岩へ もどる（いちばんの すき）。
-//   こおりで 溶岩だまりを かためると、ボスは とじこめられて 目を まわす（すき）。しばらくで とかして 出てくる。
-//   かためた 溶岩だまりには とびこまない。
-// ゴロンガ（goronga・いせき）：もとの ボスと 同じ（はね・石なげ・とっしん → かべで 目を まわして 天井から 石）。
+// ポヨタケ（kinoko・草原）：バネキノコの大きなキノコ。かさの上はバネ（乗ると高く跳ねる）。
+//   ・ぽよんジャンプ：縮んでためて（予告）、プレイヤーへ2回（怒ると3回）跳ねる。下をくぐれる。
+//   ・胞子：かさを震わせて（予告）、胞子を3つ（4つ）まく。ふわふわ落ちてきて、
+//     地面につくとコタケ（小さなバネキノコ）が生える。胞子もコタケも吸いこめる。コタケに乗ると跳ねる。
+//   ・ばねドスン：深く縮んで（予告）、画面の上へ飛び出す。影がプレイヤーを追いかけ、
+//     止まって赤く光ったら（予告）落ちてくる。着地で地響き（左右に走る低い波。跳び越える）、
+//     かさから胞子がこぼれる。その後しばらく動けない（隙）。怒ると2回続けて落ちる。
+// シオマネキング（kani・岬）：片方のはさみだけ大きなカニ。潮の満ち引きで技が変わる。
+//   ・満ちる少し前：大きなはさみを振って潮を招く（予告。この間は隙）。
+//   ・引き潮（陸）：はさみドスン（はさみを振り上げて予告→目の前を叩き、アサリを2つ（3つ）弾く）／
+//     横走り（はさみを上げてカチカチ予告→壁まで走る。跳び越える→壁で目を回す隙）／
+//     泡（口をぶくぶく→ゆっくり漂う泡を3つ（4つ））。
+//   ・満ち潮（水の中）：泡の柱（泡が水面まで上って、水面でプレイヤーへ漂う。いかだの上から吸いこめる）／
+//     突き上げ（プレイヤーの下へ歩き、足元から泡が噴き出したら（予告）水面まで跳び上がる。怒ると2回）。
+//   水の中では水鉄砲（1）か、口に入れてきたものを吐く星で叩く。
+// フブキザル（fubuki・雪山）：ヤツデのうちわを持った雪ザル。部屋の左右の端を飛び移る。
+//   ・雪玉：雪玉を掲げて（予告）2つ（3つ）投げる。地面で止まった雪玉は吸いこめる。
+//   ・大風：うちわを高く掲げて（予告・風の音）、プレイヤーを向こうへ吹き飛ばす風を起こす。
+//     しゃがむとほとんど押されない。柱の陰（風上3マス以内に壁）なら全く押されない。
+//     風に乗って雪の塊が飛ぶ（立っていると当たる・しゃがむと頭の上を越える・吸いこめる）。
+//   ・つらら落とし：縮んで跳び上がりドスン→天井につららが3本（5本）出て震え（予告）、落ちる。
+//     1本はプレイヤーの真上。落ちたつららは氷のかけらになって吸いこめる。
+//   ・飛び移り：縮んで（予告）反対の端へ大きく跳ぶ（うちわの風の向きが変わる）。
+// ヨウガンウパ（magma・火山）：溶岩だまりにすむウーパールーパー。溶岩から顔を出して戦う。
+//   ・火の玉：ほっぺをふくらませて（予告）、火の玉を3つ（5つ）ばらまく。地面でしばらく燃えて、
+//     冷めると黒い石になる（吸いこめる）。
+//   ・アーチジャンプ：縮んで（予告）もう1つの溶岩だまりへ大きく跳ぶ。途中で溶岩のしずくを
+//     落とす（地面で冷めて石になる）。怒るとすぐ跳び返す。
+//   ・潜って飛び出し：潜って、プレイヤーに近い溶岩だまりがぶくぶく（予告）→まっすぐ飛び出す。
+//     怒るともう1つの溶岩だまりから火の柱も出る（同じ予告）。
+//   ・陸歩き：溶岩から地面へ飛び出してゆっくり歩き、また溶岩へ戻る（一番の隙）。
+//   こおりで溶岩だまりを固めると、ボスは閉じこめられて目を回す（隙）。しばらくで溶かして出てくる。
+//   固めた溶岩だまりには飛びこまない。
+// ゴロンガ（goronga・遺跡）：元のボスと同じ（跳ね・石投げ・突進→壁で目を回して天井から石）。
 
 import { noise, tone } from "../shared/audio";
 import { drawSprite, type Sprite } from "../shared/pixel";
@@ -75,19 +75,19 @@ import type { World } from "./world";
 
 export type BossKind = "kinoko" | "kani" | "fubuki" | "magma" | "goronga";
 
-/** ほえる 長さ・たおれる 長さ（フレーム） */
+/** 吠える長さ・倒れる長さ（フレーム） */
 const ROAR_T = 70;
 const DIE_T = 110;
 
 const clamp = (v: number, a: number, b: number): number =>
 	Math.max(a, Math.min(b, v));
 
-/** ボスだけの 効果音（sound.ts には 足さない） */
+/** ボスだけの効果音（sound.ts には足さない） */
 const sfx = {
-	/** ばねを ためる */
+	/** ばねをためる */
 	charge: () =>
 		tone({ freq: 160, to: 560, dur: 0.45, type: "triangle", vol: 0.16 }),
-	/** 上から 落ちてくる */
+	/** 上から落ちてくる */
 	whistle: () =>
 		tone({ freq: 1500, to: 360, dur: 0.55, type: "sine", vol: 0.1 }),
 	spores: () => noise({ dur: 0.5, freq: 500, to: 1800, q: 1.4, vol: 0.12 }),
@@ -95,7 +95,7 @@ const sfx = {
 		noise({ dur: 0.04, freq: 2600, q: 3, vol: 0.16 });
 		noise({ dur: 0.04, freq: 2100, q: 3, vol: 0.12, at: 0.07 });
 	},
-	/** しおを まねく */
+	/** 潮を招く */
 	beckon: () => {
 		tone({ freq: 660, to: 990, dur: 0.12, type: "triangle", vol: 0.12 });
 		tone({
@@ -124,7 +124,7 @@ const sfx = {
 	leap: () => noise({ dur: 0.25, freq: 600, to: 1400, q: 1, vol: 0.14 }),
 };
 
-/** 横へ おす（マスの かべで 止まる）。プレイヤーを 風で 流す ときに 使う */
+/** 横へ押す（マスの壁で止まる）。プレイヤーを風で流すときに使う */
 const pushX = (
 	w: World,
 	b: { x: number; y: number; w: number; h: number },
@@ -144,28 +144,28 @@ const pushX = (
 	b.x = nx;
 };
 
-// ───────────────── ボスの もと ─────────────────
+// ───────────────── ボスの土台 ─────────────────
 
 type Common = "sleep" | "roar" | "dying";
 
 export abstract class BossBase<S extends string = string> extends Entity {
 	readonly maxHp: number;
 	state: S | Common = "sleep";
-	/** いまの ようすに なってからの フレーム */
+	/** 今の状態になってからのフレーム */
 	st = 0;
 	dir = -1;
-	/** わざを はじめた ときに おこっていたか（わざの 長さは これで きめる） */
+	/** 技を始めたときに怒っていたか（技の長さはこれで決める） */
 	protected fury = false;
-	/** 地面の 下・空の 上に かくれている（当たらない・さわっても いたくない） */
+	/** 地面の下・空の上に隠れている（当たらない・触っても痛くない） */
 	protected hidden = false;
-	/** 出した もの（たおれた ときに あぶない ものを 消す） */
+	/** 出したもの（倒れたときに危ないものを消す） */
 	private shots: Entity[] = [];
 	private seq = 0;
-	/** 中ボス（world.ts が 出すときに たてる）。当たっても 1 しか へらない */
+	/** 中ボス（world.ts が出すときに立てる）。当たっても1しか減らない */
 	minor = false;
-	/** はやく うごかす ぶんの たまり（world.ts の hasten） */
+	/** 速く動かす分のたまり（world.ts の hasten） */
 	hasteAcc = 0;
-	/** 本気に なった（1回だけ 合図を 出す） */
+	/** 本気になった（1回だけ合図を出す） */
 	private raged = false;
 
 	constructor(cx: number, bottom: number, w: number, h: number, hp: number) {
@@ -184,19 +184,19 @@ export abstract class BossBase<S extends string = string> extends Entity {
 		this.heavy = true;
 	}
 
-	/** 体力が 1/4 いか：本気 */
+	/** 体力が1/4以下：本気 */
 	get desperate(): boolean {
 		return this.hp > 0 && this.hp <= this.maxHp / 4;
 	}
 
-	/** うごきの はやさ（1 で ふつう）。ねている・ほえている・たおれた ときは ふつう */
+	/** 動きの速さ（1で普通）。寝ている・吠えている・倒れたときは普通 */
 	get haste(): number {
 		const s = this.state;
 		if (this.dead || s === "sleep" || s === "roar" || s === "dying") return 1;
 		return this.desperate ? 1.4 : this.angry ? 1.25 : 1.12;
 	}
 
-	/** かくれている（地面の 下・空の 上・きえている） */
+	/** 隠れている（地面の下・空の上・消えている） */
 	get unseen(): boolean {
 		return this.hidden;
 	}
@@ -225,7 +225,7 @@ export abstract class BossBase<S extends string = string> extends Entity {
 		this.dir = w.player.cx < this.cx ? -1 : 1;
 	}
 
-	/** 近づくか 1.5びょう たつと 起きる */
+	/** 近づくか1.5秒たつと起きる */
 	protected sleepTick(w: World): void {
 		if (Math.abs(w.player.cx - this.cx) < 170 || this.st > 90) this.wake(w);
 	}
@@ -244,14 +244,14 @@ export abstract class BossBase<S extends string = string> extends Entity {
 		return e;
 	}
 
-	/** 部屋に ある すいこめる ものの 数 */
+	/** 部屋にある吸いこめるものの数 */
 	protected ammo(w: World): number {
 		let n = 0;
 		for (const e of w.entities) if (e.inhalable && !e.dead) n++;
 		return n;
 	}
 
-	/** つぎの わざ（順番に まわす）。ポムが 手ぶらで すいこめる ものも ない ときは feed（順番は すすめない） */
+	/** 次の技（順番に回す）。ポムが手ぶらで吸いこめるものもないときは feed（順番は進めない） */
 	protected pick<M>(
 		w: World,
 		order: M[],
@@ -259,7 +259,7 @@ export abstract class BossBase<S extends string = string> extends Entity {
 		feed: M,
 	): M {
 		const m = order[this.seq % order.length];
-		// ポムが コピーも ほおばりも もって いない ときだけ（もって いれば えさは いらない）
+		// ポムがコピーもほおばりも持っていないときだけ（持っていればえさはいらない）
 		const hungry =
 			w.player.ability === "none" && !w.player.mouth && this.ammo(w) === 0;
 		if (!feeds(m) && hungry) return feed;
@@ -271,7 +271,7 @@ export abstract class BossBase<S extends string = string> extends Entity {
 		return this.invT > 0 && this.invT % 4 < 2;
 	}
 
-	/** ためている あいだの ぶるぶる */
+	/** ためている間のぶるぶる */
 	protected jitter(on: boolean): number {
 		return on ? (this.st % 4 < 2 ? -1 : 1) : 0;
 	}
@@ -304,7 +304,7 @@ export abstract class BossBase<S extends string = string> extends Entity {
 			this.harmful = false;
 			this.go("dying");
 			w.bossDying();
-			// あぶない もの・まだ 落ちていない つらら・火の 柱は 消す（止まった すいこめる ものは のこす）
+			// 危ないもの・まだ落ちていないつらら・火の柱は消す（止まった吸いこめるものは残す）
 			for (const e of this.shots)
 				if (!e.dead && (e.harmful || !e.inhalable)) {
 					e.dead = true;
@@ -316,8 +316,8 @@ export abstract class BossBase<S extends string = string> extends Entity {
 	}
 
 	/**
-	 * ボスは 消えない。パラソルが 上から ふってきた ボスを うけとめた ときに よばれるので、
-	 * パラソルの 一撃（2）として あつかう（もとの Entity.die だと ゴールの 星が 出ずに 消えてしまう）
+	 * ボスは消えない。パラソルが上から降ってきたボスを受け止めたときに呼ばれるので、
+	 * パラソルの一撃（2）として扱う（元の Entity.die だとゴールの星が出ずに消えてしまう）
 	 */
 	die(w: World): void {
 		this.hurt(w, 2, this.cx);
@@ -336,7 +336,7 @@ export abstract class BossBase<S extends string = string> extends Entity {
 	}
 }
 
-// ───────────────── ボスが 出す もの ─────────────────
+// ───────────────── ボスが出すもの ─────────────────
 
 type LobKind = "clam" | "snow" | "fire" | "blob" | "ice";
 
@@ -344,9 +344,9 @@ interface LobDef {
 	w: number;
 	h: number;
 	g: number;
-	/** 地面で 1回 はねる */
+	/** 地面で1回跳ねる */
 	bounce: boolean;
-	/** 地面に ついてから あつい（あぶない）フレーム */
+	/** 地面についてから熱い（危ない）フレーム */
 	hot: number;
 	debris: string;
 	fly: Bit;
@@ -407,14 +407,14 @@ const LOB: Record<LobKind, LobDef> = {
 };
 
 /**
- * なげられた もの（アサリ・雪玉・火の玉・溶岩の しずく・氷の かけら）。
- * とんでいる あいだは あぶない。地面で 止まると（あつい ものは さめると）さわっても へいき。
- * いつでも すいこめる（はくと 星）。しばらくで 消える
+ * 投げられたもの（アサリ・雪玉・火の玉・溶岩のしずく・氷のかけら）。
+ * 飛んでいる間は危ない。地面で止まると（熱いものは冷めると）触っても平気。
+ * いつでも吸いこめる（吐くと星）。しばらくで消える
  */
 class Lob extends Entity {
 	private readonly d: LobDef;
 	private bounced = false;
-	/** 地面に ついてからの フレーム（とんでいる あいだは -1） */
+	/** 地面についてからのフレーム（飛んでいる間は-1） */
 	private restT = -1;
 
 	constructor(
@@ -495,7 +495,7 @@ class Lob extends Entity {
 	}
 }
 
-/** ポヨタケの ほうし：ふわふわ おちて、地面で コタケに なる */
+/** ポヨタケの胞子：ふわふわ落ちて、地面でコタケになる */
 class Spore extends Entity {
 	constructor(cx: number, cy: number, vx: number, vy: number) {
 		super();
@@ -549,7 +549,7 @@ class Spore extends Entity {
 	}
 }
 
-/** コタケ：ほうしから 生えた 小さな バネキノコ。さわっても いたくない。上に のると はねる。すいこめる */
+/** コタケ：胞子から生えた小さなバネキノコ。触っても痛くない。上に乗ると跳ねる。吸いこめる */
 class Sprout extends Entity {
 	private squish = 0;
 
@@ -600,7 +600,7 @@ class Sprout extends Entity {
 	}
 }
 
-/** じひびき：地面を はしる 低い 波（とびこえる） */
+/** 地響き：地面を走る低い波（跳び越える） */
 class Shock extends Entity {
 	constructor(edge: number, floor: number, dir: number, speed: number) {
 		super();
@@ -643,7 +643,7 @@ class Shock extends Entity {
 	}
 }
 
-/** シオマネキングの あわ：水の 中は のぼり、水面で ただよい、外では ゆっくり プレイヤーへ */
+/** シオマネキングの泡：水の中は上り、水面で漂い、外ではゆっくりプレイヤーへ */
 class Bubble extends Entity {
 	constructor(cx: number, cy: number, vx: number, vy: number) {
 		super();
@@ -668,15 +668,15 @@ class Bubble extends Entity {
 		const wy = w.waterY;
 		const toP = Math.sign(w.player.cx - this.cx);
 		if (wy !== null && this.cy > wy + 4) {
-			// 水の 中：のぼる
+			// 水の中：上る
 			this.vy += (-0.7 - this.vy) * 0.06;
 			this.vx *= 0.97;
 		} else if (wy !== null && this.cy > wy - 10) {
-			// 水面：うかんで プレイヤーの ほうへ
+			// 水面：浮かんでプレイヤーの方へ
 			this.vy = (wy - 7 + Math.sin(this.t * 0.1) * 1.5 - this.cy) * 0.15;
 			this.vx += (toP * 0.35 - this.vx) * 0.04;
 		} else {
-			// 空中：ゆっくり プレイヤーの ほうへ
+			// 空中：ゆっくりプレイヤーの方へ
 			this.vx += (toP * 0.55 - this.vx) * 0.02;
 			this.vy += (Math.sin(this.t * 0.06) * 0.3 - this.vy) * 0.05;
 		}
@@ -704,9 +704,9 @@ class Bubble extends Entity {
 }
 
 /**
- * フブキザルの 風に のって とぶ 雪の かたまり（立っていると 当たる・しゃがむと こえる）。
- * 床から 9〜19px の 高さを とぶ：立った プレイヤー（床から 0〜11px）には 2px 当たり、
- * しゃがんだ プレイヤー（0〜7px）とは 2px あく。ゆれるのは 絵だけ（当たりは ゆらさない）
+ * フブキザルの風に乗って飛ぶ雪の塊（立っていると当たる・しゃがむと越える）。
+ * 床から9〜19px の高さを飛ぶ：立ったプレイヤー（床から0〜11px）には2px 当たり、
+ * しゃがんだプレイヤー（0〜7px）とは2px 空く。揺れるのは絵だけ（当たりは揺らさない）
  */
 class Clump extends Entity {
 	constructor(cx: number, cy: number, vx: number) {
@@ -751,7 +751,7 @@ class Clump extends Entity {
 	}
 }
 
-/** フブキザルの つらら：天井に 出て ふるえ（予告）、落ちる。地面で 氷の かけら（すいこめる）に なる */
+/** フブキザルのつらら：天井に出て震え（予告）、落ちる。地面で氷のかけら（吸いこめる）になる */
 class BossIcicle extends Entity {
 	private phase: "wait" | "grow" | "shake" | "fall" = "wait";
 	private pt = 0;
@@ -830,7 +830,7 @@ class BossIcicle extends Entity {
 		const s = bitSprite("icicle");
 		const dx = this.phase === "shake" ? (this.pt % 4 < 2 ? -1 : 1) : 0;
 		if (this.phase === "grow") {
-			// 上から のびてくる
+			// 上から伸びてくる
 			const k = this.pt / 10;
 			const h = Math.max(1, Math.round(s.img.height * k));
 			c.drawImage(
@@ -850,7 +850,7 @@ class BossIcicle extends Entity {
 	}
 }
 
-/** 溶岩だまり（ヨウガンウパの 家） */
+/** 溶岩だまり（ヨウガンウパの家） */
 interface Pit {
 	tx0: number;
 	tx1: number;
@@ -861,7 +861,7 @@ interface Pit {
 	top: number;
 }
 
-/** 溶岩の 火の 柱：ぶくぶく（予告）→ 柱 */
+/** 溶岩の火の柱：ぶくぶく（予告）→柱 */
 class LavaSpout extends Entity {
 	private height = 0;
 	private readonly base: number;
@@ -915,7 +915,7 @@ class LavaSpout extends Entity {
 	}
 }
 
-/** 見えない 当たり（はさみで たたいた ところ） */
+/** 見えない当たり（はさみで叩いた所） */
 class Zone extends Entity {
 	constructor(
 		x: number,
@@ -952,7 +952,7 @@ class Kinoko extends BossBase<KinokoState> {
 	private shadowX = 0;
 	private groundY: number;
 	private readonly homeY: number;
-	/** かさに のられて へこんでいる */
+	/** かさに乗られてへこんでいる */
 	private capT = 0;
 
 	constructor(cx: number, bottom: number, hp: number) {
@@ -1011,7 +1011,7 @@ class Kinoko extends BossBase<KinokoState> {
 			case "dying":
 				this.vx = 0;
 				this.dyingTick(w);
-				// ドスンで 天井より 上に いる ときに たおれた：天井を ぬけて 落とす
+				// ドスンで天井より上にいるときに倒れた：天井を抜けて落とす
 				if (this.bottom < T * 2) {
 					this.y += 6;
 					return;
@@ -1138,7 +1138,7 @@ class Kinoko extends BossBase<KinokoState> {
 		}
 	}
 
-	/** 着地：じひびきと ほうし */
+	/** 着地：地響きと胞子 */
 	private landDrop(w: World): void {
 		const F = this.fury;
 		w.shake(22, 4);
@@ -1155,13 +1155,13 @@ class Kinoko extends BossBase<KinokoState> {
 		}
 		this.drops++;
 		if (F && this.drops < 2) {
-			// もう 1回（ためは みじかく）
+			// もう1回（ためは短く）
 			this.dp = "squash";
 			this.dt = this.dropSquashT - 14;
 		} else this.go("stuck");
 	}
 
-	/** いちばん 近い 床（雲は とおりぬける） */
+	/** 一番近い床（雲は通り抜ける） */
 	private floorAt(w: World): number {
 		const L = w.level;
 		const c0 = Math.floor((this.x + 2) / T);
@@ -1171,7 +1171,7 @@ class Kinoko extends BossBase<KinokoState> {
 		return this.homeY;
 	}
 
-	/** かさの 上は バネ：上から おちてきた プレイヤーを はねあげる */
+	/** かさの上はバネ：上から落ちてきたプレイヤーを跳ね上げる */
 	private capBounce(w: World): void {
 		const p = w.player;
 		if (this.hidden || p.dying || p.mode === "stone" || p.vy <= 0) return;
@@ -1230,7 +1230,7 @@ class Kinoko extends BossBase<KinokoState> {
 		);
 	}
 
-	/** おちてくる ところの かげ（止まると 赤く ちかちか） */
+	/** 落ちてくる所の影（止まると赤くちかちか） */
 	private drawShadow(c: CanvasRenderingContext2D, _w: World): void {
 		const gy = this.dp === "track" ? this.homeY : this.groundY;
 		const near =
@@ -1262,7 +1262,7 @@ type KaniState =
 	| "upper"
 	| "stun";
 
-/** world.ts の 満ち引きと 同じ 数（低い 300 → 上がる 120 → 高い 300 → 下がる 120） */
+/** world.ts の満ち引きと同じ数（低い300→上がる120→高い300→下がる120） */
 const TIDE_LOW = 300;
 const TIDE_CYCLE = 840;
 
@@ -1289,13 +1289,13 @@ class Kani extends BossBase<KaniState> {
 		return this.fury ? 16 : 24;
 	}
 
-	/** 水に つかっている */
+	/** 水に浸かっている */
 	private wet(w: World): boolean {
 		const wy = w.waterY;
 		return wy !== null && wy < this.y + 4;
 	}
 
-	/** もうすぐ 満ちはじめる */
+	/** もうすぐ満ち始める */
 	private tideSoon(w: World): boolean {
 		const f = w.level.def.flood;
 		if (f?.mode !== "tide") return false;
@@ -1359,7 +1359,7 @@ class Kani extends BossBase<KaniState> {
 		const was = this.onGround;
 		const r = w.moveBody(this, true);
 		if (this.state === "charge" && this.st > this.chargeT && r.wallX) {
-			// かべに ぶつかって 目を まわす
+			// 壁にぶつかって目を回す
 			w.shake(14, 3);
 			se.stomp();
 			this.vx = -this.dir * 1.2;
@@ -1381,7 +1381,7 @@ class Kani extends BossBase<KaniState> {
 				this.ut = 0;
 			} else this.go("idle");
 		}
-		// 水面を とおった：しぶき
+		// 水面を通った：しぶき
 		const wy = w.waterY;
 		if (
 			wy !== null &&
@@ -1585,14 +1585,14 @@ type FubukiState = "idle" | "throw" | "gust" | "leap" | "slam";
 
 class Fubuki extends BossBase<FubukiState> {
 	private readonly floorY: number;
-	/** 空中（とびうつり・つららおとし） */
+	/** 空中（飛び移り・つらら落とし） */
 	private air = false;
 	private ax = 0;
 	private tx = 0;
 	private g = 0.3;
 	private landT = -1;
 	private thrownT = -99;
-	/** 風の 強さ（0〜1）と 向き */
+	/** 風の強さ（0〜1）と向き */
 	private gk = 0;
 	private gdir = -1;
 
@@ -1641,7 +1641,7 @@ class Fubuki extends BossBase<FubukiState> {
 				this.slamTick(w);
 				break;
 			case "dying":
-				// 空中で たおれたら そのまま とんで 着地する
+				// 空中で倒れたらそのまま飛んで着地する
 				this.dyingTick(w);
 				break;
 		}
@@ -1651,7 +1651,7 @@ class Fubuki extends BossBase<FubukiState> {
 			this.y += this.vy;
 			if (this.vy > 0 && this.bottom >= this.floorY) this.land(w);
 		} else if (this.bottom < this.floorY) {
-			// とちゅうで たおれた ときなど：床まで おちる
+			// 途中で倒れたときなど：床まで落ちる
 			this.vy = Math.min(this.vy + 0.3, 6);
 			this.y = Math.min(this.y + this.vy, this.floorY - this.h);
 		}
@@ -1701,7 +1701,7 @@ class Fubuki extends BossBase<FubukiState> {
 			const p = w.player;
 			const rx = this.cx + this.dir * 10;
 			const ry = this.y - 8;
-			// プレイヤーの 足もとに 落ちる 速さ（雪玉の 重さ 0.16・床まで dy）
+			// プレイヤーの足元に落ちる速さ（雪玉の重さ0.16・床まで dy）
 			const vy = -3.4 - Math.random() * 1.2;
 			const dy = this.floorY - 5 - ry;
 			const air = (-vy + Math.sqrt(vy * vy + 2 * 0.16 * dy)) / 0.16;
@@ -1740,7 +1740,7 @@ class Fubuki extends BossBase<FubukiState> {
 		if (this.st > GW + GL + 24) this.go("idle");
 	}
 
-	/** 風で プレイヤーを おす（しゃがむ・かべの かげ・いし・水の 中は たえる） */
+	/** 風でプレイヤーを押す（しゃがむ・壁の陰・いし・水の中は耐える） */
 	private blow(w: World): void {
 		const p = w.player;
 		if ((p.cx - this.cx) * this.gdir <= 0) return;
@@ -1763,7 +1763,7 @@ class Fubuki extends BossBase<FubukiState> {
 			const edge = T * 4.5;
 			const tx = this.cx < pw / 2 ? pw - edge : edge;
 			const F = 60;
-			// F フレームで 同じ 高さに もどる 山なり（高さ 約 93px：柱を こえて 天井には とどかない）
+			// Fフレームで同じ高さに戻る山なり（高さ約93px：柱を越えて天井には届かない）
 			this.jump(-0.1 * (F + 1), 0.2, (tx - this.cx) / F, tx);
 			sfx.leap();
 		}
@@ -1783,7 +1783,7 @@ class Fubuki extends BossBase<FubukiState> {
 		if (this.landT >= 0 && this.st > this.landT + 50) this.go("idle");
 	}
 
-	/** 天井に つららを ならべる（1本は プレイヤーの 真上） */
+	/** 天井につららを並べる（1本はプレイヤーの真上） */
 	private dropIcicles(w: World): void {
 		const n = this.fury ? 5 : 3;
 		const pw = w.level.pw;
@@ -1801,7 +1801,7 @@ class Fubuki extends BossBase<FubukiState> {
 		}
 	}
 
-	/** その 列の 天井の 下はし（上から 見て はじめて あく マス） */
+	/** その列の天井の下端（上から見て初めて空くマス） */
 	private ceilAt(w: World, x: number): number {
 		const L = w.level;
 		const tx = Math.floor(x / T);
@@ -1856,7 +1856,7 @@ class Fubuki extends BossBase<FubukiState> {
 		);
 	}
 
-	/** 風の すじ（予告は うすく、ふいている あいだは こく） */
+	/** 風の筋（予告は薄く、吹いている間は濃く） */
 	private drawGust(c: CanvasRenderingContext2D, w: World): void {
 		if (this.state !== "gust") return;
 		const warn = this.st < this.gustWarn;
@@ -1889,15 +1889,15 @@ type MagmaState =
 	| "stuck";
 type MagmaMove = "spit" | "arc" | "dive" | "hop";
 
-/** 溶岩だまりに いるとき、溶岩の 面より 下に しずめる 深さ */
+/** 溶岩だまりにいるとき、溶岩の面より下に沈める深さ */
 const SUB = 12;
 
 class Magma extends BossBase<MagmaState> {
 	private pits: Pit[] | null = null;
-	/** いま 入っている 溶岩だまり（地面の 上・空中なら null） */
+	/** 今入っている溶岩だまり（地面の上・空中なら null） */
 	private pit: Pit | null = null;
 	private readonly home: number;
-	/** ちぢんだ あとの とびかた */
+	/** 縮んだ後の跳び方 */
 	private plan: "arc" | "hop" | "enter" = "arc";
 	private quick = false;
 	private chain = 0;
@@ -1913,7 +1913,7 @@ class Magma extends BossBase<MagmaState> {
 	constructor(cx: number, bottom: number, hp: number) {
 		super(cx, bottom, 40, 30, hp);
 		this.home = bottom;
-		// 溶岩の 中に かくれて はじまる（溶岩だまりは さいしょの update で さがす）
+		// 溶岩の中に隠れて始まる（溶岩だまりは最初の update で探す）
 		this.y = bottom + 8;
 		this.hide(true);
 	}
@@ -1949,13 +1949,13 @@ class Magma extends BossBase<MagmaState> {
 			this.x = here.cx - this.w / 2;
 			this.y = here.top + 8;
 		} else {
-			// K の 下に 溶岩だまりが ない 部屋：地面の 上から はじめる
+			// Kの下に溶岩だまりがない部屋：地面の上から始める
 			this.y = this.home - this.h;
 			this.hide(false);
 		}
 	}
 
-	/** こおりで かたまって いない */
+	/** こおりで固まっていない */
 	private free(p: Pit, w: World): boolean {
 		for (let tx = p.tx0; tx <= p.tx1; tx++)
 			if (w.level.get(tx, p.ty) !== TILE.LAVA) return false;
@@ -1985,7 +1985,7 @@ class Magma extends BossBase<MagmaState> {
 		this.tick();
 		this.st++;
 		const pit = this.pit;
-		// 入っている 溶岩だまりが こおりで ふさがれた → とじこめられて 目を まわす
+		// 入っている溶岩だまりがこおりで塞がれた→閉じこめられて目を回す
 		if (
 			pit &&
 			!this.free(pit, w) &&
@@ -2077,7 +2077,7 @@ class Magma extends BossBase<MagmaState> {
 		this.quick = false;
 		this.chain = 0;
 		if (!this.pit) {
-			// 地面の 上：溶岩へ もどる（もどれる ところが なければ 火を ふいて あるく）
+			// 地面の上：溶岩へ戻る（戻れる所がなければ火を吹いて歩く）
 			if (this.nearestPit(this.cx, true, null, w)) {
 				this.plan = "enter";
 				this.go("crouch");
@@ -2156,7 +2156,7 @@ class Magma extends BossBase<MagmaState> {
 		}
 	}
 
-	/** F フレームで (tx, 着地の 高さ) へ とぶ */
+	/** Fフレームで (tx, 着地の高さ) へ跳ぶ */
 	private leap(
 		w: World,
 		tx: number,
@@ -2180,7 +2180,7 @@ class Magma extends BossBase<MagmaState> {
 		} else sfx.leap();
 	}
 
-	/** 空中を 1フレーム すすめる。着いたら true */
+	/** 空中を1フレーム進める。着いたら true */
 	private airStep(w: World): boolean {
 		const f = this.fly;
 		if (!f) return true;
@@ -2218,7 +2218,7 @@ class Magma extends BossBase<MagmaState> {
 		return true;
 	}
 
-	/** もぐった あと：プレイヤーに 近い 溶岩だまりで ぶくぶく（予告） */
+	/** 潜った後：プレイヤーに近い溶岩だまりでぶくぶく（予告） */
 	private surface(w: World): void {
 		const to = this.nearestPit(w.player.cx, true, null, w) ?? this.pit;
 		if (to) {
@@ -2283,7 +2283,7 @@ class Magma extends BossBase<MagmaState> {
 		}
 	}
 
-	/** 地面を あるく（溶岩・かべの 手前で 止まる） */
+	/** 地面を歩く（溶岩・壁の手前で止まる） */
 	private crawlTick(w: World): void {
 		const sp = this.fury ? 0.95 : 0.7;
 		if (this.st % 30 === 1) this.face(w);
@@ -2310,7 +2310,7 @@ class Magma extends BossBase<MagmaState> {
 		w.moveBody(this);
 	}
 
-	/** 溶岩だまりの となりの 地面（プレイヤーの がわを 先に 見る） */
+	/** 溶岩だまりの隣の地面（プレイヤー側を先に見る） */
 	private landSpot(w: World): number | null {
 		const pit = this.pit;
 		if (!pit) return null;
@@ -2346,7 +2346,7 @@ class Magma extends BossBase<MagmaState> {
 		w.shake(10, 2);
 	}
 
-	/** とじこめられて 目を まわす → しばらくで とかして 出る（とける 前に 湯気と 音） */
+	/** 閉じこめられて目を回す→しばらくで溶かして出る（溶ける前に湯気と音） */
 	private stuckTick(w: World): void {
 		const pit = this.pit;
 		const ST = 110;
@@ -2414,7 +2414,7 @@ class Magma extends BossBase<MagmaState> {
 		const face = this.faceOf(this.state === "stuck", shout);
 		const s = magmaSprite(pose, face, this.angry, this.flashing);
 		const x = this.cx + this.jitter(shake);
-		// 溶岩だまりの 上に いる ときは 溶岩の 面より 下を かくす
+		// 溶岩だまりの上にいるときは溶岩の面より下を隠す
 		const pit = this.pitUnder();
 		if (pit && this.bottom > pit.top) {
 			c.save();
@@ -2428,7 +2428,7 @@ class Magma extends BossBase<MagmaState> {
 			c.clip();
 			drawSprite(c, s, x, this.bottom + 1, this.dir > 0);
 			c.restore();
-			// 溶岩の わ
+			// 溶岩の輪
 			c.fillStyle = "#ffe080";
 			const t = Math.floor(this.t / 6) % 2;
 			for (let i = 0; i < 5; i++)
@@ -2446,7 +2446,7 @@ class Magma extends BossBase<MagmaState> {
 	}
 }
 
-// ───────────────── ゴロンガ（goronga）：もとの ボスの まま ─────────────────
+// ───────────────── ゴロンガ（goronga）：元のボスのまま ─────────────────
 
 type GorongaState = "idle" | "hop" | "throw" | "charge" | "dizzy";
 
@@ -2541,7 +2541,7 @@ class Goronga extends BossBase<GorongaState> {
 			this.vx = -this.dir * 1.2;
 			this.vy = -2;
 			this.go("dizzy");
-			// 天井から 石が 落ちてくる（すいこんで はきかえせる）
+			// 天井から石が落ちてくる（吸いこんで吐き返せる）
 			for (let i = 0; i < 2; i++)
 				w.add(
 					new BossRock(40 + Math.random() * (w.level.pw - 80), T + 4, 0, 0),
@@ -2570,7 +2570,7 @@ class Goronga extends BossBase<GorongaState> {
 
 // ───────────────── 出す・部屋 ─────────────────
 
-/** ボスを 出す（K の 場所の 足もと） */
+/** ボスを出す（Kの場所の足元） */
 export const spawnBoss = (
 	kind: BossKind,
 	cx: number,
@@ -2595,12 +2595,12 @@ const row = (inner: string): string => `X${inner}X`;
 const rep = (s: string, n: number): string[] => Array<string>(n).fill(s);
 
 /**
- * ボスの 部屋（どれも 14行。床は 下の 2行、左右と 天井は 石）。
- * ボスを たおすと ゴールの 星が 部屋の まんなかの 床の 上に 出る（world.ts の bossDefeated）ので、
- * まんなかの 列の 床は かならず 立てる 地面に する
+ * ボスの部屋（どれも14行。床は下の2行、左右と天井は石）。
+ * ボスを倒すとゴールの星が部屋の真ん中の床の上に出る（world.ts の bossDefeated）ので、
+ * 真ん中の列の床は必ず立てる地面にする
  */
 export const BOSS_ROOM: Record<BossKind, RoomDef> = {
-	// ポヨタケ：かべぎわの 床に バネキノコ（じひびき・ドスンを 高く とんで よける）。雲の 足場 2つ
+	// ポヨタケ：壁際の床にバネキノコ（地響き・ドスンを高く跳んでよける）。雲の足場2つ
 	kinoko: {
 		sky: "day",
 		theme: "meadow",
@@ -2615,7 +2615,7 @@ export const BOSS_ROOM: Record<BossKind, RoomDef> = {
 			"X".repeat(26),
 		],
 	},
-	// シオマネキング：しおが 満ちると 6行目まで 水（床から 6マス）。いかだ 2つで 水の 上に いられる
+	// シオマネキング：潮が満ちると6行目まで水（床から6マス）。いかだ2つで水の上にいられる
 	kani: {
 		sky: "sea",
 		theme: "beach",
@@ -2629,7 +2629,7 @@ export const BOSS_ROOM: Record<BossKind, RoomDef> = {
 			"X".repeat(26),
 		],
 	},
-	// フブキザル：天井が ひくく（つららが 見える）、柱が 2本（おおかぜの かげ）
+	// フブキザル：天井が低く（つららが見える）、柱が2本（大風の陰）
 	fubuki: {
 		sky: "snow",
 		theme: "snow",
@@ -2643,8 +2643,8 @@ export const BOSS_ROOM: Record<BossKind, RoomDef> = {
 			"X".repeat(28),
 		],
 	},
-	// ヨウガンウパ：溶岩だまり 2つ（1マスの 深さ。下は 石なので 落ちない。溶岩は いたくて はねるだけ）。
-	// まんなかに 雲の 足場
+	// ヨウガンウパ：溶岩だまり2つ（1マスの深さ。下は石なので落ちない。溶岩は痛くて跳ねるだけ）。
+	// 真ん中に雲の足場
 	magma: {
 		sky: "volcano",
 		theme: "volcano",
@@ -2659,7 +2659,7 @@ export const BOSS_ROOM: Record<BossKind, RoomDef> = {
 			"X".repeat(28),
 		],
 	},
-	// ゴロンガ：もとの いせきの ボス部屋 そのまま
+	// ゴロンガ：元の遺跡のボス部屋そのまま
 	goronga: {
 		sky: "ruins",
 		theme: "ruins",

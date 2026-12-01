@@ -1,9 +1,9 @@
 /**
- * 入力：キーボード・ゲームパッド・タッチ（画面の ボタン）を 9つの ボタンに まとめる。
+ * 入力：キーボード・ゲームパッド・タッチ（画面のボタン）を9つのボタンにまとめる。
  *
- * ゲームは 毎ステップの 頭で update() を 呼び、down（おしている）・pressed（いま おした）・
- * released（いま はなした）で 読む。ステップの あいだに おして はなした 速い 連打も
- * pressed には 1回 残る（取りこぼさない）。
+ * ゲームは毎ステップの頭で update() を呼び、down（押している）・pressed（今押した）・
+ * released（今離した）で読む。ステップの間に押して離した速い連打も
+ * pressed には1回残る（取りこぼさない）。
  */
 
 export type Button =
@@ -14,13 +14,13 @@ export type Button =
 	| "a"
 	| "b"
 	| "c"
-	/** すてる など（キーボード V・Backspace／パッドの セレクト） */
+	/** 捨てるなど（キーボード V・Backspace／パッドのセレクト） */
 	| "d"
 	| "start";
 
 export type KeyMap = Record<Button, string[]>;
 
-/** KeyboardEvent.code で 書く。 */
+/** KeyboardEvent.code で書く。 */
 export const DEFAULT_KEYS: KeyMap = {
 	left: ["ArrowLeft", "KeyA"],
 	right: ["ArrowRight", "KeyD"],
@@ -33,19 +33,19 @@ export const DEFAULT_KEYS: KeyMap = {
 	start: ["Escape", "Enter", "KeyP"],
 };
 
-/** 画面の ボタン 1つ。right / bottom は 画面の 右下からの 距離（px）。 */
+/** 画面のボタン1つ。right / bottom は画面の右下からの距離（px）。 */
 export interface TouchButtonDef {
 	button: Button;
 	label: string;
 	right: number;
 	bottom: number;
-	/** 直径（px）。省略で 64 */
+	/** 直径（px）。省略で64 */
 	size?: number;
 }
 
 export interface InputOptions {
 	keys?: Partial<KeyMap>;
-	/** 画面の ボタン（十字キーは いつも 左下に 出る）。false で タッチの ボタンを 出さない */
+	/** 画面のボタン（十字キーはいつも左下に出る）。false でタッチのボタンを出さない */
 	touch?: TouchButtonDef[] | false;
 }
 
@@ -59,7 +59,7 @@ export class Input {
 	private cur = new Set<Button>();
 	private prev = new Set<Button>();
 	private hit = new Set<Button>();
-	/** 最後に さわったのが タッチか（説明の 出しわけに 使う） */
+	/** 最後に触ったのがタッチか（説明の出し分けに使う） */
 	usingTouch = matchMedia("(pointer: coarse)").matches;
 	private pad: HTMLElement | null = null;
 
@@ -87,7 +87,7 @@ export class Input {
 		if (opts.touch !== false) this.buildTouch(opts.touch ?? []);
 	}
 
-	/** 毎ステップの 頭で 1回。 */
+	/** 毎ステップの頭で1回。 */
 	update(): void {
 		this.prev = this.cur;
 		const cur = new Set<Button>();
@@ -111,7 +111,7 @@ export class Input {
 	released(b: Button): boolean {
 		return this.prev.has(b) && !this.cur.has(b);
 	}
-	/** どれか おした（タイトルの「おしてね」用） */
+	/** どれか押した（タイトルの「おしてね」用） */
 	anyPressed(...bs: Button[]): boolean {
 		return bs.some((b) => this.hit.has(b));
 	}
@@ -149,7 +149,7 @@ export class Input {
 		pad.className = "touch-pad";
 		this.pad = pad;
 
-		// 十字キー：1つの 円で 指の 向きを 見る（すべらせて 左右を 切りかえられる）
+		// 十字キー：1つの円で指の向きを見る（滑らせて左右を切り替えられる）
 		const dpad = document.createElement("div");
 		dpad.className = "dpad";
 		for (const d of DIRS) {
@@ -164,7 +164,7 @@ export class Input {
 			const bs: Button[] = [];
 			if (Math.hypot(dx, dy) > 0.2) {
 				const a = Math.atan2(dy, dx);
-				// 8方向：となりあう 2つの 向きを まぜる
+				// 8方向：隣り合う2つの向きを混ぜる
 				const sector = Math.round(a / (Math.PI / 4));
 				if ([-1, 0, 1].includes(sector)) bs.push("right");
 				if ([3, 4, -4, -3].includes(sector)) bs.push("left");
@@ -223,7 +223,7 @@ export class Input {
 		}
 		document.body.appendChild(pad);
 		this.showTouch(this.usingTouch);
-		// タッチ端末と わからなくても、さわられたら 出す
+		// タッチ端末とわからなくても、触られたら出す
 		addEventListener(
 			"touchstart",
 			() => {

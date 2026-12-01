@@ -1,28 +1,28 @@
-// ミニゲーム：エリアごとに 1つ（エリア地図の ふだから あそぶ）。
+// ミニゲーム：エリアごとに1つ（エリア地図の札から遊ぶ）。
 //
-// どれも 文字は ほとんど 出さない（数字・アイコン・ボタンの 絵だけ）。流れは 共通で、
-// 「3・2・1」の よーい（約1.5秒）→ あそぶ（30〜45秒）→ おわりの 旗（1秒 とまる）→ done。
-// 1ステップ＝1/60秒 固定で 進めるので、リズムも フレームの 数で はかる（音の 時計には たよらない）。
-// 結果の カード・ハイスコアの 保存・ポーズは 呼ぶ がわ（main.ts）が する。
+// どれも文字はほとんど出さない（数字・アイコン・ボタンの絵だけ）。流れは共通で、
+// 「3・2・1」のよーい（約1.5秒）→遊ぶ（30〜45秒）→終わりの旗（1秒止まる）→ done。
+// 1ステップ＝1/60秒固定で進めるので、リズムもフレーム数で測る（音の時計には頼らない）。
+// 結果のカード・ハイスコアの保存・ポーズは呼ぶ側（main.ts）がする。
 //
-// - わたげ（草原）：←→ で 走り、A で 上へ いきを ふいて たんぽぽの わたげを 落とさない。
-//   高いほど 風が つよく 遠くへ 行く（左はしの » が 風の つよさ）。とり に ぶつかると 落ちる。
-//   点＝とんだ きょり（10px で 1）＋ スター 10。
-// - つり（海辺）：A を おして ため、はなして なげる（水面の ▼ が 落ちる ところ）。
-//   うきが ぐっと しずんで「！」が 出たら A。早すぎると にげる。あとは A を おす／はなすで
-//   黄色い 針を 緑の わくに いれつづける（上の 赤まで あげると 糸が きれる）。
-//   遠く・深いほど 大きい 魚（10・30・60、金は 120）。ながぐつ・うに は 0点。
-// - そり（雪山）：↑↓ で 3本の みちを かえ、A で ジャンプ。岩・ユキマルは とびこせる、ゆきだるまは よける。
-//   ジャンプ台で 大ジャンプ。スター 10・大スター 50。3回 ぶつかると おわり。
-// - かざん（火山）：←→ で うごき、B を おしっぱなしで すいこむ（そのあいだは のろい）。
-//   ふってくる スター・りんご・金の 星を すう。ひのいし は すっても あたっても いたい。
-//   つづけて すうと 倍（5こ ごとに ×2・×3・×4）、地面で 消えると もとに もどる。
-// - たいこ（いせき）：上の みちの 玉は A、下の 玉は B。わくに かさなった ときに おす。
-//   ぴったり（±4）100・おしい（±9）50 ＋ れんぞくの ぶん。それより 早く おすと その 玉は はずれ
-//   （れんだ よけ）。音は 当てた 玉が 鳴らす（はずすと 曲が 欠ける）。
+// - わたげ（草原）：←→で走り、Aで上へ息を吹いてたんぽぽの綿毛を落とさない。
+//   高いほど風が強く遠くへ行く（左端の » が風の強さ）。鳥にぶつかると落ちる。
+//   点＝飛んだ距離（10px で1）＋スター10。
+// - つり（海辺）：Aを押してため、離して投げる（水面の ▼ が落ちるところ）。
+//   うきがぐっと沈んで「！」が出たらA。早すぎると逃げる。あとはAを押す／離すで
+//   黄色い針を緑の枠に入れ続ける（上の赤まで上げると糸が切れる）。
+//   遠く・深いほど大きい魚（10・30・60、金は120）。長靴・ウニは0点。
+// - そり（雪山）：↑↓で3本の道を変え、Aでジャンプ。岩・ユキマルは跳び越せる、雪だるまは避ける。
+//   ジャンプ台で大ジャンプ。スター10・大スター50。3回ぶつかると終わり。
+// - かざん（火山）：←→で動き、Bを押しっぱなしで吸いこむ（その間は遅い）。
+//   降ってくるスター・りんご・金の星を吸う。火の石は吸っても当たっても痛い。
+//   続けて吸うと倍（5個ごとに×2・×3・×4）、地面で消えると元に戻る。
+// - たいこ（遺跡）：上の道の玉はA、下の玉はB。枠に重なったときに押す。
+//   ぴったり（±4）100・おしい（±9）50＋連続の分。それより早く押すとその玉は外れ
+//   （連打よけ）。音は当てた玉が鳴らす（外すと曲が欠ける）。
 //
-// メダル（銅・銀・金）の 点は 各 クラスの bars。ためしに 動かした ロボットで 合わせた：
-// 金は 上手な ロボットでも 半分くらいしか とれない ところに おいている。
+// メダル（銅・銀・金）の点は各クラスの bars。試しに動かしたロボットで合わせた：
+// 金は上手なロボットでも半分くらいしか取れないところに置いている。
 
 import { jingle, noise, noteHz, tone } from "../shared/audio";
 import type { Input } from "../shared/input";
@@ -42,7 +42,7 @@ import { text } from "./text";
 
 export type GameKind = "watage" | "tsuri" | "sori" | "kazan" | "taiko";
 
-/** エリアの ならび（草原・海辺・雪山・火山・いせき） */
+/** エリアの並び（草原・海辺・雪山・火山・遺跡） */
 export const GAME_ORDER: GameKind[] = [
 	"watage",
 	"tsuri",
@@ -72,7 +72,7 @@ const irnd = (n: number): number => Math.floor(Math.random() * n);
 const clamp = (v: number, a: number, b: number): number =>
 	Math.max(a, Math.min(b, v));
 const pick = <V>(a: readonly V[]): V => a[irnd(a.length)];
-/** 0〜1 の かんたんな 乱数（i で きまる。かざりの 位置に） */
+/** 0〜1の簡単な乱数（i で決まる。飾りの位置に） */
 const hash = (i: number): number => {
 	const x = Math.sin(i * 91.345) * 47453.5453;
 	return x - Math.floor(x);
@@ -86,7 +86,7 @@ const shuffle = (s: string): string => {
 	return a.join("");
 };
 
-// ───────── 効果音（その場で 合成） ─────────
+// ───────── 効果音（その場で合成） ─────────
 
 const sfx = {
 	count: () => tone({ freq: 660, dur: 0.08, vol: 0.08 }),
@@ -159,7 +159,7 @@ const sfx = {
 	tap: () => noise({ dur: 0.04, freq: 2000, q: 2, vol: 0.05 }),
 };
 
-// ───────── つぶ（低解像度）と 点の 数字（高解像度） ─────────
+// ───────── 粒（低解像度）と点の数字（高解像度） ─────────
 
 interface Particle {
 	x: number;
@@ -266,7 +266,7 @@ class Pops {
 	}
 }
 
-// ───────── 高解像度の 絵（ボタン・矢印・時計・ハート） ─────────
+// ───────── 高解像度の絵（ボタン・矢印・時計・ハート） ─────────
 
 const disc = (
 	c: CanvasRenderingContext2D,
@@ -293,7 +293,7 @@ const panel = (
 	c.fill();
 };
 
-/** ドット絵を 高解像度の 画面に（にじませない）。(x, y) が 基準点 */
+/** ドット絵を高解像度の画面に（にじませない）。(x, y) が基準点 */
 const hiSprite = (
 	c: CanvasRenderingContext2D,
 	s: Sprite,
@@ -310,7 +310,7 @@ const hiSprite = (
 	c.restore();
 };
 
-/** 画面の ボタンの 絵（A＝赤・B＝青）。down で へこむ */
+/** 画面のボタンの絵（A＝赤・B＝青）。down でへこむ */
 const button = (
 	c: CanvasRenderingContext2D,
 	x: number,
@@ -362,7 +362,7 @@ const arrow = (
 	c.restore();
 };
 
-/** 時計（のこりの わりあい frac を 青い 扇で） */
+/** 時計（残りの割合 frac を青い扇で） */
 const clock = (
 	c: CanvasRenderingContext2D,
 	x: number,
@@ -443,7 +443,7 @@ const heartsHud = (
 	for (let i = 0; i < max; i++) heart(c, 64 + i * 13, 13.5, i < hp);
 };
 
-/** おわりの 旗（チェック）。(0, 0) が まんなか */
+/** 終わりの旗（チェック）。(0, 0) が真ん中 */
 const finishFlag = (c: CanvasRenderingContext2D, t: number): void => {
 	c.fillStyle = "#14112a";
 	c.fillRect(-22, -26, 5, 56);
@@ -462,7 +462,7 @@ const finishFlag = (c: CanvasRenderingContext2D, t: number): void => {
 	}
 };
 
-/** 低解像度の 1ドット線 */
+/** 低解像度の1ドット線 */
 const pline = (
 	c: CanvasRenderingContext2D,
 	ax: number,
@@ -496,7 +496,7 @@ const pline = (
 	}
 };
 
-/** 地面の マス（草と 土）を camX に あわせて ならべる */
+/** 地面のマス（草と土）を camX に合わせて並べる */
 const groundRow = (
 	c: CanvasRenderingContext2D,
 	camX: number,
@@ -511,32 +511,32 @@ const groundRow = (
 	}
 };
 
-// ───────── 共通の 流れ ─────────
+// ───────── 共通の流れ ─────────
 
 const FINISH = 60;
-/** あそびはじめて しばらく 説明を 出しておく（ステップ） */
+/** 遊び始めてしばらく説明を出しておく（ステップ） */
 const CUE_PLAY = 150;
 
 abstract class Round implements Minigame {
 	done = false;
 	score = 0;
-	/** make() からの ステップ数 */
+	/** make() からのステップ数 */
 	protected t = 0;
 	protected phase: "ready" | "play" | "finish" = "ready";
-	/** いまの 場面に なってからの ステップ数 */
+	/** 今の場面になってからのステップ数 */
 	protected pt = 0;
-	/** よーいの 長さ（3つに わけて 3・2・1） */
+	/** よーいの長さ（3つに分けて3・2・1） */
 	protected readyLen = 90;
-	/** のこり時間（ステップ） */
+	/** 残り時間（ステップ） */
 	protected time = 0;
 	protected total = 1;
 	protected sparks = new Sparks();
 	protected pops = new Pops();
 	protected shake = 0;
-	/** 説明の パネルの まんなかの y と はば */
+	/** 説明パネルの真ん中の y と幅 */
 	protected cueY = 124;
 	protected cueW = 160;
-	/** 銅・銀・金 に いる 点 */
+	/** 銅・銀・金に要る点 */
 	protected abstract readonly bars: readonly [number, number, number];
 
 	get medal(): 0 | 1 | 2 | 3 {
@@ -568,7 +568,7 @@ abstract class Round implements Minigame {
 		this.step(input);
 	}
 
-	/** 時間を 1つ へらす（のこり 5秒から 1秒ごとに こつん）。0 に なったら true */
+	/** 時間を1つ減らす（残り5秒から1秒ごとにこつん）。0になったら true */
 	protected tick(): boolean {
 		if (this.time > 0) {
 			this.time--;
@@ -587,19 +587,19 @@ abstract class Round implements Minigame {
 	protected shakeXY(): [number, number] {
 		if (this.shake <= 0) return [0, 0];
 		const a = Math.min(3, this.shake * 0.4);
-		// t で きめる（ポーズ中に 描きつづけても ゆれない）
+		// t で決める（ポーズ中に描き続けても揺れない）
 		return [
 			Math.round((hash(this.t) * 2 - 1) * a),
 			Math.round((hash(this.t + 99) * 2 - 1) * a * 0.6),
 		];
 	}
 
-	/** よーいの あいだ（動かさない かざりだけ） */
+	/** よーいの間（動かない飾りだけ） */
 	protected idle(): void {}
 	protected abstract step(input: Input): void;
 	abstract drawLow(c: CanvasRenderingContext2D): void;
 	protected abstract hud(c: CanvasRenderingContext2D): void;
-	/** あそびかたの 絵（まんなか x, y） */
+	/** 遊び方の絵（真ん中 x, y） */
 	protected abstract cue(
 		c: CanvasRenderingContext2D,
 		x: number,
@@ -645,7 +645,7 @@ abstract class Round implements Minigame {
 			});
 			c.restore();
 		} else if (this.phase === "play" && this.pt < 30) {
-			// スタート：星が はじける
+			// スタート：星がはじける
 			const k = this.pt / 30;
 			c.save();
 			c.globalAlpha = 1 - k;
@@ -702,7 +702,7 @@ class Watage extends Round {
 	protected readonly bars = [220, 400, 560] as const;
 	protected cueW = 156;
 	protected cueY = 104;
-	/** わたげ */
+	/** 綿毛 */
 	private fx = 150;
 	private fy = 70;
 	private fvx = 0.5;
@@ -732,7 +732,7 @@ class Watage extends Round {
 		this.total = WG.time;
 	}
 
-	/** 高さ y での 風（右向き、px/ステップ）。高いほど つよい */
+	/** 高さ y での風（右向き、px/ステップ）。高いほど強い */
 	private wind(y: number): number {
 		const alt = clamp((WG.ground - 6 - y) / (WG.ground - 6 - WG.top), 0, 1);
 		return 0.25 + alt * 1.75;
@@ -748,7 +748,7 @@ class Watage extends Round {
 			this.end();
 			return;
 		}
-		// ポム：はしって、A で 上へ ふく
+		// ポム：走って、Aで上へ吹く
 		const dir = (input.down("right") ? 1 : 0) - (input.down("left") ? 1 : 0);
 		if (dir) {
 			this.pvx = clamp(this.pvx + dir * 0.4, -3, 3);
@@ -790,7 +790,7 @@ class Watage extends Round {
 	private stepPuffs(): void {
 		for (const p of this.puffs) {
 			if (p.life > 0 && Math.hypot(this.fx - p.x, this.fy - p.y) < 12) {
-				// 上に おしあげる。わたげの 左を ふくと 前へも おす
+				// 上に押し上げる。綿毛の左を吹くと前へも押す
 				const pow = 0.65 + 0.35 * (p.life / WG.life);
 				this.fvy = Math.max(-2.6, Math.min(this.fvy, 0) - 1.6 * pow);
 				this.fvx = clamp(this.fvx + (this.fx - p.x) * 0.05, -0.4, 3.2);
@@ -838,7 +838,7 @@ class Watage extends Round {
 			this.onGround = true;
 		} else this.onGround = false;
 		if (this.tumble > 0) this.tumble--;
-		// 風の すじ
+		// 風の筋
 		if (this.t % 6 === 0 && !this.onGround)
 			this.sparks.add(
 				this.fx - 6,
@@ -885,7 +885,7 @@ class Watage extends Round {
 		this.birds = this.birds.filter((b) => b.x > this.camX - 40 && b.y > -30);
 	}
 
-	/** 画面の 右の 先に スター・下りかぜ・上りかぜ を ならべておく */
+	/** 画面の右の先にスター・下り風・上り風を並べておく */
 	private spawnAhead(k: number): void {
 		while (this.spawnX < this.camX + W + 80) {
 			const r = Math.random();
@@ -919,7 +919,7 @@ class Watage extends Round {
 		const cam = Math.round(this.camX);
 		const t = this.t;
 		drawBackground(c, "day", cam, 40, t);
-		// 風の すじ（高いほど はやい）
+		// 風の筋（高いほど速い）
 		c.fillStyle = "rgba(255,255,255,0.5)";
 		for (let i = 0; i < 26; i++) {
 			const y = WG.top + hash(i) * (WG.ground - 24 - WG.top);
@@ -928,7 +928,7 @@ class Watage extends Round {
 				((((hash(i + 40) * 700 + t * w * 1.6 - cam) % 360) + 360) % 360) - 20;
 			c.fillRect(Math.round(x), Math.round(y), 3 + Math.round(w * 4), 1);
 		}
-		// 左はしの 風の つよさ（» の 数）
+		// 左端の風の強さ（» の数）
 		for (const [y, n] of [
 			[36, 3],
 			[78, 2],
@@ -943,7 +943,7 @@ class Watage extends Round {
 				}
 			}
 		}
-		// 上り・下りかぜ
+		// 上り・下り風
 		for (const d of this.drafts) {
 			const x = Math.round(d.x - cam);
 			const w = Math.round(d.w);
@@ -976,7 +976,7 @@ class Watage extends Round {
 				b.x - cam,
 				b.y + Math.round(Math.sin((t + b.x) * 0.1) * 1.5),
 			);
-		// とり
+		// 鳥
 		for (const b of this.birds)
 			drawSprite(
 				c,
@@ -986,12 +986,12 @@ class Watage extends Round {
 				!b.hit,
 			);
 		groundRow(c, cam, WG.ground, "meadow");
-		// わたげの かげ
+		// 綿毛の影
 		const alt = clamp((WG.ground - this.fy) / (WG.ground - WG.top), 0, 1);
 		const sw = Math.round(10 - alt * 6);
 		c.fillStyle = "rgba(20,50,20,0.35)";
 		c.fillRect(Math.round(this.fx - cam - sw / 2), WG.ground + 1, sw, 2);
-		// ふいた いき
+		// 吹いた息
 		for (const p of this.puffs) {
 			c.globalAlpha = Math.min(1, p.life / 12);
 			drawSprite(c, it.puff, p.x - cam, p.y);
@@ -1017,7 +1017,7 @@ class Watage extends Round {
 			WG.ground,
 			this.face < 0,
 		);
-		// わたげ
+		// 綿毛
 		if (!(this.tumble > 0 && t % 4 < 2))
 			drawSprite(
 				c,
@@ -1067,17 +1067,17 @@ interface CatchDef {
 	y1: number;
 	x0: number;
 	x1: number;
-	/** 「！」の あいだ（ステップ） */
+	/** 「！」の間（ステップ） */
 	win: number;
-	/** 緑の わくの 半分の 高さ（0〜1） */
+	/** 緑の枠の半分の高さ（0〜1） */
 	zh: number;
-	/** わくの うごく はやさ */
+	/** 枠の動く速さ */
 	zsp: number;
-	/** わくに いれつづけて つれるまでの ステップ */
+	/** 枠に入れ続けて釣れるまでのステップ */
 	need: number;
-	/** 針に 気づく たしからしさ（ステップごと） */
+	/** 針に気づく確率（ステップごと） */
 	lure: number;
-	/** 口までの 長さ */
+	/** 口までの長さ */
 	r: number;
 }
 
@@ -1168,7 +1168,7 @@ const CATCH: Record<Catch, CatchDef> = {
 	},
 };
 
-/** いつも 海に いる 数（金の 魚は ときどき） */
+/** いつも海にいる数（金の魚はときどき） */
 const STOCK: [Catch, number][] = [
 	["small", 3],
 	["mid", 2],
@@ -1203,7 +1203,7 @@ class Tsuri extends Round {
 	/** うき */
 	private bx: number = TS.tipX;
 	private by: number = TS.tipY;
-	/** はり */
+	/** 針 */
 	private hx = 0;
 	private hy = 0;
 	private target: Fish | null = null;
@@ -1211,7 +1211,7 @@ class Tsuri extends Round {
 	private nibT = 0;
 	private dip = 0;
 	private biteT = 0;
-	// まきあげ
+	// 巻き上げ
 	private needle = 0.5;
 	private nv = 0;
 	private zc = 0.5;
@@ -1255,7 +1255,7 @@ class Tsuri extends Round {
 		this.mt = 0;
 	}
 
-	/** さおの 先（ひくと しなる） */
+	/** 竿の先（引くとしなる） */
 	private tip(): { x: number; y: number } {
 		const bend = this.mode === "reel" ? this.needle * 7 : 0;
 		return { x: TS.tipX - bend * 0.6, y: TS.tipY + bend };
@@ -1385,7 +1385,7 @@ class Tsuri extends Round {
 				this.hook(f);
 				return;
 			}
-			// はやすぎ・なにも いない：ひきあげる（魚は にげる）
+			// 早すぎ・何もいない：引き上げる（魚は逃げる）
 			if (f) this.flee(f);
 			this.go("back");
 			return;
@@ -1413,11 +1413,11 @@ class Tsuri extends Round {
 			}
 			return;
 		}
-		// つついている（ながぐつ・うには その場の まま）
+		// つついている（長靴・ウニはその場のまま）
 		if (d.lure > 0) f.x = tx + (this.dip > 0 ? f.dir : 0);
 		if (this.biteT > 0) {
 			if (--this.biteT === 0) {
-				// えさだけ とられた
+				// えさだけ取られた
 				this.flee(f);
 				sfx.dud();
 				this.go("back");
@@ -1445,7 +1445,7 @@ class Tsuri extends Round {
 			if (f.st !== "swim" || f.t < 40) continue;
 			const d = CATCH[f.kind];
 			if (d.lure === 0) {
-				// ながぐつ・うに：底に ついた 針の そばだと ひっかかる
+				// 長靴・ウニ：底についた針のそばだと引っかかる
 				if (
 					this.hy >= TS.bed - 10 &&
 					Math.abs(f.x - this.hx) < 16 &&
@@ -1526,7 +1526,7 @@ class Tsuri extends Round {
 		const inZone = Math.abs(this.needle - this.zc) <= d.zh;
 		this.prog = clamp(this.prog + (inZone ? 1 / d.need : -1 / 170), 0, 1);
 		if (inZone && this.holding && this.mt % 5 === 0) sfx.reel();
-		// 魚は ポムの ほうへ よってくる
+		// 魚はポムの方へ寄ってくる
 		const u = clamp((this.prog - 0.3) / 0.7, 0, 1);
 		f.x =
 			this.fx0 +
@@ -1646,7 +1646,7 @@ class Tsuri extends Round {
 			for (let y = TS.water; y < TS.bed; y += 2)
 				c.fillRect(Math.round(x0 + (y - TS.water) * 0.35), y, 10, 2);
 		}
-		// 海の 底
+		// 海の底
 		c.fillStyle = "#c8b47a";
 		c.fillRect(0, TS.bed, W, H - TS.bed);
 		c.fillStyle = "#e0cc90";
@@ -1670,7 +1670,7 @@ class Tsuri extends Round {
 				c.fillRect(x + sx, TS.bed - j, 2, 1);
 			}
 		}
-		// 魚の かげ
+		// 魚の影
 		for (const f of this.fish) {
 			const d = CATCH[f.kind];
 			const fr = Math.floor(f.t / (f.st === "hooked" ? 4 : 10)) % 2;
@@ -1688,7 +1688,7 @@ class Tsuri extends Round {
 				);
 			}
 		}
-		// さんばしの くい
+		// 桟橋の杭
 		for (const x of [6, 28, 50]) {
 			c.fillStyle = "#5a3a20";
 			c.fillRect(x, TS.dock, 4, TS.bed - TS.dock);
@@ -1701,7 +1701,7 @@ class Tsuri extends Round {
 			c.fillStyle = w > 1.1 ? "#ffffff" : "#c8f0ff";
 			c.fillRect(x, TS.water - (w > 0.9 ? 1 : 0), 1, 1);
 		}
-		// さんばし
+		// 桟橋
 		c.fillStyle = "#3a2410";
 		c.fillRect(0, TS.dock, TS.dockW + 1, 6);
 		c.fillStyle = "#b0703a";
@@ -1735,11 +1735,11 @@ class Tsuri extends Round {
 				? Math.round(Math.sin(((40 - this.happy) / 20) * Math.PI) * 6)
 				: 0;
 		drawSprite(c, pomSprite(pose, "none"), TS.pomX, TS.dock - hop);
-		// さお
+		// 竿
 		const tip = this.tip();
 		pline(c, TS.pomX + 5, TS.dock - 8 - hop, tip.x, tip.y, "#7a4a2a");
 		pline(c, TS.pomX + 6, TS.dock - 8 - hop, tip.x + 1, tip.y, "#a86a3a");
-		// つれた もの
+		// 釣れたもの
 		if (this.mode === "land") {
 			const u = Math.min(1, this.mt / 36);
 			const x = this.landX + (TS.pomX - this.landX) * u;
@@ -1775,7 +1775,7 @@ class Tsuri extends Round {
 			return;
 		}
 		if (this.mode === "land") return;
-		// たるんだ 糸
+		// たるんだ糸
 		const sag = this.mode === "wait" ? 16 : 6;
 		c.fillStyle = line;
 		let px = tip.x;
@@ -1821,7 +1821,7 @@ class Tsuri extends Round {
 		scoreHud(c, this.score, mgArt().fish.small.img[0]);
 		if (this.mode === "aim" && !this.stun && this.phase === "play") {
 			if (this.charging) {
-				// ちから と 落ちる ところ
+				// 力と落ちるところ
 				panel(c, TS.pomX - 26, TS.dock - 38, 60, 12, 3);
 				c.fillStyle = "#0a1a30";
 				c.fillRect(TS.pomX - 22, TS.dock - 34, 52, 4);
@@ -1877,7 +1877,7 @@ class Tsuri extends Round {
 		c.fillStyle = "#ffe14d";
 		c.fillRect(gx - 1, ny - 1, gw + 2, 2);
 		arrow(c, gx - 6, ny, "right", 4, "#ffe14d");
-		// つれるまで
+		// 釣れるまで
 		c.fillStyle = "#0a1a30";
 		c.fillRect(gx + gw + 3, gy, 4, gh);
 		c.fillStyle = "#ffe14d";
@@ -1888,13 +1888,13 @@ class Tsuri extends Round {
 	protected cue(c: CanvasRenderingContext2D, x: number, y: number): void {
 		const a = mgArt();
 		const blink = Math.floor(this.t / 12) % 2 === 0;
-		// 1) おして ためて、はなして なげる
+		// 1) 押してためて、離して投げる
 		button(c, x - 92, y, "A", this.t % 70 < 50);
 		c.fillStyle = "#0a1a30";
 		c.fillRect(x - 80, y - 3, 26, 6);
 		c.fillStyle = "#8ff0cf";
 		c.fillRect(x - 79, y - 2, Math.min(24, ((this.t % 70) / 50) * 24), 4);
-		// 2) ！で A
+		// 2) ！でA
 		hiSprite(c, a.bobber, x - 30, y + 4);
 		text(c, "!", x - 30, y - 15, {
 			size: 12,
@@ -1903,7 +1903,7 @@ class Tsuri extends Round {
 		});
 		arrow(c, x - 17, y, "right", 4);
 		button(c, x - 4, y, "A", blink);
-		// 3) おす／はなすで 針を 緑に
+		// 3) 押す／離すで針を緑に
 		const k = Math.sin(this.t * 0.06);
 		c.fillStyle = "#0a1a30";
 		c.fillRect(x + 30, y - 12, 9, 24);
@@ -1942,9 +1942,9 @@ interface SrObj {
 }
 
 /**
- * 1列の ならび（3本の みち）。. なし・b スター・r 岩・R 岩と 上に スター・s ゆきだるま・
- * o ユキマル（はやく 来る。とびこせる）・p ジャンプ台と 空の スター・P それに 大スター。
- * どの 列も かならず 1本は とおれる（とびこせる ものは とおれる あつかい）。
+ * 1列の並び（3本の道）。. なし・b スター・r 岩・R 岩と上にスター・s 雪だるま・
+ * o ユキマル（速く来る。跳び越せる）・p ジャンプ台と空のスター・P それに大スター。
+ * どの列も必ず1本は通れる（跳び越せるものは通れる扱い）。
  */
 const SR_ROWS: string[][] = [
 	["b..", "r.b", "s.b", ".p.", "bb.", "R..", "s..", "b.r"],
@@ -1988,7 +1988,7 @@ class Sori extends Round {
 			this.end();
 			return;
 		}
-		// みちを かえる・とぶ
+		// 道を変える・跳ぶ
 		if (input.pressed("up") && this.lane > 0) {
 			this.lane--;
 			sfx.lane();
@@ -2018,7 +2018,7 @@ class Sori extends Round {
 		const base = 2.3 + 2.3 * k;
 		this.v = base * (this.slow > 0 ? 0.5 + 0.5 * (1 - this.slow / 50) : 1);
 		this.dist += this.v;
-		// 雪の しぶき
+		// 雪のしぶき
 		if (this.z === 0 && this.t % 2 === 0)
 			this.sparks.add(
 				SR.x - 12,
@@ -2029,7 +2029,7 @@ class Sori extends Round {
 				16,
 				0.08,
 			);
-		// 列を 出す
+		// 列を出す
 		if (this.dist >= this.nextRow) {
 			this.row(k);
 			this.nextRow += 150 - 35 * k;
@@ -2078,7 +2078,7 @@ class Sori extends Round {
 				case "p":
 				case "P": {
 					add("ramp");
-					// ジャンプ台から とんだ ときの 道すじに スター
+					// ジャンプ台から跳んだときの道筋にスター
 					for (let i = 1; i <= 5; i++) {
 						const n = (i * 26) / Math.max(1, this.v);
 						const z = SR.ramp * n - (SR.g / 2) * n * n;
@@ -2156,7 +2156,7 @@ class Sori extends Round {
 		c.save();
 		c.translate(sx, sy);
 		drawBackground(c, "snow", this.dist * 0.5, 64, this.t);
-		// 雪の 原
+		// 雪原
 		c.fillStyle = "#eef4ff";
 		c.fillRect(-4, SR.top, W + 8, H - SR.top + 4);
 		c.fillStyle = "#c8d8f0";
@@ -2180,7 +2180,7 @@ class Sori extends Round {
 				1,
 			);
 		}
-		// 奥の 木
+		// 奥の木
 		const pine = mgArt().pine;
 		const po = this.dist * 0.9;
 		for (let i = Math.floor(po / 38) - 1; i < Math.floor(po / 38) + 10; i++) {
@@ -2192,14 +2192,14 @@ class Sori extends Round {
 				SR.top + 3,
 			);
 		}
-		// 奥の みちから じゅんに
+		// 奥の道から順に
 		const pl = this.curLane();
 		for (let L = 0; L < 3; L++) {
 			for (const o of this.objs) if (o.lane === L) this.drawObj(c, o);
 			if (L === pl) this.drawPlayer(c);
 		}
 		this.sparks.draw(c);
-		// はやさの すじ
+		// 速さの筋
 		if (this.v > 3.4) {
 			c.fillStyle = "rgba(255,255,255,0.6)";
 			for (let i = 0; i < 6; i++) {
@@ -2512,7 +2512,7 @@ class Kazan extends Round {
 				pick(["#ff8a3a", "#ffd060", "#e8402a"]),
 				14,
 			);
-		// ポムに あたる（すって いない とき）
+		// ポムに当たる（吸っていないとき）
 		if (
 			o.vy > 0 &&
 			Math.abs(o.x - this.px) < 8 + r * 0.5 &&
@@ -2613,7 +2613,7 @@ class Kazan extends Round {
 		c.translate(sx, sy);
 		drawBackground(c, "volcano", 0, 0, t);
 		const a = mgArt();
-		// 火山の けむり
+		// 火山の煙
 		for (let i = 0; i < 6; i++) {
 			const k = ((t * 0.5 + i * 30) % 180) / 180;
 			c.fillStyle = `rgba(90,70,80,${0.45 * (1 - k)})`;
@@ -2643,12 +2643,12 @@ class Kazan extends Round {
 		}
 		groundRow(c, 0, KZ.ground, "volcano");
 		const it = items();
-		// ふってくる もの
+		// 降ってくるもの
 		for (const o of this.objs) {
 			if (o.st === "wait") continue;
 			if (o.st === "ground" && o.life < 25 && t % 4 < 2) continue;
 			if (o.y < -4 && o.st === "air") {
-				// 画面の 上に いる：おちてくる ところに しるし
+				// 画面の上にいる：落ちてくるところに印
 				const rock = o.kind === "rock";
 				if (rock && t % 6 < 2) continue;
 				c.fillStyle = rock ? "#ff5a3a" : "#ffe14d";
@@ -2677,7 +2677,7 @@ class Kazan extends Round {
 					break;
 			}
 		}
-		// すいこみの 風
+		// 吸いこみの風
 		const mx = this.px + this.face * 7;
 		const my = KZ.ground - 9;
 		if (this.inhaling) {
@@ -2714,7 +2714,7 @@ class Kazan extends Round {
 								: "stand";
 			drawSprite(c, pomSprite(pose, "none"), this.px, KZ.ground, this.face < 0);
 		}
-		// ばくはつ
+		// 爆発
 		for (const b of this.bursts) {
 			const f = it.flame[Math.min(2, Math.floor(b.t / 10))];
 			c.globalAlpha = Math.max(0, 1 - b.t / 30);
@@ -2758,7 +2758,7 @@ class Kazan extends Round {
 		arrow(c, x - 86, y, "left");
 		arrow(c, x - 72, y, "right");
 		button(c, x - 46, y, "B", true);
-		// すいこむ 風
+		// 吸いこむ風
 		c.fillStyle = "#ffffff";
 		for (let i = 0; i < 3; i++) {
 			const u = ((this.t * 0.05 + i / 3) % 1) * 14;
@@ -2785,10 +2785,10 @@ class Kazan extends Round {
 	}
 }
 
-// ═════════ たいこ（いせき） ═════════
+// ═════════ たいこ（遺跡） ═════════
 
 const TK = {
-	/** 1拍の ステップ（112.5 BPM） */
+	/** 1拍のステップ（112.5 BPM） */
 	beat: 32,
 	jx: 76,
 	ya: 92,
@@ -2796,7 +2796,7 @@ const TK = {
 	speed: 2.4,
 	perfect: 4,
 	good: 9,
-	/** これより 早く おすと その 玉は はずれ（れんだ よけ） */
+	/** これより早く押すとその玉は外れ（連打よけ） */
 	early: 16,
 	pomX: 26,
 } as const;
@@ -2807,11 +2807,11 @@ interface TNote {
 	f: number;
 	lane: Lane;
 	pitch: string;
-	/** 0 まだ・1 ぴったり・2 おしい・3 はずれ */
+	/** 0まだ・1ぴったり・2おしい・3外れ */
 	res: 0 | 1 | 2 | 3;
 }
 
-/** 小節ごとの ベースの 音（0 小節目は 前奏） */
+/** 小節ごとのベースの音（0小節目は前奏） */
 const TK_ROOT = [
 	"c3",
 	"c3",
@@ -2830,7 +2830,7 @@ const TK_ROOT = [
 	"c3",
 ];
 
-/** [小節, 8分の 位置 0〜7, みち, 音] — 上の みち（A）が 旋律、下（B）が たいこ */
+/** [小節, 8分の位置0〜7, 道, 音] — 上の道（A）が旋律、下（B）が太鼓 */
 const TK_CHART: [number, number, Lane | "ab", string][] = [
 	[1, 0, "a", "e5"],
 	[1, 4, "a", "g5"],
@@ -2900,7 +2900,7 @@ class Taiko extends Round {
 	protected cueW = 176;
 	protected cueY = 162;
 	private notes: TNote[] = [];
-	/** 曲の ステップ（あそびはじめが 0） */
+	/** 曲のステップ（遊び始めが0） */
 	private sf = -96;
 	private combo = 0;
 	private flash: Record<Lane, number> = { a: 0, b: 0 };
@@ -2926,7 +2926,7 @@ class Taiko extends Round {
 	protected step(input: Input): void {
 		const f = this.pt;
 		this.sf = f;
-		// 前奏と ベース（拍の 頭）
+		// 前奏とベース（拍の頭）
 		if ((f - 1) % TK.beat === 0) {
 			const beat = (f - 1) / TK.beat;
 			const bar = Math.floor(beat / 4);
@@ -2966,7 +2966,7 @@ class Taiko extends Round {
 			if (!best || Math.abs(n.f - f) < Math.abs(best.f - f)) best = n;
 		}
 		if (!best) {
-			// 早すぎ：その みちの すぐ先の 玉は はずれに する
+			// 早すぎ：その道のすぐ先の玉は外れにする
 			const early = this.notes.find(
 				(n) =>
 					n.lane === lane &&
@@ -3005,7 +3005,7 @@ class Taiko extends Round {
 		const t = this.t;
 		drawBackground(c, "ruins", t * 0.15, 30, t);
 		groundRow(c, 0, 164, "ruins");
-		// 石の みち（玉と いっしょに 流れる）
+		// 石の道（玉と一緒に流れる）
 		const scroll = ((Math.floor(f * TK.speed) % T) + T) % T;
 		for (const y of [TK.ya, TK.yb]) {
 			c.fillStyle = "#101824";
@@ -3020,7 +3020,7 @@ class Taiko extends Round {
 			c.fillStyle = "rgba(10,14,30,0.35)";
 			c.fillRect(TK.jx - 13, y - 9, W, 18);
 		}
-		// 拍で ふくらむ わく
+		// 拍でふくらむ枠
 		const pulse = (((f - 1) % TK.beat) + TK.beat) % TK.beat < 4;
 		const a = mgArt();
 		for (const lane of ["a", "b"] as const) {
@@ -3035,7 +3035,7 @@ class Taiko extends Round {
 				disc(c, TK.jx, y, 7);
 			}
 		}
-		// 玉（おそい ものから 描いて 近い ものを 上に）
+		// 玉（遅いものから描いて近いものを上に）
 		for (let i = this.notes.length - 1; i >= 0; i--) {
 			const n = this.notes[i];
 			if (n.res === 1 || n.res === 2) continue;
@@ -3050,7 +3050,7 @@ class Taiko extends Round {
 			);
 		}
 		c.globalAlpha = 1;
-		// ポム（台の 上で 拍に のる）
+		// ポム（台の上で拍に乗る）
 		c.drawImage(tileImg("stone", 1, "ruins"), TK.pomX - 8, 120);
 		c.drawImage(tileImg("stone", 2, "ruins"), TK.pomX - 8, 136);
 		c.drawImage(tileImg("stone", 3, "ruins"), TK.pomX - 8, 152);
@@ -3067,7 +3067,7 @@ class Taiko extends Round {
 	}
 
 	protected hud(c: CanvasRenderingContext2D): void {
-		// 曲の すすみ
+		// 曲の進み
 		panel(c, 4, 4, 92, 18);
 		hiSprite(c, mgArt().noteA, 14, 13, 0.6);
 		c.fillStyle = "#0a1a30";
@@ -3075,10 +3075,10 @@ class Taiko extends Round {
 		c.fillStyle = "#8ff0cf";
 		c.fillRect(24, 11, 64 * clamp(this.sf / (this.last + 50), 0, 1), 5);
 		scoreHud(c, this.score, items().starBit);
-		// どっちの ボタンか
+		// どっちのボタンか
 		button(c, TK.jx - 26, TK.ya, "A", this.flash.a > 0, 7);
 		button(c, TK.jx - 26, TK.yb, "B", this.flash.b > 0, 7);
-		// はんてい
+		// 判定
 		for (const j of this.judges) {
 			const y = (j.lane === "a" ? TK.ya : TK.yb) - 20 - j.t * 0.5;
 			c.save();
@@ -3098,7 +3098,7 @@ class Taiko extends Round {
 				});
 			c.restore();
 		}
-		// れんぞく
+		// 連続
 		if (this.combo >= 3) {
 			const big = this.combo % 10 === 0;
 			text(c, String(this.combo), W / 2 + 40, 34, {
@@ -3159,7 +3159,7 @@ export const MINIGAMES: Record<
 		icon: () => mgIcon("kazan"),
 		bgm: MG_BGM.lava,
 	},
-	// リズムは 当てた 玉が 曲に なるので BGM なし（フレームで 拍を 刻む）
+	// リズムは当てた玉が曲になるのでBGMなし（フレームで拍を刻む）
 	taiko: {
 		make: () => new Taiko(),
 		icon: () => mgIcon("taiko"),

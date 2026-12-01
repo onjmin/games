@@ -1,12 +1,12 @@
 /**
- * ドット絵を コードで 描く 小さな 道具（画像ファイルを 使わない）。
+ * ドット絵をコードで描く小さな道具（画像ファイルを使わない）。
  *
- * 1ドットずつ 色を 置く 板（Pix）に、円・四角・線・文字の 下絵（1文字＝1ドット）を 重ね、
- * 最後に ふちどり（outline）を 付けて キャンバスに する。円は ピクセルの 中心で 内外を 見るので
- * にじまない。できた キャンバスは drawImage で そのまま 使える。
+ * 1ドットずつ色を置く板（Pix）に、円・四角・線・文字の下絵（1文字＝1ドット）を重ね、
+ * 最後にふちどり（outline）を付けてキャンバスにする。円はピクセルの中心で内外を見るので
+ * にじまない。できたキャンバスは drawImage でそのまま使える。
  */
 
-/** "#rrggbb" → ImageData 用の 32bit（リトルエンディアン ABGR） */
+/** "#rrggbb" → ImageData 用の32bit（リトルエンディアン ABGR） */
 const pack = (hex: string): number => {
 	const n = Number.parseInt(hex.slice(1), 16);
 	const r = (n >> 16) & 255;
@@ -43,12 +43,12 @@ export class Pix {
 		return this.in(x, y) ? this.px[y * this.w + x] : 0;
 	}
 
-	/** (x, y) が c の 色か */
+	/** (x, y) が c の色か */
 	is(x: number, y: number, c: string): boolean {
 		return this.get(x, y) === col(c);
 	}
 
-	/** いちばん 上の 色の ある 行（列 x）。なければ -1 */
+	/** 一番上の色のある行（列 x）。なければ-1 */
 	topOf(x: number): number {
 		for (let y = 0; y < this.h; y++) if (this.get(x, y)) return y;
 		return -1;
@@ -72,7 +72,7 @@ export class Pix {
 		return this;
 	}
 
-	/** 塗りつぶしの 楕円。pick を 渡すと ドットごとに 色を かえられる（陰影など）。 */
+	/** 塗りつぶしの楕円。pick を渡すとドットごとに色を変えられる（陰影など）。 */
 	ellipse(
 		cx: number,
 		cy: number,
@@ -95,7 +95,7 @@ export class Pix {
 		return this;
 	}
 
-	/** 点を 結ぶ 多角形の 塗りつぶし（星など）。 */
+	/** 点を結ぶ多角形の塗りつぶし（星など）。 */
 	poly(pts: [number, number][], c: string): this {
 		const xs = pts.map((p) => p[0]);
 		const ys = pts.map((p) => p[1]);
@@ -139,7 +139,7 @@ export class Pix {
 		return this;
 	}
 
-	/** 下絵：1文字＝1ドット。pal に ない 文字（"." など）は 透明。 */
+	/** 下絵：1文字＝1ドット。pal にない文字（"." など）は透明。 */
 	pattern(rows: string[], pal: Record<string, string>, ox = 0, oy = 0): this {
 		rows.forEach((row, y) => {
 			[...row].forEach((ch, x) => {
@@ -150,7 +150,7 @@ export class Pix {
 		return this;
 	}
 
-	/** 色の 入った ドットの まわり（上下左右）の 透明な ドットを c で 埋める。 */
+	/** 色の入ったドットのまわり（上下左右）の透明なドットを c で埋める。 */
 	outline(c: string): this {
 		const v = col(c);
 		const add: number[] = [];
@@ -169,7 +169,7 @@ export class Pix {
 		return this;
 	}
 
-	/** 色を 置きかえる（from の ドットを to に）。 */
+	/** 色を置き換える（from のドットを to に）。 */
 	swap(from: string, to: string): this {
 		const a = col(from);
 		const b = col(to);
@@ -178,7 +178,7 @@ export class Pix {
 		return this;
 	}
 
-	/** 色の ある ドットを ぜんぶ c に（白く 光る など）。 */
+	/** 色のあるドットを全部 c に（白く光るなど）。 */
 	silhouette(c: string): Pix {
 		const p = new Pix(this.w, this.h);
 		const v = col(c);
@@ -191,7 +191,7 @@ export class Pix {
 		cv.width = this.w;
 		cv.height = this.h;
 		const c = cv.getContext("2d");
-		if (!c) throw new Error("canvas 2d が 使えません");
+		if (!c) throw new Error("canvas 2d が使えません");
 		const img = c.createImageData(this.w, this.h);
 		new Uint32Array(img.data.buffer).set(this.px);
 		c.putImageData(img, 0, 0);
@@ -210,7 +210,7 @@ const insidePoly = (pts: [number, number][], x: number, y: number): boolean => {
 	return inside;
 };
 
-/** 星の 頂点（外の 半径 R・内の 半径 r・上向き） */
+/** 星の頂点（外の半径 R・内の半径 r・上向き） */
 export const starPoints = (
 	cx: number,
 	cy: number,
@@ -227,12 +227,12 @@ export const starPoints = (
 	return pts;
 };
 
-/** 絵 1枚：キャンバスと 足もと（置く 基準の 点）。 */
+/** 絵1枚：キャンバスと足もと（置く基準の点）。 */
 export interface Sprite {
 	img: HTMLCanvasElement;
-	/** 左右反転した 絵（作るのは 初めて 要ったとき） */
+	/** 左右反転した絵（作るのは初めて要ったとき） */
 	flipped?: HTMLCanvasElement;
-	/** 基準点（絵の 中の ドット座標）。ふつうは 足もとの 真ん中 */
+	/** 基準点（絵の中のドット座標）。普通は足もとの真ん中 */
 	ax: number;
 	ay: number;
 }
@@ -259,7 +259,7 @@ const flipOf = (s: Sprite): HTMLCanvasElement => {
 	return s.flipped;
 };
 
-/** 基準点を (x, y) に 合わせて 描く。flip で 左右反転（基準点も 鏡に）。 */
+/** 基準点を (x, y) に合わせて描く。flip で左右反転（基準点も鏡に）。 */
 export const drawSprite = (
 	c: CanvasRenderingContext2D,
 	s: Sprite,

@@ -1,4 +1,4 @@
-/* ソフト（各ゲームの ページ）の 共通の 見た目：画面いっぱいの 舞台と タッチの ボタン。 */
+/* ソフト（各ゲームのページ）の共通の見た目：画面いっぱいの舞台とタッチのボタン。 */
 
 :root {
 	color-scheme: dark;
@@ -45,7 +45,7 @@ body {
 		0 12px 40px #0008;
 }
 
-/* たて持ちの スマホ：画面を 上に 寄せ、下を ボタンの 場所に する */
+/* 縦持ちのスマホ：画面を上に寄せ、下をボタンの場所にする */
 @media (orientation: portrait) and (pointer: coarse) {
 	#stage {
 		align-items: flex-start;
@@ -53,7 +53,7 @@ body {
 	}
 }
 
-/* ───────── タッチの ボタン ───────── */
+/* ───────── タッチのボタン ───────── */
 
 .touch-pad {
 	display: none;
@@ -83,7 +83,7 @@ body {
 	opacity: 0.55;
 }
 
-/* 三角は 1辺だけ 色を つけた border（.dpad span より 強い .dpad .dpad-xx で 書く） */
+/* 三角は1辺だけ色を付けた border（.dpad span より強い .dpad .dpad-xx で書く） */
 .dpad .dpad-up {
 	left: 58px;
 	top: 6px;

@@ -1,27 +1,27 @@
-// 大きな ボスと、ものがたりの 真の 黒幕。
+// 大きなボスと、物語の真の黒幕。
 //
-// いせきの 巨兵（robo）：5-EX の おくで ねむる 古代の 巨大ロボ。画面の 半分ほどの 大きさ。
-//   体は かべの ように 前へ すすませない（上は こえられる）。体の どこに 当てても いたい。
-//   ・げんこつ：拳が 上へ うき、ポムの 真上へ（床に 赤い しるし）→ 落ちてくる。床で ボルトが はじける（すいこめる）。
-//   ・目の ビーム：目が 光り、床すれすれに 線が ちらつく（予告）→ 横いっぱいの ビーム。とんで よける。
-//     おこると つづけて 高い ビームも（こちらは 立って いれば 当たらない）。
-//   ・ミサイル：肩から うちあげ、床の しるしの 場所へ 落ちる。落ちると くず鉄（すいこめる）。
-//   ・じしん：足を ふみならし、床を はしる 衝撃波（とびこえる）。
-// 大怪鳥（roc）：2-EX の 岬の 上空に すむ 巨大な 鳥。
-//   ・羽根の 雨：はばたいて（予告）羽根を 扇に とばす。地面に ささった 羽根は すいこめる。
-//   ・かすめ飛び：空へ きえ、画面の はしに「!」（予告）→ ポムの 高さを 横切る。
-//   ・つかみおとし：ポムの 真上で 止まって 影が おちる（予告）→ まっすぐ 落ちて 着地（すき）。
-//   ・おおかぜ：大きく はばたいて ポムを おしもどす。
-// 黒幕（nox）：敵に とりつく エネルギーの いきもの。各エリアの ボスを たおすと、ボスから 黒い 光（Wisp）が
-//   にげていく ＝ ボスたちは とりつかれていた という 伏線。エリア5の 地図の おくの「黒い 光」の 点で たたかう。
-//   まず とりついた 巨兵（むらさきに 光る）→ ポムの 影から うんだ カゲポム → 本体。
-//   ・本体の まわりを 6つの 結晶が まわり、3つ 以上 あると 攻撃が きかない（バリア）。
-//   ・結晶うち：結晶を 1つずつ 光らせて（予告）ポムへ うつ。かべや 床に ささった 結晶は すいこめる。
-//     ぜんぶ うちつくすと 本体が むきだしに（すき）。しばらくで 結晶が もどる。
-//   ・やみの たま：うずまきに たまを まく（すいこめない）。おこると むきだしの あいだも まく。
-//   ・とりつき：近くに 敵を 2体 よびだす（すいこめる）。
-//   おこると なぞの 剣士が かけつけ、いっせんで 結晶を ぜんぶ くだく（shatter。1回だけ）。
-//   エリア2から ふつうの 敵にも とりつき はじめる（world.ts の HAUNT）。くわしくは STAGES.md「黒い 光の 物語」。
+// 遺跡の巨兵（robo）：5-EXの奥で眠る古代の巨大ロボ。画面の半分ほどの大きさ。
+//   体は壁のように前へ進ませない（上は越えられる）。体のどこに当ててもダメージが入る。
+//   ・げんこつ：拳が上へ浮き、ポムの真上へ（床に赤い印）→落ちてくる。床でボルトがはじける（吸いこめる）。
+//   ・目のビーム：目が光り、床すれすれに線がちらつく（予告）→横いっぱいのビーム。跳んでよける。
+//     怒ると続けて高いビームも（こちらは立っていれば当たらない）。
+//   ・ミサイル：肩から打ち上げ、床の印の場所へ落ちる。落ちるとくず鉄（吸いこめる）。
+//   ・じしん：足を踏み鳴らし、床を走る衝撃波（跳び越える）。
+// 大怪鳥（roc）：2-EXの岬の上空にすむ巨大な鳥。
+//   ・羽根の雨：羽ばたいて（予告）羽根を扇状に飛ばす。地面に刺さった羽根は吸いこめる。
+//   ・かすめ飛び：空へ消え、画面の端に「!」（予告）→ポムの高さを横切る。
+//   ・つかみおとし：ポムの真上で止まって影が落ちる（予告）→まっすぐ落ちて着地（隙）。
+//   ・おおかぜ：大きく羽ばたいてポムを押し戻す。
+// 黒幕（nox）：敵に取りつくエネルギーの生き物。各エリアのボスを倒すと、ボスから黒い光（Wisp）が
+//   逃げていく＝ボスたちは取りつかれていたという伏線。エリア5の地図の奥の「黒い光」の点で戦う。
+//   まず取りついた巨兵（紫に光る）→ポムの影から生んだカゲポム→本体。
+//   ・本体の周りを6つの結晶が回り、3つ以上あると攻撃が効かない（バリア）。
+//   ・結晶うち：結晶を1つずつ光らせて（予告）ポムへ撃つ。壁や床に刺さった結晶は吸いこめる。
+//     全部撃ちつくすと本体がむき出しに（隙）。しばらくすると結晶が戻る。
+//   ・やみのたま：渦巻き状に弾をまく（吸いこめない）。怒るとむき出しの間もまく。
+//   ・とりつき：近くに敵を2体呼び出す（吸いこめる）。
+//   怒ると謎の剣士が駆けつけ、一閃で結晶を全部砕く（shatter。1回だけ）。
+//   エリア2から普通の敵にも取りつき始める（world.ts の HAUNT）。詳しくは STAGES.md「黒い光の物語」。
 
 import { noise, tone } from "../shared/audio";
 import { drawSprite, Pix, type Sprite, sprite } from "../shared/pixel";
@@ -63,7 +63,7 @@ const sfx = {
 		tone({ freq: 1400, to: 2200, dur: 0.12, type: "triangle", vol: 0.05 }),
 };
 
-/** 横へ おす（マスの かべで 止まる） */
+/** 横へ押す（マスの壁で止まる） */
 const pushX = (
 	w: World,
 	b: { x: number; y: number; w: number; h: number },
@@ -83,7 +83,7 @@ const pushX = (
 	b.x = nx;
 };
 
-/** 部屋の 床の 上はし（px）：その 列で 下へ さがして はじめの 立てる マス */
+/** 部屋の床の上端（px）：その列を下へ探して最初に立てるマス */
 const floorAt = (w: World, x: number, fromY: number): number => {
 	const L = w.level;
 	for (let ty = Math.max(0, Math.floor(fromY / T)); ty < L.h; ty++)
@@ -91,7 +91,7 @@ const floorAt = (w: World, x: number, fromY: number): number => {
 	return L.ph;
 };
 
-// ───────────────── 絵の 道具 ─────────────────
+// ───────────────── 絵の道具 ─────────────────
 
 const cache = new Map<string, Sprite>();
 const memo = (key: string, make: () => Sprite): Sprite => {
@@ -103,7 +103,7 @@ const memo = (key: string, make: () => Sprite): Sprite => {
 	return s;
 };
 
-/** 絵に 色を かさねる（とりつかれた むらさき・当たった 白） */
+/** 絵に色を重ねる（取りつかれた紫・当たったときの白） */
 const tint = (s: Sprite, color: string, a: number, key: string): Sprite =>
 	memo(`tint:${key}:${color}:${a}`, () => {
 		const cv = document.createElement("canvas");
@@ -120,9 +120,9 @@ const tint = (s: Sprite, color: string, a: number, key: string): Sprite =>
 		return { img: cv, ax: s.ax, ay: s.ay };
 	});
 
-// ───────────────── 出す もの ─────────────────
+// ───────────────── 出すもの ─────────────────
 
-/** すいこめる かけら（ボルト・くず鉄・ささった 羽根・結晶）。さわっても いたくない */
+/** 吸いこめるかけら（ボルト・くず鉄・刺さった羽根・結晶）。触っても痛くない */
 class Bit extends Entity {
 	constructor(
 		cx: number,
@@ -209,7 +209,7 @@ class Bit extends Entity {
 	}
 }
 
-/** とんでくる もの（羽根・結晶・ミサイル・やみの たま）。かべで 止まると すいこめる かけらに なる */
+/** 飛んでくるもの（羽根・結晶・ミサイル・やみのたま）。壁で止まると吸いこめるかけらになる */
 class Missile extends Entity {
 	constructor(
 		cx: number,
@@ -237,7 +237,7 @@ class Missile extends Entity {
 		this.x += this.vx;
 		this.y += this.vy;
 		const L = w.level;
-		// ミサイルは 上へ のぼる あいだ 天井を すりぬける
+		// ミサイルは上へ昇る間は天井をすり抜ける
 		const hit =
 			(this.look !== "missile" || this.vy > 0) &&
 			L.solid(Math.floor(this.cx / T), Math.floor(this.cy / T));
@@ -247,7 +247,7 @@ class Missile extends Entity {
 				w.poof(this.cx, this.cy);
 				return;
 			}
-			// もどして ささった ところに かけらを のこす
+			// 戻して、刺さった所にかけらを残す
 			const bx = this.cx - this.vx;
 			const by = this.cy - this.vy;
 			if (this.look === "missile") {
@@ -316,7 +316,7 @@ class Missile extends Entity {
 	}
 }
 
-/** 横いっぱいの ビーム（予告の 線 → 本物） */
+/** 横いっぱいのビーム（予告の線→本物） */
 class Beam extends Entity {
 	constructor(
 		x0: number,
@@ -355,7 +355,7 @@ class Beam extends Entity {
 	}
 }
 
-/** 床を はしる 衝撃波（とびこえる） */
+/** 床を走る衝撃波（跳び越える） */
 class Quake extends Entity {
 	constructor(cx: number, bottom: number, vx: number) {
 		super();
@@ -386,12 +386,12 @@ class Quake extends Entity {
 	}
 }
 
-/** 黒い 光：たおした ボスから にげだす 黒幕の かけら（さわれない。伏線） */
+/** 黒い光：倒したボスから逃げ出す黒幕のかけら（触れられない。伏線） */
 /**
- * 黒い 光（黒幕の かけら）。
- * - boss：たおした ボスから ぬけて、くるくる まわって 右上へ にげる（つぎの エリアの ほう）
- * - small：とりつかれた 敵から ぬける 小さな 光。すぐ 右上へ にげる
- * - pass：画面の 上を 右へ さっと よこぎる（剣士が おいかける）
+ * 黒い光（黒幕のかけら）。
+ * - boss：倒したボスから抜けて、くるくる回って右上へ逃げる（次のエリアの方）
+ * - small：取りつかれた敵から抜ける小さな光。すぐ右上へ逃げる
+ * - pass：画面の上を右へさっと横切る（剣士が追いかける）
  */
 export type WispMode = "boss" | "small" | "pass";
 
@@ -424,12 +424,12 @@ export class Wisp extends Entity {
 		if (!small && this.t === 30) sfx.laugh();
 		const spinT = small ? 16 : 50;
 		if (this.t < spinT) {
-			// くるくる まわって
+			// くるくる回って
 			const r = small ? 1.2 : 2;
 			this.x += Math.cos(this.t * 0.35) * r;
 			this.y += Math.sin(this.t * 0.35) * r * 0.75 - 0.5;
 		} else {
-			// 右上へ にげる（つぎの エリアの ほう）
+			// 右上へ逃げる（次のエリアの方）
 			const max = small ? 3.4 : 4;
 			this.vx = Math.min(this.vx + (small ? 0.22 : 0.15), max);
 			this.vy = Math.max(this.vy - (small ? 0.18 : 0.12), -max * 0.75);
@@ -445,7 +445,7 @@ export class Wisp extends Entity {
 	}
 }
 
-/** 黒い 光の 絵（k＝大きさ） */
+/** 黒い光の絵（k＝大きさ） */
 export const drawWisp = (
 	c: CanvasRenderingContext2D,
 	x: number,
@@ -469,7 +469,7 @@ export const drawWisp = (
 	else c.fillRect(cx - 1, cy - 1, 2, 2);
 };
 
-// ───────────────── いせきの 巨兵 ─────────────────
+// ───────────────── 遺跡の巨兵 ─────────────────
 
 const RW = 64;
 const RH = 96;
@@ -490,14 +490,14 @@ const makeRobo = (eye: "calm" | "glow" | "angry" | "off"): Sprite => {
 	p.rect(ox + 2, 30, 60, 42, dark);
 	p.rect(ox + 4, 32, 56, 38, steel);
 	p.rect(ox + 4, 32, 56, 4, hi);
-	// むねの 核
+	// 胸の核
 	p.ellipse(ox + 32, 52, 9, 9, dark);
 	p.ellipse(ox + 32, 52, 7, 7, eye === "off" ? "#5a3030" : "#e04a3a");
 	p.ellipse(ox + 30, 50, 2.5, 2.5, eye === "off" ? "#7a5050" : "#ffc0b0");
-	// こけと さび
+	// 苔とさび
 	p.rect(ox + 6, 34, 10, 3, moss).rect(ox + 8, 37, 4, 2, moss);
 	p.rect(ox + 50, 62, 6, 4, rust).rect(ox + 12, 64, 4, 3, rust);
-	// 肩の ミサイル箱
+	// 肩のミサイル箱
 	p.rect(ox - 2, 22, 18, 12, dark).rect(ox + 48, 22, 18, 12, dark);
 	p.rect(ox, 24, 14, 8, steel).rect(ox + 50, 24, 14, 8, steel);
 	for (const x of [2, 7, 52, 57]) p.rect(ox + x, 26, 3, 3, "#2a2d3a");
@@ -515,7 +515,7 @@ const makeRobo = (eye: "calm" | "glow" | "angry" | "off"): Sprite => {
 					? "#ffffff"
 					: "#5af0ff";
 	p.rect(ox + 22, 18, 10, 4, ec);
-	// つの
+	// 角
 	p.rect(ox + 30, 0, 4, 7, dark).rect(ox + 31, 1, 2, 5, rust);
 	p.outline("#1a1c28");
 	return sprite(p, RW / 2 + ox, RH + 1);
@@ -538,7 +538,7 @@ const fistSprite = (): Sprite =>
 
 type FistState = "rest" | "rise" | "aim" | "drop" | "land" | "back";
 
-/** 巨兵の 拳（体とは はなれて うく） */
+/** 巨兵の拳（体から離れて浮く） */
 class Fist extends Entity {
 	state: FistState = "rest";
 	private st = 0;
@@ -599,7 +599,7 @@ class Fist extends Entity {
 				}
 				break;
 			case "aim":
-				// ポムを すこし おいかける
+				// ポムを少し追いかける
 				this.tx += clamp(w.player.cx - this.w / 2 - this.tx, -1, 1);
 				this.x += (this.tx - this.x) * 0.2;
 				this.floorY = floorAt(w, this.cx, top + 24);
@@ -642,7 +642,7 @@ class Fist extends Entity {
 	}
 
 	draw(c: CanvasRenderingContext2D): void {
-		// 落ちる 場所の しるし
+		// 落ちる場所の印
 		if (
 			this.state === "aim" ||
 			this.state === "rise" ||
@@ -690,7 +690,7 @@ export class Robo extends BossBase<RoboState> {
 		if (this.fists.length === 0)
 			for (let i = 0; i < 2; i++)
 				this.fists.push(this.shoot(w, new Fist(this, i)));
-		// 体は かべ：前から 入れない（上からは のれない・こえられる）
+		// 体は壁：前から入れない（上には乗れない・越えられる）
 		const wall = this.x - 2;
 		if (this.state !== "dying") {
 			for (const e of [p, w.helper?.dead ? null : w.helper])
@@ -747,7 +747,7 @@ export class Robo extends BossBase<RoboState> {
 				const n = this.fury ? 5 : 3;
 				if (this.st % 10 === 1 && this.st < n * 10) {
 					sfx.launch();
-					// 1つめは ポムの 場所、ほかは ばらばら
+					// 1つ目はポムの場所、ほかはばらばら
 					const k = Math.floor(this.st / 10);
 					const x0 = w.camX + 24;
 					const x1 = Math.min(this.x - 20, w.camX + W - 24);
@@ -783,7 +783,7 @@ export class Robo extends BossBase<RoboState> {
 				this.dyingTick(w);
 				return;
 		}
-		// ミサイル：上へ 出たら しるしの 真上から 落とす
+		// ミサイル：上へ出たら印の真上から落とす
 		for (const g of this.targets) {
 			g.t++;
 			if (g.t === 30 && !g.m.dead) {
@@ -799,7 +799,7 @@ export class Robo extends BossBase<RoboState> {
 	private targets: { m: Missile; tx: number; t: number }[] = [];
 
 	draw(c: CanvasRenderingContext2D, w: World): void {
-		// ミサイルの 落ちる しるし
+		// ミサイルが落ちる印
 		for (const g of this.targets)
 			if (g.t > 4 && g.t % 6 < 4) {
 				const fy = floorAt(w, g.tx, w.camY);
@@ -854,7 +854,7 @@ const makeRoc = (up: boolean, mouth: boolean): Sprite => {
 		],
 		sh,
 	);
-	// つばさ（うしろ）
+	// 翼（後ろ）
 	const wing = (dy: number, c: string) =>
 		p.poly(
 			up
@@ -877,7 +877,7 @@ const makeRoc = (up: boolean, mouth: boolean): Sprite => {
 	p.ellipse(cx, cy, 18, 12, (nx, ny) =>
 		nx * 0.55 + ny * 0.85 > 0.55 ? sh : ny < -0.5 && nx < 0 ? hi : body,
 	);
-	// むねの もよう
+	// 胸の模様
 	p.ellipse(cx - 6, cy + 4, 8, 6, "#e8dcc0");
 	// 頭（白い）
 	p.ellipse(cx - 18, cy - 10, 9, 8, "#f0ece0");
@@ -904,7 +904,7 @@ const makeRoc = (up: boolean, mouth: boolean): Sprite => {
 	p.rect(cx - 22, cy - 13, 3, 3, "#1a1c28");
 	p.set(cx - 22, cy - 13, "#ffffff");
 	p.line(cx - 24, cy - 16, cx - 18, cy - 14, "#1a1c28");
-	// つばさ（手前）
+	// 翼（手前）
 	wing(4, body);
 	// 足
 	p.rect(cx - 6, cy + 11, 3, 6, "#ffc83a").rect(
@@ -1089,14 +1089,14 @@ export class Roc extends BossBase<RocState> {
 	}
 
 	draw(c: CanvasRenderingContext2D, w: World): void {
-		// かすめ飛びの 予告
+		// かすめ飛びの予告
 		if (this.state === "swoop" && this.phase === 1 && this.st % 8 < 5) {
 			const x = this.side > 0 ? w.camX + W - 14 : w.camX + 6;
 			c.fillStyle = "#ff4a5a";
 			c.fillRect(Math.round(x) + 3, Math.round(this.warnY), 3, 12);
 			c.fillRect(Math.round(x) + 3, Math.round(this.warnY) + 15, 3, 3);
 		}
-		// つかみおとしの 影
+		// つかみおとしの影
 		if (this.state === "dive" && this.phase === 0) {
 			const fy = floorAt(w, this.cx, this.bottom);
 			c.fillStyle = this.st % 6 < 3 ? "#14112a88" : "#ff4a5a88";
@@ -1127,7 +1127,7 @@ export class Roc extends BossBase<RocState> {
 type NoxState = "drift" | "shards" | "orbs" | "call" | "bare" | "regrow";
 
 export class Nox extends BossBase<NoxState> {
-	/** まわりの 結晶の 数（3つ 以上で バリア） */
+	/** 周りの結晶の数（3つ以上でバリア） */
 	private ring = 6;
 	private spin = 0;
 
@@ -1153,7 +1153,7 @@ export class Nox extends BossBase<NoxState> {
 		return super.hurt(w, dmg, fromX);
 	}
 
-	/** 剣士の いっせんで 結晶が ぜんぶ くだけ、むきだしに なる */
+	/** 剣士の一閃で結晶が全部砕け、むき出しになる */
 	shatter(w: World): void {
 		if (this.state === "dying") return;
 		for (let i = 0; i < this.ring; i++) {
@@ -1208,7 +1208,7 @@ export class Nox extends BossBase<NoxState> {
 				drift(w.camY + 36);
 				const gap = this.fury ? 16 : 24;
 				const per = this.fury ? 3 : 2;
-				// 1つずつ 光らせて うつ
+				// 1つずつ光らせて撃つ
 				if (this.st % gap === 0 && this.ring > 0) {
 					const a = this.spin + (this.ring - 1) * ((Math.PI * 2) / 6);
 					const sx = this.cx + Math.cos(a) * 26;
@@ -1267,7 +1267,7 @@ export class Nox extends BossBase<NoxState> {
 				if (this.st > 50) this.go("drift");
 				break;
 			case "bare":
-				// むきだし：ゆっくり 下りてきて すきを みせる
+				// むき出し：ゆっくり下りてきて隙を見せる
 				this.y += (w.camY + 70 - this.y) * 0.03;
 				if (this.fury && this.st % 14 === 0) {
 					const a = this.st * 0.5;
@@ -1327,7 +1327,7 @@ export class Nox extends BossBase<NoxState> {
 		c.beginPath();
 		c.arc(cx - 2, cy - 2, 6, 0, Math.PI * 2);
 		c.fill();
-		// 目（ポムを 見る）
+		// 目（ポムを見る）
 		const p = w.player;
 		const a = Math.atan2(p.cy - cy, p.cx - cx);
 		const open = this.state === "bare" || this.state === "roar";
@@ -1364,7 +1364,7 @@ const row = (inner: string): string => `X${inner}X`;
 const rep = (s: string, n: number): string[] => Array<string>(n).fill(s);
 const dots = (n: number): string => ".".repeat(n);
 
-/** 巨兵・大怪鳥・黒幕の 部屋。どれも 14行で 床は 下の 2行、まんなかの 床は 立てる */
+/** 巨兵・大怪鳥・黒幕の部屋。どれも14行で床は下の2行、真ん中の床には立てる */
 export const GIANT_ROOM: Record<"robo" | "roc" | "nox", RoomDef> = {
 	robo: {
 		sky: "ruins",
@@ -1410,7 +1410,7 @@ export const GIANT_ROOM: Record<"robo" | "roc" | "nox", RoomDef> = {
 	},
 };
 
-/** 黒幕への 道：とりつかれた 敵が まつ 暗い いせき */
+/** 黒幕への道：取りつかれた敵が待つ暗い遺跡 */
 export const NOX_GATE: RoomDef = {
 	sky: "ruins",
 	theme: "ruins",

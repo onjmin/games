@@ -1,12 +1,12 @@
 /**
- * 音：効果音は その場で 合成（ファイルなし）、BGM は 手書きの MML を @onjmin/dtm で 鳴らす。
+ * 音：効果音はその場で合成（ファイルなし）、BGMは手書きのMMLを @onjmin/dtm で鳴らす。
  *
- * - AudioContext は 1つだけ。スマホの 自動再生の 制限が あるので、最初の キー／タップで 作る（unlock）。
- *   それより 前に bgm() が 呼ばれたら 曲を 覚えておき、作れた ところで 鳴らす。
- * - ミュートは 出口の 音量を 0 に するだけ（曲は 裏で 進む）。localStorage に 覚える。
- * - dtm は 重い（約 800KB）ので、最初の BGM が 要るまで 動的 import で 遅らせる。
- * - dtm の シーケンサは 0.5 秒 以上 止まる（タブ 切りかえ・画面 ロック）と 黙って 再生を やめる。
- *   自分で 止めたのでは ない 停止は、見えて いれば 最後の 位置から 鳴らし直す（roguelike と 同じ）。
+ * - AudioContext は1つだけ。スマホの自動再生の制限があるので、最初のキー／タップで作る（unlock）。
+ *   それより前に bgm() が呼ばれたら曲を覚えておき、作れたところで鳴らす。
+ * - ミュートは出口の音量を0にするだけ（曲は裏で進む）。localStorage に覚える。
+ * - dtm は重い（約800KB）ので、最初のBGMが要るまで動的 import で遅らせる。
+ * - dtm のシーケンサは0.5秒以上止まる（タブ切り替え・画面ロック）と黙って再生をやめる。
+ *   自分で止めたのではない停止は、見えていれば最後の位置から鳴らし直す（roguelike と同じ）。
  */
 
 import type { MmlPlayback } from "@onjmin/dtm";
@@ -28,7 +28,7 @@ const loadDtm = (): Promise<Dtm> => {
 	return dtmPromise;
 };
 
-/** 鳴らしたい 曲（null＝無音） */
+/** 鳴らしたい曲（null＝無音） */
 let wantBgm: string | null = null;
 let playing: MmlPlayback | null = null;
 let playingMml: string | null = null;
@@ -43,7 +43,7 @@ function readMute(): boolean {
 	}
 }
 
-/** 最初の 入力で 呼ぶ（shared の 入力が 自動で 呼ぶ）。 */
+/** 最初の入力で呼ぶ（shared の入力が自動で呼ぶ）。 */
 export const unlockAudio = (): void => {
 	if (!ctx) {
 		const AC =
@@ -77,7 +77,7 @@ document.addEventListener("visibilitychange", () => {
 	if (document.visibilityState === "hidden") void ctx.suspend();
 	else {
 		void ctx.resume();
-		// 隠れて いる あいだに 止まって いたら 続きから
+		// 隠れている間に止まっていたら続きから
 		if (wantBgm && !playing?.isPlaying()) void startBgm(wantBgm, lastStep);
 	}
 });
@@ -89,7 +89,7 @@ export const setMuted = (m: boolean): void => {
 	try {
 		localStorage.setItem(MUTE_KEY, m ? "1" : "0");
 	} catch {
-		// 保存できなくても 鳴らしわけは できる
+		// 保存できなくても鳴らし分けはできる
 	}
 	if (master && ctx)
 		master.gain.setTargetAtTime(m ? 0 : 1, ctx.currentTime, 0.02);
@@ -99,12 +99,12 @@ export const setMuted = (m: boolean): void => {
 
 export interface ToneOpts {
 	freq: number;
-	/** 終わりの 周波数（指数で 移る） */
+	/** 終わりの周波数（指数で移る） */
 	to?: number;
 	dur: number;
 	type?: OscillatorType;
 	vol?: number;
-	/** 何秒 あとに 鳴らすか */
+	/** 何秒後に鳴らすか */
 	at?: number;
 }
 
@@ -126,10 +126,10 @@ export const tone = (o: ToneOpts): void => {
 
 export interface NoiseOpts {
 	dur: number;
-	/** 帯域フィルタの 中心（Hz） */
+	/** 帯域フィルタの中心（Hz） */
 	freq?: number;
 	to?: number;
-	/** 帯域の 鋭さ */
+	/** 帯域の鋭さ */
 	q?: number;
 	vol?: number;
 	at?: number;
@@ -153,7 +153,7 @@ export const noise = (o: NoiseOpts): void => {
 	src.stop(t0 + o.dur + 0.02);
 };
 
-/** 音名（"c5" "f+4" "b-3"）→ 周波数。ジングル用。 */
+/** 音名（"c5" "f+4" "b-3"）→周波数。ジングル用。 */
 export const noteHz = (n: string): number => {
 	const m = /^([a-g])([+-]?)(\d)$/.exec(n);
 	if (!m) return 440;
@@ -165,7 +165,7 @@ export const noteHz = (n: string): number => {
 	return 440 * 2 ** ((semi - 9) / 12);
 };
 
-/** 音名の 列を 順に 鳴らす（"r" は 休み）。step は 1音の 秒。 */
+/** 音名の列を順に鳴らす（"r" は休み）。step は1音の秒数。 */
 export const jingle = (
 	notes: string[],
 	step: number,
@@ -185,7 +185,7 @@ export const jingle = (
 
 // ───────── BGM（MML） ─────────
 
-/** 曲を 鳴らす（同じ 曲なら そのまま）。null で 止める。 */
+/** 曲を鳴らす（同じ曲ならそのまま）。null で止める。 */
 export const bgm = (mml: string | null): void => {
 	if (mml === wantBgm && (playing?.isPlaying() || !ctx)) return;
 	wantBgm = mml;
@@ -218,7 +218,7 @@ const startBgm = async (mml: string, startStep: number): Promise<void> => {
 				if (my === token) lastStep = s;
 			},
 			onStop: () => {
-				// 自分で 止めたのでは ない 停止（停滞）。見えて いれば 続きから
+				// 自分で止めたのではない停止（停滞）。見えていれば続きから
 				if (my !== token || wantBgm !== mml) return;
 				if (document.visibilityState === "visible")
 					void startBgm(mml, lastStep);
@@ -226,9 +226,9 @@ const startBgm = async (mml: string, startStep: number): Promise<void> => {
 		});
 		playingMml = mml;
 	} catch (e) {
-		console.warn("[audio] BGM を 鳴らせませんでした", e);
+		console.warn("[audio] BGMを鳴らせませんでした", e);
 	}
 };
 
-/** いま 鳴って いる 曲（テスト用） */
+/** 今鳴っている曲（テスト用） */
 export const currentBgm = (): string | null => playingMml;

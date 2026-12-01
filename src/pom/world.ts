@@ -1,13 +1,13 @@
-// 遊んでいる あいだの 世界：ステージ・部屋（地図）・プレイヤー・もの・しかけ・粒・カメラ・HUD。
+// 遊んでいる間の世界：ステージ・部屋（地図）・プレイヤー・物・仕掛け・粒・カメラ・HUD。
 //
-// しかけの 進め方（部屋ごと。roomT は 部屋に 入ってからの フレーム）：
-// - 満ち引き（flood tide）：低い 300 → 上がる 120 → 高い 300 → 下がる 120 フレームを くりかえす。
-// - せまる 溶岩（flood rise）：trigger の 行より 上に 来たら 上がりはじめる。
-// - 強風（wind）：しずか → 予告（雪の すじと 音） → 強風。風上 3マス 以内に かべが あれば 風よけ。
-// - リズム ブロック：150 フレームごとに 1 と 2 が 入れかわる（45 フレーム前から カチカチ）。
-// - 鉄の とびら：スイッチを たたくと 600 フレーム ひらく。
-// - くずれる 岩：乗ると 34 フレームで 落ち、300 フレームで もどる。
-// 出てきた ブロックに うまった ときは 上へ おしだす。
+// 仕掛けの進め方（部屋ごと。roomTは部屋に入ってからのフレーム）：
+// - 満ち引き（flood tide）：低い300→上がる120→高い300→下がる120フレームを繰り返す。
+// - 迫る溶岩（flood rise）：trigger の行より上に来たら上がり始める。
+// - 強風（wind）：静か→予告（雪の筋と音）→強風。風上3マス以内に壁があれば風よけ。
+// - リズムブロック：150フレームごとに1と2が入れ替わる（45フレーム前からカチカチ）。
+// - 鉄の扉：スイッチをたたくと600フレーム開く。
+// - 崩れる岩：乗ると34フレームで落ち、300フレームで戻る。
+// 出てきたブロックに埋まったときは上へ押し出す。
 
 import { bgm } from "../shared/audio";
 import type { Input } from "../shared/input";
@@ -132,7 +132,7 @@ const REGROW_T = 300;
 
 const smooth = (k: number): number => k * k * (3 - 2 * k);
 
-/** 黒い 光に とりつかれた 敵の わりあい（％）。ボスから にげた 光が エリアを すすむ ほど ひろがる */
+/** 黒い光に取りつかれた敵の割合（％）。ボスから逃げた光が、エリアを進むほど広がる */
 const HAUNT = [0, 12, 20, 28, 36];
 
 export class World {
@@ -156,10 +156,10 @@ export class World {
 	private flashT = 0;
 	private banner: Banner | null = null;
 	t = 0;
-	/** 部屋に 入ってからの フレーム（しかけの 拍子） */
+	/** 部屋に入ってからのフレーム（仕掛けの拍子） */
 	roomT = 0;
 	score = 0;
-	/** 遊んだ 時間（フレーム） */
+	/** 遊んだ時間（フレーム） */
 	time = 0;
 	lives = START_LIVES;
 	private checkpoint: { room: number; x: number; bottom: number } | null = null;
@@ -170,27 +170,27 @@ export class World {
 	result: "play" | "clear" | "over" = "play";
 	clearT = 0;
 	boss: BossLike | null = null;
-	/** 中ボスの たたかいで 画面を とめる はば（px）。とまっていない ときは null */
+	/** 中ボス戦で画面を止める幅（px）。止まっていないときは null */
 	lock: { x0: number; x1: number } | null = null;
 	private midBoss: Entity | null = null;
-	/** たおした 中ボス（"部屋:列"） */
+	/** 倒した中ボス（"部屋:列"） */
 	private midsDone = new Set<string>();
-	/** 黒幕との たたかいに 剣士が かけつけた */
+	/** 黒幕との戦いに剣士が駆けつけた */
 	private allyCame = false;
-	/** 本気に なった ときの 赤い 光の のこり */
+	/** 本気になったときの赤い光の残り */
 	private rageT = 0;
-	/** カゲポムが のぞいた 部屋 */
+	/** カゲポムがのぞいた部屋 */
 	private peeked = new Set<number>();
-	/** いま 重なっている 扉（毎フレーム 作り直す） */
+	/** 今重なっている扉（毎フレーム作り直す） */
 	nearDoor: Door | null = null;
-	/** この プレイで とった たね */
+	/** このプレイで取ったたね */
 	readonly gotSeeds = new Set<string>();
-	/** 1UP など 1回きりの もの */
+	/** 1UPなど1回きりのもの */
 	private taken = new Set<string>();
 	readonly seedTotal: number;
 
-	// しかけの 状態
-	/** 水面・溶岩の 面（px）。ない 部屋は null */
+	// 仕掛けの状態
+	/** 水面・溶岩の面（px）。ない部屋は null */
 	floodY: number | null = null;
 	private riseOn = false;
 	windDir = 0;
@@ -202,9 +202,9 @@ export class World {
 
 	constructor(
 		readonly stage: StageDef,
-		/** 前に とって セーブした たね */
+		/** 前に取ってセーブしたたね */
 		private readonly savedSeeds: ReadonlySet<string> = new Set(),
-		/** 前の ステージから 持ちこす 能力と なかま */
+		/** 前のステージから持ちこす能力となかま */
 		carry?: Carry,
 	) {
 		this.seedTotal = seedKeys(this.stage).length;
@@ -219,7 +219,7 @@ export class World {
 		}
 	}
 
-	/** ステージを でるときの 能力と なかま（つぎの ステージへ 持ちこす） */
+	/** ステージを出るときの能力となかま（次のステージへ持ちこす） */
 	carryOut(): Carry {
 		const h = this.helper;
 		return {
@@ -240,7 +240,7 @@ export class World {
 		return this.level.def.flood?.kind === "lava" ? this.floodY : null;
 	}
 
-	/** とびらが ひらいている のこり（0〜1） */
+	/** 扉が開いている残り（0〜1） */
 	get gateLeft(): number {
 		return this.gateT / GATE_T;
 	}
@@ -249,7 +249,7 @@ export class World {
 		return this.level.hasRhythm && this.roomT % RHYTHM_P >= RHYTHM_P - 45;
 	}
 
-	/** これまでに 集めた たねの 数（前の セーブも 入れる） */
+	/** これまでに集めたたねの数（前のセーブも入れる） */
 	get seedCount(): number {
 		return new Set([...this.savedSeeds, ...this.gotSeeds]).size;
 	}
@@ -348,7 +348,7 @@ export class World {
 			}
 		}
 		if (at) p.placeAt(at.x, at.bottom);
-		// なかまも いっしょに つれていく
+		// なかまも一緒に連れていく
 		const h = this.helper;
 		if (h && !h.dead) {
 			h.placeAt(p.cx, p.bottom);
@@ -426,7 +426,7 @@ export class World {
 		this.nearDoor = null;
 
 		this.updateGimmicks();
-		// 動く 床を 先に 動かす（乗っている ものが あとで ついていける）
+		// 動く床を先に動かす（乗っている物が後でついていける）
 		this.platforms = this.entities.filter((e) => e.platform && !e.dead);
 		for (const e of this.platforms) e.update(this);
 		const p = this.player;
@@ -438,13 +438,13 @@ export class World {
 			const e = this.entities[i];
 			if (!e.dead && !e.platform) e.update(this);
 			if (e instanceof BossBase) this.hasten(e);
-			// とりつかれた 敵は すこし はやい（3フレームに 1回 よけいに 動く）
+			// 取りつかれた敵は少し速い（3フレームに1回余計に動く）
 			if (e.possessed && !e.dead && e.pulledT === 0 && this.t % 3 === 0)
 				e.update(this);
 		}
 		this.keepMidInArena();
 		if (this.missT === 0) this.contacts();
-		// 溶岩に 落ちた 敵
+		// 溶岩に落ちた敵
 		for (const e of this.entities)
 			if (e.foe && !e.dead && !e.blocksShots && this.lavaHit(e)) e.die(this);
 		if (
@@ -454,7 +454,7 @@ export class World {
 			p.mode === "normal"
 		)
 			this.enterDoor();
-		// たおされた・すいこまれた・こおった とりつかれた 敵から 黒い 光が にげる
+		// 倒された・吸いこまれた・凍った、取りつかれた敵から黒い光が逃げる
 		for (const e of this.entities) if (e.dead && e.possessed) this.purify(e);
 		this.entities = this.entities.filter((e) => !e.dead);
 		this.updateCamera(false);
@@ -467,13 +467,13 @@ export class World {
 		for (const e of this.entities) {
 			if (e.dead) continue;
 			if (overlap(e, p)) e.touch(this);
-			// スライディングは スイッチも たたける（のうりょく なしでも ひらける）
+			// スライディングはスイッチもたたける（能力なしでも開けられる）
 			if (p.mode === "slide" && e instanceof Switch && overlap(e, hb)) {
 				p.slideHit(this, e);
 				continue;
 			}
 			if (e.dead || !e.harmful || e.pulledT > 0 || !overlap(e, hb)) continue;
-			// パラソル：上から 落ちてくる ものを ふせぐ
+			// パラソル：上から落ちてくる物を防ぐ
 			if (
 				p.ability === "parasol" &&
 				p.mode === "normal" &&
@@ -484,9 +484,9 @@ export class World {
 				se.block();
 				continue;
 			}
-			// スライディングで 当てたら いたくない
+			// スライディングで当てたら痛くない
 			if (p.mode === "slide" && e.enemy && p.slideHit(this, e)) continue;
-			// いしに なった ポムは むてき。ぶつかった 敵の ほうが こわれる
+			// いしになったポムは無敵。ぶつかった敵のほうが壊れる
 			if (p.mode === "stone") {
 				if (e.enemy) e.hurt(this, 2, p.cx);
 				continue;
@@ -507,7 +507,7 @@ export class World {
 		this.entities.push(e);
 	}
 
-	/** 画面の 近くに 来た 敵を 出し、遠くへ 行った 敵を しまう（もどれば また 出る） */
+	/** 画面の近くに来た敵を出し、遠くへ行った敵をしまう（戻ればまた出る） */
 	private updateSlots(): void {
 		const L = this.camX - 40;
 		const R = this.camX + W + 40;
@@ -541,10 +541,10 @@ export class World {
 		}
 	}
 
-	/** 当たり判定つきの 移動。かべ・床・天井で 止まる。雲と 動く 床は 上から だけ 乗れる */
+	/** 当たり判定付きの移動。壁・床・天井で止まる。雲と動く床は上からだけ乗れる */
 	moveBody(e: Body, dropThrough = false): { wallX: boolean; wallY: boolean } {
 		const L = this.level;
-		// 乗っている 床と いっしょに 動く
+		// 乗っている床と一緒に動く
 		const rd = e.ride;
 		if (rd) {
 			if (
@@ -627,7 +627,7 @@ export class World {
 		return { wallX, wallY };
 	}
 
-	/** 箱が かたい マスに 重なっているか */
+	/** 箱が硬いマスに重なっているか */
 	private stuck(b: Box): boolean {
 		const L = this.level;
 		const ty1 = Math.floor((b.y + b.h - 0.01) / T);
@@ -638,7 +638,7 @@ export class World {
 		return false;
 	}
 
-	/** 出てきた ブロックに うまったら 上（だめなら 横）へ おしだす */
+	/** 出てきたブロックに埋まったら上（だめなら横）へ押し出す */
 	private unstick(b: Box): void {
 		if (!this.stuck(b)) return;
 		const y0 = b.y;
@@ -666,7 +666,7 @@ export class World {
 		const p = this.player;
 		const tx = p.cx - W / 2 + p.dir * (p.dashing ? 34 : 18);
 		const ty = p.cy - H * 0.56;
-		// 中ボス戦：たたかう 場所へ すうっと よせて とめる（いきなり とばない）。おわれば また ポムを ゆっくり おう
+		// 中ボス戦：戦う場所へすうっと寄せて止める（いきなり飛ばない）。終わればまたポムをゆっくり追う
 		const lk = this.lock;
 		const fx = lk ? Math.max(0, Math.min(this.level.pw - W, lk.x0)) : tx;
 		this.cx += (fx - this.cx) * (snap ? 1 : lk ? 0.08 : 0.1);
@@ -692,13 +692,13 @@ export class World {
 		);
 	}
 
-	// ───────── しかけ ─────────
+	// ───────── 仕掛け ─────────
 
 	private updateGimmicks(): void {
 		this.updateFlood();
 		this.updateWind();
 		const L = this.level;
-		// リズム ブロック
+		// リズムブロック
 		if (L.hasRhythm) {
 			const k = this.roomT % RHYTHM_P;
 			if (k === RHYTHM_P - 45 || k === RHYTHM_P - 30 || k === RHYTHM_P - 15)
@@ -709,7 +709,7 @@ export class World {
 				this.unstickAll();
 			}
 		}
-		// 鉄の とびら
+		// 鉄の扉
 		if (this.gateT > 0) {
 			this.gateT--;
 			if (this.gateT % (this.gateT < 180 ? 15 : 30) === 0) se.tick();
@@ -782,7 +782,7 @@ export class World {
 			if (k === TIDE.low || k === TIDE.low + TIDE.rise + TIDE.high) se.tide();
 			return;
 		}
-		// せまる 溶岩
+		// 迫る溶岩
 		if (!this.riseOn && this.player.y < (f.trigger ?? 0) * T) {
 			this.riseOn = true;
 			this.showBanner("LAVA RISING!", "HURRY UP!", "#ff7a3d", 100);
@@ -831,7 +831,7 @@ export class World {
 		}
 	}
 
-	/** 風に おされる 強さ（-1〜1）。風上 3マスに かべが あれば 0（風よけ） */
+	/** 風に押される強さ（-1〜1）。風上3マスに壁があれば0（風よけ） */
 	windPush(b: { cx: number; cy: number }): number {
 		if (this.windK <= 0) return 0;
 		for (let k = 1; k <= 3; k++) {
@@ -842,7 +842,7 @@ export class World {
 		return this.windDir * this.windK;
 	}
 
-	/** 溶岩に さわっているか（溶岩の マス・せまる 溶岩） */
+	/** 溶岩に触れているか（溶岩のマス・迫る溶岩） */
 	lavaHit(b: Box): boolean {
 		const ly = this.lavaY;
 		if (ly !== null && b.y + b.h > ly + 3) return true;
@@ -852,7 +852,7 @@ export class World {
 		return false;
 	}
 
-	/** 溶岩を こおりで かためる */
+	/** 溶岩をこおりで固める */
 	coolLava(tx: number, ty: number): void {
 		this.level.set(tx, ty, TILE.COOLED);
 		for (let i = 0; i < 3; i++) this.steam(tx * T + 4 + i * 4, ty * T);
@@ -869,7 +869,7 @@ export class World {
 		this.gateT = GATE_T;
 	}
 
-	// ───────── できごと ─────────
+	// ───────── 出来事 ─────────
 
 	miss(): void {
 		if (this.missT > 0 || this.result !== "play") return;
@@ -917,7 +917,7 @@ export class World {
 			return;
 		}
 		this.addScore(b.points, b.cx, b.y);
-		// 伏線：とりつかれていた ボスから 黒い 光が にげる（ボスラッシュ・黒幕 本人・剣士は のぞく）
+		// 伏線：取りつかれていたボスから黒い光が逃げる（ボスラッシュ・黒幕本人・剣士は除く）
 		const def = this.level.def;
 		if (
 			this.stage.kind !== "rush" &&
@@ -925,7 +925,7 @@ export class World {
 			this.stage.boss !== "kenshi"
 		)
 			this.add(new Wisp(b.cx, b.cy));
-		// つづきの ある ステージ：さいごの 部屋 いがいは つぎの 部屋への 扉と りんご
+		// 続きのあるステージ：最後の部屋以外は次の部屋への扉とりんご
 		if (this.stage.chain && this.room < this.stage.rooms.length - 1) {
 			const fx = this.level.pw / 2;
 			const fb = this.level.ph - 2 * T;
@@ -935,15 +935,15 @@ export class World {
 			this.shake(20, 3);
 			return;
 		}
-		// ボスの 部屋は 床が 2だん。その すぐ上（歩いて さわれる 高さ）
+		// ボスの部屋は床が2段。そのすぐ上（歩いて触れる高さ）
 		this.add(new GoalStar(this.level.pw / 2, this.level.ph - 2 * T - 12));
 		se.bossDown();
 		this.shake(20, 3);
 	}
 
-	// ───────── 黒い 光の 物語 ─────────
+	// ───────── 黒い光の物語 ─────────
 
-	/** とりつかれた 敵から 黒い 光を おいだす（小さな 光が 右上へ にげる） */
+	/** 取りつかれた敵から黒い光を追い出す（小さな光が右上へ逃げる） */
 	purify(e: Entity): void {
 		if (!e.possessed) return;
 		e.possessed = false;
@@ -951,7 +951,7 @@ export class World {
 		this.sparkle(e.cx, e.cy, 3);
 	}
 
-	/** この 敵の 場所は とりつかれているか（場所で きまる。もどって 出なおしても 同じ） */
+	/** この敵の場所は取りつかれているか（場所で決まる。戻って出直しても同じ） */
 	private haunts(s: Spawn): boolean {
 		const k = this.stage.kind;
 		if (k !== "stage" && k !== "ex") return false;
@@ -970,7 +970,7 @@ export class World {
 		return (h >>> 0) % 100 < rate;
 	}
 
-	/** いまの ボスは 黒い 光に とりつかれているか（エリアの ボス・大きな ボス・黒幕が うんだ カゲポム） */
+	/** 今のボスは黒い光に取りつかれているか（エリアのボス・大きなボス・黒幕が生んだカゲポム） */
 	private get bossHaunted(): boolean {
 		const b = this.boss;
 		if (!b || b === this.midBoss || this.stage.kind === "rush") return false;
@@ -980,7 +980,7 @@ export class World {
 	}
 
 	private updateStory(): void {
-		// 黒幕が おこったら、剣士が かけつけて 結晶を くだく（1回だけ）
+		// 黒幕が怒ったら、剣士が駆けつけて結晶を砕く（1回だけ）
 		const b = this.boss;
 		if (
 			b instanceof Nox &&
@@ -992,7 +992,7 @@ export class World {
 			this.allyCame = true;
 			this.add(new KenshiAlly(this, b));
 		}
-		// カゲポムが 遠くから のぞく（エリア4・5の きまった 部屋で 1回）
+		// カゲポムが遠くからのぞく（エリア4・5の決まった部屋で1回）
 		const pk = this.level.def.peek;
 		if (pk !== undefined && !this.peeked.has(this.room)) {
 			if (this.player.cx > pk * T) {
@@ -1003,7 +1003,7 @@ export class World {
 		}
 	}
 
-	/** 画面の 右がわで、立てる 場所（上が 2マス あいている 床）を さがす */
+	/** 画面の右側で、立てる場所（上が2マス空いている床）を探す */
 	private perch(): { x: number; bottom: number } | null {
 		const L = this.level;
 		const top = Math.floor((this.camY + 24) / T);
@@ -1021,9 +1021,9 @@ export class World {
 		return null;
 	}
 
-	// ───────── 手ごわい ボス ─────────
+	// ───────── 手ごわいボス ─────────
 
-	/** ボスを はやく うごかす：よけいに update を よぶ（むてき時間は へらさない） */
+	/** ボスを速く動かす：余計に update を呼ぶ（無敵時間は減らさない） */
 	private hasten(b: BossBase): void {
 		if (b.dead) return;
 		if (b === this.boss) {
@@ -1039,7 +1039,7 @@ export class World {
 		}
 	}
 
-	/** ボスの 体力が 1/4 を きった（本気）：画面を ゆらして 赤く 光る */
+	/** ボスの体力が1/4を切った（本気）：画面を揺らして赤く光る */
 	bossRage(b: BossBase): void {
 		this.shake(30, 3);
 		this.flash(6);
@@ -1049,7 +1049,7 @@ export class World {
 		this.rageT = 40;
 	}
 
-	/** 本気の ボスの 赤い もや（体の うしろ） */
+	/** 本気のボスの赤いもや（体の後ろ） */
 	private drawRage(c: CanvasRenderingContext2D): void {
 		const b = this.boss;
 		if (!(b instanceof BossBase) || !b.desperate || b.unseen) return;
@@ -1063,7 +1063,7 @@ export class World {
 		c.beginPath();
 		c.ellipse(b.cx, b.cy, rx, ry, 0, 0, Math.PI * 2);
 		c.fill();
-		// ちらちら 光る 赤い ふち
+		// ちらちら光る赤いふち
 		if (t % 6 < 4) {
 			c.strokeStyle = "#ff5a6acc";
 			c.lineWidth = 1;
@@ -1073,7 +1073,7 @@ export class World {
 		}
 	}
 
-	/** とりつかれた ボス・敵の まわりの むらさきの もや（front＝手前に 描く ぶん） */
+	/** 取りつかれたボス・敵のまわりの紫のもや（front＝手前に描く分） */
 	private drawHaunts(c: CanvasRenderingContext2D, front: boolean): void {
 		const b = this.boss;
 		if (b && !b.dead && this.bossHaunted) this.haunt(c, b, front, true);
@@ -1099,14 +1099,14 @@ export class World {
 		const angry = big && !!st.angry;
 		const cx = e.cx;
 		const cy = e.cy;
-		// まわる 黒い 光（ボス）：体の まわりを 回り、うしろ半分は 体の 奥に 描く
+		// 回る黒い光（ボス）：体のまわりを回り、後ろ半分は体の奥に描く
 		if (big) {
 			const a = t * 0.045;
 			const ox = cx + Math.cos(a) * (e.w / 2 + 10);
 			const oy = e.y + e.h * 0.3 + Math.sin(a) * 6;
 			if (Math.sin(a) > 0 === front) drawWisp(c, ox, oy, t, 0.7);
 		} else if (front) {
-			// 頭の 上で ゆれる 小さな 光
+			// 頭の上で揺れる小さな光
 			drawWisp(c, cx, e.y - 6 + Math.sin(t * 0.15) * 1.5, t, 0.5);
 		}
 		if (front) return;
@@ -1122,13 +1122,13 @@ export class World {
 		c.beginPath();
 		c.ellipse(cx, cy, rx * 0.72, ry * 0.72, 0, 0, Math.PI * 2);
 		c.fill();
-		// ふちが ちらちら 光る
+		// ふちがちらちら光る
 		c.strokeStyle = t % 10 < 5 ? "#b07affaa" : "#7a3ac088";
 		c.lineWidth = 1;
 		c.beginPath();
 		c.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
 		c.stroke();
-		// 立ちのぼる 黒い つぶ
+		// 立ちのぼる黒い粒
 		const n = big ? (angry ? 7 : 4) : 2;
 		for (let i = 0; i < n; i++) {
 			const ph = (t * (big ? 0.012 : 0.02) + i / n) % 1;
@@ -1143,12 +1143,12 @@ export class World {
 
 	// ───────── 中ボス ─────────
 
-	/** いま 見せる はば（中ボス戦なら たたかう 場所。カメラが まだ よっている とちゅうでも こちら） */
+	/** 今見せる幅（中ボス戦なら戦う場所。カメラがまだ寄っている途中でもこちら） */
 	get arena(): { x0: number; x1: number } {
 		return this.lock ?? { x0: this.camX, x1: this.camX + W };
 	}
 
-	/** 中ボスを たたかう 場所の 中に とどめる（とびこむ・とびさる・かくれている ときは のぞく） */
+	/** 中ボスを戦う場所の中にとどめる（飛びこむ・飛び去る・隠れているときは除く） */
 	private keepMidInArena(): void {
 		const b = this.midBoss;
 		const lk = this.lock;
@@ -1156,7 +1156,7 @@ export class World {
 		b.x = Math.max(lk.x0, Math.min(lk.x1 - b.w, b.x));
 	}
 
-	/** 中ボスの 場所に 来たら 画面を とめて 出す。たたかい中は 画面の 外へ 出られない */
+	/** 中ボスの場所に来たら画面を止めて出す。戦っている間は画面の外へ出られない */
 	private updateMid(): void {
 		const p = this.player;
 		const lk = this.lock;
@@ -1174,7 +1174,7 @@ export class World {
 			if (this.midsDone.has(key) || p.cx < x0 + T * 4 || p.cx > x0 + W - T * 2)
 				continue;
 			this.lock = { x0, x1: Math.min(this.level.pw, x0 + W) };
-			// 出る 場所：ポムから 遠い ほうの はし。そこの 地面を さがす
+			// 出る場所：ポムから遠いほうの端。そこの地面を探す
 			const bx = p.cx < x0 + W / 2 ? x0 + W - 56 : x0 + 56;
 			const L = this.level;
 			const tx = Math.floor(bx / T);
@@ -1287,7 +1287,7 @@ export class World {
 		this.banner = null;
 	}
 
-	/** コピーした・なかまに した：能力の アイコンを 大きく 出す（文字は 出さない） */
+	/** コピーした・なかまにした：能力のアイコンを大きく出す（文字は出さない） */
 	showAbility(ab: Ability): void {
 		this.abilityPop = { ab, t: 0 };
 	}
@@ -1298,7 +1298,7 @@ export class World {
 		this.say(`${n}`, x, y);
 	}
 
-	/** その場に 小さな 文字を 出す */
+	/** その場に小さな文字を出す */
 	say(s: string, x: number, y: number): void {
 		this.popups.push({ text: s, x, y, t: 0 });
 	}
@@ -1447,7 +1447,7 @@ export class World {
 
 	// ───────── 描く ─────────
 
-	/** 世界（低解像度の 画面へ） */
+	/** 世界（低解像度の画面へ） */
 	draw(c: CanvasRenderingContext2D): void {
 		drawBackground(c, this.level.sky, this.camX, this.camY, this.t);
 		c.save();
@@ -1469,7 +1469,7 @@ export class World {
 		}
 	}
 
-	/** 水・せまる 溶岩（手前に すけて 重ねる） */
+	/** 水・迫る溶岩（手前に透けて重ねる） */
 	private drawFlood(c: CanvasRenderingContext2D): void {
 		const fy = this.floodY;
 		if (fy === null || fy > this.camY + H) return;
@@ -1479,7 +1479,7 @@ export class World {
 		const body = lava ? "rgba(214,70,26,0.92)" : "rgba(60,140,230,0.42)";
 		c.fillStyle = body;
 		c.fillRect(x0, top + 2, W, this.camY + H - top);
-		// 水面の なみ
+		// 水面の波
 		for (let x = 0; x < W; x += 2) {
 			const wx = x0 + x;
 			const h = Math.round(
@@ -1586,7 +1586,7 @@ export class World {
 						break;
 					case TILE.VINE:
 					case TILE.WOOD: {
-						// いちばん 上（上が ちがう マス）は えだ・雪・こけつき
+						// 一番上（上が違うマス）は枝・雪・苔つき
 						const top = L.get(tx, ty - 1) !== t ? 2 : 0;
 						img = tileImg(
 							t === TILE.VINE ? "vine" : "wood",
@@ -1652,10 +1652,10 @@ export class World {
 		}
 	}
 
-	/** HUD・文字（高解像度の 画面へ、論理座標で） */
+	/** HUD・文字（高解像度の画面へ、論理座標で） */
 	drawHud(c: CanvasRenderingContext2D): void {
 		const p = this.player;
-		// 能力と 体力
+		// 能力と体力
 		c.fillStyle = "#14112acc";
 		roundRect(c, 4, 4, 104, 24, 4);
 		c.fillStyle = ABILITY_COLOR[p.ability];
@@ -1665,7 +1665,7 @@ export class World {
 			c.fillStyle = i < p.hp ? "#ff9ec4" : "#3a3366";
 			roundRect(c, 31 + i * 12, 13, 9, 6, 2);
 		}
-		// なかまの 体力
+		// なかまの体力
 		const h = this.helper;
 		if (h) {
 			c.fillStyle = "#14112acc";
@@ -1676,7 +1676,7 @@ export class World {
 				roundRect(c, 31 + i * 12, 36, 9, 4, 2);
 			}
 		}
-		// コピールーレット：まんなかで 能力の アイコンが まわる（下に こうほ）
+		// コピールーレット：真ん中で能力のアイコンが回る（下に候補）
 		const ro = this.player.roulette;
 		if (ro) {
 			c.fillStyle = "#ffffff55";
@@ -1691,7 +1691,7 @@ export class World {
 			});
 			c.globalAlpha = 1;
 		}
-		// コピーした ときの アイコン（大きく 出て 左上へ すいこまれる）
+		// コピーしたときのアイコン（大きく出て左上へ吸いこまれる）
 		const ap = this.abilityPop;
 		if (ap) {
 			const k = Math.min(1, ap.t / 10);
@@ -1736,7 +1736,7 @@ export class World {
 			color: "#ffe14d",
 		});
 
-		// 風の 予告
+		// 風の予告
 		if (this.windWarn || this.windK > 0) {
 			const on = this.windK > 0 || Math.floor(this.t / 8) % 2 === 0;
 			if (on)
@@ -1747,7 +1747,7 @@ export class World {
 				});
 		}
 
-		// 点の ポップアップ
+		// 点のポップアップ
 		for (const pu of this.popups)
 			text(c, pu.text, pu.x - this.camX, pu.y - this.camY - 4 - pu.t * 0.4, {
 				size: 7,
@@ -1755,7 +1755,7 @@ export class World {
 				color: pu.t > 30 ? "#ffffff88" : "#ffffff",
 			});
 
-		// 扉の 案内
+		// 扉の案内
 		const d = this.nearDoor;
 		if (d && this.result === "play")
 			text(c, "↑ ENTER", d.cx - this.camX, d.y - this.camY - 14, {
@@ -1763,7 +1763,7 @@ export class World {
 				align: "center",
 			});
 
-		// 中ボスの かべ（画面の 左右の はしが ちらちら 光る）
+		// 中ボスの壁（画面の左右の端がちらちら光る）
 		const lk = this.lock;
 		if (lk) {
 			c.fillStyle = Math.floor(this.t / 6) % 2 ? "#ff6a8a88" : "#ffb0c055";
@@ -1771,7 +1771,7 @@ export class World {
 			c.fillRect(lk.x1 - this.camX - 3, 0, 3, H);
 		}
 
-		// ボスの 体力
+		// ボスの体力
 		const b = this.boss;
 		if (b?.active) {
 			const bw = 150;
@@ -1784,7 +1784,7 @@ export class World {
 			roundRect(c, bx, H - 12, (bw * Math.max(0, b.hp)) / b.maxHp, 4, 2);
 		}
 
-		// 見出し（ステージ名・コピーした 能力・ボス・クリア）
+		// 見出し（ステージ名・コピーした能力・ボス・クリア）
 		const bn = this.banner;
 		if (bn) {
 			const k = Math.min(1, bn.t / 8);
@@ -1807,8 +1807,8 @@ export class World {
 	}
 }
 
-/** ステージを またいで 持ちこす もの */
-/** HUD に ドット絵の アイコンを 大きく（基準点が まんなか） */
+/** ステージをまたいで持ちこすもの */
+/** HUDにドット絵のアイコンを大きく（基準点が真ん中） */
 const hudIcon = (
 	c: CanvasRenderingContext2D,
 	s: { img: HTMLCanvasElement; ax: number; ay: number },
@@ -1832,7 +1832,7 @@ export interface Carry {
 	helper: Ability | null;
 }
 
-/** ボス（bosses.ts）が もつ もの。体力の バーと なかまの ねらいに 使う */
+/** ボス（bosses.ts）が持つもの。体力のバーとなかまの狙いに使う */
 export interface BossLike extends Entity {
 	readonly maxHp: number;
 	readonly angry: boolean;

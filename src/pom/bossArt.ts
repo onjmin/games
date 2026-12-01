@@ -1,13 +1,13 @@
-// ボスの ドット絵（ぜんぶ コードで 描く。画像ファイルは 使わない）。
+// ボスのドット絵（全部コードで描く。画像ファイルは使わない）。
 //
-// ゴロンガは art.ts の bossSprite を そのまま 使う。ここは あたらしい 4体と、ボスが 出す もの。
-// - ポヨタケ：バネキノコの おおきな キノコ。かさは バネと おなじ 赤と 白の みずたま
-// - シオマネキング：かたほうだけ 大きな はさみの かに（しおまねき）。こうらは みずいろ
-// - フブキザル：ヤツデの うちわを もった 白い 雪ざる。かおが 赤い
-// - ヨウガンウパ：せなかに 岩を しょった 溶岩の ウーパールーパー。えらが ちらちら 光る
+// ゴロンガは art.ts の bossSprite をそのまま使う。ここは新しい4体と、ボスが出すもの。
+// - ポヨタケ：バネキノコの大きなキノコ。かさはバネと同じ赤と白の水玉
+// - シオマネキング：片方だけ大きなはさみのカニ（シオマネキ）。甲羅は水色
+// - フブキザル：ヤツデのうちわを持った白い雪ザル。顔が赤い
+// - ヨウガンウパ：背中に岩を背負った溶岩のウーパールーパー。えらがちらちら光る
 //
-// どれも 左むきに 描く（右むきは drawSprite の flip）。ふちは #2a2d3a、光は 左上から。
-// 作った 絵は 1回だけ 作って 覚えておく。
+// どれも左向きに描く（右向きは drawSprite の flip）。ふちは #2a2d3a、光は左上から。
+// 絵は1回だけ作って覚えておく。
 
 import { Pix, type Sprite, sprite } from "../shared/pixel";
 
@@ -15,7 +15,7 @@ const OL = "#2a2d3a";
 
 type Pick = (nx: number, ny: number) => string | null;
 
-/** 体の 塗り：左上から 光が 当たる 陰影 */
+/** 体の塗り：左上から光が当たる陰影 */
 const shade =
 	(body: string, sh: string, hi: string): Pick =>
 	(nx, ny) => {
@@ -24,7 +24,7 @@ const shade =
 		return body;
 	};
 
-/** ふわふわの 毛：ふちが 少し ぎざぎざ。かげは ふちの 右下だけ */
+/** ふわふわの毛：ふちが少しぎざぎざ。影はふちの右下だけ */
 const fur =
 	(body: string, sh: string, hi: string, n = 9, k = 0.05): Pick =>
 	(nx, ny) => {
@@ -45,7 +45,7 @@ const memo = (key: string, make: () => Sprite): Sprite => {
 	return s;
 };
 
-/** ふちを 付けて 絵に する。white は 当たった ときの 白い 光 */
+/** ふちを付けて絵にする。white は当たったときの白い光 */
 const finish = (
 	p: Pix,
 	white: boolean,
@@ -57,7 +57,7 @@ const finish = (
 	return sprite(white ? p.silhouette("#ffffff") : p, ax, ay);
 };
 
-/** 2ドットの 太い 線 */
+/** 2ドットの太い線 */
 const thick = (
 	p: Pix,
 	x0: number,
@@ -69,7 +69,7 @@ const thick = (
 	p.line(x0, y0, x1, y1, c).line(x0 + 1, y0, x1 + 1, y1, c);
 };
 
-/** まるい ものを 線に そって ならべた 腕・足 */
+/** 丸いものを線に沿って並べた腕・足 */
 const limb = (
 	p: Pix,
 	x0: number,
@@ -84,10 +84,10 @@ const limb = (
 		p.ellipse(x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n, r, r, c);
 };
 
-/** かお：ふつう・おこる（黒目が 赤い）・目が まわる（×）・さけぶ（口を あける） */
+/** 顔：普通・怒る（黒目が赤い）・目が回る（×）・叫ぶ（口を開ける） */
 export type Face = "normal" | "angry" | "dizzy" | "shout";
 
-/** 白目と 黒目（左を 見る） */
+/** 白目と黒目（左を見る） */
 const eyes = (
 	p: Pix,
 	pts: [number, number][],
@@ -115,7 +115,7 @@ const eyes = (
 	}
 };
 
-/** おこった まゆ（2つの 目の まんなかへ さがる） */
+/** 怒った眉（2つの目の真ん中へ下がる） */
 const brows = (
 	p: Pix,
 	a: [number, number],
@@ -159,11 +159,11 @@ const makeKinoko = (
 	const tilt = pose === "tiltL" ? -2 : pose === "tiltR" ? 2 : 0;
 	const X = (u: number) => X0 + u * sx;
 	const Y = (v: number) => G - v * sy;
-	// くつ
+	// 靴
 	const shoe = shade("#9a6a44", "#6e4a2e", "#c89a70");
 	p.ellipse(X(-9), G - 2.4, 5.2 * sx, 2.6, shoe);
 	p.ellipse(X(9), G - 2.4, 5.2 * sx, 2.6, shoe);
-	// からだ（キノコの え）
+	// 体（キノコの柄）
 	p.ellipse(
 		X(0),
 		Y(13.5),
@@ -171,14 +171,14 @@ const makeKinoko = (
 		13 * sy,
 		shade("#fbf0d8", "#dcc8a4", "#ffffff"),
 	);
-	// かさの うらの ひだ
+	// かさの裏のひだ
 	const cy = Y(30);
 	const rx = 25 * sx;
 	const ry = 17 * sy;
 	p.ellipse(X(0) + tilt * 0.5, cy + ry * 0.3, rx * 0.78, 3.6 * sy, (nx) =>
 		Math.floor((nx + 1) * 9) % 2 === 0 ? "#ead2ae" : "#c8a882",
 	);
-	// かさ：バネキノコと おなじ 赤と 白の みずたま（おこると こい 赤）
+	// かさ：バネキノコと同じ赤と白の水玉（怒ると濃い赤）
 	const [cb, cs, ch] = hot
 		? ["#ff4a3a", "#c42a2a", "#ffa090"]
 		: ["#ff5a7a", "#d83a5a", "#ffa8bc"];
@@ -198,7 +198,7 @@ const makeKinoko = (
 		if ((nx + 0.42) ** 2 + (ny + 0.6) ** 2 < 0.03) return ch;
 		return cb;
 	});
-	// かお（左むきなので 少し 左に よせる）
+	// 顔（左向きなので少し左に寄せる）
 	const ey = Y(17.5);
 	const e1: [number, number] = [X(-7.5), ey];
 	const e2: [number, number] = [X(1.5), ey];
@@ -247,7 +247,7 @@ export type KaniPose =
 	| "crouch"
 	| "foam";
 
-/** 大きな はさみ：ang＝さきの むき、open＝ひらき */
+/** 大きなはさみ：ang＝先の向き、open＝開き */
 const pincers = (
 	p: Pix,
 	cx: number,
@@ -282,7 +282,7 @@ const pincers = (
 			],
 			s < 0 ? cb : cs,
 		);
-		// うちがわの ぎざぎざ
+		// 内側のぎざぎざ
 		for (let k = 5; k < len - 3; k += 3)
 			p.set(
 				bx + Math.cos(a) * k - Math.cos(a + (s * Math.PI) / 2) * 2.4,
@@ -305,7 +305,7 @@ const makeKani = (
 	const bx = 62;
 	const by = G - 14 + low;
 	const [sb, ss, sh] = ["#4ab8b8", "#2a8a96", "#b0f0e8"];
-	// あし（左右 3本ずつ）
+	// 脚（左右3本ずつ）
 	const step = pose === "walk" ? 1 : 0;
 	for (let i = 0; i < 3; i++) {
 		const up = (i + step) % 2 === 0 ? 0 : 2;
@@ -316,10 +316,10 @@ const makeKani = (
 			thick(p, kx, ky, bx + s * (20 + i * 6), G - 1 - (up ? 1 : 0), ss);
 		}
 	}
-	// 小さい はさみ（うしろ）
+	// 小さいはさみ（後ろ）
 	p.ellipse(bx + 19, by - 6, 4.4, 3.4, shade("#ffb03a", "#e07a20", "#ffe6a8"));
 	p.set(bx + 23, by - 8, "#ffb03a").set(bx + 24, by - 9, "#ffb03a");
-	// こうら
+	// 甲羅
 	p.ellipse(bx, by, 18, 11, shade(sb, ss, sh));
 	for (const [x, y] of [
 		[-9, -5],
@@ -331,14 +331,14 @@ const makeKani = (
 		[8, 2],
 	])
 		p.set(bx + x, by + y, "#e8d8a0");
-	// にょきっと のびた 目
+	// にょきっと伸びた目
 	thick(p, bx - 8, by - 9, bx - 9, by - 18, ss);
 	thick(p, bx + 1, by - 10, bx + 1, by - 19, ss);
 	const e1: [number, number] = [bx - 9, by - 21];
 	const e2: [number, number] = [bx + 1.5, by - 22];
 	eyes(p, [e1, e2], face, 3, 3.4);
 	brows(p, e1, e2, face);
-	// 口（あわを ふく）
+	// 口（泡を吹く）
 	if (pose === "foam") {
 		for (const [x, y] of [
 			[bx - 20, by - 1],
@@ -350,7 +350,7 @@ const makeKani = (
 		}
 	} else if (face === "shout") p.ellipse(bx - 16, by + 2, 2.4, 2, "#1e3a40");
 	else p.rect(bx - 17, by + 2, 3, 1, "#1e3a40");
-	// 大きな はさみ（前・左）
+	// 大きなはさみ（前・左）
 	let cx = bx - 32;
 	let cy = by - 8;
 	let ang = Math.PI + 0.25;
@@ -390,7 +390,7 @@ export type FubukiPose =
 	| "crouch"
 	| "leap";
 
-/** ヤツデの うちわ：(hx, hy)＝もち手の はし、ang＝葉の むき */
+/** ヤツデのうちわ：(hx, hy)＝持ち手の端、ang＝葉の向き */
 const leafFan = (p: Pix, hx: number, hy: number, ang: number): void => {
 	const bx = hx + Math.cos(ang) * 9;
 	const by = hy + Math.sin(ang) * 9;
@@ -433,14 +433,14 @@ const makeFubuki = (
 	const X0 = 46;
 	const sq = pose === "crouch" ? 0.84 : pose === "leap" ? 1.05 : 1;
 	const Y = (v: number) => G - v * sq;
-	// 毛は 灰いろがかった ベージュ、頭と かたに 雪が つもっている
+	// 毛は灰色がかったベージュ、頭と肩に雪が積もっている
 	const furP = fur("#ddd3c6", "#a8998a", "#f2ede6");
 	const armP = fur("#ddd3c6", "#a8998a", "#f2ede6", 5, 0.12);
 	const snowP = fur("#ffffff", "#d6e2f4", "#ffffff", 11, 0.1);
 	const [kb, ks, kh] = hot
 		? ["#ff4a4a", "#c82e36", "#ff9a8a"]
 		: ["#f06464", "#c84444", "#ff9e90"];
-	// うしろの 手の うちわ
+	// 後ろの手のうちわ
 	const fanFront = pose === "raise" || pose === "fan1" || pose === "fan2";
 	if (!fanFront) {
 		const hx = X0 + 15;
@@ -448,7 +448,7 @@ const makeFubuki = (
 		leafFan(p, hx, hy, -Math.PI / 2 + (pose === "crouch" ? 0.55 : 0.3));
 		limb(p, X0 + 8, Y(24), hx, hy, 2.6, armP);
 	}
-	// あし
+	// 足
 	const foot = shade("#e08a80", "#b86a62", "#ffb8a8");
 	if (pose === "leap") {
 		p.ellipse(X0 - 7, Y(4), 4.4, 2.6, foot);
@@ -457,20 +457,20 @@ const makeFubuki = (
 		p.ellipse(X0 - 7, G - 2.2, 4.8, 2.4, foot);
 		p.ellipse(X0 + 8, G - 2.2, 4.8, 2.4, foot);
 	}
-	// からだ（かたに 雪）
+	// 体（肩に雪）
 	p.ellipse(X0 + 2, Y(16), 16, 14.5 * sq, furP);
 	p.ellipse(X0 + 4, Y(26), 10, 4, (_nx, ny) => (ny > 0.2 ? null : "#ffffff"));
 	// 耳
 	p.ellipse(X0 - 14, Y(35), 2.2, 2.6, shade(kb, ks, kh));
 	p.ellipse(X0 + 10, Y(36), 2.2, 2.6, shade(kb, ks, kh));
-	// あたま（てっぺんに 雪の ぼうし）
+	// 頭（てっぺんに雪の帽子）
 	p.ellipse(X0 - 2, Y(35), 13, 12, furP);
 	p.ellipse(X0 - 1, Y(42), 11, 6.5, snowP);
-	// 赤い かお（ハートの かたち）
+	// 赤い顔（ハートの形）
 	p.ellipse(X0 - 9, Y(33), 4.6, 5.4, shade(kb, ks, kh));
 	p.ellipse(X0 - 3, Y(33), 4.6, 5.4, shade(kb, ks, kh));
 	p.ellipse(X0 - 6, Y(30), 6, 4.6, shade(kb, ks, kh));
-	// さるの 目：白目の ない まるい 黒目
+	// サルの目：白目のない丸い黒目
 	const ey = Math.round(Y(34));
 	for (const ex of [X0 - 10, X0 - 4]) {
 		p.rect(ex - 1, ey - 3, 4, 1, ks);
@@ -517,7 +517,7 @@ const makeFubuki = (
 		p.rect(mx - 2, my + 1, 4, 1, M);
 		p.set(mx - 3, my, M).set(mx + 2, my, M);
 	}
-	// 前の 手（かおに かからない ように 体の 前から 出す）
+	// 前の手（顔にかからないように体の前から出す）
 	const sx = X0 - 12;
 	const sy = Y(21);
 	switch (pose) {
@@ -613,7 +613,7 @@ const makeMagma = (
 		],
 		b0,
 	);
-	// あし
+	// 足
 	const la = pose === "walk1" ? 2 : pose === "walk2" ? -2 : 0;
 	if (pose === "leap") {
 		p.ellipse(X0 - 7, Y(5), 4, 2.6, skin);
@@ -622,11 +622,11 @@ const makeMagma = (
 		p.ellipse(X0 - 8 + la, G - 2.5, 4, 2.6, skin);
 		p.ellipse(X0 + 12 - la, G - 2.5, 4, 2.6, skin);
 	}
-	// からだ（おなかは 黄色）
+	// 体（おなかは黄色）
 	p.ellipse(X0 + 4, Y(11), 16, 9 * sq, (nx, ny) =>
 		ny > 0.42 ? belly : skin(nx, ny),
 	);
-	// せなかの 岩（ひびが 光る）
+	// 背中の岩（ひびが光る）
 	p.ellipse(X0 + 6, Y(17.5), 9.5, 3.6, (_nx, ny) =>
 		ny > 0.3 ? null : "#3a2a2e",
 	);
@@ -640,7 +640,7 @@ const makeMagma = (
 	p.set(X0 + 14, Y(11), glow)
 		.set(X0 - 1, Y(8), glow)
 		.set(X0 + 9, Y(6), glow);
-	// えら（頭の うしろに 3本。ふさふさ。おこると 白く 光る）
+	// えら（頭の後ろに3本。ふさふさ。怒ると白く光る）
 	const gx = X0 - 5;
 	const gy = Y(25);
 	const tuft = hot ? "#ffd04a" : "#ff9a5a";
@@ -665,7 +665,7 @@ const makeMagma = (
 		thick(p, gx, gy, tx, ty, "#e8503a");
 		p.ellipse(tx, ty, 1.8, 1.8, tip);
 	}
-	// あたま（ひらたくて 大きい）
+	// 頭（平たくて大きい）
 	const puff = pose === "puff" ? 1.5 : 0;
 	const hx = X0 - 12;
 	const hy = Y(21);
@@ -708,7 +708,7 @@ export const magmaSprite = (
 		makeMagma(pose, face, hot, white),
 	);
 
-// ───────────────── ボスが 出す もの ─────────────────
+// ───────────────── ボスが出すもの ─────────────────
 
 export type Bit =
 	| "spore"
@@ -729,7 +729,7 @@ export type Bit =
 const makeBit = (kind: Bit, f: number): Sprite => {
 	switch (kind) {
 		case "spore": {
-			// ほうし：ふわふわ ただよう ピンクの たま
+			// 胞子：ふわふわ漂うピンクの玉
 			const p = new Pix(11, 11);
 			p.ellipse(5.5, 5.5, 3.6, 3.6, shade("#ffe8f0", "#ffb8cc", "#ffffff"));
 			const fl =
@@ -753,7 +753,7 @@ const makeBit = (kind: Bit, f: number): Sprite => {
 		}
 		case "sprout":
 		case "sproutSquish": {
-			// コタケ：ほうしから 生えた 小さな バネキノコ（上に のると はねる）
+			// コタケ：胞子から生えた小さなバネキノコ（上に乗ると跳ねる）
 			const sq = kind === "sproutSquish" ? 2 : 0;
 			const p = new Pix(18, 15);
 			p.rect(6, 8 + sq, 6, 6 - sq, "#fbf0d8");
@@ -769,7 +769,7 @@ const makeBit = (kind: Bit, f: number): Sprite => {
 			return sprite(p, 9, 14);
 		}
 		case "shock": {
-			// じひびき：地面を はしる 波
+			// 地響き：地面を走る波
 			const p = new Pix(14, 11);
 			p.ellipse(7, 11, 6.5, 8.5, (nx, ny) =>
 				nx * nx + ny * ny > 0.45 ? (f ? "#ffffff" : "#eaf6d8") : null,
@@ -779,7 +779,7 @@ const makeBit = (kind: Bit, f: number): Sprite => {
 			return sprite(p, 7, 11);
 		}
 		case "clam": {
-			// アサリ：はさみで はじきとばす 貝がら
+			// アサリ：はさみで弾き飛ばす貝殻
 			const p = new Pix(13, 11);
 			p.ellipse(6.5, 6, 5.6, 4.6, (nx, ny) =>
 				Math.floor((Math.atan2(ny - 1.1, nx) + Math.PI) * 4) % 2 === 0
@@ -793,7 +793,7 @@ const makeBit = (kind: Bit, f: number): Sprite => {
 			return sprite(p, 6.5, 6);
 		}
 		case "bubble": {
-			// あわ（すきとおった わ）
+			// 泡（透き通った輪）
 			const p = new Pix(13, 13);
 			p.ellipse(6.5, 6.5, f ? 4.6 : 5, f ? 5.2 : 5, (nx, ny) => {
 				const d = nx * nx + ny * ny;
@@ -814,7 +814,7 @@ const makeBit = (kind: Bit, f: number): Sprite => {
 			return sprite(p, 6.5, 6.5);
 		}
 		case "clump": {
-			// ふぶきの かたまり（うちわの 風に のって とぶ）
+			// 吹雪の塊（うちわの風に乗って飛ぶ）
 			const p = new Pix(13, 10);
 			p.ellipse(5, 5.5, 4, 3.4, "#ffffff");
 			p.ellipse(8.5, 5, 3.4, 3, "#ffffff");
@@ -825,7 +825,7 @@ const makeBit = (kind: Bit, f: number): Sprite => {
 			return sprite(p, 6.5, 5);
 		}
 		case "ice": {
-			// つららの かけら（地面に ささった 氷）
+			// つららのかけら（地面に刺さった氷）
 			const p = new Pix(13, 12);
 			p.poly(
 				[
@@ -842,7 +842,7 @@ const makeBit = (kind: Bit, f: number): Sprite => {
 			return sprite(p, 6.5, 6);
 		}
 		case "icicle": {
-			// 大きな つらら（上が 基準）
+			// 大きなつらら（上が基準）
 			const p = new Pix(13, 21);
 			p.poly(
 				[
@@ -882,7 +882,7 @@ const makeBit = (kind: Bit, f: number): Sprite => {
 			return sprite(p, 7.5, 7.5);
 		}
 		case "blob": {
-			// 溶岩の しずく
+			// 溶岩のしずく
 			const p = new Pix(10, 11);
 			p.ellipse(5, 6.5, 3.2, 3.4, (nx, ny) =>
 				nx * nx + ny * ny < 0.3 ? "#ffe080" : "#ffb03a",
@@ -892,7 +892,7 @@ const makeBit = (kind: Bit, f: number): Sprite => {
 			return sprite(p, 5, 6);
 		}
 		case "ember": {
-			// 地面で もえている（まだ あつい）
+			// 地面で燃えている（まだ熱い）
 			const p = new Pix(15, 10);
 			p.ellipse(7.5, 7, 6, 2.4, (nx) =>
 				Math.abs(nx) < 0.4 ? "#ffe080" : "#ff7a2a",
@@ -915,7 +915,7 @@ const makeBit = (kind: Bit, f: number): Sprite => {
 			return sprite(p, 7.5, 6);
 		}
 		case "cinder": {
-			// さめて かたまった 溶岩の 石（すいこめる）
+			// 冷めて固まった溶岩の石（吸いこめる）
 			const p = new Pix(13, 11);
 			p.ellipse(6.5, 5.8, 5, 4, shade("#6a5a5e", "#3e3236", "#8a7a7e"));
 			p.set(5, 6, "#ff7a2a").set(8, 4, "#a84a2a");
