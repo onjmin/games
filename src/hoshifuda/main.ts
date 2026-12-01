@@ -10,6 +10,7 @@ import { bgm, isMuted, setMuted, unlockAudio } from "../shared/audio";
 import { chooseAction, chooseMulligan, LEVEL_NAME, type Level } from "./ai";
 import { artImg, bigArtUrl, leaderUrl, warmArt } from "./art";
 import { CARD_LIST, DECKS, LEADERS, leaderOf, SKILLS } from "./cards";
+import type { CustomHost } from "./custom";
 import { renderDeck } from "./deck";
 import {
 	type Action,
@@ -92,6 +93,14 @@ const saveProf = () => saveProfile(prof);
 
 addEventListener("pointerdown", () => unlockAudio());
 
+/** オリカの召喚ボイス */
+const playVoice = (src: string) => {
+	if (isMuted()) return;
+	const a = new Audio(src);
+	a.volume = 0.9;
+	a.play().catch(() => {});
+};
+
 // ───────── カードの説明 ─────────
 
 const describe = (d: CardDef, cost = d.cost): string => {
@@ -173,6 +182,7 @@ const showHome = () => {
 				<option value="0.55"${settings.speed < 1 ? " selected" : ""}>はやい</option>
 			</select></label>
 			<a class="btn" href="${import.meta.env.BASE_URL}">ソフト棚へ</a>
+			${import.meta.env.DEV ? `<button class="btn" id="custom">オリカ作成</button>` : ""}
 		</div>
 		<p class="credit">モンスター素材：<a href="https://xn--zckm7hwc3bw468bgeql23b.jp/" target="_blank" rel="noopener">無料モンスター素材屋 ～商用OKの敵キャラ立ち絵フリー素材～</a></p>
 	</div>
@@ -191,7 +201,19 @@ const showHome = () => {
 		setMuted(!isMuted());
 		q("#mute").textContent = isMuted() ? "🔇" : "🔊";
 	};
+	if (import.meta.env.DEV)
+		q("#custom").onclick = () =>
+			void import("./custom").then((m) => m.renderCustom(customHost()));
 };
+
+/** オリカ作成の画面にわたすもの */
+const customHost = (): CustomHost => ({
+	app,
+	prof,
+	save: saveProf,
+	back: showHome,
+	test: (t) => void startMatch(false, t),
+});
 
 /** 対戦のまえ：リーダー（デッキ）をえらぶ */
 const pickLeader = (ranked: boolean) => {
@@ -306,10 +328,32 @@ const ptOf = (r: Ref): fx.Pt | null => {
 const randomCls = (): Cls =>
 	LEADERS[Math.floor(Math.random() * LEADERS.length)].cls;
 
-const startMatch = async (rk: boolean) => {
+/** オリカのテスト対戦（リーダー・デッキ・最初の手札に入れるカード） */
+export interface TestRun {
+	cls: Cls;
+	deck: string[];
+	hand: string[];
+}
+let testRun: TestRun | undefined;
+
+/** 最初の手札にカードを入れる（山札のカードと入れかえる） */
+const putInHand = (game: Game, ids: string[]) => {
+	const p = game.p[0];
+	for (const id of ids) {
+		if (p.hand.some((h) => h.id === id)) continue;
+		const di = p.deck.indexOf(id);
+		const k = p.hand.findIndex((h) => !ids.includes(h.id));
+		if (di < 0 || k < 0) continue;
+		p.deck[di] = p.hand[k].id;
+		p.hand[k] = { id, cost: card(id).cost };
+	}
+};
+
+const startMatch = async (rk: boolean, test?: TestRun) => {
 	matchId++;
 	const my = matchId;
 	ranked = rk;
+	testRun = test;
 	let cpuDeck: string[];
 	if (rk) {
 		// ランクが上がるほどCPUがかしこく、デッキも完成形になる
@@ -322,19 +366,15 @@ const startMatch = async (rk: boolean) => {
 		level = settings.level;
 		cpuDeck = DECKS[cpuCls];
 	}
-	const myDeck = playDeck(prof, settings.me);
+	const myCls = test?.cls ?? settings.me;
+	const myDeck = test?.deck ?? playDeck(prof, settings.me);
 	warmArt([...myDeck, ...cpuDeck, ...TOKEN_IDS]);
 	fx.setSpeed(settings.speed);
 	fx.setRush(false);
 	fx.clearFx();
-	g = new Game(
-		settings.me,
-		myDeck,
-		cpuCls,
-		cpuDeck,
-		(Math.random() * 2 ** 32) >>> 0,
-	);
+	g = new Game(myCls, myDeck, cpuCls, cpuDeck, (Math.random() * 2 ** 32) >>> 0);
 	g.setup();
+	if (test) putInHand(g, test.hand);
 	g.mulligan(1, chooseMulligan(g, 1));
 	vg = g;
 	shown.mana = [0, 0];
@@ -960,6 +1000,7 @@ const play = async (evs: Ev[]): Promise<void> => {
 			case "play": {
 				const d = card(e.id);
 				const tgt = e.target ? ptOf(e.target) : null;
+				if (d.type !== "unit" && d.voice) playVoice(d.voice);
 				if (e.side === 0) {
 					const handEl = document.querySelector(`#board [data-h="${e.h}"]`);
 					if (d.type === "unit") {
@@ -1015,6 +1056,7 @@ const play = async (evs: Ev[]): Promise<void> => {
 				if (!el) break;
 				const d = card(e.id);
 				const c = clsColor(d);
+				if (e.hand && d.voice) playVoice(d.voice);
 				if (e.hand && d.legend) {
 					// レジェンドレアだけキャラの絵がすべりこむカットイン
 					el.style.visibility = "hidden";
@@ -1714,8 +1756,14 @@ const gameOver = async () => {
 		}, fx.ms(900));
 	}
 	(ov.querySelector("#again") as HTMLElement).onclick = () =>
-		void startMatch(ranked);
+		void startMatch(ranked, testRun);
 	(ov.querySelector("#home") as HTMLElement).onclick = showHome;
 };
 
-showHome();
+// オリカは開発サーバー（pnpm dev）のときだけ読みこむ。ビルドには入らない
+if (import.meta.env.DEV)
+	void import("./custom").then((m) => {
+		m.initCustom(prof, saveProf);
+		showHome();
+	});
+else showHome();

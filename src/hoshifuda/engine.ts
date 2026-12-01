@@ -103,6 +103,10 @@ export interface CardDef {
 	onAttack?: Effect;
 	/** CPUの見つもりに足す値（毎ターンの効果など） */
 	aiValue?: number;
+	/** オリカの絵・大きな絵・召喚ボイス（外部URLか data: URI） */
+	art?: string;
+	bigArt?: string;
+	voice?: string;
 }
 
 export interface SkillDef {
