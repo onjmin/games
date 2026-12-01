@@ -60,8 +60,11 @@ export class Control {
 			this.touch = false;
 			this.mx = e.clientX;
 			this.my = e.clientY;
-			if (e.button === 0) this.left = true;
-			if (e.button === 2) this.right = true;
+			this.readButtons(e);
+			// 画面の外で離しても届くように
+			try {
+				target.setPointerCapture(e.pointerId);
+			} catch {}
 		});
 		addEventListener("pointermove", (e) => {
 			if (e.pointerType === "touch") {
@@ -82,6 +85,7 @@ export class Control {
 			}
 			this.mx = e.clientX;
 			this.my = e.clientY;
+			this.readButtons(e);
 		});
 		const up = (e: PointerEvent) => {
 			if (e.pointerType === "touch") {
@@ -89,11 +93,19 @@ export class Control {
 				if (this.aim?.id === e.pointerId) this.aim = null;
 				return;
 			}
-			if (e.button === 0) this.left = false;
-			if (e.button === 2) this.right = false;
+			this.readButtons(e);
 		};
 		addEventListener("pointerup", up);
 		addEventListener("pointercancel", up);
+	}
+
+	/**
+	 * 押しているマウスのボタンを読む。左右を重ねて押すと、2つめのボタンの押す・離すは
+	 * pointerdown / pointerup ではなく pointermove で来るので、毎回 buttons から読みなおす
+	 */
+	private readButtons(e: PointerEvent): void {
+		this.left = (e.buttons & 1) !== 0;
+		this.right = (e.buttons & 2) !== 0;
 	}
 
 	/** このフレームに押されたキー（1回だけ返す） */
