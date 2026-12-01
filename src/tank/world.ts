@@ -742,9 +742,9 @@ export class World {
 		if (t.autoSpin) t.angle += 0.035;
 		else t.angle = Math.atan2(t.aimY - t.y, t.aimX - t.x);
 
-		// 回復：ふだんは少しずつ、しばらく当たらないと一気に
+		// 回復：ふだんは少しずつ、30秒当たらないと一気に（1秒に最大体力の10%）
 		t.calm++;
-		const reg = n.regen + (t.calm > 600 ? 0.12 : 0);
+		const reg = n.regen + (t.calm > 30 * 60 ? 0.1 : 0);
 		t.hp = Math.min(t.maxHp, t.hp + (t.maxHp * reg) / 60);
 		if (t.hitT > 0) t.hitT--;
 
