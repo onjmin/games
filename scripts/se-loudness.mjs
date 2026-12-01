@@ -1,7 +1,7 @@
-// 星札デュエルの効果音の大きさ（ラウドネス）を測り、src/hoshifuda/sound.ts の LOUD の表を書きかえる。
-//   node scripts/hoshifuda-loudness.mjs [--dry-run]
+// 効果音の大きさ（ラウドネス）を測り、src/<id>/sound.ts の LOUD の表を書きかえる（鳴らし方は src/shared/sfx.ts）。
+//   node scripts/se-loudness.mjs <ソフトのid（hoshifuda・pom）> [--dry-run]
 //
-// - sound.ts の def("<id>", ...) の素材を public/hoshifuda/se/<id>.mp3 から読む。
+// - src/<ソフトのid>/*.ts の def("<id>", ...) の素材を public/<ソフトのid>/se/<id>.mp3 から読む。
 //   なければ RPGEN（rpgen-search の CDN）から取ってきてそこに置く（素材を足すときはこれで落とせる）。
 // - ffmpeg で 48 kHz・ステレオにして ebur128（EBU R128 / ITU-R BS.1770）で M-max と true peak を測る。
 //   モノラルは L=R にする（ゲームでは Web Audio が左右に同じ大きさで鳴らすため。-ac 2 だと 3 dB 下がってしまう）。
@@ -13,13 +13,21 @@
 // ffmpeg と ffprobe が PATH に要る。
 
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+	existsSync,
+	mkdirSync,
+	readdirSync,
+	readFileSync,
+	writeFileSync,
+} from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const SRC = join(ROOT, "src/hoshifuda/sound.ts");
-const CACHE = join(ROOT, "public/hoshifuda/se");
+const GAME = process.argv.slice(2).find((a) => !a.startsWith("--"));
+if (!GAME) throw new Error("ソフトのid（hoshifuda・pom）を書いてください");
+const SRC = join(ROOT, `src/${GAME}/sound.ts`);
+const CACHE = join(ROOT, `public/${GAME}/se`);
 const BEGIN = "// <loudness>";
 const END = "// </loudness>";
 const RATE = 48000;
@@ -37,7 +45,15 @@ const run = (cmd, argv, binary = false) => {
 const round = (x) => Math.round(x * 10) / 10;
 
 const src = readFileSync(SRC, "utf8");
-const ids = [...new Set([...src.matchAll(/def\("([\w-]+)"/g)].map((m) => m[1]))];
+// def("<id>", ...) は sound.ts のほか、同じソフトのほかのファイル（ボス・ミニゲーム）にもある
+const dir = join(ROOT, `src/${GAME}`);
+const all = readdirSync(dir)
+	.filter((f) => f.endsWith(".ts"))
+	.map((f) => readFileSync(join(dir, f), "utf8"))
+	.join("\n");
+const ids = [
+	...new Set([...all.matchAll(/def\(\s*"([\w-]+)"/g)].map((m) => m[1])),
+];
 // 素材名（いまの表のコメント）はそのまま残す
 const names = Object.fromEntries(
 	[...src.matchAll(/^\s*"?([\w-]+)"?: \[[^\]]*\], \/\/ (.+)$/gm)].map((m) => [
@@ -135,7 +151,9 @@ for (const id of ids) {
 	const L = round(mmax + 10 * Math.log10(400 / act));
 	const head = Math.round(Math.max(0, first - 0.01) * 1000);
 	rows.push({ id, L, tp: round(tp), head });
-	console.log(`${id}\tL ${L}\tTP ${round(tp)}\t頭 ${head} ms\t${names[id] ?? ""}`);
+	console.log(
+		`${id}\tL ${L}\tTP ${round(tp)}\t頭 ${head} ms\t${names[id] ?? ""}`,
+	);
 }
 
 const key = (id) => (/^[A-Za-z_$][\w$]*$/.test(id) ? id : `"${id}"`);

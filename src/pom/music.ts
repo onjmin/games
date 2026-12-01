@@ -21,11 +21,16 @@ interface Track {
 	bars: string[];
 }
 
-const build = (tempo: number, drum: string, tracks: Track[]): string => {
+const build = (
+	tempo: number,
+	drum: string,
+	tracks: Track[],
+	volume: number,
+): string => {
 	const decl = [
 		"#inst=retro_game",
 		`#drum=${drum}`,
-		"#volume=30",
+		`#volume=${volume}`,
 		"#mode=simple",
 		...tracks.map((t, i) => `#t${i}inst=${t.inst}`),
 	].join("");
@@ -34,6 +39,24 @@ const build = (tempo: number, drum: string, tracks: Track[]): string => {
 		.join("");
 	return `${decl};${body}#end;`;
 };
+
+// ■ 大きさ（ラウドネス）
+// ゲームの中の出力（ミュートなし）を BS.1770 の K 特性で 30 秒測った I（ゲート付きの平均）を -23 LUFS にそろえる
+// （星札デュエルと同じ。効果音の目標は sound.ts）。#volume は振幅に比例するので、
+// 新しい volume = 30 × 10^((-23 − 30 のときの I) / 20)。曲や楽器をかえたら測りなおす。
+// | 曲           | 30 のときの I | volume | 直した後 |
+// |--------------|---------------|--------|----------|
+// | そよかぜ草原 | -27.1         | 48     | -23.0    |
+// | 潮風の岬     | -27.1         | 48     | -23.0    |
+// | 吹雪の山     | -27.2         | 49     | -22.9    |
+// | 炎の山       | -27.7         | 52     | -22.8    |
+// | 古い遺跡     | -27.4         | 50     | -22.9    |
+// | ボス         | -27.1         | 48     | -23.0    |
+// | わたげ       | -27.3         | 49     | -23.0    |
+// | つり         | -28.2         | 55     | -23.0    |
+// | そり         | -27.4         | 50     | -23.0    |
+// | かざん       | -27.5         | 50     | -23.0    |
+// （2026-12 測定）
 
 // ───────────────── 音とコード ─────────────────
 
@@ -325,6 +348,8 @@ interface Sheet {
 	sub?: Part & { style: "echo" | "arp16" | "hold" };
 	comp: Part & { style: CompStyle };
 	bass: Part & { style: BassStyle };
+	/** 曲全体の音量（#volume=）。ゲームの中で -23 LUFS になるように（上の ■ 大きさ） */
+	volume: number;
 }
 
 const song = (s: Sheet): string => {
@@ -360,7 +385,7 @@ const song = (s: Sheet): string => {
 				.join(""),
 		),
 	});
-	return build(s.tempo, s.drum, tracks);
+	return build(s.tempo, s.drum, tracks, s.volume);
 };
 
 // ───────────────── ステージの曲 ─────────────────
@@ -374,6 +399,7 @@ const MEADOW: Sheet = {
 	title: "そよかぜ草原",
 	tempo: 150,
 	drum: "8beat",
+	volume: 48,
 	chords: [
 		"D6",
 		"G",
@@ -427,6 +453,7 @@ const COVE: Sheet = {
 	title: "潮風の岬",
 	tempo: 128,
 	drum: "bossa",
+	volume: 48,
 	chords: [
 		"F",
 		"Dm7",
@@ -481,6 +508,7 @@ const SNOW: Sheet = {
 	title: "吹雪の山",
 	tempo: 140,
 	drum: "light_backbeat",
+	volume: 49,
 	chords: [
 		"Em7",
 		"Cmaj7",
@@ -535,6 +563,7 @@ const VOLCANO: Sheet = {
 	title: "炎の山",
 	tempo: 164,
 	drum: "16beat",
+	volume: 52,
 	chords: [
 		"Dm",
 		"Bb C",
@@ -588,6 +617,7 @@ const RUINS: Sheet = {
 	title: "古い遺跡",
 	tempo: 124,
 	drum: "light_backbeat",
+	volume: 50,
 	chords: [
 		"Am7",
 		"D7",
@@ -651,6 +681,7 @@ const BOSS: Sheet = {
 	title: "ボス",
 	tempo: 176,
 	drum: "16beat",
+	volume: 48,
 	chords: [
 		"Cm",
 		"Cm",
@@ -708,6 +739,7 @@ const MG_FIELD: Sheet = {
 	title: "わたげ",
 	tempo: 144,
 	drum: "8beat",
+	volume: 49,
 	chords: ["F", "A7", "Dm7", "Bb C", "F", "D7", "Gm7 C7", "F C7"],
 	lead: {
 		inst: "Flute",
@@ -736,6 +768,7 @@ const MG_SEA: Sheet = {
 	title: "つり",
 	tempo: 112,
 	drum: "bossa",
+	volume: 55,
 	chords: ["Cmaj7", "Am7", "Dm7", "G7", "Cmaj7", "A7", "Dm7 G7", "C G7"],
 	lead: {
 		inst: "Vibraphone",
@@ -763,6 +796,7 @@ const MG_SNOW: Sheet = {
 	title: "そり",
 	tempo: 176,
 	drum: "8beat",
+	volume: 50,
 	chords: ["G", "Em", "C", "D7", "G", "B7", "Em C", "Am D7"],
 	lead: {
 		inst: "Lead 1 (square)",
@@ -791,6 +825,7 @@ const MG_LAVA: Sheet = {
 	title: "かざん",
 	tempo: 184,
 	drum: "16beat",
+	volume: 50,
 	chords: ["Em", "C D", "Em", "Am B7", "Em", "C D", "Am B7", "C B7"],
 	lead: {
 		inst: "Lead 2 (sawtooth)",

@@ -33,7 +33,7 @@ Vite のマルチページ構成で、`src/` がルートです。各ソフト�
 
 ## 素材の方針
 
-- 絵はコードで描く（`src/shared/pixel.ts`）。効果音はその場で合成し、BGM は手書きの MML を @onjmin/dtm で鳴らす（星札デュエルの効果音は RPGEN の素材）。
+- 絵はコードで描く（`src/shared/pixel.ts`）。効果音はその場で合成し、BGM は手書きの MML を @onjmin/dtm で鳴らす（星札デュエルとふわふわポムの効果音は RPGEN の素材）。
 - ダウンロードした素材を使うときは `public/<id>/` に置き、下の「素材提供」に出どころとライセンスを書く。
 - CDN の直リンクは使わない。
 
@@ -101,7 +101,7 @@ pnpm format     # Biome で整形
 
 モンスター素材：[無料モンスター素材屋 ～商用OKの敵キャラ立ち絵フリー素材～](https://xn--zckm7hwc3bw468bgeql23b.jp)
 
-星札デュエルの効果音（`public/hoshifuda/se/`）は [RPGEN](https://rpgen.org/) の素材です（rpgen-search で探したもの。素材名は `src/hoshifuda/sound.ts`）。大きさは `node scripts/hoshifuda-loudness.mjs` で測ってそろえています。
+星札デュエルとふわふわポムの効果音（`public/hoshifuda/se/`・`public/pom/se/`）は [RPGEN](https://rpgen.org/) の素材です（rpgen-search で探したもの。素材名は各ソフトの `sound.ts`）。大きさは `node scripts/se-loudness.mjs <ソフトのid>` で測ってそろえています。
 
 ほかの絵・曲・効果音はこのリポジトリのオリジナルです。
 

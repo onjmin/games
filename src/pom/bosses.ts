@@ -70,7 +70,7 @@ import {
 import { BOUNCE, FLAP, GRAVITY, MAX_FALL, T } from "./consts";
 import { BossRock, Entity } from "./entities";
 import type { RoomDef } from "./level";
-import { se } from "./sound";
+import { def, se } from "./sound";
 import type { World } from "./world";
 
 export type BossKind = "kinoko" | "kani" | "fubuki" | "magma" | "goronga";
@@ -82,21 +82,25 @@ const DIE_T = 110;
 const clamp = (v: number, a: number, b: number): number =>
 	Math.max(a, Math.min(b, v));
 
-/** ボスだけの効果音（sound.ts には足さない） */
+/** ボスだけの効果音（sound.ts の se には足さない。素材の大きさは sound.ts の LOUD） */
 const sfx = {
 	/** ばねをためる */
-	charge: () =>
+	charge: def("mYWx64", "field", () =>
 		tone({ freq: 160, to: 560, dur: 0.45, type: "triangle", vol: 0.16 }),
+	),
 	/** 上から落ちてくる */
-	whistle: () =>
+	whistle: def("7DJdSZ", "field", () =>
 		tone({ freq: 1500, to: 360, dur: 0.55, type: "sine", vol: 0.1 }),
-	spores: () => noise({ dur: 0.5, freq: 500, to: 1800, q: 1.4, vol: 0.12 }),
-	clack: () => {
+	),
+	spores: def("oY6laX", "field", () =>
+		noise({ dur: 0.5, freq: 500, to: 1800, q: 1.4, vol: 0.12 }),
+	),
+	clack: def("AWEsg7", "field", () => {
 		noise({ dur: 0.04, freq: 2600, q: 3, vol: 0.16 });
 		noise({ dur: 0.04, freq: 2100, q: 3, vol: 0.12, at: 0.07 });
-	},
+	}),
 	/** 潮を招く */
-	beckon: () => {
+	beckon: def("wGCfnC", "field", () => {
 		tone({ freq: 660, to: 990, dur: 0.12, type: "triangle", vol: 0.12 });
 		tone({
 			freq: 990,
@@ -106,8 +110,8 @@ const sfx = {
 			vol: 0.12,
 			at: 0.16,
 		});
-	},
-	foam: () => {
+	}),
+	foam: def("Ngz1AX", "field", () => {
 		for (let i = 0; i < 3; i++)
 			tone({
 				freq: 500 + i * 140,
@@ -117,11 +121,19 @@ const sfx = {
 				vol: 0.08,
 				at: i * 0.07,
 			});
-	},
-	pop: () => tone({ freq: 900, to: 1500, dur: 0.05, type: "sine", vol: 0.05 }),
-	rumble: () => noise({ dur: 0.6, freq: 140, to: 320, q: 0.8, vol: 0.22 }),
-	hiss: () => noise({ dur: 0.45, freq: 1800, to: 3200, q: 1, vol: 0.1 }),
-	leap: () => noise({ dur: 0.25, freq: 600, to: 1400, q: 1, vol: 0.14 }),
+	}),
+	pop: def("zVcKAw", "field", () =>
+		tone({ freq: 900, to: 1500, dur: 0.05, type: "sine", vol: 0.05 }),
+	),
+	rumble: def("tGLyTT", "impact", () =>
+		noise({ dur: 0.6, freq: 140, to: 320, q: 0.8, vol: 0.22 }),
+	),
+	hiss: def("lFwisU", "field", () =>
+		noise({ dur: 0.45, freq: 1800, to: 3200, q: 1, vol: 0.1 }),
+	),
+	leap: def("sqE8yJ", "field", () =>
+		noise({ dur: 0.25, freq: 600, to: 1400, q: 1, vol: 0.14 }),
+	),
 };
 
 /** 横へ押す（マスの壁で止まる）。プレイヤーを風で流すときに使う */

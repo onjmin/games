@@ -1,27 +1,15 @@
 // 効果音。RPGEN の素材（rpgen-search で探して public/hoshifuda/se/<id>.mp3 に置いた）を鳴らす。
-// 取れないときと、読みこみが終わる前は、その場で合成した音にかえる。
+// 取れないときと、読みこみが終わる前は、その場で合成した音にかえる（shared/sfx.ts）。
 //
 // ■ 大きさ（ラウドネス）
 // 素材のままだと大きさが 19 LU ほどばらつく（-24〜-5 LUFS）。そこで素材ごとに測った大きさ（LOUD）から、
 // 区分ごとの目標（TARGET。最終出力の LUFS）になるよう倍率をかける。BGM は -23 LUFS（music.ts）を基準にして、
-// 何度も鳴る操作音は小さく、攻撃・回復は BGM より少し大きく、会心の一撃や着地の衝撃はいちばん大きくする
-// （roguelike の data/audio/loudness.ts と同じ考え。Sony ASWG-R001・EBU R128）。
-// - L：48kHz・ステレオ（モノラルは L=R）にして測った M-max（400 ms 窓の最大）。400 ms より短い音は、
-//   鳴っている時間（10 ms ごとに -50 dBFS を超えるか。200〜400 ms に丸める）で 10·log10(400/有音 ms) を足す。
-// - true peak が -1 dBTP を超えないよう、倍率をおさえる。
-// - head：頭の無音（ms）。鳴らすときはとばす（押してからの遅れをなくす）。
-// 素材を足したり替えたりしたら、scripts/hoshifuda-loudness.mjs で測りなおして LOUD を書きかえる。
+// 何度も鳴る操作音は小さく、攻撃・回復は BGM より少し大きく、会心の一撃や着地の衝撃はいちばん大きくする。
+// 測り方は shared/sfx.ts。素材を足したり替えたりしたら、`node scripts/se-loudness.mjs hoshifuda` で
+// 測りなおして LOUD を書きかえる。
 
-import {
-	jingle,
-	noise,
-	playSample,
-	preloadSamples,
-	tone,
-} from "../shared/audio";
-
-const soundUrl = (id: string) =>
-	`${import.meta.env.BASE_URL}hoshifuda/se/${id}.mp3`;
+import { jingle, noise, tone } from "../shared/audio";
+import { type Loud, sampleSfx } from "../shared/sfx";
 
 type Kind = "ui" | "field" | "battle" | "impact" | "jingle";
 
@@ -39,12 +27,8 @@ const TARGET: Record<Kind, number> = {
 	jingle: -24,
 };
 
-/** shared/audio.ts の効果音の音量（0.45）の dB */
-const BUS_DB = 20 * Math.log10(0.45);
-const PEAK_MAX = -1;
-
 /** 測った大きさ [L（LUFS）, true peak（dBTP）, 頭の無音（ms）]。（ ）は RPGEN の素材名 */
-const LOUD: Record<string, [number, number, number]> = {
+const LOUD: Record<string, Loud> = {
 	// <loudness>
 	GklUsK: [-20.2, -15.3, 10], // ﾄﾞﾗｸｴｶｰｿﾙ
 	DkePps: [-17.4, 0.2, 90], // 紙をめくる音
@@ -83,26 +67,8 @@ const LOUD: Record<string, [number, number, number]> = {
 	// </loudness>
 };
 
-/** 目標の大きさにする倍率 */
-const gainOf = (id: string, kind: Kind): number => {
-	const [l, tp] = LOUD[id] ?? [TARGET[kind] - BUS_DB, -20, 0];
-	let db = TARGET[kind] - l - BUS_DB;
-	db = Math.min(db, PEAK_MAX - tp - BUS_DB);
-	db = Math.max(-24, Math.min(12, db));
-	return 10 ** (db / 20);
-};
-
-const urls: string[] = [];
 /** 素材の音（なければ合成の音） */
-const def = (id: string, kind: Kind, synth: () => void): (() => void) => {
-	const url = soundUrl(id);
-	const gain = gainOf(id, kind);
-	const head = (LOUD[id]?.[2] ?? 0) / 1000;
-	urls.push(url);
-	return () => {
-		if (!playSample(url, gain, head)) synth();
-	};
-};
+const def = sampleSfx("hoshifuda/se", TARGET, LOUD);
 
 export const se = {
 	pick: def("GklUsK", "ui", () =>
@@ -241,5 +207,3 @@ export const se = {
 		tone({ freq: 200, dur: 0.1, type: "square", vol: 0.06 }),
 	),
 };
-
-preloadSamples(urls);

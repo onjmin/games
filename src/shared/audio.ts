@@ -1,5 +1,5 @@
 /**
- * 音：効果音はその場で合成（ファイルなし）、BGMは手書きのMMLを @onjmin/dtm で鳴らす。
+ * 音：効果音はその場で合成するか素材のファイルを鳴らし（shared/sfx.ts）、BGMは手書きのMMLを @onjmin/dtm で鳴らす。
  *
  * - AudioContext は1つだけ。スマホの自動再生の制限があるので、最初のキー／タップで作る（unlock）。
  *   それより前に bgm() が呼ばれたら曲を覚えておき、作れたところで鳴らす。
@@ -233,10 +233,15 @@ export const preloadSamples = (urls: string[]): void => {
 };
 
 /**
- * 効果音のファイルを鳴らす。gain は倍率、offset は飛ばす頭の秒数（無音）。
+ * 効果音のファイルを鳴らす。gain は倍率、offset は飛ばす頭の秒数（無音）、rate は速さ（音の高さもかわる）。
  * 鳴らせなかったら false（まだ読みこみ中・取れなかった）。
  */
-export const playSample = (url: string, gain = 1, offset = 0): boolean => {
+export const playSample = (
+	url: string,
+	gain = 1,
+	offset = 0,
+	rate = 1,
+): boolean => {
 	if (!ctx || !sfxBus) return false;
 	const b = sampleBufs.get(url);
 	if (!(b instanceof AudioBuffer)) {
@@ -245,6 +250,7 @@ export const playSample = (url: string, gain = 1, offset = 0): boolean => {
 	}
 	const src = ctx.createBufferSource();
 	src.buffer = b;
+	src.playbackRate.value = rate;
 	const g = ctx.createGain();
 	g.gain.value = gain;
 	src.connect(g).connect(sfxBus);

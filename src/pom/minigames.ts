@@ -38,6 +38,7 @@ import {
 import { H, T, W } from "./consts";
 import { type FishKind, mgArt, mgIcon } from "./minigameArt";
 import { MG_BGM } from "./music";
+import { def } from "./sound";
 import { text } from "./text";
 
 export type GameKind = "watage" | "tsuri" | "sori" | "kazan" | "taiko";
@@ -86,77 +87,118 @@ const shuffle = (s: string): string => {
 	return a.join("");
 };
 
-// ───────── 効果音（その場で合成） ─────────
+// ───────── 効果音（RPGEN の素材。大きさは sound.ts の LOUD でそろえる） ─────────
+
+const comboSe = def("ouzlG6", "field", (rate) =>
+	tone({ freq: 660 * rate, dur: 0.07, vol: 0.05, at: 0.04 }),
+);
 
 const sfx = {
-	count: () => tone({ freq: 660, dur: 0.08, vol: 0.08 }),
-	go: () => jingle(["c6", "g6"], 0.06, { vol: 0.09, hold: 4 }),
-	finish: () => jingle(["g5", "c6", "e6", "g6"], 0.07, { vol: 0.09, hold: 6 }),
-	tick: () => tone({ freq: 1600, dur: 0.03, vol: 0.05 }),
-	star: () => {
+	count: def("C2JSQa", "ui", () => tone({ freq: 660, dur: 0.08, vol: 0.08 })),
+	go: def("2MfY6z", "jingle", () =>
+		jingle(["c6", "g6"], 0.06, { vol: 0.09, hold: 4 }),
+	),
+	finish: def("th6yCr", "jingle", () =>
+		jingle(["g5", "c6", "e6", "g6"], 0.07, { vol: 0.09, hold: 6 }),
+	),
+	tick: def("HxjVKT", "ui", () => tone({ freq: 1600, dur: 0.03, vol: 0.05 })),
+	star: def("qyR3Q0", "field", () => {
 		tone({ freq: 1320, dur: 0.06, vol: 0.06 });
 		tone({ freq: 1760, dur: 0.12, vol: 0.06, at: 0.05 });
-	},
-	bigStar: () =>
+	}),
+	bigStar: def("h5IB9Z", "jingle", () =>
 		jingle(["e6", "g6", "c7"], 0.05, { type: "triangle", vol: 0.2 }),
-	blow: () => noise({ dur: 0.16, freq: 1300, to: 600, vol: 0.16 }),
-	lift: () =>
+	),
+	blow: def("FTCG4H", "field", () =>
+		noise({ dur: 0.16, freq: 1300, to: 600, vol: 0.16 }),
+	),
+	lift: def("LM9pn5", "field", () =>
 		tone({ freq: 500, to: 900, dur: 0.1, type: "triangle", vol: 0.14 }),
-	bonk: () => tone({ freq: 420, to: 160, dur: 0.14, vol: 0.1 }),
-	hurt: () =>
+	),
+	bonk: def("rzXCtC", "battle", () =>
+		tone({ freq: 420, to: 160, dur: 0.14, vol: 0.1 }),
+	),
+	hurt: def("HlYVmj", "battle", () =>
 		tone({ freq: 520, to: 130, dur: 0.3, type: "sawtooth", vol: 0.14 }),
-	whoosh: () => noise({ dur: 0.18, freq: 1400, to: 3000, q: 1, vol: 0.12 }),
-	plop: () => {
+	),
+	whoosh: def("hFhBTQ", "field", () =>
+		noise({ dur: 0.18, freq: 1400, to: 3000, q: 1, vol: 0.12 }),
+	),
+	plop: def("1SF7Br", "field", () => {
 		tone({ freq: 700, to: 260, dur: 0.1, type: "sine", vol: 0.18 });
 		noise({ dur: 0.12, freq: 1400, to: 500, q: 0.8, vol: 0.1 });
-	},
-	nibble: () => tone({ freq: 900, to: 700, dur: 0.04, type: "sine", vol: 0.1 }),
-	bite: () => {
+	}),
+	nibble: def("z9vcbT", "field", () =>
+		tone({ freq: 900, to: 700, dur: 0.04, type: "sine", vol: 0.1 }),
+	),
+	bite: def("Q1CAWo", "battle", () => {
 		noise({ dur: 0.22, freq: 1000, to: 300, q: 0.8, vol: 0.22 });
 		tone({ freq: 1200, dur: 0.06, vol: 0.06 });
-	},
-	hook: () => jingle(["c6", "e6"], 0.04, { vol: 0.08 }),
-	reel: () => tone({ freq: 1900, dur: 0.02, vol: 0.025 }),
-	snap: () => {
+	}),
+	hook: def("Kyp5z7", "jingle", () =>
+		jingle(["c6", "e6"], 0.04, { vol: 0.08 }),
+	),
+	reel: def("XDabHl", "loop", () =>
+		tone({ freq: 1900, dur: 0.02, vol: 0.025 }),
+	),
+	snap: def("DUfPo9", "battle", () => {
 		noise({ dur: 0.12, freq: 3200, q: 2, vol: 0.16 });
 		tone({ freq: 900, to: 200, dur: 0.22, vol: 0.06 });
-	},
-	splash: () => noise({ dur: 0.25, freq: 1200, to: 300, q: 0.8, vol: 0.18 }),
-	catch: () =>
+	}),
+	splash: def("uGt2Mb", "field", () =>
+		noise({ dur: 0.25, freq: 1200, to: 300, q: 0.8, vol: 0.18 }),
+	),
+	catch: def("dFc4hs", "jingle", () =>
 		jingle(["e5", "g5", "c6", "e6"], 0.06, {
 			type: "triangle",
 			vol: 0.22,
 			hold: 4,
 		}),
-	dud: () => jingle(["e4", "c4"], 0.1, { type: "triangle", vol: 0.2 }),
-	jump: () => tone({ freq: 380, to: 760, dur: 0.1, vol: 0.1 }),
-	land: () => noise({ dur: 0.07, freq: 500, vol: 0.1 }),
-	boing: () =>
+	),
+	dud: def("82RRs0", "jingle", () =>
+		jingle(["e4", "c4"], 0.1, { type: "triangle", vol: 0.2 }),
+	),
+	jump: def("RJwe7P", "move", () =>
+		tone({ freq: 380, to: 760, dur: 0.1, vol: 0.1 }),
+	),
+	land: def("PUMNHM", "move", () => noise({ dur: 0.07, freq: 500, vol: 0.1 })),
+	boing: def("DkKPTF", "move", () =>
 		tone({ freq: 220, to: 880, dur: 0.18, type: "triangle", vol: 0.24 }),
-	lane: () => noise({ dur: 0.06, freq: 2600, to: 1600, q: 1.5, vol: 0.06 }),
-	crash: () => {
+	),
+	lane: def("Cz7Sg7", "move", () =>
+		noise({ dur: 0.06, freq: 2600, to: 1600, q: 1.5, vol: 0.06 }),
+	),
+	crash: def("2FWYSN", "impact", () => {
 		noise({ dur: 0.28, freq: 700, to: 150, q: 0.7, vol: 0.3 });
 		tone({ freq: 400, to: 110, dur: 0.25, type: "sawtooth", vol: 0.1 });
-	},
-	rumble: () => noise({ dur: 0.6, freq: 150, to: 90, q: 0.7, vol: 0.26 }),
-	erupt: () => {
+	}),
+	rumble: def("tGLyTT", "impact", () =>
+		noise({ dur: 0.6, freq: 150, to: 90, q: 0.7, vol: 0.26 }),
+	),
+	erupt: def("1lg7B1", "impact", () => {
 		noise({ dur: 0.4, freq: 320, to: 80, q: 0.6, vol: 0.32 });
 		tone({ freq: 90, to: 50, dur: 0.3, type: "sine", vol: 0.3 });
-	},
-	inhale: () => noise({ dur: 0.28, freq: 500, to: 2400, q: 2, vol: 0.12 }),
-	gulp: () => tone({ freq: 240, to: 110, dur: 0.12, vol: 0.14 }),
-	boom: () => noise({ dur: 0.3, freq: 300, to: 90, q: 0.6, vol: 0.3 }),
-	combo: (n: number) =>
-		tone({
-			freq: 660 * 2 ** (Math.min(n, 14) / 12),
-			dur: 0.07,
-			vol: 0.05,
-			at: 0.04,
-		}),
-	vanish: () =>
+	}),
+	inhale: def("LM9pn5", "loop", () =>
+		noise({ dur: 0.28, freq: 500, to: 2400, q: 2, vol: 0.12 }),
+	),
+	gulp: def("DjrP3h", "field", () =>
+		tone({ freq: 240, to: 110, dur: 0.12, vol: 0.14 }),
+	),
+	boom: def("XdQbwb", "impact", () =>
+		noise({ dur: 0.3, freq: 300, to: 90, q: 0.6, vol: 0.3 }),
+	),
+	/** n 回つづくごとに半音ずつ上がる（素材を速く鳴らして高くする） */
+	combo: (n: number) => comboSe(2 ** (Math.min(n, 14) / 12)),
+	vanish: def("XyhbTo", "field", () =>
 		tone({ freq: 500, to: 220, dur: 0.12, type: "triangle", vol: 0.1 }),
-	hat: () => noise({ dur: 0.03, freq: 7000, q: 1.5, vol: 0.03 }),
-	tap: () => noise({ dur: 0.04, freq: 2000, q: 2, vol: 0.05 }),
+	),
+	hat: def("UJnLJo", "loop", () =>
+		noise({ dur: 0.03, freq: 7000, q: 1.5, vol: 0.03 }),
+	),
+	tap: def("0N5T3P", "ui", () =>
+		noise({ dur: 0.04, freq: 2000, q: 2, vol: 0.05 }),
+	),
 };
 
 // ───────── 粒（低解像度）と点の数字（高解像度） ─────────
