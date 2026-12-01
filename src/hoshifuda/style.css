@@ -181,7 +181,7 @@ select {
 	position: relative;
 	isolation: isolate;
 }
-/* 闘技場の 床：自分側と 相手側を リーダーの 色で うっすら そめる */
+/* 闘技場の床：自分側と相手側をリーダーの色でうっすらそめる */
 .arena {
 	position: absolute;
 	inset: 0;
@@ -201,7 +201,7 @@ select {
 		radial-gradient(ellipse at 50% 48%, #3a3070, #15122a 75%);
 }
 .arena::before {
-	/* 真ん中の 光の 線 */
+	/* 真ん中の光の線 */
 	content: "";
 	position: absolute;
 	left: 0;
@@ -936,7 +936,7 @@ select {
 	padding: 12px 4px 6px;
 	min-height: 110px;
 }
-/* 枚数が 多いと 重ねて 画面の 幅に おさめる */
+/* 枚数が多いと重ねて画面の幅におさめる */
 .hand .card + .card {
 	margin-left: min(
 		0px,
@@ -956,7 +956,7 @@ select {
 	z-index: 2;
 }
 .card {
-	/* 枠の 色は レアリティ、名前の 帯は リーダーの 色 */
+	/* 枠の色はレアリティ、名前の帯はリーダーの色 */
 	--fr: #9aa0b4;
 	--fr2: #3e4252;
 	position: relative;
@@ -1052,7 +1052,7 @@ select {
 	object-fit: contain;
 	filter: drop-shadow(0 2px 2px #000b);
 }
-/* レジェンドレアの きらめき */
+/* レジェンドレアのきらめき */
 .card.legend::before {
 	content: "";
 	position: absolute;
@@ -1111,7 +1111,7 @@ select {
 .c-cost.down {
 	color: #6bff8a;
 }
-/* レアリティの 宝石 */
+/* レアリティの宝石 */
 .c-gem {
 	--gem: #9aa0b4;
 	position: absolute;
@@ -1167,7 +1167,7 @@ select {
 	text-shadow: 0 1px 0 #000;
 }
 
-/* 大きな カード（拡大・相手の 特技・開封） */
+/* 大きなカード（拡大・相手の特技・開封） */
 .card.big {
 	width: 160px;
 	height: 224px;
@@ -1257,7 +1257,7 @@ select {
 	min-width: 32px;
 	bottom: -10px;
 }
-/* レアリティの 文字 */
+/* レアリティの文字 */
 .rt {
 	display: inline-block;
 	font-style: normal;
@@ -1294,7 +1294,7 @@ select {
 	}
 }
 
-/* ───────── 演出の 層 ───────── */
+/* ───────── 演出の層 ───────── */
 
 #fx {
 	position: fixed;
@@ -1411,7 +1411,7 @@ select {
 	}
 }
 
-/* 召喚の カットイン */
+/* 召喚のカットイン */
 .cutin {
 	position: absolute;
 	left: 0;
@@ -1491,7 +1491,7 @@ select {
 			color-mix(in srgb, var(--cc) 30%, #160f00) 85%,
 			#120c0099
 		);
-	/* まわりも 暗く して 絵を 目立たせる */
+	/* まわりも暗くして絵を目立たせる */
 	box-shadow:
 		0 0 0 100vmax #000a,
 		0 0 30px #ffd76a88,
@@ -1524,13 +1524,13 @@ select {
 	filter: blur(1px) brightness(1.6);
 }
 
-/* 大きく 見せる カード */
+/* 大きく見せるカード */
 .bigcard {
 	position: absolute;
 	z-index: 3;
 }
 
-/* 帯（ターンの はじまり） */
+/* 帯（ターンのはじまり） */
 .bannerfx {
 	position: absolute;
 	left: 0;
@@ -1578,7 +1578,7 @@ select {
 	opacity: 0.8;
 }
 
-/* テンションスキルの カットイン */
+/* テンションスキルのカットイン */
 .skillcut {
 	position: absolute;
 	inset: 0;
@@ -1724,7 +1724,7 @@ select {
 	transform: scale(1.06);
 }
 
-/* ───────── はじまりの 演出 ───────── */
+/* ───────── はじまりの演出 ───────── */
 
 .vs {
 	position: fixed;
@@ -2327,7 +2327,7 @@ select {
 	opacity: 0.85;
 }
 
-/* ランクの しるし */
+/* ランクのしるし */
 .rank-card {
 	display: flex;
 	align-items: center;
@@ -2543,7 +2543,7 @@ select {
 	}
 }
 
-/* 対戦の まえ（リーダーを えらぶ） */
+/* 対戦のまえ（リーダーをえらぶ） */
 .modal.pick {
 	max-width: 460px;
 }
@@ -2598,7 +2598,7 @@ select {
 	opacity: 0.85;
 }
 
-/* 対戦の けっか */
+/* 対戦のけっか */
 .rk-result {
 	display: flex;
 	align-items: center;
@@ -2860,7 +2860,7 @@ select {
 	padding: 8px 0;
 }
 
-/* 本（ショップと 開封） */
+/* 本（ショップと開封） */
 .book {
 	--bw: 150px;
 	--bh: 200px;
@@ -3708,7 +3708,7 @@ select {
 	opacity: 0.6;
 }
 
-/* 素材の クレジット */
+/* 素材のクレジット */
 .credit {
 	font-size: 0.62rem;
 	opacity: 0.6;

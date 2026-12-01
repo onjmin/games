@@ -1,12 +1,12 @@
 /**
- * 星札デュエルの ルール（画面とは 切りはなした 純粋な 状態と 手つづき）。
- * CPU は この Game を clone() して 先を ためして 手を えらぶ（ai.ts）。
+ * 星札デュエルのルール（画面とは切りはなした純粋な状態と手つづき）。
+ * CPUはこの Game を clone() して先をためして手をえらぶ（ai.ts）。
  *
- * 盤面：おたがい 前列 3マス（0〜2）・後列 3マス（3〜5）。列（lane）は マス % 3。
- * - ブロック：同じ 列の 前列に ユニットが いると、後列の ユニットは 攻撃されない。
- * - ウォール：3つの 列 すべてに ユニットが いると、リーダーは 攻撃されない。
- *   どちらも「攻撃」だけを ふせぐ（特技・効果は とどく）。つらぬき は 両方を 無視する。
- * - まもり：前列に いる まもり ユニットが いれば、攻撃は それを ねらうしか ない。
+ * 盤面：おたがい前列3マス（0〜2）・後列3マス（3〜5）。列（lane）はマス % 3。
+ * - ブロック：同じ列の前列にユニットがいると、後列のユニットは攻撃されない。
+ * - ウォール：3つの列すべてにユニットがいると、リーダーは攻撃されない。
+ *   どちらも「攻撃」だけをふせぐ（特技・効果はとどく）。つらぬきは両方を無視する。
+ * - まもり：前列にいるまもりユニットがいれば、攻撃はそれをねらうしかない。
  */
 
 import { CARDS, SKILLS } from "./cards";
@@ -34,16 +34,16 @@ export const KW_NAME: Record<Kw, string> = {
 };
 
 export const KW_HELP: Record<Kw, string> = {
-	taunt: "前列に いる あいだ、相手の 攻撃は まもり ユニットしか ねらえない",
-	haste: "出した ターンから 攻撃できる",
-	pierce: "ブロックと ウォールを 無視して 攻撃できる",
-	double: "1ターンに 2回 攻撃できる",
-	stealth: "自分から 攻撃するまで、相手の 攻撃や ねらう 効果の 対象に ならない",
-	poison: "ダメージを あたえた ユニットを 倒す",
-	shield: "つぎに 受ける ダメージを 1回 だけ 0に する",
+	taunt: "前列にいるあいだ、相手の攻撃はまもりユニットしかねらえない",
+	haste: "出したターンから攻撃できる",
+	pierce: "ブロックとウォールを無視して攻撃できる",
+	double: "1ターンに2回攻撃できる",
+	stealth: "自分から攻撃するまで、相手の攻撃やねらう効果の対象にならない",
+	poison: "ダメージをあたえたユニットを倒す",
+	shield: "次に受けるダメージを1回だけ0にする",
 };
 
-/** マスか リーダー（i = -1） */
+/** マスかリーダー（i = -1） */
 export interface Ref {
 	s: Side;
 	i: number;
@@ -60,9 +60,9 @@ export type TargetKind =
 
 export interface Ctx {
 	side: Side;
-	/** ユニットの 効果なら その ユニット */
+	/** ユニットの効果ならそのユニット */
 	uid?: number;
-	/** ユニットの いる（いた）マス */
+	/** ユニットのいる（いた）マス */
 	slot?: number;
 	target?: Ref;
 }
@@ -77,25 +77,25 @@ export interface CardDef {
 	cost: number;
 	atk?: number;
 	hp?: number;
-	/** 武器の 使用回数 */
+	/** 武器の使用回数 */
 	dur?: number;
 	kw?: Kw[];
-	/** 効果の 説明（キーワードは 自動で 前に つく） */
+	/** 効果の説明（キーワードは自動で前につく） */
 	text?: string;
 	icon: string;
-	/** レアリティ（ノーマル・レア・スーパーレア・レジェンドレア）。効果で 出る ユニットには ない */
+	/** レアリティ（ノーマル・レア・スーパーレア・レジェンドレア）。効果で出るユニットにはない */
 	rarity?: Rarity;
-	/** レジェンドレアか（cards.ts が rarity から つける。デッキに 1枚まで・召喚の カットイン） */
+	/** レジェンドレアか（cards.ts が rarity からつける。デッキに1枚まで・召喚のカットイン） */
 	legend?: boolean;
 	token?: boolean;
-	/** 特技は 必須。ユニットの とうじょう は ねらう 相手が いなければ 不発 */
+	/** 特技は必須。ユニットのとうじょうはねらう相手がいなければ不発 */
 	target?: TargetKind;
 	play?: Effect;
 	death?: Effect;
 	turnEnd?: Effect;
 	turnStart?: Effect;
 	onAttack?: Effect;
-	/** CPU の 見つもりに 足す 値（毎ターンの 効果など） */
+	/** CPUの見つもりに足す値（毎ターンの効果など） */
 	aiValue?: number;
 }
 
@@ -143,8 +143,8 @@ export interface Player {
 }
 
 /**
- * 画面の 演出に わたす 出来事。snap は その 出来事の 直後の 状態（画面は これを 1つずつ 描いて 動かす）。
- * CPU の 試算中（quiet）は 作らない。
+ * 画面の演出にわたす出来事。snap はその出来事の直後の状態（画面はこれを1つずつ描いて動かす）。
+ * CPUの試算中（quiet）は作らない。
  */
 export type Ev = (
 	| { k: "dmg"; ref: Ref; n: number }
@@ -187,12 +187,12 @@ export const MAX_MANA = 10;
 export const HAND_MAX = 10;
 export const MAX_TENSION = 3;
 export const TURN_LIMIT = 60;
-/** 効果で 出す ユニットの 置き場の 順（前列 → 後列） */
+/** 効果で出すユニットの置き場の順（前列→後列） */
 const SUMMON_ORDER = [1, 0, 2, 4, 3, 5];
 
 export const card = (id: string): CardDef => {
 	const c = CARDS[id];
-	if (!c) throw new Error(`カードが ない: ${id}`);
+	if (!c) throw new Error(`カードがない: ${id}`);
 	return c;
 };
 
@@ -231,14 +231,14 @@ export class Game {
 	first: Side = 0;
 	turn = 0;
 	seed: number;
-	/** null＝つづく・0/1＝勝った 側・2＝引き分け */
+	/** null＝つづく・0/1＝勝った側・2＝引き分け */
 	winner: Side | 2 | null = null;
 	uidSeq = 1;
 	events: Ev[] = [];
 	log: string[] = [];
-	/** CPU の 試算中は 記録を へらす */
+	/** CPUの試算中は記録をへらす */
 	quiet = false;
-	/** 占いの 回数（演出用） */
+	/** 占いの回数（演出用） */
 	fortunes = 0;
 
 	constructor(
@@ -296,23 +296,23 @@ export class Game {
 	ev(e: Ev): void {
 		if (!this.quiet) this.events.push({ ...e, snap: this.clone() });
 	}
-	/** いま 効果を 起こしている カード（占いの 演出で 文を 出す ため） */
+	/** いま効果を起こしているカード（占いの演出で文を出すため） */
 	source = "";
 
 	// ───────── はじまり ─────────
 
-	/** 山札を まぜて 先攻・後攻を きめ、手札を くばる（マリガンは この あと） */
+	/** 山札をまぜて先攻・後攻をきめ、手札をくばる（マリガンはこのあと） */
 	setup(first?: Side): void {
 		for (const p of this.p) this.shuffle(p.deck);
 		this.first = first ?? (this.rand() < 0.5 ? 0 : 1);
 		const second = other(this.first);
 		for (let i = 0; i < 3; i++) this.drawRaw(this.first);
 		for (let i = 0; i < 4; i++) this.drawRaw(second);
-		// 後攻は テンション 2 から
+		// 後攻はテンション2から
 		this.p[second].tension = 2;
 	}
 
-	/** えらんだ 手札を 山札に もどし、同じ 枚数 引きなおす */
+	/** えらんだ手札を山札にもどし、同じ枚数引きなおす */
 	mulligan(s: Side, idx: number[]): void {
 		const p = this.p[s];
 		const back = idx
@@ -347,7 +347,7 @@ export class Game {
 		}
 		return null;
 	}
-	/** 生きている ユニットの マス */
+	/** 生きているユニットのマス */
 	units(s: Side): Ref[] {
 		const out: Ref[] = [];
 		this.p[s].field.forEach((u, i) => {
@@ -365,7 +365,7 @@ export class Game {
 	has(u: Unit, k: Kw): boolean {
 		return !u.silenced && u.kw.includes(k);
 	}
-	/** 3つの 列 すべてに ユニットが いる */
+	/** 3つの列すべてにユニットがいる */
 	wall(s: Side): boolean {
 		const f = this.p[s].field;
 		for (let l = 0; l < 3; l++) if (!f[l] && !f[l + 3]) return false;
@@ -379,7 +379,7 @@ export class Game {
 		return (p.weapon?.atk ?? 0) + p.tempAtk;
 	}
 
-	/** 効果で ねらえる 相手 */
+	/** 効果でねらえる相手 */
 	targets(s: Side, kind: TargetKind): Ref[] {
 		const o = other(s);
 		const enemyUnits = this.units(o).filter(
@@ -419,7 +419,7 @@ export class Game {
 		return this.leaderAtk(s) > 0 && p.leaderAttacks < 1;
 	}
 
-	/** 攻撃で ねらえる 相手（from：マス・-1＝リーダー） */
+	/** 攻撃でねらえる相手（from：マス・-1＝リーダー） */
 	attackTargets(s: Side, from: number): Ref[] {
 		const o = other(s);
 		const pierce =
@@ -439,7 +439,7 @@ export class Game {
 		return reach;
 	}
 
-	/** いま えらべる 手 すべて（CPU と 画面の 両方が つかう） */
+	/** いまえらべる手すべて（CPUと画面の両方がつかう） */
 	legal(): Action[] {
 		if (this.winner !== null) return [];
 		const s = this.cur;
@@ -537,7 +537,7 @@ export class Game {
 		p.tempPierce = false;
 		if (this.turn >= TURN_LIMIT) {
 			this.winner = 2;
-			this.say("ターンの 上限。引き分け");
+			this.say("ターンの上限。引き分け");
 			return;
 		}
 		this.cur = other(s);
@@ -659,9 +659,9 @@ export class Game {
 		this.resolve();
 	}
 
-	// ───────── 効果の 道具 ─────────
+	// ───────── 効果の道具 ─────────
 
-	/** ダメージ（src は ダメージ元の ユニット。どく の 判定に つかう） */
+	/** ダメージ（src はダメージ元のユニット。どくの判定につかう） */
 	dmg(r: Ref, n: number, src?: number): number {
 		if (n <= 0) return 0;
 		if (r.i < 0) {
@@ -754,14 +754,14 @@ export class Game {
 				p.fatigue++;
 				this.ev({ k: "fatigue", side: s, n: p.fatigue });
 				this.say(
-					`${s === 0 ? "あなた" : "CPU"}の 山札が ない！ ${p.fatigue} ダメージ`,
+					`${s === 0 ? "あなた" : "CPU"}の山札がない！${p.fatigue}ダメージ`,
 				);
 				this.dmg({ s, i: -1 }, p.fatigue);
 				continue;
 			}
 			if (p.hand.length >= HAND_MAX) {
 				this.ev({ k: "burn", side: s, id });
-				this.say(`手札が いっぱいで ${card(id).name} が 燃えた`);
+				this.say(`手札がいっぱいで${card(id).name}が燃えた`);
 				continue;
 			}
 			p.hand.push({ id, cost: card(id).cost });
@@ -775,7 +775,7 @@ export class Game {
 		p.hand.push({ id, cost: Math.max(0, card(id).cost + costDelta) });
 	}
 
-	/** 効果で ユニットを 出す（slot を 指定しなければ 前列 → 後列の 順） */
+	/** 効果でユニットを出す（slot を指定しなければ前列→後列の順） */
 	summon(s: Side, id: string, slot?: number): Ref | null {
 		const f = this.p[s].field;
 		const at =
@@ -786,7 +786,7 @@ export class Game {
 		return { s, i: at };
 	}
 
-	/** 正面の 敵ユニット（前列が いれば 前列、いなければ 後列） */
+	/** 正面の敵ユニット（前列がいれば前列、いなければ後列） */
 	facing(s: Side, slot: number): Ref | null {
 		const o = other(s);
 		const l = laneOf(slot);
@@ -795,22 +795,22 @@ export class Game {
 		return null;
 	}
 
-	/** となりの 列の 味方ユニット（前列・後列とも） */
+	/** となりの列の味方ユニット（前列・後列とも） */
 	neighbors(s: Side, slot: number): Ref[] {
 		const l = laneOf(slot);
 		return this.units(s).filter((r) => Math.abs(laneOf(r.i) - l) === 1);
 	}
 
-	/** 占い：どちらかが ランダムで 起きる */
+	/** 占い：どちらかがランダムで起きる */
 	fortune(c: Ctx, a: Effect, b: Effect): void {
 		const which = this.rand() < 0.5 ? 0 : 1;
 		this.fortunes++;
 		this.ev({ k: "fortune", side: c.side, which, id: this.source });
-		this.say(`占い…${which === 0 ? "上" : "下"}の 効果！`);
+		this.say(`占い…${which === 0 ? "上" : "下"}の効果！`);
 		(which === 0 ? a : b)(this, c);
 	}
 
-	/** 倒れた ユニットを 片づけ、さいご の 効果を 起こす。勝ち負けも ここで きめる */
+	/** 倒れたユニットを片づけ、さいごの効果を起こす。勝ち負けもここできめる */
 	resolve(): void {
 		for (let guard = 0; guard < 20; guard++) {
 			const dead: { s: Side; i: number; u: Unit }[] = [];

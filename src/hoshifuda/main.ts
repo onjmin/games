@@ -1,9 +1,9 @@
-// 星札デュエル：画面（タイトル・対戦・図鑑）。ルールは engine.ts、CPU は ai.ts、演出の 道具は fx.ts。
-// 操作は タップ（クリック）か ドラッグ：手札 → マス／ねらう 相手、ユニット → 攻撃する 相手。
+// 星札デュエル：画面（タイトル・対戦・図鑑）。ルールは engine.ts、CPUは ai.ts、演出の道具は fx.ts。
+// 操作はタップ（クリック）かドラッグ：手札→マス／ねらう相手、ユニット→攻撃する相手。
 //
-// 演出の しくみ：engine が 出来事（Ev）ごとに その 直後の 状態（snap）を のこすので、
-// play() が 1つずつ 盤面を 描きなおしながら 動きを つける（召喚の カットイン・とびかかり・くだける など）。
-// 描いて いる 状態は vg（view game）。ふだんは 本物の g と 同じ。
+// 演出のしくみ：engine が出来事（Ev）ごとにその直後の状態（snap）をのこすので、
+// play() が1つずつ盤面を描きなおしながら動きをつける（召喚のカットイン・とびかかり・くだけるなど）。
+// 描いている状態は vg（view game）。ふだんは本物の g と同じ。
 
 import "./style.css";
 import { bgm, isMuted, setMuted, unlockAudio } from "../shared/audio";
@@ -62,7 +62,7 @@ interface Settings {
 	me: Cls;
 	cpu: Cls | "random";
 	level: Level;
-	/** 演出の 時間の 倍率（1＝ふつう・0.55＝はやい） */
+	/** 演出の時間の倍率（1＝ふつう・0.55＝はやい） */
 	speed: number;
 }
 const loadJson = <T>(k: string, d: T): T => {
@@ -84,7 +84,7 @@ const settings = loadJson<Settings>(SETTINGS_KEY, {
 	level: 1,
 	speed: 1,
 });
-// 演出の 速さは「ふつう（1）」と「はやい（0.55）」の 2つだけ。こわれた 値で 演出が 消えないように
+// 演出の速さは「ふつう（1）」と「はやい（0.55）」の2つだけ。こわれた値で演出が消えないように
 settings.speed = settings.speed < 1 ? 0.55 : 1;
 /** ゴールド・カード・デッキ・ランク（save.ts） */
 const prof = loadProfile();
@@ -92,7 +92,7 @@ const saveProf = () => saveProfile(prof);
 
 addEventListener("pointerdown", () => unlockAudio());
 
-// ───────── カードの 説明 ─────────
+// ───────── カードの説明 ─────────
 
 const describe = (d: CardDef, cost = d.cost): string => {
 	const stat =
@@ -121,13 +121,13 @@ const describeUnit = (u: Unit): string => {
 
 // ───────── ホーム ─────────
 
-/** ランクの しるし（盾と 宝石。レジェンドは 翼つき） */
+/** ランクのしるし（盾と宝石。レジェンドは翼つき） */
 const emblemHtml = (tier: number, extra = ""): string =>
 	`<span class="emblem e${tier} ${extra}" style="--tc:${TIERS[tier].color}"><span class="em-wing l"></span><span class="em-wing r"></span><span class="em-body"><span class="em-gem"></span></span></span>`;
 
 const starsHtml = (r: Rank): string => {
 	if (r.tier >= LEGEND_TIER)
-		return `<span class="rk-legend">★ レジェンド ${r.legendWins}勝</span>`;
+		return `<span class="rk-legend">★レジェンド${r.legendWins}勝</span>`;
 	const n = TIERS[r.tier].stars;
 	return `<span class="rk-stars">${Array.from({ length: n }, (_, k) => `<i class="${k < r.stars ? "on" : ""}">★</i>`).join("")}</span>`;
 };
@@ -136,7 +136,7 @@ const moneyHtml = () =>
 	`<span class="money"><i class="coin-ic"></i><b>${prof.gold}</b>G</span><span class="money"><i class="tk-ic"></i><b>${prof.tickets}</b>枚</span>`;
 
 const LEGENDS = CARD_LIST.filter((d) => d.legend);
-/** 効果で 出てくる カード（山札に 入らない） */
+/** 効果で出てくるカード（山札に入らない） */
 const TOKEN_IDS = CARD_LIST.filter((d) => d.token).map((d) => d.id);
 
 const showHome = () => {
@@ -157,10 +157,10 @@ const showHome = () => {
 			<div class="rk-info">
 				<b class="rk-name">${rankLabel(r)}</b>
 				${starsHtml(r)}
-				<small>${r.streak >= 2 ? `${r.streak}連勝中・` : ""}${prof.win}勝 ${prof.lose}敗</small>
+				<small>${r.streak >= 2 ? `${r.streak}連勝中・` : ""}${prof.win}勝${prof.lose}敗</small>
 			</div>
 		</div>
-		<button class="big-btn" id="rank">ランクマッチ<small>あいて：CPU（${LEVEL_NAME[cpu.level]}）・勝つと ${WIN_GOLD.rank}G</small></button>
+		<button class="big-btn" id="rank">ランクマッチ<small>相手：CPU（${LEVEL_NAME[cpu.level]}）・勝利で${WIN_GOLD.rank}G</small></button>
 		<div class="home-grid">
 			<button class="tile" id="shop"><span class="tile-ic">📖</span>カードパック${canFree(prof) ? `<i class="badge">無料</i>` : ""}</button>
 			<button class="tile" id="deck"><span class="tile-ic">🃏</span>デッキ${prof.fresh.length ? `<i class="badge new">NEW</i>` : ""}</button>
@@ -193,7 +193,7 @@ const showHome = () => {
 	};
 };
 
-/** 対戦の まえ：リーダー（デッキ）を えらぶ */
+/** 対戦のまえ：リーダー（デッキ）をえらぶ */
 const pickLeader = (ranked: boolean) => {
 	const ov = overlay();
 	const draw = () => {
@@ -207,22 +207,22 @@ const pickLeader = (ranked: boolean) => {
 					`<button class="pl${x.cls === settings.me ? " on" : ""}" data-cls="${x.cls}" style="--lc:${x.color}"><img src="${leaderUrl(x.cls)}" alt="" draggable="false"><span>${x.job}</span><small>${x.name}</small></button>`,
 			).join("")}</div>
 			<p class="lp-style">${esc(l.style)}<br><small>テンションスキル「${esc(SKILLS[l.cls].name)}」：${esc(SKILLS[l.cls].text)}</small></p>
-			<p class="deck-note">デッキ ${deck.length}枚・レジェンドレア ${legends}枚</p>
+			<p class="deck-note">デッキ${deck.length}枚・レジェンドレア${legends}枚</p>
 			${
 				ranked
-					? `<p class="deck-note">いま ${rankLabel(prof.rank)}：あいては CPU（${LEVEL_NAME[cpuFor(prof.rank).level]}）</p>`
+					? `<p class="deck-note">${rankLabel(prof.rank)}・相手はCPU（${LEVEL_NAME[cpuFor(prof.rank).level]}）</p>`
 					: `<div class="row">
-				<label>あいて <select id="cpu">
+				<label>相手 <select id="cpu">
 					<option value="random">おまかせ</option>
 					${LEADERS.map((x) => `<option value="${x.cls}"${settings.cpu === x.cls ? " selected" : ""}>${x.job} ${x.name}</option>`).join("")}
 				</select></label>
-				<label>つよさ <select id="lv">
+				<label>強さ <select id="lv">
 					${LEVEL_NAME.map((n, i) => `<option value="${i}"${i === settings.level ? " selected" : ""}>${n}</option>`).join("")}
 				</select></label>
 			</div>`
 			}
 			<button class="big-btn" id="go">対戦スタート</button>
-			<div class="row"><button class="btn" id="edit">デッキを 見る</button><button class="btn" id="close">もどる</button></div>
+			<div class="row"><button class="btn" id="edit">デッキを見る</button><button class="btn" id="close">戻る</button></div>
 		</div>`;
 		const q = (s: string) => ov.querySelector(s) as HTMLElement;
 		ov.querySelectorAll<HTMLElement>(".pl").forEach((b) => {
@@ -265,7 +265,7 @@ const pickLeader = (ranked: boolean) => {
 	);
 };
 
-// ───────── 対戦の 状態 ─────────
+// ───────── 対戦の状態 ─────────
 
 type Mode =
 	| { m: "idle" }
@@ -275,18 +275,18 @@ type Mode =
 	| { m: "skill" };
 
 let g: Game;
-/** 描いて いる 状態（演出中は 出来事ごとの snap） */
+/** 描いている状態（演出中は出来事ごとの snap） */
 let vg: Game;
 let level: Level = 1;
 let mode: Mode = { m: "idle" };
 let busy = false;
 let info = "";
 let cpuCls: Cls = "mg";
-/** ランクマッチか（フリー対戦なら 星は うごかない） */
+/** ランクマッチか（フリー対戦なら星はうごかない） */
 let ranked = false;
-/** 対戦ごとに ふえる 番号（こうさん・やりなおしの あと、前の 対戦の 演出や CPU が 動かないように） */
+/** 対戦ごとにふえる番号（こうさん・やりなおしのあと、前の対戦の演出やCPUが動かないように） */
 let matchId = 0;
-/** さいごに 描いた MP・HP・テンション（へった／ふえた ところだけ 動かす） */
+/** さいごに描いたMP・HP・テンション（へった／ふえたところだけ動かす） */
 const shown = {
 	mana: [0, 0],
 	hp: [START_HP, START_HP],
@@ -312,7 +312,7 @@ const startMatch = async (rk: boolean) => {
 	ranked = rk;
 	let cpuDeck: string[];
 	if (rk) {
-		// ランクが 上がるほど CPU が かしこく、デッキも 完成形に なる
+		// ランクが上がるほどCPUがかしこく、デッキも完成形になる
 		const c = cpuFor(prof.rank);
 		cpuCls = randomCls();
 		level = c.level as Level;
@@ -355,7 +355,7 @@ const startMatch = async (rk: boolean) => {
 
 // ───────── 描く ─────────
 
-/** いまの モードで ねらえる 相手（マスの 空き 含む） */
+/** いまのモードでねらえる相手（マスの空き含む） */
 const currentTargets = (): { refs: Ref[]; slots: number[] } => {
 	if (busy) return { refs: [], slots: [] };
 	const me = g.p[0];
@@ -469,7 +469,7 @@ const barHtml = (s: Side, tgt: boolean, acts: Action[]): string => {
 	}).join("");
 	const hpCls = `${p.hp <= 10 ? " low" : ""}${p.hp !== shown.hp[s] ? (p.hp < shown.hp[s] ? " bump-d" : " bump-h") : ""}`;
 	const wall = vg.wall(s)
-		? `<span class="wall-badge" title="ウォール：リーダーは 攻撃されない">🧱</span>`
+		? `<span class="wall-badge" title="ウォール：リーダーは攻撃されない">🧱</span>`
 		: "";
 	const leader = `<div class="leader${tgt ? " tgt" : ""}${ready ? " ready" : ""}${sel ? " sel" : ""}${p.tempAtk > 0 ? " fired" : ""}" data-s="${s}" data-i="-1" style="--lc:${l.color}">
 		<span class="l-ring"></span>
@@ -547,32 +547,28 @@ const render = () => {
 		const d = card(h.id);
 		preview = `<div class="preview">${bigCardHtml(d, h.cost)}</div>`;
 		if (mode.m === "place")
-			infoHtml = `${esc(d.name)}：ねらう 相手を えらんでね`;
+			infoHtml = `${esc(d.name)}：ねらう相手を選んでください`;
 		else if (!playable(mode.h, acts))
 			infoHtml =
-				h.cost > g.p[0].mana
-					? `MP が たりない（${h.cost}MP）`
-					: "いまは つかえない";
-		else if (d.type === "unit")
-			infoHtml = "出す マスを えらんでね（光っている マス）";
-		else if (d.target) infoHtml = "ねらう 相手を えらんでね";
+				h.cost > g.p[0].mana ? `MPがたりない（${h.cost}MP）` : "今は使えません";
+		else if (d.type === "unit") infoHtml = "出すマスを選んでください";
+		else if (d.target) infoHtml = "ねらう相手を選んでください";
 		else {
-			infoHtml = "もう一度 タップか「つかう」で つかう";
-			infoBtns += `<button class="mini go" id="use">つかう</button>`;
+			infoHtml = "もう一度タップするか「使う」を押してください";
+			infoBtns += `<button class="mini go" id="use">使う</button>`;
 		}
 	}
-	if (mode.m === "attack")
-		infoHtml = "攻撃する 相手を えらんでね（光っている ところ）";
+	if (mode.m === "attack") infoHtml = "攻撃する相手を選んでください";
 	if (mode.m === "skill")
-		infoHtml = `「${esc(SKILLS[g.p[0].cls].name)}」：ねらう 相手を えらんでね`;
+		infoHtml = `「${esc(SKILLS[g.p[0].cls].name)}」：ねらう相手を選んでください`;
 	if (busy && g?.cur === 1 && !fx.rush)
-		infoBtns += `<span class="skip-hint">タップで はやおくり</span>`;
+		infoBtns += `<span class="skip-hint">タップではやおくり</span>`;
 	board.innerHTML = `
 		<div class="arena" style="--c0:${leaderOf(vg.p[0].cls).color};--c1:${leaderOf(vg.p[1].cls).color}"><span class="mote"></span><span class="mote"></span><span class="mote"></span><span class="mote"></span><span class="mote"></span><span class="mote"></span></div>
 		<div class="top">
 			<button class="mini" id="menu">≡</button>
 			<div class="cpu-hand">${cpuHand}</div>
-			<div class="turn-no">ターン ${Math.max(1, Math.ceil(vg.turn / 2))}</div>
+			<div class="turn-no">ターン${Math.max(1, Math.ceil(vg.turn / 2))}</div>
 		</div>
 		${barHtml(1, isT(1, -1), acts)}
 		<div class="field field-1">${row(1, [3, 4, 5])}${row(1, [0, 1, 2])}</div>
@@ -590,7 +586,7 @@ const render = () => {
 	updateAim();
 };
 
-// ───────── 自分の 操作 ─────────
+// ───────── 自分の操作 ─────────
 
 const bind = () => {
 	const board = boardEl() as HTMLElement;
@@ -640,7 +636,7 @@ const bind = () => {
 	};
 };
 
-/** ドラッグ：手札や ユニットを 押したまま 相手の 上で はなす */
+/** ドラッグ：手札やユニットを押したまま相手の上ではなす */
 let drag: { x: number; y: number; moved: boolean } | null = null;
 const startDrag = (e: PointerEvent, begin: () => boolean | undefined) => {
 	if (busy || g.cur !== 0) return;
@@ -691,7 +687,7 @@ const startDrag = (e: PointerEvent, begin: () => boolean | undefined) => {
 	addEventListener("pointerup", up);
 };
 
-/** ねらいの 矢印（手札・攻撃・スキルを えらんで いる あいだ） */
+/** ねらいの矢印（手札・攻撃・スキルをえらんでいるあいだ） */
 let aimTo: fx.Pt | null = null;
 addEventListener("pointermove", (e) => {
 	if (mode.m === "idle" || busy) return;
@@ -825,7 +821,7 @@ const showRefInfo = (r: Ref) => {
 	render();
 };
 
-/** 自分の 手を 実行 */
+/** 自分の手を実行 */
 const act = async (a: Action) => {
 	if (busy || g.cur !== 0) return;
 	const my = matchId;
@@ -848,7 +844,7 @@ const afterPlayback = async (): Promise<void> => {
 	render();
 };
 
-// ───────── 演出の 再生 ─────────
+// ───────── 演出の再生 ─────────
 
 const show = (e: Ev) => {
 	if (e.snap) vg = e.snap;
@@ -857,7 +853,7 @@ const show = (e: Ev) => {
 
 type Of<K extends Ev["k"]> = Extract<Ev, { k: K }>;
 
-/** ダメージ・バリアの 見た目（要素は いま 描かれて いる もの） */
+/** ダメージ・バリアの見た目（要素はいま描かれているもの） */
 const hitFx = (e: Of<"dmg"> | Of<"shield">) => {
 	const el = elOf(e.ref);
 	const p = el ? fx.center(el) : null;
@@ -892,7 +888,7 @@ const hitFx = (e: Of<"dmg"> | Of<"shield">) => {
 	(e.n >= 5 ? se.big : se.hit)();
 };
 
-/** 連続する 出来事を ひとまとめに */
+/** 連続する出来事をひとまとめに */
 const take = (evs: Ev[], i: number, ks: Ev["k"][]): Ev[] => {
 	let j = i;
 	while (j < evs.length && ks.includes(evs[j].k)) j++;
@@ -916,9 +912,9 @@ const play = async (evs: Ev[]): Promise<void> => {
 				const mine = e.side === 0;
 				(mine ? se.turn : se.enemyTurn)();
 				void fx.bannerFx(
-					mine ? "あなたの ターン" : "CPU の ターン",
+					mine ? "あなたのターン" : "CPUのターン",
 					mine ? "#ffd76a" : "#ff7a6a",
-					`ターン ${Math.ceil((e.snap?.turn ?? 1) / 2)}`,
+					`ターン${Math.ceil((e.snap?.turn ?? 1) / 2)}`,
 				);
 				await fx.wait(900);
 				break;
@@ -976,7 +972,7 @@ const play = async (evs: Ev[]): Promise<void> => {
 							d.type === "weapon" ? ptOf({ s: 1, i: -1 }) : (tgt ?? null);
 						await fx.showCard(bigCardHtml(d), from, 900, to);
 					} else if (!d.legend) {
-						// CPU の ユニットは カードを 見せてから 場へ（レジェンドは カットインで 見せる）
+						// CPUのユニットはカードを見せてから場へ（レジェンドはカットインで見せる）
 						se.reveal();
 						const to = e.slot !== undefined ? ptOf({ s: 1, i: e.slot }) : null;
 						await fx.showCard(bigCardHtml(d), from, 560, to);
@@ -1006,7 +1002,7 @@ const play = async (evs: Ev[]): Promise<void> => {
 				const d = card(e.id);
 				const c = clsColor(d);
 				if (e.hand && d.legend) {
-					// レジェンドレアだけ キャラの 絵が すべりこむ カットイン
+					// レジェンドレアだけキャラの絵がすべりこむカットイン
 					el.style.visibility = "hidden";
 					se.whoosh();
 					setTimeout(se.legend, fx.ms(270));
@@ -1260,7 +1256,7 @@ const play = async (evs: Ev[]): Promise<void> => {
 			}
 			case "fortune": {
 				const m = cardText(card(e.id)).match(/占い（(.+)）/);
-				const [a, b] = m ? m[1].split(" ／ ") : ["上の 効果", "下の 効果"];
+				const [a, b] = m ? m[1].split(" ／ ") : ["上の効果", "下の効果"];
 				se.fortune();
 				const tick = () => se.tick();
 				document.addEventListener("fx:tick", tick);
@@ -1296,7 +1292,7 @@ const play = async (evs: Ev[]): Promise<void> => {
 				);
 				fx.floatText(
 					{ x: innerWidth / 2, y: innerHeight * 0.38 },
-					"手札が いっぱい！",
+					"手札がいっぱい！",
 					"seal",
 				);
 				await fx.wait(600);
@@ -1305,7 +1301,7 @@ const play = async (evs: Ev[]): Promise<void> => {
 			case "fatigue": {
 				show(e);
 				const deck = document.querySelector(`#board [data-deck="${e.side}"]`);
-				if (deck) fx.floatText(fx.center(deck), `山札が ない！`, "seal");
+				if (deck) fx.floatText(fx.center(deck), `山札がない！`, "seal");
 				await fx.wait(400);
 				break;
 			}
@@ -1315,7 +1311,7 @@ const play = async (evs: Ev[]): Promise<void> => {
 	render();
 };
 
-// ───────── CPU の ターン ─────────
+// ───────── CPUのターン ─────────
 
 const describeCpuAction = (a: Action): string => {
 	const p = g.p[1];
@@ -1327,13 +1323,13 @@ const describeCpuAction = (a: Action): string => {
 		const name =
 			a.from < 0 ? "リーダー" : card((g.p[1].field[a.from] as Unit).id).name;
 		const to =
-			a.to.i < 0 ? "あなたの リーダー" : card((g.unitAt(a.to) as Unit).id).name;
-		return `CPU：<b>${esc(name)}</b> が <b>${esc(to)}</b> を 攻撃！`;
+			a.to.i < 0 ? "あなたのリーダー" : card((g.unitAt(a.to) as Unit).id).name;
+		return `CPU：<b>${esc(name)}</b> が <b>${esc(to)}</b> を攻撃！`;
 	}
 	if (a.t === "tension")
 		return p.tension >= MAX_TENSION
 			? `CPU：テンションスキル「${esc(SKILLS[p.cls].name)}」<br>${esc(SKILLS[p.cls].text)}`
-			: "CPU：テンションを ためた";
+			: "CPU：テンションをためた";
 	return "CPU：ターン終了";
 };
 
@@ -1353,7 +1349,7 @@ const cpuTurn = async () => {
 		await play(g.events.splice(0));
 		if (my !== matchId) return;
 	}
-	// 念のため：手が 多すぎたら ターンを 終える
+	// 念のため：手が多すぎたらターンを終える
 	if (g.cur === 1 && g.winner === null) {
 		g.apply({ t: "end" });
 		await play(g.events.splice(0));
@@ -1362,7 +1358,7 @@ const cpuTurn = async () => {
 	await afterPlayback();
 };
 
-// ───────── はじまりの 演出 ─────────
+// ───────── はじまりの演出 ─────────
 
 const vsIntro = async () => {
 	const ov = overlay();
@@ -1456,7 +1452,7 @@ const coinToss = async () => {
 	});
 	(ov.querySelector(".coin-text") as HTMLElement).innerHTML = first
 		? "あなたが <b>先攻</b>！"
-		: "あなたは <b>後攻</b>（手札 +1・テンション 2 から）";
+		: "あなたは <b>後攻</b>（手札+1・テンション2から）";
 	await fx.wait(1300);
 	ov.innerHTML = "";
 };
@@ -1467,8 +1463,8 @@ const showMulligan = () => {
 	let first = true;
 	const draw = () => {
 		ov.innerHTML = `<div class="modal">
-			<h2>${g.first === 0 ? "あなたは 先攻" : "あなたは 後攻"}：はじめの 手札</h2>
-			<p>交換したい カードを タップ（1回だけ 引きなおせる）</p>
+			<h2>${g.first === 0 ? "あなたは先攻" : "あなたは後攻"}：最初の手札</h2>
+			<p>交換したいカードをタップ（1回だけ引きなおせる）</p>
 			<div class="mull">${g.p[0].hand
 				.map((h, i) =>
 					cardHtml(
@@ -1479,7 +1475,7 @@ const showMulligan = () => {
 					),
 				)
 				.join("")}</div>
-			<div class="mull-info" id="minfo">カードを タップすると 説明が 出ます</div>
+			<div class="mull-info" id="minfo">カードをタップすると説明が出ます</div>
 			<button class="big-btn" id="ok">けってい</button>
 		</div>`;
 		if (first) {
@@ -1567,7 +1563,7 @@ const showMenu = () => {
 			: "🔊 音あり";
 	};
 	(ov.querySelector("#quit") as HTMLElement).onclick = () => {
-		// こうさんは 負け（ランクマッチなら 星も へる）
+		// こうさんは負け（ランクマッチなら星もへる）
 		if (g.winner !== null) return;
 		g.winner = 1;
 		g.p[0].hp = 0;
@@ -1577,7 +1573,7 @@ const showMenu = () => {
 	};
 };
 
-/** 星の 列（ふえた 星・へった 星に しるしを つける） */
+/** 星の列（ふえた星・へった星にしるしをつける） */
 const resultStars = (res: RankResult): string => {
 	const r = res.after;
 	if (r.tier >= LEGEND_TIER) return starsHtml(r);
@@ -1607,7 +1603,7 @@ const gameOver = async () => {
 	const res = ranked && w !== 2 ? applyRank(prof, win) : null;
 	saveProf();
 	bgm(null);
-	// 負けた 側の リーダーが くだける
+	// 負けた側のリーダーがくだける
 	for (const s of [0, 1] as Side[]) {
 		if (g.p[s].hp > 0) continue;
 		const el = elOf({ s, i: -1 });
@@ -1623,31 +1619,18 @@ const gameOver = async () => {
 			<div class="rk-info">
 				<b class="rk-name">${rankLabel(res.after)}</b>
 				${resultStars(res)}
-				<small>${
-					res.after.tier >= LEGEND_TIER && res.before.tier >= LEGEND_TIER
-						? win
-							? "レジェンドで 1勝！"
-							: "レジェンドは 星が へらない"
-						: res.delta > 0
-							? `星 +${res.delta}${res.delta > 1 ? "（連勝ボーナス）" : ""}`
-							: res.delta < 0
-								? "星 -1"
-								: win
-									? ""
-									: "これ以上 星は へらない"
-				}</small>
+				<small>${res.delta > 0 ? `星+${res.delta}` : res.delta < 0 ? "星-1" : ""}</small>
 			</div>
 		</div>
-		${tierUp ? `<p class="tier-up" style="--tc:${TIERS[res.after.tier].color}">ランクアップ！ ${TIERS[res.after.tier].name}<small>ほうび：${res.reward.gold}G・パック券 ${res.reward.tickets}枚</small></p>` : res.up ? `<p class="tier-up sub">段が 上がった！</p>` : res.down ? `<p class="tier-down">段が 下がった…</p>` : ""}`
+		${tierUp ? `<p class="tier-up" style="--tc:${TIERS[res.after.tier].color}">ランクアップ！${TIERS[res.after.tier].name}<small>報酬：${res.reward.gold}G・パック券${res.reward.tickets}枚</small></p>` : res.up ? `<p class="tier-up sub">段が上がった！</p>` : res.down ? `<p class="tier-down">段が下がった…</p>` : ""}`
 		: "";
 	ov.innerHTML = `<div class="modal result ${win ? "win" : w === 2 ? "draw" : "lose"}">
 		${win ? `<div class="rays"></div>` : ""}
-		<h2>${w === 2 ? "ひきわけ" : win ? "しょうり！" : "はいぼく…"}</h2>
+		<h2>${w === 2 ? "引き分け" : win ? "勝利！" : "敗北…"}</h2>
 		<p>${ranked ? "ランクマッチ" : "フリー対戦"}・${leaderOf(g.p[0].cls).job} vs ${leaderOf(cpuCls).job}（${LEVEL_NAME[level]}）・${Math.ceil(g.turn / 2)}ターン</p>
 		${rankBlock}
-		${gold ? `<p class="gold-get"><i class="coin-ic"></i>+${gold}G <small>（もちきん ${prof.gold}G）</small></p>` : ""}
-		<p class="small">せいせき：${prof.win}勝 ${prof.lose}敗</p>
-		<button class="big-btn" id="again">つぎの 対戦</button>
+		${gold ? `<p class="gold-get"><i class="coin-ic"></i>+${gold}G</p>` : ""}
+		<button class="big-btn" id="again">次の対戦</button>
 		<button class="btn" id="home">ホームへ</button>
 	</div>`;
 	const h = ov.querySelector("h2") as HTMLElement;
@@ -1689,7 +1672,7 @@ const gameOver = async () => {
 			fx.ms(500),
 		);
 	}
-	// 星が ともる・消える 演出
+	// 星がともる・消える演出
 	if (res) {
 		setTimeout(() => {
 			if (my !== matchId) return;

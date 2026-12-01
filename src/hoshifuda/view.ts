@@ -1,6 +1,6 @@
-// カードの 見た目（対戦画面・図鑑・デッキ・カードパックで つかう）。
-// 枠の 色は レアリティ（ノーマル＝鉄・レア＝銀・スーパーレア＝金と紫・レジェンドレア＝金と にじ）、
-// 名前の 帯の 色は リーダー（職業）の 色。
+// カードの見た目（対戦画面・図鑑・デッキ・カードパックでつかう）。
+// 枠の色はレアリティ（ノーマル＝鉄・レア＝銀・スーパーレア＝金と紫・レジェンドレア＝金とにじ）、
+// 名前の帯の色はリーダー（職業）の色。
 
 import { artImg } from "./art";
 import { leaderOf } from "./cards";
@@ -36,7 +36,7 @@ const statsHtml = (d: CardDef): string =>
 			? `<span class="c-atk">${d.atk}</span><span class="c-dur">${d.dur}</span>`
 			: "";
 
-/** 手札・図鑑・デッキの カード */
+/** 手札・図鑑・デッキのカード */
 export const cardHtml = (
 	d: CardDef,
 	cost = d.cost,
@@ -53,7 +53,7 @@ export const cardHtml = (
 	</div>`;
 };
 
-/** 大きな カード（相手の 特技の 見せ場・手札の 拡大・開封） */
+/** 大きなカード（相手の特技の見せ場・手札の拡大・開封） */
 export const bigCardHtml = (d: CardDef, cost = d.cost): string => {
 	const r = d.rarity ?? "N";
 	return `<div class="card big t-${d.type} r-${r}${d.legend ? " legend" : ""}" style="--cc:${clsColor(d)}">

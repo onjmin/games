@@ -1,13 +1,13 @@
 /**
- * CPU の 頭。いまの 状態を clone() して 手を ためし、盤面の 点数（evaluate）が いちばん 上がる 手を えらぶ。
+ * CPUの頭。いまの状態を clone() して手をためし、盤面の点数（evaluate）がいちばん上がる手をえらぶ。
  *
- * - よわい：1手 先だけ。点数に ゆらぎを 足し、ときどき 手を ぬく。
- * - ふつう：1手 先だけ。
- * - つよい：よさそうな 手を いくつか えらび、その あとの 1手まで 読む（2手 先）。
- *   「この ターンで 勝てる」順番（まもりを 倒してから リーダー、など）も 見つけやすい。
+ * - よわい：1手先だけ。点数にゆらぎを足し、ときどき手をぬく。
+ * - ふつう：1手先だけ。
+ * - つよい：よさそうな手をいくつかえらび、そのあとの1手まで読む（2手先）。
+ *   「このターンで勝てる」順番（まもりを倒してからリーダー、など）も見つけやすい。
  *
- * 試算は 乱数の たねを かえてから 行う（占い・ランダムの 結果や 山札の 中を のぞき見しない）。
- * 相手の 手札の 中身は 見ない（枚数だけ）。
+ * 試算は乱数のたねをかえてから行う（占い・ランダムの結果や山札の中をのぞき見しない）。
+ * 相手の手札の中身は見ない（枚数だけ）。
  */
 
 import {
@@ -37,12 +37,12 @@ const unitValue = (g: Game, s: Side, i: number, u: Unit): number => {
 	if (has("pierce")) v += 0.6;
 	if (u.frozen) v -= u.atk * 0.5;
 	if (!u.silenced) v += card(u.id).aiValue ?? 0;
-	// ブロックされている 後列は 守られている ぶん すこし 高い
+	// ブロックされている後列は守られているぶんすこし高い
 	if (g.blocked(s, i)) v += 0.15 * (u.atk + u.hp);
 	return v;
 };
 
-/** 次の ターン、s の 相手が リーダーに あたえられそうな ダメージ */
+/** 次のターン、s の相手がリーダーにあたえられそうなダメージ */
 const threat = (g: Game, s: Side): number => {
 	const o = other(s);
 	const wall = g.wall(s);
@@ -53,7 +53,7 @@ const threat = (g: Game, s: Side): number => {
 		n += u.atk * (g.has(u, "double") ? 2 : 1);
 	});
 	if (!wall) n += g.p[o].weapon?.atk ?? 0;
-	// 前列の まもりが 受けとめる ぶん
+	// 前列のまもりが受けとめるぶん
 	let soak = 0;
 	g.p[s].field.forEach((u, i) => {
 		if (u && i < 3 && g.has(u, "taunt")) soak += u.hp;
@@ -83,7 +83,7 @@ export const evaluate = (g: Game, me: Side): number => {
 	if (O.weapon) v -= O.weapon.atk * O.weapon.dur * 0.55;
 	v += P.tension * 0.7 - O.tension * 0.7;
 	if (g.wall(me) && g.units(me).length) v += 1.5;
-	// 守りの 危なさ／攻めの 見こみ
+	// 守りの危なさ／攻めの見こみ
 	const danger = threat(g, me);
 	if (danger >= P.hp) v -= 25;
 	else v -= danger * 0.25;
@@ -100,7 +100,7 @@ const tryAct = (g: Game, a: Action): Game => {
 	return c;
 };
 
-/** つぎの 1手（"end" なら ターン終了） */
+/** つぎの1手（"end" ならターン終了） */
 export const chooseAction = (g: Game, level: Level): Action => {
 	const me = g.cur;
 	const acts = g.legal().filter((a) => a.t !== "end");
@@ -113,7 +113,7 @@ export const chooseAction = (g: Game, level: Level): Action => {
 	});
 	scored.sort((x, y) => y.v - x.v);
 	if (level >= 2) {
-		// 上位の 手は、その あとの 1手まで 見て 点を つける
+		// 上位の手は、そのあとの1手まで見て点をつける
 		for (const s of scored.slice(0, 10)) {
 			if (s.c.winner !== null || s.c.cur !== me) continue;
 			let best = s.v;
@@ -122,7 +122,7 @@ export const chooseAction = (g: Game, level: Level): Action => {
 				const v2 = evaluate(tryAct(s.c, b), me);
 				if (v2 > best) best = v2;
 			}
-			// 2手めの 見こみは 少し 割りびく（読みどおりに ならない ことも ある）
+			// 2手めの見こみは少し割りびく（読みどおりにならないこともある）
 			s.v = Math.max(s.v, s.v + (best - s.v) * 0.8);
 		}
 		scored.sort((x, y) => y.v - x.v);
@@ -132,7 +132,7 @@ export const chooseAction = (g: Game, level: Level): Action => {
 	return top.v > base + 0.05 ? top.a : { t: "end" };
 };
 
-/** 最初の 手札の 交換：重い カードと、2枚め 以降の 同じ カードを もどす */
+/** 最初の手札の交換：重いカードと、2枚め以降の同じカードをもどす */
 export const chooseMulligan = (g: Game, s: Side): number[] => {
 	const seen = new Set<string>();
 	const out: number[] = [];

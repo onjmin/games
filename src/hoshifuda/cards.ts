@@ -1,6 +1,6 @@
 /**
- * カードと テンションスキル。名前・絵・効果は ぜんぶ この ソフトの オリジナル。
- * text は 画面と 図鑑に そのまま 出る（キーワードは 自動で 前に つく）。
+ * カードとテンションスキル。名前・絵・効果はぜんぶこのソフトのオリジナル。
+ * text は画面と図鑑にそのまま出る（キーワードは自動で前につく）。
  */
 
 import type { CardDef, Cls, Ctx, Effect, Game, Ref, SkillDef } from "./engine";
@@ -35,7 +35,7 @@ const randomEnemy = (g: Game, c: Ctx, withLeader: boolean): Ref | undefined =>
 	g.pick([...g.units(opp(c)), ...(withLeader ? [leader(opp(c))] : [])]);
 
 const list: CardDef[] = [
-	// ───────────── 共通（どの リーダーでも つかえる） ─────────────
+	// ───────────── 共通（どのリーダーでもつかえる） ─────────────
 	{
 		id: "n_recruit",
 		name: "あおゼリー",
@@ -69,7 +69,7 @@ const list: CardDef[] = [
 		hp: 1,
 		icon: "🧚",
 		target: "enemy",
-		text: "とうじょう：敵1体に 1ダメージ",
+		text: "とうじょう：敵1体に1ダメージ",
 		play: dmgTarget(1),
 	},
 	{
@@ -94,7 +94,7 @@ const list: CardDef[] = [
 		atk: 1,
 		hp: 2,
 		icon: "🪕",
-		text: "とうじょう：カードを 1枚 引く",
+		text: "とうじょう：カードを1枚引く",
 		play: draw(1),
 	},
 	{
@@ -119,7 +119,7 @@ const list: CardDef[] = [
 		atk: 2,
 		hp: 1,
 		icon: "🏹",
-		text: "とうじょう：正面の 敵ユニットに 2ダメージ",
+		text: "とうじょう：正面の敵ユニットに2ダメージ",
 		play: (g, c) => {
 			const f = c.slot !== undefined ? g.facing(c.side, c.slot) : null;
 			if (f) g.dmg(f, 2);
@@ -148,7 +148,7 @@ const list: CardDef[] = [
 		hp: 2,
 		icon: "🌸",
 		target: "ally",
-		text: "とうじょう：味方1体を 3回復",
+		text: "とうじょう：味方1体を3回復",
 		play: healTarget(3),
 	},
 	{
@@ -161,7 +161,7 @@ const list: CardDef[] = [
 		atk: 1,
 		hp: 2,
 		icon: "🤖",
-		text: "さいご：カードを 1枚 引く",
+		text: "さいご：カードを1枚引く",
 		death: draw(1),
 		aiValue: 0.8,
 	},
@@ -188,7 +188,7 @@ const list: CardDef[] = [
 		hp: 2,
 		icon: "🧙",
 		target: "enemyUnit",
-		text: "とうじょう：敵ユニット1体に 2ダメージ",
+		text: "とうじょう：敵ユニット1体に2ダメージ",
 		play: dmgTarget(2),
 	},
 	{
@@ -237,7 +237,7 @@ const list: CardDef[] = [
 		atk: 3,
 		hp: 3,
 		icon: "🎖️",
-		text: "とうじょう：となりの 列の 味方ユニット全員に +1/+1",
+		text: "とうじょう：となりの列の味方ユニット全員に+1/+1",
 		play: (g, c) => {
 			if (c.slot === undefined) return;
 			for (const r of g.neighbors(c.side, c.slot)) g.buff(r, 1, 1);
@@ -253,7 +253,7 @@ const list: CardDef[] = [
 		atk: 3,
 		hp: 4,
 		icon: "💣",
-		text: "とうじょう：前列に 出したなら、正面の 敵ユニットに 4ダメージ",
+		text: "とうじょう：前列に出したなら、正面の敵ユニットに4ダメージ",
 		play: (g, c) => {
 			if (c.slot === undefined || c.slot >= 3) return;
 			const f = g.facing(c.side, c.slot);
@@ -270,7 +270,7 @@ const list: CardDef[] = [
 		atk: 3,
 		hp: 2,
 		icon: "👯",
-		text: "とうじょう：3/2 の「双子の片われ」を 出す",
+		text: "とうじょう：3/2の「双子の片われ」を出す",
 		play: (g, c) => {
 			g.summon(c.side, "t_twin");
 		},
@@ -285,7 +285,7 @@ const list: CardDef[] = [
 		atk: 3,
 		hp: 4,
 		icon: "🧛",
-		text: "攻撃するとき：自分の リーダーを 2回復",
+		text: "攻撃するとき：自分のリーダーを2回復",
 		aiValue: 1,
 		onAttack: (g, c) => g.heal(leader(c.side), 2),
 	},
@@ -311,7 +311,7 @@ const list: CardDef[] = [
 		hp: 6,
 		kw: ["taunt"],
 		icon: "🌳",
-		text: "ターン終了時：自分を 2回復",
+		text: "ターン終了時：自分を2回復",
 		aiValue: 1,
 		turnEnd: (g, c) => {
 			const r = self(g, c);
@@ -351,7 +351,7 @@ const list: CardDef[] = [
 		atk: 4,
 		hp: 5,
 		icon: "⏳",
-		text: "とうじょう：カードを 2枚 引く",
+		text: "とうじょう：カードを2枚引く",
 		play: draw(2),
 	},
 	{
@@ -376,7 +376,7 @@ const list: CardDef[] = [
 		atk: 7,
 		hp: 7,
 		icon: "🐉",
-		text: "とうじょう：敵ユニット全員に 2ダメージ",
+		text: "とうじょう：敵ユニット全員に2ダメージ",
 		play: (g, c) => dmgAllEnemyUnits(g, c, 2),
 	},
 	{
@@ -390,11 +390,11 @@ const list: CardDef[] = [
 		hp: 8,
 		kw: ["pierce"],
 		icon: "🐲",
-		text: "とうじょう：敵リーダーに 3ダメージ",
+		text: "とうじょう：敵リーダーに3ダメージ",
 		play: (g, c) => g.dmg(leader(opp(c)), 3),
 	},
 
-	// ───────────── 剣士（武器と リーダーの 攻撃） ─────────────
+	// ───────────── 剣士（武器とリーダーの攻撃） ─────────────
 	{
 		id: "sw_steel",
 		name: "赤目の魔剣",
@@ -438,7 +438,7 @@ const list: CardDef[] = [
 		rarity: "N",
 		icon: "💥",
 		target: "enemyUnit",
-		text: "敵ユニット1体に 2ダメージ",
+		text: "敵ユニット1体に2ダメージ",
 		play: dmgTarget(2),
 	},
 	{
@@ -449,7 +449,7 @@ const list: CardDef[] = [
 		cost: 2,
 		rarity: "R",
 		icon: "📯",
-		text: "味方ユニット全員に +1/+1",
+		text: "味方ユニット全員に+1/+1",
 		play: (g, c) => {
 			for (const r of g.units(c.side)) g.buff(r, 1, 1);
 		},
@@ -464,7 +464,7 @@ const list: CardDef[] = [
 		atk: 1,
 		hp: 3,
 		icon: "🔨",
-		text: "とうじょう：装備している 武器に 攻撃+1・回数+1",
+		text: "とうじょう：装備している武器に攻撃+1・回数+1",
 		play: (g, c) => {
 			const w = g.p[c.side].weapon;
 			if (w) {
@@ -482,7 +482,7 @@ const list: CardDef[] = [
 		rarity: "SR",
 		icon: "☠️",
 		target: "damagedEnemyUnit",
-		text: "ダメージを 受けている 敵ユニット1体を 倒す",
+		text: "ダメージを受けている敵ユニット1体を倒す",
 		play: (g, c) => {
 			if (c.target) g.kill(c.target);
 		},
@@ -507,7 +507,7 @@ const list: CardDef[] = [
 		cost: 3,
 		rarity: "R",
 		icon: "🌪️",
-		text: "敵の 前列の ユニット全員に 3ダメージ",
+		text: "敵の前列のユニット全員に3ダメージ",
 		play: (g, c) => {
 			for (const r of g.units(opp(c))) if (r.i < 3) g.dmg(r, 3);
 		},
@@ -537,7 +537,7 @@ const list: CardDef[] = [
 		icon: "🤺",
 	},
 
-	// ───────────── 魔導士（特技で 焼きはらう） ─────────────
+	// ───────────── 魔導士（特技で焼きはらう） ─────────────
 	{
 		id: "mg_fireball",
 		name: "青い鬼火",
@@ -547,7 +547,7 @@ const list: CardDef[] = [
 		rarity: "N",
 		icon: "🔥",
 		target: "enemy",
-		text: "敵1体に 2ダメージ",
+		text: "敵1体に2ダメージ",
 		play: dmgTarget(2),
 	},
 	{
@@ -559,7 +559,7 @@ const list: CardDef[] = [
 		rarity: "N",
 		icon: "🧊",
 		target: "enemyUnit",
-		text: "敵ユニット1体に 3ダメージ。こおらせる（つぎの ターン 攻撃できない）",
+		text: "敵ユニット1体に3ダメージ。こおらせる",
 		play: (g, c) => {
 			if (!c.target) return;
 			g.dmg(c.target, 3);
@@ -576,7 +576,7 @@ const list: CardDef[] = [
 		atk: 1,
 		hp: 3,
 		icon: "🧑‍🎓",
-		text: "ターン終了時：ランダムな 敵1体に 1ダメージ",
+		text: "ターン終了時：ランダムな敵1体に1ダメージ",
 		aiValue: 1.2,
 		turnEnd: (g, c) => {
 			const r = randomEnemy(g, c, true);
@@ -591,7 +591,7 @@ const list: CardDef[] = [
 		cost: 3,
 		rarity: "R",
 		icon: "📖",
-		text: "カードを 2枚 引く",
+		text: "カードを2枚引く",
 		play: draw(2),
 	},
 	{
@@ -604,7 +604,7 @@ const list: CardDef[] = [
 		atk: 3,
 		hp: 2,
 		icon: "🦎",
-		text: "とうじょう：敵リーダーに 2ダメージ",
+		text: "とうじょう：敵リーダーに2ダメージ",
 		play: (g, c) => g.dmg(leader(opp(c)), 2),
 	},
 	{
@@ -615,7 +615,7 @@ const list: CardDef[] = [
 		cost: 4,
 		rarity: "R",
 		icon: "⚡",
-		text: "敵ユニット全員に 2ダメージ",
+		text: "敵ユニット全員に2ダメージ",
 		play: (g, c) => dmgAllEnemyUnits(g, c, 2),
 	},
 	{
@@ -638,7 +638,7 @@ const list: CardDef[] = [
 		cost: 5,
 		rarity: "SR",
 		icon: "☄️",
-		text: "ランダムな 敵1体に 1ダメージを 7回",
+		text: "ランダムな敵1体に1ダメージを7回",
 		play: (g, c) => {
 			for (let k = 0; k < 7; k++) {
 				const r = randomEnemy(g, c, true);
@@ -656,7 +656,7 @@ const list: CardDef[] = [
 		rarity: "SR",
 		icon: "🌋",
 		target: "enemy",
-		text: "敵1体に 6ダメージ",
+		text: "敵1体に6ダメージ",
 		play: dmgTarget(6),
 	},
 	{
@@ -669,14 +669,14 @@ const list: CardDef[] = [
 		atk: 5,
 		hp: 6,
 		icon: "🔮",
-		text: "とうじょう：敵ユニット全員に 1ダメージ。カードを 1枚 引く",
+		text: "とうじょう：敵ユニット全員に1ダメージ。カードを1枚引く",
 		play: (g, c) => {
 			dmgAllEnemyUnits(g, c, 1);
 			g.draw(c.side, 1);
 		},
 	},
 
-	// ───────────── 聖職者（回復と 長期戦） ─────────────
+	// ───────────── 聖職者（回復と長期戦） ─────────────
 	{
 		id: "pr_light",
 		name: "いやしの泉",
@@ -686,7 +686,7 @@ const list: CardDef[] = [
 		rarity: "N",
 		icon: "✨",
 		target: "ally",
-		text: "味方1体を 5回復",
+		text: "味方1体を5回復",
 		play: healTarget(5),
 	},
 	{
@@ -709,7 +709,7 @@ const list: CardDef[] = [
 		rarity: "R",
 		icon: "🔰",
 		target: "allyUnit",
-		text: "味方ユニット1体に +1/+3 と まもり",
+		text: "味方ユニット1体に+1/+3とまもり",
 		play: (g, c) => {
 			if (!c.target) return;
 			g.buff(c.target, 1, 3);
@@ -726,7 +726,7 @@ const list: CardDef[] = [
 		atk: 1,
 		hp: 4,
 		icon: "📿",
-		text: "ターン終了時：自分の リーダーを 2回復",
+		text: "ターン終了時：自分のリーダーを2回復",
 		aiValue: 1,
 		turnEnd: (g, c) => g.heal(leader(c.side), 2),
 	},
@@ -739,7 +739,7 @@ const list: CardDef[] = [
 		rarity: "R",
 		icon: "🕊️",
 		target: "enemyUnit",
-		text: "敵ユニット1体を 封印する（キーワードと 効果を すべて 消す）",
+		text: "敵ユニット1体を封印する（キーワードと効果をすべて消す）",
 		play: (g, c) => {
 			if (c.target) g.silence(c.target);
 		},
@@ -755,7 +755,7 @@ const list: CardDef[] = [
 		hp: 5,
 		kw: ["taunt"],
 		icon: "⛪",
-		text: "とうじょう：自分の リーダーを 3回復",
+		text: "とうじょう：自分のリーダーを3回復",
 		play: (g, c) => g.heal(leader(c.side), 3),
 	},
 	{
@@ -767,7 +767,7 @@ const list: CardDef[] = [
 		rarity: "R",
 		icon: "💖",
 		target: "allyUnit",
-		text: "味方ユニット1体に +2/+4",
+		text: "味方ユニット1体に+2/+4",
 		play: buffTarget(2, 4),
 	},
 	{
@@ -779,7 +779,7 @@ const list: CardDef[] = [
 		rarity: "SR",
 		icon: "🌩️",
 		target: "enemyUnit",
-		text: "敵ユニット1体を 倒す",
+		text: "敵ユニット1体を倒す",
 		play: (g, c) => {
 			if (c.target) g.kill(c.target);
 		},
@@ -792,7 +792,7 @@ const list: CardDef[] = [
 		cost: 7,
 		rarity: "SR",
 		icon: "☀️",
-		text: "すべての ユニットを 倒す",
+		text: "すべてのユニットを倒す",
 		play: (g) => {
 			for (const s of [0, 1] as const) for (const r of g.units(s)) g.kill(r);
 		},
@@ -808,11 +808,11 @@ const list: CardDef[] = [
 		hp: 8,
 		kw: ["shield"],
 		icon: "👼",
-		text: "とうじょう：自分の リーダーを 10回復",
+		text: "とうじょう：自分のリーダーを10回復",
 		play: (g, c) => g.heal(leader(c.side), 10),
 	},
 
-	// ───────────── 獣使い（群れで おす） ─────────────
+	// ───────────── 獣使い（群れでおす） ─────────────
 	{
 		id: "bt_pup",
 		name: "子オオカミ",
@@ -823,7 +823,7 @@ const list: CardDef[] = [
 		atk: 1,
 		hp: 1,
 		icon: "🐶",
-		text: "とうじょう：1/1 の「子オオカミ」を もう1体 出す",
+		text: "とうじょう：1/1の「子オオカミ」をもう1体出す",
 		play: (g, c) => void g.summon(c.side, "t_pup"),
 	},
 	{
@@ -859,7 +859,7 @@ const list: CardDef[] = [
 		rarity: "N",
 		icon: "🍖",
 		target: "allyUnit",
-		text: "味方ユニット1体に +2/+2",
+		text: "味方ユニット1体に+2/+2",
 		play: buffTarget(2, 2),
 	},
 	{
@@ -871,7 +871,7 @@ const list: CardDef[] = [
 		rarity: "N",
 		icon: "🪤",
 		target: "enemyUnit",
-		text: "敵ユニット1体に 3ダメージ",
+		text: "敵ユニット1体に3ダメージ",
 		play: dmgTarget(3),
 	},
 	{
@@ -882,7 +882,7 @@ const list: CardDef[] = [
 		cost: 3,
 		rarity: "R",
 		icon: "🌕",
-		text: "2/2 の「オオカミ」を 2体 出す",
+		text: "2/2の「オオカミ」を2体出す",
 		play: (g, c) => {
 			g.summon(c.side, "t_wolf");
 			g.summon(c.side, "t_wolf");
@@ -910,7 +910,7 @@ const list: CardDef[] = [
 		atk: 3,
 		hp: 3,
 		icon: "🐺",
-		text: "とうじょう：ほかの 味方ユニット全員に +1/+1",
+		text: "とうじょう：ほかの味方ユニット全員に+1/+1",
 		play: (g, c) => {
 			for (const r of g.units(c.side))
 				if (g.unitAt(r)?.uid !== c.uid) g.buff(r, 1, 1);
@@ -938,13 +938,13 @@ const list: CardDef[] = [
 		atk: 7,
 		hp: 7,
 		icon: "🦌",
-		text: "とうじょう：空いている マス すべてに 2/2 の「オオカミ」を 出す",
+		text: "とうじょう：空いているマスすべてに2/2の「オオカミ」を出す",
 		play: (g, c) => {
 			for (const i of g.emptySlots(c.side)) g.summon(c.side, "t_wolf", i);
 		},
 	},
 
-	// ───────────── 占星術師（占いで ゆさぶる） ─────────────
+	// ───────────── 占星術師（占いでゆさぶる） ─────────────
 	{
 		id: "as_reader",
 		name: "星ホタル",
@@ -955,7 +955,7 @@ const list: CardDef[] = [
 		atk: 1,
 		hp: 2,
 		icon: "🔭",
-		text: "とうじょう：占い（カードを 1枚 引く ／ ランダムな 敵1体に 2ダメージ）",
+		text: "とうじょう：占い（カードを1枚引く／ランダムな敵1体に2ダメージ）",
 		play: (g, c) =>
 			g.fortune(c, draw(1), (g2, c2) => {
 				const r = randomEnemy(g2, c2, true);
@@ -970,7 +970,7 @@ const list: CardDef[] = [
 		cost: 2,
 		rarity: "N",
 		icon: "🔮",
-		text: "占い（敵ユニット全員に 1ダメージ ／ 味方ユニット全員に +1/+1）",
+		text: "占い（敵ユニット全員に1ダメージ／味方ユニット全員に+1/+1）",
 		play: (g, c) =>
 			g.fortune(
 				c,
@@ -990,7 +990,7 @@ const list: CardDef[] = [
 		atk: 2,
 		hp: 2,
 		icon: "⭐",
-		text: "さいご：占い（カードを 1枚 引く ／ 自分の リーダーを 4回復）",
+		text: "さいご：占い（カードを1枚引く／自分のリーダーを4回復）",
 		aiValue: 0.8,
 		death: (g, c) =>
 			g.fortune(c, draw(1), (g2, c2) => g2.heal(leader(c2.side), 4)),
@@ -1003,7 +1003,7 @@ const list: CardDef[] = [
 		cost: 2,
 		rarity: "R",
 		icon: "🃏",
-		text: "占い（カードを 2枚 引く ／ カードを 1枚 引き、自分の リーダーを 4回復）",
+		text: "占い（カードを2枚引く／カードを1枚引き、自分のリーダーを4回復）",
 		play: (g, c) =>
 			g.fortune(c, draw(2), (g2, c2) => {
 				g2.draw(c2.side, 1);
@@ -1020,7 +1020,7 @@ const list: CardDef[] = [
 		atk: 2,
 		hp: 4,
 		icon: "🌙",
-		text: "ターン終了時：占い（ランダムな 敵1体に 2ダメージ ／ 自分の リーダーを 2回復）",
+		text: "ターン終了時：占い（ランダムな敵1体に2ダメージ／自分のリーダーを2回復）",
 		aiValue: 1.5,
 		turnEnd: (g, c) =>
 			g.fortune(
@@ -1053,7 +1053,7 @@ const list: CardDef[] = [
 		rarity: "SR",
 		icon: "🌑",
 		target: "enemyUnit",
-		text: "占い（敵ユニット1体を 倒す ／ 敵ユニット1体に 4ダメージ）",
+		text: "占い（敵ユニット1体を倒す／敵ユニット1体に4ダメージ）",
 		play: (g, c) =>
 			g.fortune(
 				c,
@@ -1073,7 +1073,7 @@ const list: CardDef[] = [
 		atk: 5,
 		hp: 5,
 		icon: "🌍",
-		text: "とうじょう：占い（+2/+2 ／ まもり を 得る）",
+		text: "とうじょう：占い（+2/+2／まもりを得る）",
 		play: (g, c) =>
 			g.fortune(
 				c,
@@ -1095,7 +1095,7 @@ const list: CardDef[] = [
 		cost: 6,
 		rarity: "SR",
 		icon: "🌌",
-		text: "占い（敵ユニット全員に 4ダメージ ／ すべての ユニットに 3ダメージ）",
+		text: "占い（敵ユニット全員に4ダメージ／すべてのユニットに3ダメージ）",
 		play: (g, c) =>
 			g.fortune(
 				c,
@@ -1116,14 +1116,14 @@ const list: CardDef[] = [
 		atk: 7,
 		hp: 7,
 		icon: "🌟",
-		text: "とうじょう：敵ユニット全員に 2ダメージ。自分の リーダーを 5回復",
+		text: "とうじょう：敵ユニット全員に2ダメージ。自分のリーダーを5回復",
 		play: (g, c) => {
 			dmgAllEnemyUnits(g, c, 2);
 			g.heal(leader(c.side), 5);
 		},
 	},
 
-	// ───────────── 第2弾（カードパックで ふえた カード） ─────────────
+	// ───────────── 第2弾（カードパックでふえたカード） ─────────────
 	{
 		id: "n_cyclops",
 		name: "サイクロプス",
@@ -1145,7 +1145,7 @@ const list: CardDef[] = [
 		atk: 2,
 		hp: 3,
 		icon: "🧰",
-		text: "さいご：カードを 2枚 引く",
+		text: "さいご：カードを2枚引く",
 		death: draw(2),
 		aiValue: 1.5,
 	},
@@ -1172,7 +1172,7 @@ const list: CardDef[] = [
 		hp: 5,
 		icon: "🦇",
 		target: "enemyUnit",
-		text: "とうじょう：敵ユニット1体に 2ダメージ",
+		text: "とうじょう：敵ユニット1体に2ダメージ",
 		play: dmgTarget(2),
 	},
 	{
@@ -1186,7 +1186,7 @@ const list: CardDef[] = [
 		hp: 4,
 		icon: "🐍",
 		target: "enemyUnit",
-		text: "とうじょう：敵ユニット1体に 2ダメージ。こおらせる",
+		text: "とうじょう：敵ユニット1体に2ダメージ。こおらせる",
 		play: (g, c) => {
 			if (!c.target) return;
 			g.dmg(c.target, 2);
@@ -1204,7 +1204,7 @@ const list: CardDef[] = [
 		hp: 4,
 		kw: ["haste"],
 		icon: "🐦‍🔥",
-		text: "さいご：ランダムな 敵1体に 4ダメージ",
+		text: "さいご：ランダムな敵1体に4ダメージ",
 		aiValue: 2,
 		death: (g, c) => {
 			const r = randomEnemy(g, c, true);
@@ -1222,7 +1222,7 @@ const list: CardDef[] = [
 		hp: 7,
 		kw: ["double"],
 		icon: "🐉",
-		text: "ターン終了時：自分を 3回復",
+		text: "ターン終了時：自分を3回復",
 		aiValue: 1.5,
 		turnEnd: (g, c) => {
 			const r = self(g, c);
@@ -1240,7 +1240,7 @@ const list: CardDef[] = [
 		hp: 10,
 		kw: ["taunt"],
 		icon: "🌊",
-		text: "とうじょう：ほかの ユニット全員に 3ダメージ",
+		text: "とうじょう：ほかのユニット全員に3ダメージ",
 		play: (g, c) => {
 			for (const s of [0, 1] as const)
 				for (const r of g.units(s)) if (g.unitAt(r)?.uid !== c.uid) g.dmg(r, 3);
@@ -1256,7 +1256,7 @@ const list: CardDef[] = [
 		atk: 3,
 		hp: 3,
 		icon: "👹",
-		text: "攻撃するとき：自分に +1/+0",
+		text: "攻撃するとき：自分に+1/+0",
 		aiValue: 1,
 		onAttack: (g, c) => {
 			const r = self(g, c);
@@ -1274,7 +1274,7 @@ const list: CardDef[] = [
 		hp: 5,
 		kw: ["pierce"],
 		icon: "🪓",
-		text: "とうじょう：武器を もっていれば 攻撃+2・回数+1。なければ「赤目の魔剣」を 装備する",
+		text: "とうじょう：武器をもっていれば攻撃+2・回数+1。なければ「赤目の魔剣」を装備する",
 		play: (g, c) => {
 			const p = g.p[c.side];
 			if (p.weapon) {
@@ -1294,7 +1294,7 @@ const list: CardDef[] = [
 		atk: 1,
 		hp: 1,
 		icon: "💀",
-		text: "さいご：ランダムな 敵1体に 2ダメージ",
+		text: "さいご：ランダムな敵1体に2ダメージ",
 		aiValue: 1,
 		death: (g, c) => {
 			const r = randomEnemy(g, c, true);
@@ -1309,7 +1309,7 @@ const list: CardDef[] = [
 		cost: 6,
 		rarity: "SR",
 		icon: "🌨️",
-		text: "敵ユニット全員に 2ダメージ。こおらせる",
+		text: "敵ユニット全員に2ダメージ。こおらせる",
 		play: (g, c) => {
 			for (const r of g.units(opp(c))) {
 				g.dmg(r, 2);
@@ -1327,7 +1327,7 @@ const list: CardDef[] = [
 		atk: 5,
 		hp: 5,
 		icon: "🧞",
-		text: "とうじょう：「青い鬼火」を 2枚 手札に 加える（コスト 0）",
+		text: "とうじょう：「青い鬼火」を2枚手札に加える（コスト0）",
 		play: (g, c) => {
 			g.giveHand(c.side, "mg_fireball", -1);
 			g.giveHand(c.side, "mg_fireball", -1);
@@ -1344,7 +1344,7 @@ const list: CardDef[] = [
 		hp: 5,
 		kw: ["taunt"],
 		icon: "🐘",
-		text: "ターン終了時：ランダムな 味方1体を 2回復",
+		text: "ターン終了時：ランダムな味方1体を2回復",
 		aiValue: 1,
 		turnEnd: (g, c) => {
 			const r = g.pick([...g.units(c.side), leader(c.side)]);
@@ -1362,7 +1362,7 @@ const list: CardDef[] = [
 		hp: 7,
 		kw: ["taunt", "shield"],
 		icon: "🐅",
-		text: "とうじょう：味方ユニット全員を 全回復し +0/+2",
+		text: "とうじょう：味方ユニット全員を全回復し+0/+2",
 		play: (g, c) => {
 			for (const r of g.units(c.side)) {
 				g.heal(r, 99);
@@ -1392,7 +1392,7 @@ const list: CardDef[] = [
 		hp: 4,
 		kw: ["haste"],
 		icon: "🦅",
-		text: "とうじょう：ほかの 味方ユニット全員に はやて",
+		text: "とうじょう：ほかの味方ユニット全員にはやて",
 		play: (g, c) => {
 			for (const r of g.units(c.side))
 				if (g.unitAt(r)?.uid !== c.uid) g.addKw(r, "haste");
@@ -1409,7 +1409,7 @@ const list: CardDef[] = [
 		hp: 5,
 		kw: ["haste", "poison"],
 		icon: "🦁",
-		text: "とうじょう：ほかの 味方ユニット全員に どく",
+		text: "とうじょう：ほかの味方ユニット全員にどく",
 		play: (g, c) => {
 			for (const r of g.units(c.side))
 				if (g.unitAt(r)?.uid !== c.uid) g.addKw(r, "poison");
@@ -1425,7 +1425,7 @@ const list: CardDef[] = [
 		atk: 3,
 		hp: 3,
 		icon: "🌃",
-		text: "さいご：占い（カードを 1枚 引く ／ 敵リーダーに 2ダメージ）",
+		text: "さいご：占い（カードを1枚引く／敵リーダーに2ダメージ）",
 		aiValue: 1,
 		death: (g, c) =>
 			g.fortune(c, draw(1), (g2, c2) => g2.dmg(leader(opp(c2)), 2)),
@@ -1440,7 +1440,7 @@ const list: CardDef[] = [
 		atk: 4,
 		hp: 6,
 		icon: "🦁",
-		text: "とうじょう：占い（カードを 2枚 引く ／ ランダムな 敵ユニット1体を こおらせる）",
+		text: "とうじょう：占い（カードを2枚引く／ランダムな敵ユニット1体をこおらせる）",
 		play: (g, c) =>
 			g.fortune(c, draw(2), (g2, c2) => {
 				const r = g2.pick(g2.units(opp(c2)));
@@ -1457,7 +1457,7 @@ const list: CardDef[] = [
 		atk: 6,
 		hp: 5,
 		icon: "🐦",
-		text: "とうじょう：占い（敵ユニット全員に 3ダメージ ／ 自分の リーダーを 8回復し、カードを 1枚 引く）",
+		text: "とうじょう：占い（敵ユニット全員に3ダメージ／自分のリーダーを8回復し、カードを1枚引く）",
 		play: (g, c) =>
 			g.fortune(
 				c,
@@ -1468,10 +1468,10 @@ const list: CardDef[] = [
 				},
 			),
 	},
-	// ───────────── 効果で 出る ユニット（デッキには 入らない） ─────────────
+	// ───────────── 効果で出るユニット（デッキには入らない） ─────────────
 	{
 		id: "t_twin",
-		name: "門番の うしろ顔",
+		name: "門番のうしろ顔",
 		cls: "neutral",
 		type: "unit",
 		cost: 4,
@@ -1525,7 +1525,7 @@ export const CARD_LIST = list;
 export const SKILLS: Record<Cls, SkillDef> = {
 	sw: {
 		name: "烈風",
-		text: "この ターン、リーダーの 攻撃力 +3 と つらぬき",
+		text: "このターン、リーダーの攻撃力+3とつらぬき",
 		run: (g, c) => {
 			g.p[c.side].tempAtk += 3;
 			g.p[c.side].tempPierce = true;
@@ -1533,13 +1533,13 @@ export const SKILLS: Record<Cls, SkillDef> = {
 	},
 	mg: {
 		name: "魔弾",
-		text: "敵1体に 3ダメージ",
+		text: "敵1体に3ダメージ",
 		target: "enemy",
 		run: dmgTarget(3),
 	},
 	pr: {
 		name: "大いなる祈り",
-		text: "自分の リーダーと 味方ユニット全員を 4回復",
+		text: "自分のリーダーと味方ユニット全員を4回復",
 		run: (g, c) => {
 			g.heal(leader(c.side), 4);
 			for (const r of g.units(c.side)) g.heal(r, 4);
@@ -1547,12 +1547,12 @@ export const SKILLS: Record<Cls, SkillDef> = {
 	},
 	bt: {
 		name: "群れの声",
-		text: "3/2 の「森オオカミ」を 出す",
+		text: "3/2の「森オオカミ」を出す",
 		run: (g, c) => void g.summon(c.side, "t_forestwolf"),
 	},
 	as: {
 		name: "星のみちびき",
-		text: "カードを 2枚 引く",
+		text: "カードを2枚引く",
 		run: draw(2),
 	},
 };
@@ -1573,7 +1573,7 @@ export const LEADERS: LeaderDef[] = [
 		name: "カイル",
 		icon: "🗡️",
 		color: "#e8604c",
-		style: "武器を もち、リーダー自身も 斬りこむ。速攻むき",
+		style: "武器を持ち、リーダー自身も斬りこむ速攻型",
 	},
 	{
 		cls: "mg",
@@ -1581,7 +1581,7 @@ export const LEADERS: LeaderDef[] = [
 		name: "リラ",
 		icon: "🔥",
 		color: "#4c8be8",
-		style: "特技で ユニットを 焼きはらい、さいごは 直接 焼く",
+		style: "特技でユニットを焼きはらい、最後はリーダーを直接ねらう",
 	},
 	{
 		cls: "pr",
@@ -1589,7 +1589,7 @@ export const LEADERS: LeaderDef[] = [
 		name: "セシル",
 		icon: "✨",
 		color: "#e8d24c",
-		style: "回復と まもりで 耐え、大きな カードで ひっくり返す",
+		style: "回復とまもりで耐え、大きなカードでひっくり返す",
 	},
 	{
 		cls: "bt",
@@ -1597,7 +1597,7 @@ export const LEADERS: LeaderDef[] = [
 		name: "ガルド",
 		icon: "🐺",
 		color: "#5cc46a",
-		style: "小さな けものを 並べ、まとめて 強化して おしきる",
+		style: "小さな獣を並べ、まとめて強化して押しきる",
 	},
 	{
 		cls: "as",
@@ -1605,14 +1605,14 @@ export const LEADERS: LeaderDef[] = [
 		name: "ミラ",
 		icon: "🌙",
 		color: "#b070e0",
-		style: "占い（2つの うち どちらかが 起きる）で ゆさぶる",
+		style: "占い（2つの効果のどちらかが起きる）で戦う",
 	},
 ];
 
 export const leaderOf = (cls: Cls): LeaderDef =>
 	LEADERS.find((l) => l.cls === cls) as LeaderDef;
 
-/** 組みこみの デッキ（30枚。レジェンドレアは 1枚・ほかは 2枚まで）。CPU が つかう 完成デッキ */
+/** 組みこみのデッキ（30枚。レジェンドレアは1枚・ほかは2枚まで）。CPUがつかう完成デッキ */
 export const DECKS: Record<Cls, string[]> = {
 	sw: [
 		"sw_squire",

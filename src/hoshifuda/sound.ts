@@ -1,4 +1,4 @@
-// 効果音（その場で 合成。ファイルは 使わない）。
+// 効果音（その場で合成。ファイルは使わない）。
 
 import { jingle, noise, tone } from "../shared/audio";
 
@@ -9,12 +9,12 @@ export const se = {
 		tone({ freq: 420, to: 640, dur: 0.1, type: "triangle", vol: 0.2 });
 		noise({ dur: 0.08, freq: 1800, vol: 0.06 });
 	},
-	/** カットインが すべりこむ */
+	/** カットインがすべりこむ */
 	whoosh: () => {
 		noise({ dur: 0.28, freq: 600, to: 3200, q: 1.2, vol: 0.18 });
 		tone({ freq: 220, to: 660, dur: 0.22, type: "sawtooth", vol: 0.04 });
 	},
-	/** カットインが 止まる 瞬間 */
+	/** カットインが止まる瞬間 */
 	cutStop: () => {
 		tone({ freq: 1320, dur: 0.06, type: "square", vol: 0.05 });
 		tone({ freq: 1980, dur: 0.14, type: "triangle", vol: 0.08, at: 0.04 });

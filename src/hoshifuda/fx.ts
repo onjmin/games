@@ -1,19 +1,19 @@
 /**
- * 演出の 道具。画面いっぱいの 透明な 層（#fx）に 絵を 出して Web Animations で 動かす。
- * 盤面（#board）は 出来事ごとに 描きなおすので、描きなおしを またぐ 動きは この 層に 写し（ゴースト）を 置いて 動かす。
+ * 演出の道具。画面いっぱいの透明な層（#fx）に絵を出して Web Animations で動かす。
+ * 盤面（#board）は出来事ごとに描きなおすので、描きなおしをまたぐ動きはこの層に写し（ゴースト）を置いて動かす。
  *
- * 召喚の カットインは rpgen.org/dq/?map=3569（ライバルズの 召喚の 動きを まねた もの）の 手順を 写した：
- *   1. 右の 画面外から 一直線に すべりこむ（1歩 約27ms × 10歩・等速）
- *   2. 左へ ゆっくり ずれながら、右へ 分かれる 残像が 45% → 0 に うすれる（20歩）
- *   3. そのまま 左へ ずれつつ 90% → 0 に 消える（10歩）
- *   ずれの 大きさは すべりこむ 距離の 1/10 → 2/10。
+ * 召喚のカットインは rpgen.org/dq/?map=3569（ライバルズの召喚の動きをまねたもの）の手順を写した：
+ *   1. 右の画面外から一直線にすべりこむ（1歩約27ms × 10歩・等速）
+ *   2. 左へゆっくりずれながら、右へ分かれる残像が45%→0にうすれる（20歩）
+ *   3. そのまま左へずれつつ90%→0に消える（10歩）
+ *   ずれの大きさはすべりこむ距離の1/10→2/10。
  */
 
 export let speed = 1;
 export const setSpeed = (s: number): void => {
 	speed = s;
 };
-/** 「とばす」を 押されたら 一時的に 速く */
+/** 「とばす」を押されたら一時的に速く */
 export let rush = false;
 export const setRush = (r: boolean): void => {
 	rush = r;
@@ -74,13 +74,13 @@ const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 export interface Burst {
 	n?: number;
 	colors?: string[];
-	/** 文字の 粒（✦ ❄ など）。なければ 四角 */
+	/** 文字の粒（✦ ❄ など）。なければ四角 */
 	chars?: string[];
 	speed?: [number, number];
 	size?: [number, number];
 	gravity?: number;
 	dur?: number;
-	/** 上向きに ふきだす（回復・強化） */
+	/** 上向きにふきだす（回復・強化） */
 	rise?: boolean;
 	spread?: number;
 }
@@ -132,7 +132,7 @@ export const burst = (p: Pt, o: Burst = {}): void => {
 	}
 };
 
-/** 広がる 輪 */
+/** 広がる輪 */
 export const ring = (p: Pt, color = "#fff", size = 90, dur = 420): void => {
 	const d = div("ring");
 	d.style.left = `${p.x}px`;
@@ -159,7 +159,7 @@ export const ring = (p: Pt, color = "#fff", size = 90, dur = 420): void => {
 	void done(a).then(() => d.remove());
 };
 
-/** 飛ぶ 数字・ことば */
+/** 飛ぶ数字・ことば */
 export const floatText = (
 	p: Pt,
 	text: string,
@@ -188,7 +188,7 @@ export const floatText = (
 	void done(a).then(() => d.remove());
 };
 
-/** ゆれる（盤面ぜんたい など） */
+/** ゆれる（盤面ぜんたいなど） */
 export const shake = (el: Element | null, power = 6, dur = 320): void => {
 	if (!el) return;
 	const f: Keyframe[] = [];
@@ -202,7 +202,7 @@ export const shake = (el: Element | null, power = 6, dur = 320): void => {
 	el.animate(f, { duration: ms(dur) });
 };
 
-/** 要素を ぱっと 光らせる */
+/** 要素をぱっと光らせる */
 export const flashEl = (
 	el: Element | null,
 	color = "#fff",
@@ -218,7 +218,7 @@ export const flashEl = (
 	);
 };
 
-/** 画面ぜんたいの 光 */
+/** 画面ぜんたいの光 */
 export const screenFlash = (color = "#fff", dur = 300, peak = 0.7): void => {
 	const d = div("sflash");
 	d.style.background = color;
@@ -228,7 +228,7 @@ export const screenFlash = (color = "#fff", dur = 300, peak = 0.7): void => {
 	void done(a).then(() => d.remove());
 };
 
-/** 光の 玉が とぶ */
+/** 光の玉がとぶ */
 export const projectile = async (
 	from: Pt,
 	to: Pt,
@@ -278,7 +278,7 @@ export const projectile = async (
 	d.remove();
 };
 
-/** 天から 落ちる 雷 */
+/** 天から落ちる雷 */
 export const bolt = (p: Pt, color = "#fffbe0"): void => {
 	const d = div("bolt");
 	d.style.left = `${p.x}px`;
@@ -297,9 +297,9 @@ export const bolt = (p: Pt, color = "#fffbe0"): void => {
 	void done(a).then(() => d.remove());
 };
 
-// ───────── ゴースト（描きなおしを またぐ 動き） ─────────
+// ───────── ゴースト（描きなおしをまたぐ動き） ─────────
 
-/** 要素の 写しを 同じ 場所に 置く */
+/** 要素の写しを同じ場所に置く */
 export const ghost = (el: Element): HTMLElement => {
 	const r = el.getBoundingClientRect();
 	const g = el.cloneNode(true) as HTMLElement;
@@ -314,7 +314,7 @@ export const ghost = (el: Element): HTMLElement => {
 	return g;
 };
 
-/** ユニットが くだける */
+/** ユニットがくだける */
 export const shatter = async (g: HTMLElement, color: string): Promise<void> => {
 	const c = center(g);
 	const tilt = rnd(-14, 14);
@@ -359,9 +359,9 @@ export const shatter = async (g: HTMLElement, color: string): Promise<void> => {
 };
 
 /**
- * こうげき：とびかかって もどる。ぶつかる ときに onHit。
- * 本体は かくして 写しを 動かす（onHit で 盤面を 描きなおしても 動きが 切れない）。
- * 描きなおした あとの 本体を かくす／もどすのは 呼ぶ 側の しごと。
+ * こうげき：とびかかってもどる。ぶつかるときに onHit。
+ * 本体はかくして写しを動かす（onHit で盤面を描きなおしても動きが切れない）。
+ * 描きなおしたあとの本体をかくす／もどすのは呼ぶ側のしごと。
  */
 export const lunge = async (
 	el: HTMLElement,
@@ -397,7 +397,7 @@ export const lunge = async (
 	g.remove();
 };
 
-/** 攻撃の ねらいを 示す 矢印（しばらく 出して 消える） */
+/** 攻撃のねらいを示す矢印（しばらく出して消える） */
 export const aimArrow = (
 	from: Pt,
 	to: Pt,
@@ -427,7 +427,7 @@ export const aimArrow = (
 
 // ───────── 召喚 ─────────
 
-/** 召喚の カットイン（rpgen の 手順を 写した 動き）。stats は 名前の 下の 行 */
+/** 召喚のカットイン（rpgen の手順を写した動き）。stats は名前の下の行 */
 export const summonCutin = async (
 	art: string,
 	name: string,
@@ -452,7 +452,7 @@ export const summonCutin = async (
 	};
 	const after = mk("after");
 	const main = mk("main");
-	// すべりこむ 距離と ずれ（もとは 495px → 0 → -50 → -100）
+	// すべりこむ距離とずれ（もとは495px →0→-50→-100）
 	const D = W * 0.62;
 	const s1 = 10 * 27;
 	const s2 = 20 * 27;
@@ -496,7 +496,7 @@ export const summonCutin = async (
 		total,
 		{ easing: "linear" },
 	);
-	// すべりこみが 止まる 瞬間に 光る
+	// すべりこみが止まる瞬間に光る
 	setTimeout(() => {
 		const c = { x: W / 2, y: yCenter };
 		burst(c, {
@@ -513,7 +513,7 @@ export const summonCutin = async (
 	box.remove();
 };
 
-/** マスへ 降りる（着地で 土けむりと 輪） */
+/** マスへ降りる（着地で土けむりと輪） */
 export const landUnit = async (
 	el: HTMLElement,
 	color: string,
@@ -563,9 +563,9 @@ export const landUnit = async (
 	await done(a);
 };
 
-// ───────── カードの 見せ場 ─────────
+// ───────── カードの見せ場 ─────────
 
-/** 大きく 見せる カード（相手の 特技など）。html は カードの 中身 */
+/** 大きく見せるカード（相手の特技など）。html はカードの中身 */
 export const showCard = async (
 	html: string,
 	from: Pt | null,
@@ -644,7 +644,7 @@ export const showCard = async (
 	d.remove();
 };
 
-/** 手札から とびだす（自分の カード） */
+/** 手札からとびだす（自分のカード） */
 export const flyCard = async (
 	el: Element,
 	to: Pt,
@@ -675,7 +675,7 @@ export const flyCard = async (
 	g.remove();
 };
 
-/** 山札から 手札へ 引く */
+/** 山札から手札へ引く */
 export const drawCard = async (el: Element, from: Pt): Promise<void> => {
 	const c = center(el);
 	await done(
@@ -701,7 +701,7 @@ export const drawCard = async (el: Element, from: Pt): Promise<void> => {
 
 // ───────── 帯・カットイン ─────────
 
-/** ターンの はじまりなどの 帯 */
+/** ターンのはじまりなどの帯 */
 export const bannerFx = async (
 	text: string,
 	color: string,
@@ -762,7 +762,7 @@ export const bannerFx = async (
 	d.remove();
 };
 
-/** テンションスキルの カットイン */
+/** テンションスキルのカットイン */
 export const skillCutin = async (
 	icon: string,
 	who: string,
@@ -879,7 +879,7 @@ export const skillCutin = async (
 	d.remove();
 };
 
-/** 占い：2つの 効果を 行ったり来たり して 1つに 止まる */
+/** 占い：2つの効果を行ったり来たりして1つに止まる */
 export const fortuneFx = async (
 	a: string,
 	b: string,
@@ -901,7 +901,7 @@ export const fortuneFx = async (
 		160,
 	);
 	const steps = [70, 70, 80, 90, 105, 125, 150, 185, 230];
-	// 9回 光らせて（偶数回 切りかえて）最後に which で 止まる
+	// 9回光らせて（偶数回切りかえて）最後に which で止まる
 	let cur: number = which;
 	for (const st of steps) {
 		opts.forEach((o, i) => {
@@ -927,7 +927,7 @@ export const fortuneFx = async (
 	d.remove();
 };
 
-/** 勝ち負けの 決め手：リーダーが くだける */
+/** 勝ち負けの決め手：リーダーがくだける */
 export const leaderBreak = async (
 	el: HTMLElement,
 	color: string,

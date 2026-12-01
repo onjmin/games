@@ -1,6 +1,6 @@
-// BGM（手書きの オリジナル。既存の 曲の 旋律は 借りていない）。@onjmin/dtm の playMML で 鳴らす。
-// 書きかたは src/pom/music.ts と 同じ：1小節＝192ステップ・4/4。o4c＝真ん中の ド。小節は 空白で 区切る。
-// 小節の 長さは checkBars()（開発用）で しらべられる。
+// BGM（手書きのオリジナル。既存の曲の旋律は借りていない）。@onjmin/dtm の playMMLで鳴らす。
+// 書きかたは src/pom/music.ts と同じ：1小節＝192ステップ・4/4。o4c＝真ん中のド。小節は空白で区切る。
+// 小節の長さは checkBars()（開発用）でしらべられる。
 
 interface Track {
 	inst: string;
@@ -22,14 +22,14 @@ const build = (tempo: number, drum: string, tracks: Track[]): string => {
 	return `${decl};${body}#end;`;
 };
 
-/** 根音を 8分で オクターブ 跳ね（半小節ぶん） */
+/** 根音を8分でオクターブ跳ね（半小節ぶん） */
 const oct = (root: string, lo = 2): string =>
 	`o${lo}${root}8o${lo + 1}${root}8o${lo}${root}8o${lo + 1}${root}8`;
-/** 16分の 分散和音（4音 × n 回） */
+/** 16分の分散和音（4音 × n 回） */
 const arp = (notes: string, n: number): string => notes.repeat(n);
 
 // ───────── 対戦 ─────────
-// ニ短調・152BPM・16小節。「レ・レミ ファ ミレ」の 前のめりな 動機が くり返し、後半は B♭ → C → Am と 上へ ひらく。
+// ニ短調・152BPM・16小節。「レ・レミファミレ」の前のめりな動機がくり返し、後半は B♭ → C→ Am と上へひらく。
 // Dm | B♭ | C | A7 | Dm | B♭ | Gm A7 | Dm ‖ B♭ | C | Am | Dm | Gm | C | B♭ A7 | A7
 
 const CH = {
@@ -104,7 +104,7 @@ export const BATTLE_BGM = build(152, "16beat", [
 ]);
 
 // ───────── タイトル ─────────
-// ヘ長調・108BPM・8小節。星空の 下で カードを ならべる ような ゆったりした 曲。
+// ヘ長調・108BPM・8小節。星空の下でカードをならべるようなゆったりした曲。
 // F | C | Dm | B♭ | F | C | B♭ C | F
 
 export const TITLE_BGM = build(108, "light_backbeat", [
@@ -152,7 +152,7 @@ export const TITLE_BGM = build(108, "light_backbeat", [
 	},
 ]);
 
-/** 小節の 長さが 192 ステップでない ものを 返す（開発用） */
+/** 小節の長さが192ステップでないものを返す（開発用） */
 export const checkBars = (mml: string): string[] => {
 	const out: string[] = [];
 	for (const track of mml.split(";").filter((t) => t.startsWith("@"))) {
@@ -161,7 +161,7 @@ export const checkBars = (mml: string): string[] => {
 			let sum = 0;
 			for (const m of b.matchAll(/[a-gr][+#-]*(\d+)(\.?)/g))
 				sum += (192 / Number(m[1])) * (m[2] ? 1.5 : 1);
-			if (sum !== 192) out.push(`${track.slice(0, 6)} 小節${i + 1}: ${sum}`);
+			if (sum !== 192) out.push(`${track.slice(0, 6)}小節${i + 1}: ${sum}`);
 		});
 	}
 	return out;
