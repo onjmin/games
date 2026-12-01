@@ -1,11 +1,12 @@
 /**
  * CPUの頭。いまの状態を clone() して手をためし、盤面の点数（evaluate）がいちばん上がる手をえらぶ。
  *
- * - よわい：1手先だけ。点数にゆらぎを足し、ときどき手をぬく。
+ * - よわい：1手先だけ。得になる手の中から、点数にゆらぎを足してえらぶ（いちばんの手とはかぎらない）。
  * - ふつう：1手先だけ。
  * - つよい：よさそうな手をいくつかえらび、そのあとの1手まで読む（2手先）。
  *   「このターンで勝てる」順番（におうだちを倒してからリーダー、など）も見つけやすい。
  * MPがふえる手（このターンだけMP+1など）は、どの強さでも、ふえたMPで打てる手まで見て点をつける。
+ * テンションスキルも、どの強さでも、そのあとの1手まで見て点をつける（ためたテンションはほぼ点から引かない）。
  *
  * 試算は乱数のたねをかえてから行う（占い・ランダムの結果や山札の中をのぞき見しない）。
  * 相手の手札の中身は見ない（枚数だけ）。
@@ -15,6 +16,7 @@ import {
 	type Action,
 	card,
 	type Game,
+	MAX_TENSION,
 	other,
 	type Side,
 	type Unit,
@@ -22,6 +24,9 @@ import {
 
 export type Level = 0 | 1 | 2;
 export const LEVEL_NAME = ["よわい", "ふつう", "つよい"];
+
+/** テンション1つぶんの点 */
+const TENSION_VAL = 0.7;
 
 const life = (hp: number): number =>
 	hp <= 0 ? -200 : hp + (hp < 10 ? -(10 - hp) * 0.6 : 0);
@@ -88,9 +93,10 @@ export const evaluate = (g: Game, me: Side): number => {
 	v += handVal(me) - O.hand.length * 1.1;
 	// 最大MPの差（ふやす効果の分）
 	v += (P.maxMana - O.maxMana) * 1.1;
-	if (P.weapon) v += P.weapon.atk * P.weapon.dur * 0.55;
-	if (O.weapon) v -= O.weapon.atk * O.weapon.dur * 0.55;
-	v += P.tension * 0.7 - O.tension * 0.7;
+	const weaponVal = (w: (typeof P)["weapon"]) =>
+		w ? w.atk * w.dur * 0.55 + (card(w.id).aiValue ?? 0) : 0;
+	v += weaponVal(P.weapon) - weaponVal(O.weapon);
+	v += (P.tension - O.tension) * TENSION_VAL;
 	if (g.wall(me) && g.units(me).length) v += 1.5;
 	// 守りの危なさ／攻めの見こみ
 	const danger = threat(g, me);
@@ -115,10 +121,9 @@ export const chooseAction = (g: Game, level: Level): Action => {
 	const acts = g.legal().filter((a) => a.t !== "end");
 	if (!acts.length) return { t: "end" };
 	const base = evaluate(g, me);
-	const noise = level === 0 ? 3 : 0;
 	const scored = acts.map((a) => {
 		const c = tryAct(g, a);
-		return { a, c, v: evaluate(c, me) + (Math.random() - 0.5) * noise };
+		return { a, c, v: evaluate(c, me) };
 	});
 	// MPがふえた手は、そのMPで打てる手まで見る（でないと「MP+1」だけの特技を使わない）
 	const mana = g.p[me].mana;
@@ -130,6 +135,21 @@ export const chooseAction = (g: Game, level: Level): Action => {
 			if (b.t !== "play") continue;
 			const v2 = evaluate(tryAct(s.c, b), me);
 			if (v2 > s.v) s.v = v2;
+		}
+	}
+	// テンションスキルは、ためたテンションの点をほぼ返し、そのあとの1手まで見る
+	// （でないと「このターン攻撃力+3」のような、あとで効く技を使わない）
+	if (g.p[me].tension >= MAX_TENSION) {
+		const refund = MAX_TENSION * TENSION_VAL * 0.8;
+		for (const s of scored) {
+			if (s.a.t !== "tension") continue;
+			s.v += refund;
+			if (s.c.cur !== me || s.c.winner !== null) continue;
+			for (const b of s.c.legal()) {
+				if (b.t === "end") continue;
+				const v2 = evaluate(tryAct(s.c, b), me) + refund;
+				if (v2 > s.v) s.v = v2;
+			}
 		}
 	}
 	scored.sort((x, y) => y.v - x.v);
@@ -148,9 +168,16 @@ export const chooseAction = (g: Game, level: Level): Action => {
 		}
 		scored.sort((x, y) => y.v - x.v);
 	}
-	const top = scored[0];
-	if (level === 0 && Math.random() < 0.12) return { t: "end" };
-	return top.v > base + 0.05 ? top.a : { t: "end" };
+	// 得になる手だけを候補にする（「よわい」でも、殴れるのに殴らずに終わる手抜きはしない）
+	const good = scored.filter((s) => s.v > base + 0.05);
+	if (!good.length) return { t: "end" };
+	if (level === 0) {
+		// よわい：点数のゆらぎで、いちばんではない手（悪い交換・ねらいのずれ）をえらぶ
+		const noisy = good.map((s) => ({ s, r: s.v + (Math.random() - 0.5) * 8 }));
+		noisy.sort((x, y) => y.r - x.r);
+		return noisy[0].s.a;
+	}
+	return good[0].a;
 };
 
 /** 最初の手札の交換：重いカードと、2枚め以降の同じカードをもどす */

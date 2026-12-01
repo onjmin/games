@@ -1312,6 +1312,11 @@ select {
 	pointer-events: none;
 	animation: prevIn 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
 }
+/* 自分の側をえらぶあいだは上に出す（自分の盤面をかくさない） */
+.preview.up {
+	top: 48px;
+	bottom: auto;
+}
 @keyframes prevIn {
 	from {
 		transform: translateY(20px) scale(0.7);

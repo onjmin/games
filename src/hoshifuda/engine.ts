@@ -13,6 +13,7 @@
  * MP：最大MPは毎ターン1増える（10まで）。効果で「このターンだけMPを増やす」「最大MPを増やす（空のMPがふえる）」こともある。
  * 踏み倒し：山札や手札から効果でユニットを出すときは、コストを払わず召喚時の効果も起きない。
  * ぬすむ：相手の山札のランダムなカード1枚のコピーを手札に加える。
+ * 武器：リーダーが攻撃するたびに回数が1へり、0で壊れる。武器の「攻撃時」はリーダーの攻撃で起き、「死亡時」は壊れたときに起きる。
  */
 
 import { CARDS, SKILLS } from "./cards";
@@ -89,6 +90,8 @@ export interface CardDef {
 	hp?: number;
 	/** 武器の使用回数 */
 	dur?: number;
+	/** 武器：リーダーが攻撃したときに受ける反撃ダメージをこの数だけ減らす */
+	guard?: number;
 	kw?: Kw[];
 	/** 効果の説明（キーワードは自動で前につく） */
 	text?: string;
@@ -101,6 +104,7 @@ export interface CardDef {
 	/** 特技は必須。ユニットの召喚時効果は狙う相手がいなければ不発 */
 	target?: TargetKind;
 	play?: Effect;
+	/** 死亡時（武器は壊れたとき） */
 	death?: Effect;
 	turnEnd?: Effect;
 	turnStart?: Effect;
@@ -149,13 +153,17 @@ export interface Player {
 	mana: number;
 	maxMana: number;
 	tension: number;
-	tensionUsed: boolean;
+	/** このターン、MPでテンションをためた（1ターンに1回） */
+	tensionUp: boolean;
+	/** このターン、テンションスキルを使った（1ターンに1回。ためたのと同じターンでも使える） */
+	skillUsed: boolean;
 	deck: string[];
 	hand: HandCard[];
 	field: (Unit | null)[];
 	weapon: { id: string; atk: number; dur: number } | null;
 	tempAtk: number;
-	tempSnipe: boolean;
+	/** このターン、リーダーの攻撃が貫通 */
+	tempPierce: boolean;
 	/** このターンに使った特技の数 */
 	spells: number;
 	leaderAttacks: number;
@@ -240,13 +248,14 @@ const newPlayer = (cls: Cls, deck: string[]): Player => ({
 	mana: 0,
 	maxMana: 0,
 	tension: 0,
-	tensionUsed: false,
+	tensionUp: false,
+	skillUsed: false,
 	deck: [...deck],
 	hand: [],
 	field: [null, null, null, null, null, null],
 	weapon: null,
 	tempAtk: 0,
-	tempSnipe: false,
+	tempPierce: false,
 	spells: 0,
 	leaderAttacks: 0,
 	fatigue: 0,
@@ -449,10 +458,7 @@ export class Game {
 	/** 攻撃でねらえる相手（from：マス・-1＝リーダー） */
 	attackTargets(s: Side, from: number): Ref[] {
 		const o = other(s);
-		const snipe =
-			from < 0
-				? this.p[s].tempSnipe
-				: this.has(this.p[s].field[from] as Unit, "snipe");
+		const snipe = from >= 0 && this.has(this.p[s].field[from] as Unit, "snipe");
 		const reach = this.units(o).filter((r) => {
 			const u = this.unitAt(r) as Unit;
 			if (this.has(u, "stealth")) return false;
@@ -501,15 +507,15 @@ export class Game {
 		if (this.canLeaderAttack(s))
 			for (const to of this.attackTargets(s, -1))
 				out.push({ t: "attack", from: -1, to });
-		if (!p.tensionUsed) {
-			if (p.tension >= MAX_TENSION) {
+		if (p.tension >= MAX_TENSION) {
+			if (!p.skillUsed) {
 				const sk = SKILLS[p.cls];
 				if (sk.target)
 					for (const target of this.targets(s, sk.target))
 						out.push({ t: "tension", target });
 				else out.push({ t: "tension" });
-			} else if (p.mana >= 1) out.push({ t: "tension" });
-		}
+			}
+		} else if (!p.tensionUp && p.mana >= 1) out.push({ t: "tension" });
 		out.push({ t: "end" });
 		return out;
 	}
@@ -540,7 +546,8 @@ export class Game {
 		this.turn++;
 		p.maxMana = Math.min(MAX_MANA, p.maxMana + 1);
 		p.mana = p.maxMana;
-		p.tensionUsed = false;
+		p.tensionUp = false;
+		p.skillUsed = false;
 		p.spells = 0;
 		p.leaderAttacks = 0;
 		for (const u of p.field)
@@ -569,7 +576,7 @@ export class Game {
 		const p = this.p[s];
 		for (const u of p.field) if (u) u.frozen = false;
 		p.tempAtk = 0;
-		p.tempSnipe = false;
+		p.tempPierce = false;
 		if (this.turn >= TURN_LIMIT) {
 			this.winner = 2;
 			this.say("ターンの上限。引き分け");
@@ -610,8 +617,7 @@ export class Game {
 			if (d.play && (!d.target || target))
 				d.play(this, { side: s, uid: u.uid, slot, target });
 		} else if (d.type === "weapon") {
-			p.weapon = { id: d.id, atk: d.atk ?? 0, dur: d.dur ?? 1 };
-			this.ev({ k: "weapon", side: s, id: d.id });
+			this.equip(s, d.id);
 			d.play?.(this, { side: s, target });
 		} else {
 			d.play?.(this, { side: s, target });
@@ -662,14 +668,23 @@ export class Game {
 		this.ev({ k: "attack", from: fromRef, to });
 		if (from < 0) {
 			if (!this.canLeaderAttack(s)) return;
-			const atk = this.leaderAtk(s);
 			p.leaderAttacks++;
+			const w = p.weapon ? card(p.weapon.id) : null;
+			if (w?.onAttack) {
+				this.source = w.id;
+				w.onAttack(this, { side: s, target: to });
+			}
+			const atk = this.leaderAtk(s);
 			const tu = this.unitAt(to);
 			this.dmg(to, atk);
-			if (tu) this.dmg(fromRef, tu.atk);
+			if (tu && isFront(to.i) && p.tempPierce) {
+				const back: Ref = { s: to.s, i: to.i + 3 };
+				if (this.unitAt(back)) this.dmg(back, atk);
+			}
+			if (tu) this.dmg(fromRef, tu.atk - (w?.guard ?? 0));
 			if (p.weapon) {
 				p.weapon.dur--;
-				if (p.weapon.dur <= 0) p.weapon = null;
+				if (p.weapon.dur <= 0) this.breakWeapon(s);
 			}
 		} else {
 			const u = p.field[from];
@@ -698,20 +713,19 @@ export class Game {
 	private tension(target?: Ref): void {
 		const s = this.cur;
 		const p = this.p[s];
-		if (p.tensionUsed) return;
 		if (p.tension >= MAX_TENSION) {
 			const sk = SKILLS[p.cls];
-			if (sk.target && !target) return;
+			if (p.skillUsed || (sk.target && !target)) return;
 			p.tension = 0;
-			p.tensionUsed = true;
+			p.skillUsed = true;
 			this.ev({ k: "skill", side: s, target });
 			this.say(`${s === 0 ? "あなた" : "CPU"}：テンションスキル「${sk.name}」`);
 			sk.run(this, { side: s, target });
 		} else {
-			if (p.mana < 1) return;
+			if (p.tensionUp || p.mana < 1) return;
 			p.mana--;
 			p.tension++;
-			p.tensionUsed = true;
+			p.tensionUp = true;
 			this.ev({ k: "tension", side: s });
 		}
 		this.resolve();
@@ -827,6 +841,37 @@ export class Game {
 			p.hand.push({ id, cost: card(id).cost });
 			this.ev({ k: "draw", side: s });
 		}
+	}
+
+	/** 山札から特技を1枚引き、そのコストを変える（山札に特技がなければ何もしない） */
+	drawSpell(s: Side, costDelta = 0): void {
+		const p = this.p[s];
+		const i = p.deck.findIndex((id) => card(id).type === "spell");
+		if (i < 0) return;
+		const [id] = p.deck.splice(i, 1);
+		if (p.hand.length >= HAND_MAX) {
+			this.ev({ k: "burn", side: s, id });
+			this.say(`手札がいっぱいで${card(id).name}が燃えた`);
+			return;
+		}
+		p.hand.push({ id, cost: Math.max(0, card(id).cost + costDelta) });
+		this.ev({ k: "draw", side: s });
+	}
+
+	/** 武器を装備する（いま持っている武器はそのまま捨てる） */
+	equip(s: Side, id: string): void {
+		const d = card(id);
+		this.p[s].weapon = { id, atk: d.atk ?? 0, dur: d.dur ?? 1 };
+		this.ev({ k: "weapon", side: s, id });
+	}
+
+	/** 武器が壊れる（死亡時の効果が起きる） */
+	breakWeapon(s: Side): void {
+		const w = this.p[s].weapon;
+		if (!w) return;
+		this.p[s].weapon = null;
+		this.source = w.id;
+		card(w.id).death?.(this, { side: s });
 	}
 
 	giveHand(s: Side, id: string, costDelta = 0, from?: "deck" | "hand"): void {

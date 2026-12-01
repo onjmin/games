@@ -37,6 +37,11 @@ const randomEnemy = (g: Game, c: Ctx, withLeader: boolean): Ref | undefined =>
 const giveKi = (g: Game, c: Ctx, n: number) => {
 	for (let k = 0; k < n; k++) g.giveHand(c.side, "t_ki");
 };
+/** 武闘家の武術（効果で手札に加わる安い特技） */
+const ARTS = ["t_ki", "t_palm", "t_breath"];
+const giveArt = (g: Game, c: Ctx, n: number) => {
+	for (let k = 0; k < n; k++) g.giveHand(c.side, g.pick(ARTS) as string);
+};
 /** 商人の道具（効果で手札に加わる安い特技） */
 const ITEMS = ["t_salve", "t_anvil", "t_firefruit", "t_bell"];
 const giveItem = (g: Game, c: Ctx, n: number, costDelta = 0) => {
@@ -655,7 +660,7 @@ const list: CardDef[] = [
 		cost: 3,
 		rarity: "N",
 		atk: 3,
-		hp: 4,
+		hp: 5,
 		kw: ["taunt"],
 		icon: "🛡️",
 	},
@@ -746,6 +751,47 @@ const list: CardDef[] = [
 		kw: ["pierce"],
 		icon: "🐖",
 	},
+	{
+		id: "sw_fang",
+		name: "ヴァンパイアの細剣",
+		cls: "sw",
+		type: "weapon",
+		cost: 3,
+		rarity: "SR",
+		atk: 2,
+		dur: 3,
+		icon: "🩸",
+		text: "攻撃時：自分のリーダーを、リーダーの攻撃力と同じだけ回復",
+		aiValue: 2,
+		onAttack: (g, c) => g.heal(leader(c.side), g.leaderAtk(c.side)),
+	},
+	{
+		id: "sw_whet",
+		name: "刃研ぎの砥石",
+		cls: "sw",
+		type: "spell",
+		cost: 1,
+		rarity: "N",
+		icon: "🪨",
+		text: "装備している武器の回数+2",
+		play: (g, c) => {
+			const w = g.p[c.side].weapon;
+			if (!w) return;
+			w.dur += 2;
+			g.ev({ k: "weapon", side: c.side, id: w.id });
+		},
+	},
+	{
+		id: "sw_chronicle",
+		name: "戦記の書",
+		cls: "sw",
+		type: "spell",
+		cost: 1,
+		rarity: "R",
+		icon: "📜",
+		text: "カードを1枚引く。武器を装備していれば、さらに1枚引く",
+		play: (g, c) => g.draw(c.side, g.p[c.side].weapon ? 2 : 1),
+	},
 
 	// ───────────── 魔法使い（ダメージの特技。ユニットは少し弱い） ─────────────
 	{
@@ -812,7 +858,7 @@ const list: CardDef[] = [
 		cost: 3,
 		rarity: "N",
 		atk: 3,
-		hp: 3,
+		hp: 4,
 		icon: "🦎",
 		text: "召喚時：敵リーダーに2ダメージ",
 		play: (g, c) => g.dmg(leader(opp(c)), 2),
@@ -822,7 +868,7 @@ const list: CardDef[] = [
 		name: "雷雲",
 		cls: "mg",
 		type: "spell",
-		cost: 4,
+		cost: 3,
 		rarity: "R",
 		icon: "⚡",
 		text: "敵ユニット全員に2ダメージ",
@@ -1011,7 +1057,7 @@ const list: CardDef[] = [
 		cost: 4,
 		rarity: "R",
 		atk: 3,
-		hp: 5,
+		hp: 6,
 		kw: ["taunt"],
 		icon: "⛪",
 		text: "召喚時：自分のリーダーを3回復",
@@ -1034,7 +1080,7 @@ const list: CardDef[] = [
 		name: "裁きの天秤",
 		cls: "pr",
 		type: "spell",
-		cost: 5,
+		cost: 4,
 		rarity: "SR",
 		icon: "🌩️",
 		target: "enemyUnit",
@@ -1048,7 +1094,7 @@ const list: CardDef[] = [
 		name: "終わりの鐘",
 		cls: "pr",
 		type: "spell",
-		cost: 7,
+		cost: 6,
 		rarity: "SR",
 		icon: "☀️",
 		text: "すべてのユニットを倒す",
@@ -1077,7 +1123,7 @@ const list: CardDef[] = [
 		cost: 3,
 		rarity: "R",
 		atk: 2,
-		hp: 5,
+		hp: 6,
 		kw: ["taunt"],
 		icon: "🐘",
 		text: "自分のターン終了時：ランダムな味方1体を2回復",
@@ -1132,8 +1178,8 @@ const list: CardDef[] = [
 		rarity: "N",
 		icon: "💢",
 		target: "allyUnit",
-		text: "味方ユニット1体に+3/+1",
-		play: buffTarget(3, 1),
+		text: "味方ユニット1体に+2/+1",
+		play: buffTarget(2, 1),
 	},
 	{
 		id: "bt_frog",
@@ -1225,7 +1271,7 @@ const list: CardDef[] = [
 		cost: 4,
 		rarity: "N",
 		atk: 5,
-		hp: 5,
+		hp: 4,
 		icon: "🦍",
 	},
 	{
@@ -1297,7 +1343,7 @@ const list: CardDef[] = [
 		cost: 1,
 		rarity: "N",
 		atk: 1,
-		hp: 1,
+		hp: 2,
 		icon: "💀",
 		text: "死亡時：1/1の「骨の犬」を出す",
 		aiValue: 0.8,
@@ -1340,7 +1386,7 @@ const list: CardDef[] = [
 		cost: 3,
 		rarity: "R",
 		atk: 2,
-		hp: 2,
+		hp: 3,
 		icon: "😈",
 		text: "召喚時：最大MP+1",
 		play: (g, c) => g.rampMana(c.side, 1),
@@ -1369,7 +1415,7 @@ const list: CardDef[] = [
 		name: "血吸いコウモリ",
 		cls: "mk",
 		type: "spell",
-		cost: 3,
+		cost: 2,
 		rarity: "N",
 		icon: "🦇",
 		target: "enemyUnit",
@@ -1499,8 +1545,8 @@ const list: CardDef[] = [
 		rarity: "N",
 		icon: "🍖",
 		target: "allyUnit",
-		text: "味方ユニット1体に+2/+2",
-		play: buffTarget(2, 2),
+		text: "味方ユニット1体に+2/+1",
+		play: buffTarget(2, 1),
 	},
 	{
 		id: "mc_scale",
@@ -1521,7 +1567,7 @@ const list: CardDef[] = [
 		cost: 2,
 		rarity: "N",
 		atk: 2,
-		hp: 3,
+		hp: 2,
 		icon: "📦",
 		text: "召喚時：ランダムな道具を1枚手札に加える",
 		play: (g, c) => giveItem(g, c, 1),
@@ -1740,7 +1786,7 @@ const list: CardDef[] = [
 		cost: 3,
 		rarity: "R",
 		atk: 3,
-		hp: 3,
+		hp: 4,
 		kw: ["stealth"],
 		icon: "🥷",
 		text: "攻撃時：ぬすむ",
@@ -1913,7 +1959,7 @@ const list: CardDef[] = [
 		type: "unit",
 		cost: 3,
 		rarity: "R",
-		atk: 2,
+		atk: 3,
 		hp: 4,
 		icon: "🌙",
 		text: "自分のターン終了時：占い（ランダムな敵1体に2ダメージ／自分のリーダーを2回復）",
@@ -1935,7 +1981,7 @@ const list: CardDef[] = [
 		type: "unit",
 		cost: 3,
 		rarity: "R",
-		atk: 2,
+		atk: 3,
 		hp: 5,
 		kw: ["taunt"],
 		icon: "🪐",
@@ -2071,6 +2117,65 @@ const list: CardDef[] = [
 				},
 			),
 	},
+	// 相手に引かせて手札をあふれさせ、手札の多さで決める
+	{
+		id: "as_sheep",
+		name: "夢見ヒツジ",
+		cls: "as",
+		type: "unit",
+		cost: 2,
+		rarity: "N",
+		atk: 3,
+		hp: 4,
+		icon: "🐑",
+		text: "召喚時：相手はカードを1枚引く",
+		play: (g, c) => g.draw(opp(c), 1),
+	},
+	{
+		id: "as_baku",
+		name: "夢吐きの獏",
+		cls: "as",
+		type: "unit",
+		cost: 4,
+		rarity: "R",
+		atk: 5,
+		hp: 6,
+		kw: ["taunt"],
+		icon: "💭",
+		text: "召喚時：相手はカードを2枚引く",
+		play: (g, c) => g.draw(opp(c), 2),
+	},
+	{
+		id: "as_flood",
+		name: "あふれる夢",
+		cls: "as",
+		type: "spell",
+		cost: 3,
+		rarity: "SR",
+		icon: "🌊",
+		text: "相手はカードを3枚引く。手札がいっぱいで燃えたカード1枚につき、敵リーダーに2ダメージ",
+		play: (g, c) => {
+			const o = g.p[opp(c)];
+			const deck = o.deck.length;
+			const hand = o.hand.length;
+			g.draw(opp(c), 3);
+			const burned = deck - o.deck.length - (o.hand.length - hand);
+			if (burned > 0) g.dmg(leader(opp(c)), burned * 2);
+		},
+	},
+	{
+		id: "as_stargazer",
+		name: "終の星読み",
+		cls: "as",
+		type: "unit",
+		cost: 6,
+		rarity: "LR",
+		atk: 6,
+		hp: 6,
+		icon: "🌠",
+		text: "召喚時：相手の手札1枚につき、敵リーダーに1ダメージ",
+		play: (g, c) => g.dmg(leader(opp(c)), g.p[opp(c)].hand.length),
+	},
 
 	// ───────────── 効果で出るユニット・手札に加わるカード（デッキには入らない） ─────────────
 	{
@@ -2117,6 +2222,56 @@ const list: CardDef[] = [
 		target: "enemy",
 		text: "敵1体に1ダメージ",
 		play: dmgTarget(1),
+	},
+	{
+		id: "t_palm",
+		name: "掌底",
+		cls: "bt",
+		type: "spell",
+		cost: 1,
+		icon: "🖐️",
+		token: true,
+		target: "enemyUnit",
+		text: "敵ユニット1体に2ダメージ",
+		play: dmgTarget(2),
+	},
+	{
+		id: "t_breath",
+		name: "息吹",
+		cls: "bt",
+		type: "spell",
+		cost: 0,
+		icon: "🌬️",
+		token: true,
+		target: "allyUnit",
+		text: "味方ユニット1体に+1/+1",
+		play: buffTarget(1, 1),
+	},
+	{
+		id: "t_boneknight",
+		name: "骨の騎士",
+		cls: "mk",
+		type: "unit",
+		cost: 3,
+		atk: 3,
+		hp: 2,
+		icon: "💀",
+		token: true,
+	},
+	{
+		id: "t_knife",
+		name: "くすねの小刀",
+		cls: "th",
+		type: "weapon",
+		cost: 1,
+		atk: 1,
+		dur: 2,
+		guard: 1,
+		icon: "🔪",
+		token: true,
+		text: "反撃ダメージ-1。壊れたとき：カードを1枚引く",
+		aiValue: 1,
+		death: draw(1),
 	},
 	{
 		id: "t_bonedog",
@@ -2191,13 +2346,14 @@ export const CARDS: Record<string, CardDef> = Object.fromEntries(
 );
 export const CARD_LIST = list;
 
+/** テンションスキル。名前はオリジナル、効果は元のゲームの各職業のものにあわせた（RESEARCH.md） */
 export const SKILLS: Record<Cls, SkillDef> = {
 	sw: {
 		name: "烈風",
-		text: "このターン、リーダーの攻撃力+3とねらい撃ち",
+		text: "このターン、リーダーの攻撃力+3と貫通",
 		run: (g, c) => {
 			g.p[c.side].tempAtk += 3;
-			g.p[c.side].tempSnipe = true;
+			g.p[c.side].tempPierce = true;
 		},
 	},
 	mg: {
@@ -2208,42 +2364,39 @@ export const SKILLS: Record<Cls, SkillDef> = {
 	},
 	pr: {
 		name: "大いなる祈り",
-		text: "自分のリーダーと味方ユニット全員を4回復",
+		text: "自分のリーダーと味方ユニット全員を3回復",
 		run: (g, c) => {
-			g.heal(leader(c.side), 4);
-			for (const r of g.units(c.side)) g.heal(r, 4);
+			g.heal(leader(c.side), 3);
+			for (const r of g.units(c.side)) g.heal(r, 3);
 		},
 	},
 	bt: {
 		name: "気功",
-		text: "「気功弾」（0コスト・敵1体に1ダメージ）を2枚手札に加える",
-		run: (g, c) => giveKi(g, c, 2),
+		text: "カードを1枚引き、ランダムな武術を1枚手札に加える",
+		run: (g, c) => {
+			g.draw(c.side, 1);
+			giveArt(g, c, 1);
+		},
 	},
 	mk: {
 		name: "骨の呼び声",
-		text: "1/1の「骨の犬」を2体出す",
-		run: (g, c) => {
-			g.summon(c.side, "t_bonedog");
-			g.summon(c.side, "t_bonedog");
-		},
+		text: "3/2の「骨の騎士」を出す",
+		run: (g, c) => void g.summon(c.side, "t_boneknight"),
 	},
 	mc: {
 		name: "品出し",
-		text: "ランダムな道具を2枚手札に加える",
-		run: (g, c) => giveItem(g, c, 2),
+		text: "ランダムな道具を3枚手札に加える",
+		run: (g, c) => giveItem(g, c, 3),
 	},
 	th: {
 		name: "かすめとる",
-		text: "ぬすむを2回",
-		run: (g, c) => {
-			g.steal(c.side);
-			g.steal(c.side);
-		},
+		text: "「くすねの小刀」（1/2・反撃ダメージ-1・壊れたときカードを1枚引く）を装備する",
+		run: (g, c) => g.equip(c.side, "t_knife"),
 	},
 	as: {
 		name: "星のみちびき",
-		text: "カードを2枚引く",
-		run: draw(2),
+		text: "山札から特技を1枚引き、そのコスト-1",
+		run: (g, c) => g.drawSpell(c.side, -1),
 	},
 };
 
@@ -2342,7 +2495,6 @@ export const DECKS: Record<Cls, string[]> = {
 		"sw_shieldknight",
 		"sw_shieldknight",
 		"sw_rhino",
-		"sw_rhino",
 		"sw_sweep",
 		"sw_great",
 		"sw_great",
@@ -2352,12 +2504,13 @@ export const DECKS: Record<Cls, string[]> = {
 		"sw_dullahan",
 		"sw_oni",
 		"sw_oni",
-		"n_dwarf",
-		"n_dwarf",
-		"n_boar",
+		"sw_fang",
+		"sw_whet",
+		"sw_whet",
+		"sw_chronicle",
+		"sw_chronicle",
 		"n_boar",
 		"n_archer",
-		"n_beast",
 		"n_beast",
 	],
 	mg: [
@@ -2542,15 +2695,15 @@ export const DECKS: Record<Cls, string[]> = {
 		"as_zhuque",
 		"as_sphinx",
 		"as_nightwalker",
-		"n_imp",
-		"n_fairy",
-		"n_doll",
+		"as_sheep",
+		"as_sheep",
+		"as_baku",
+		"as_baku",
+		"as_flood",
+		"as_stargazer",
 		"n_hexer",
-		"n_lancer",
-		"n_lancer",
 		"n_vampire",
 		"n_sage",
-		"n_blackdrake",
 	],
 	th: [
 		"th_viper",

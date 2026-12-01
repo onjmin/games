@@ -7,9 +7,10 @@
  * - dtm は重い（約800KB）ので、最初のBGMが要るまで動的 import で遅らせる。
  * - dtm のシーケンサは0.5秒以上止まる（タブ切り替え・画面ロック）と黙って再生をやめる。
  *   自分で止めたのではない停止は、見えていれば最後の位置から鳴らし直す（roguelike と同じ）。
+ * - 楽器の音色（Voice）を渡すと、playMML の内蔵の矩形波のかわりに、こちらで弦やハープらしく鳴らす。
  */
 
-import type { MmlPlayback } from "@onjmin/dtm";
+import type { MmlPlayback, PlayNoteEvent } from "@onjmin/dtm";
 
 type Dtm = typeof import("@onjmin/dtm");
 
@@ -30,6 +31,9 @@ const loadDtm = (): Promise<Dtm> => {
 
 /** 鳴らしたい曲（null＝無音） */
 let wantBgm: string | null = null;
+/** その曲のトラックごとの音色（なければ内蔵の矩形波） */
+let wantVoices: Voice[] | undefined;
+let reverbIn: GainNode | null = null;
 let playing: MmlPlayback | null = null;
 let playingMml: string | null = null;
 let token = 0;
@@ -64,6 +68,7 @@ export const unlockAudio = (): void => {
 		noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
 		const d = noiseBuf.getChannelData(0);
 		for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+		for (const url of sampleBytes.keys()) decodeSample(url);
 		if (wantBgm) void startBgm(wantBgm, 0);
 	}
 	if (ctx.state === "suspended") void ctx.resume();
@@ -183,12 +188,195 @@ export const jingle = (
 	});
 };
 
+// ───────── 効果音（ファイル） ─────────
+// mp3 などを先に取っておき、AudioContext ができたら解いておく（unlock のあと）。
+// まだ解けていない・取れなかった音は playSample が false を返すので、呼ぶ側で合成の音にかえる。
+
+const sampleBytes = new Map<string, Promise<ArrayBuffer | null>>();
+const sampleBufs = new Map<string, AudioBuffer | null | Promise<void>>();
+
+const fetchSample = (url: string): Promise<ArrayBuffer | null> => {
+	let p = sampleBytes.get(url);
+	if (!p) {
+		p = fetch(url)
+			.then((r) => (r.ok ? r.arrayBuffer() : null))
+			.catch(() => null);
+		sampleBytes.set(url, p);
+	}
+	return p;
+};
+
+const decodeSample = (url: string): void => {
+	if (!ctx || sampleBufs.has(url)) return;
+	const c = ctx;
+	sampleBufs.set(
+		url,
+		fetchSample(url).then(async (bytes) => {
+			let buf: AudioBuffer | null = null;
+			if (bytes)
+				try {
+					buf = await c.decodeAudioData(bytes.slice(0));
+				} catch {
+					// 解けない音は合成の音にかえる
+				}
+			sampleBufs.set(url, buf);
+		}),
+	);
+};
+
+/** 効果音のファイルを先に取っておく（ページを開いたときに呼ぶ） */
+export const preloadSamples = (urls: string[]): void => {
+	for (const url of urls) {
+		void fetchSample(url);
+		decodeSample(url);
+	}
+};
+
+/**
+ * 効果音のファイルを鳴らす。gain は倍率、offset は飛ばす頭の秒数（無音）。
+ * 鳴らせなかったら false（まだ読みこみ中・取れなかった）。
+ */
+export const playSample = (url: string, gain = 1, offset = 0): boolean => {
+	if (!ctx || !sfxBus) return false;
+	const b = sampleBufs.get(url);
+	if (!(b instanceof AudioBuffer)) {
+		decodeSample(url);
+		return false;
+	}
+	const src = ctx.createBufferSource();
+	src.buffer = b;
+	const g = ctx.createGain();
+	g.gain.value = gain;
+	src.connect(g).connect(sfxBus);
+	src.start(ctx.currentTime, Math.min(offset, b.duration));
+	src.onended = () => {
+		src.disconnect();
+		g.disconnect();
+	};
+	return true;
+};
+
 // ───────── BGM（MML） ─────────
 
-/** 曲を鳴らす（同じ曲ならそのまま）。null で止める。 */
-export const bgm = (mml: string | null): void => {
+/** BGMの楽器の音色。トラック（@0, @1…）ごとに1つ */
+export interface Voice {
+	wave: OscillatorType;
+	/** 立ち上がり（秒） */
+	attack?: number;
+	/** はじく音（ハープ・チェンバロ）：この時定数（秒）で減っていく */
+	ring?: number;
+	/** 高音を切る周波数（Hz） */
+	cut?: number;
+	/** ビブラートの深さ（セント） */
+	vib?: number;
+	/** 2つの音を少しずらして重ねる（セント）。合奏の厚み */
+	chorus?: number;
+	/** 音量の倍率（波形ごとの聞こえかたの差をならす） */
+	gain?: number;
+	/** 残響に送る量（0〜1） */
+	rev?: number;
+}
+
+/** dtm がつけるトラックの名前（@0〜@3）。それ以降は t<n> */
+const TRACK_IDS = ["melody", "submelody", "bass", "chord"];
+
+/** 残響（雑音を減衰させた響きをたたみこむ） */
+const makeReverb = (c: AudioContext, out: AudioNode): GainNode => {
+	const sec = 2.4;
+	const n = Math.floor(c.sampleRate * sec);
+	const buf = c.createBuffer(2, n, c.sampleRate);
+	for (let ch = 0; ch < 2; ch++) {
+		const d = buf.getChannelData(ch);
+		for (let i = 0; i < n; i++)
+			d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3;
+	}
+	const conv = c.createConvolver();
+	conv.buffer = buf;
+	const send = c.createGain();
+	send.gain.value = 0.32;
+	send.connect(conv);
+	conv.connect(out);
+	return send;
+};
+
+/** 1音を鳴らす */
+const playVoice = (
+	c: AudioContext,
+	e: PlayNoteEvent,
+	v: Voice,
+	hz: number,
+	out: AudioNode,
+	rev: AudioNode,
+): void => {
+	const t0 = c.currentTime + e.when;
+	const end = t0 + e.duration;
+	const peak = 0.09 * e.volume * (v.gain ?? 1);
+	const g = c.createGain();
+	g.gain.setValueAtTime(0.0001, t0);
+	let stop: number;
+	if (v.ring) {
+		// はじいた音：すぐ立ち上がって減っていき、音の終わりで少し早く消える
+		g.gain.linearRampToValueAtTime(peak, t0 + 0.004);
+		g.gain.setTargetAtTime(0, t0 + 0.004, v.ring);
+		g.gain.setTargetAtTime(0, end, v.ring / 3);
+		stop = end + v.ring * 2;
+	} else {
+		const a = Math.min(v.attack ?? 0.02, e.duration * 0.5);
+		g.gain.linearRampToValueAtTime(peak, t0 + a);
+		g.gain.setValueAtTime(peak, end);
+		g.gain.setTargetAtTime(0, end, 0.07);
+		stop = end + 0.5;
+	}
+	const f = c.createBiquadFilter();
+	f.type = "lowpass";
+	f.frequency.value = v.cut ?? 8000;
+	f.Q.value = 0.5;
+	f.connect(g);
+	g.connect(out);
+	if (v.rev) {
+		const s = c.createGain();
+		s.gain.value = v.rev;
+		g.connect(s);
+		s.connect(rev);
+	}
+	// 長めの音だけ、少し遅れてビブラートをかける
+	let lfo: OscillatorNode | null = null;
+	let depth: GainNode | null = null;
+	if (v.vib && e.duration > 0.25) {
+		lfo = c.createOscillator();
+		lfo.frequency.value = 5.3;
+		depth = c.createGain();
+		depth.gain.setValueAtTime(0, t0);
+		depth.gain.linearRampToValueAtTime(v.vib, t0 + Math.min(0.4, e.duration));
+		lfo.connect(depth);
+		lfo.start(t0);
+		lfo.stop(stop);
+	}
+	const detunes = v.chorus ? [-v.chorus, v.chorus] : [0];
+	for (const dt of detunes) {
+		const o = c.createOscillator();
+		o.type = v.wave;
+		o.frequency.value = hz;
+		o.detune.value = dt;
+		if (depth) depth.connect(o.detune);
+		o.connect(f);
+		o.start(t0);
+		o.stop(stop);
+		o.onended = () => {
+			o.disconnect();
+			f.disconnect();
+			g.disconnect();
+			lfo?.disconnect();
+			depth?.disconnect();
+		};
+	}
+};
+
+/** 曲を鳴らす（同じ曲ならそのまま）。null で止める。voices を渡すと楽器の音色で鳴らす */
+export const bgm = (mml: string | null, voices?: Voice[]): void => {
 	if (mml === wantBgm && (playing?.isPlaying() || !ctx)) return;
 	wantBgm = mml;
+	wantVoices = voices;
 	lastStep = 0;
 	stopPlaying();
 	if (mml && ctx) void startBgm(mml, 0);
@@ -208,11 +396,27 @@ const startBgm = async (mml: string, startStep: number): Promise<void> => {
 	try {
 		const dtm = await loadDtm();
 		if (my !== token || wantBgm !== mml) return;
+		const voices = wantVoices;
+		const c = ctx;
+		const out = bgmBus;
+		if (voices) reverbIn ??= makeReverb(c, out);
+		const rev = reverbIn;
 		playing = dtm.playMML(mml, {
 			loop: true,
 			audioContext: ctx,
 			destination: bgmBus,
 			pauseWhenHidden: false,
+			synth: !voices,
+			onPlayNote:
+				voices && rev
+					? (e) => {
+							const i = TRACK_IDS.indexOf(e.trackId);
+							const v =
+								voices[i >= 0 ? i : Number(e.trackId.slice(1))] ?? voices[0];
+							if (v)
+								playVoice(c, e, v, dtm.freqFromPitch(e.pitchUnits), out, rev);
+						}
+					: undefined,
 			startStep: startStep || undefined,
 			onTick: (s) => {
 				if (my === token) lastStep = s;

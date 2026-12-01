@@ -33,7 +33,7 @@ Vite のマルチページ構成で、`src/` がルートです。各ソフト�
 
 ## 素材の方針
 
-- 絵はコードで描く（`src/shared/pixel.ts`）。効果音はその場で合成し、BGM は手書きの MML を @onjmin/dtm で鳴らす。
+- 絵はコードで描く（`src/shared/pixel.ts`）。効果音はその場で合成し、BGM は手書きの MML を @onjmin/dtm で鳴らす（星札デュエルの効果音は RPGEN の素材）。
 - ダウンロードした素材を使うときは `public/<id>/` に置き、下の「素材提供」に出どころとライセンスを書く。
 - CDN の直リンクは使わない。
 
@@ -71,7 +71,7 @@ pnpm format     # Biome で整形
 
 - カードを出す：手札をタップして、光ったマスか相手をタップ
 - 攻撃：光っている自分のユニットをタップして、攻撃する相手をタップ
-- テンション：1MPで1ためる。3たまるとスキルが使える
+- テンション：1ターンに1回、1MPで1ためる。3たまるとスキルが使える（1ターンに1回。ためたターンにそのまま使える）
 
 勝つとゴールドがもらえ、カードパック（1日1回無料）を引けます。記録はブラウザに保存されます。
 
@@ -100,6 +100,8 @@ pnpm format     # Biome で整形
 星札デュエルのカードとリーダーの絵（`public/hoshifuda/`）は、次の素材を切り抜いて縮小したものです。利用条件は [`public/hoshifuda/MONSTER_MATERIAL_README.txt`](public/hoshifuda/MONSTER_MATERIAL_README.txt)。
 
 モンスター素材：[無料モンスター素材屋 ～商用OKの敵キャラ立ち絵フリー素材～](https://xn--zckm7hwc3bw468bgeql23b.jp)
+
+星札デュエルの効果音（`public/hoshifuda/se/`）は [RPGEN](https://rpgen.org/) の素材です（rpgen-search で探したもの。素材名は `src/hoshifuda/sound.ts`）。大きさは `node scripts/hoshifuda-loudness.mjs` で測ってそろえています。
 
 ほかの絵・曲・効果音はこのリポジトリのオリジナルです。
 

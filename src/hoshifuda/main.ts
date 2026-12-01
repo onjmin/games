@@ -28,7 +28,7 @@ import {
 	type Unit,
 } from "./engine";
 import * as fx from "./fx";
-import { BATTLE_BGM, TITLE_BGM } from "./music";
+import { BATTLE_BGM, TITLE_BGM, voices } from "./music";
 import {
 	applyRank,
 	canFree,
@@ -151,7 +151,7 @@ const TOKEN_IDS = CARD_LIST.filter((d) => d.token).map((d) => d.id);
 const showHome = () => {
 	matchId++;
 	fx.clearFx();
-	bgm(TITLE_BGM);
+	bgm(TITLE_BGM, voices(TITLE_BGM));
 	const r = prof.rank;
 	const hero = LEGENDS[Math.floor(Math.random() * LEGENDS.length)];
 	const cpu = cpuFor(r);
@@ -184,7 +184,7 @@ const showHome = () => {
 			<a class="btn" href="${import.meta.env.BASE_URL}">ソフト棚へ</a>
 			${import.meta.env.DEV ? `<button class="btn" id="custom">オリカ作成</button>` : ""}
 		</div>
-		<p class="credit">モンスター素材：<a href="https://xn--zckm7hwc3bw468bgeql23b.jp/" target="_blank" rel="noopener">無料モンスター素材屋 ～商用OKの敵キャラ立ち絵フリー素材～</a></p>
+		<p class="credit">モンスター素材：<a href="https://xn--zckm7hwc3bw468bgeql23b.jp/" target="_blank" rel="noopener">無料モンスター素材屋 ～商用OKの敵キャラ立ち絵フリー素材～</a>／効果音：<a href="https://rpgen.org/" target="_blank" rel="noopener">RPGEN</a></p>
 	</div>
 	<div id="overlay"></div>`;
 	const q = (s: string) => app.querySelector(s) as HTMLElement;
@@ -384,7 +384,7 @@ const startMatch = async (rk: boolean, test?: TestRun) => {
 	busy = true;
 	info = "";
 	app.innerHTML = `<div class="board" id="board"></div><div id="overlay"></div>`;
-	bgm(BATTLE_BGM);
+	bgm(BATTLE_BGM, voices(BATTLE_BGM));
 	render();
 	await vsIntro();
 	if (my !== matchId) return;
@@ -530,7 +530,7 @@ const barHtml = (s: Side, tgt: boolean, acts: Action[]): string => {
 	let btns = "";
 	if (s === 0) {
 		const full = p.tension >= MAX_TENSION;
-		const tOk = live && !p.tensionUsed && (full || p.mana >= 1);
+		const tOk = live && (full ? !p.skillUsed : !p.tensionUp && p.mana >= 1);
 		const nothing =
 			live && !acts.some((a) => a.t === "play" || a.t === "attack");
 		btns = `<div class="btns">
@@ -588,7 +588,12 @@ const render = () => {
 	if (mode.m === "hand" || mode.m === "place") {
 		const h = g.p[0].hand[mode.h];
 		const d = card(h.id);
-		preview = `<div class="preview">${bigCardHtml(d, h.cost)}</div>`;
+		// 自分の側をえらぶとき（ユニットを出す・味方をねらう）は、拡大したカードを上に出して盤面をかくさない
+		const mine =
+			(mode.m === "hand" && d.type === "unit") ||
+			d.target === "ally" ||
+			d.target === "allyUnit";
+		preview = `<div class="preview${mine ? " up" : ""}">${bigCardHtml(d, h.cost)}</div>`;
 		if (mode.m === "place")
 			infoHtml = `${esc(d.name)}：ねらう相手を選んでください`;
 		else if (!playable(mode.h, acts))
@@ -656,11 +661,7 @@ const bind = () => {
 		const el = board.querySelector(`#${id}`) as HTMLElement | null;
 		if (el) el.onclick = f;
 	};
-	on("cancel", () => {
-		mode = { m: "idle" };
-		info = "";
-		render();
-	});
+	on("cancel", cancelSel);
 	on("use", () => {
 		if (mode.m === "hand") void act({ t: "play", h: mode.h });
 	});
@@ -677,10 +678,28 @@ const bind = () => {
 			h?.remove();
 		}
 	};
+	// カード・マス・ボタンのない所をタップしたら、えらんでいるものをやめる
+	board.onclick = (e) => {
+		if (mode.m === "idle" || busy) return;
+		const t = e.target as HTMLElement;
+		if (t.closest("[data-h],[data-s],button,select,.preview")) return;
+		cancelSel();
+	};
+};
+
+/** えらんでいるもの（手札・攻撃・スキル）をやめる */
+const cancelSel = () => {
+	if (mode.m === "idle") return;
+	mode = { m: "idle" };
+	info = "";
+	aimTo = null;
+	render();
 };
 
 /** ドラッグ：手札やユニットを押したまま相手の上ではなす */
 let drag: { x: number; y: number; moved: boolean } | null = null;
+/** ドラッグを空振りでやめた時刻（直後のクリックで選びなおさないように） */
+let dragEnded = 0;
 const startDrag = (e: PointerEvent, begin: () => boolean | undefined) => {
 	if (busy || g.cur !== 0) return;
 	drag = { x: e.clientX, y: e.clientY, moved: false };
@@ -723,8 +742,9 @@ const startDrag = (e: PointerEvent, begin: () => boolean | undefined) => {
 				return;
 			}
 		}
-		aimTo = null;
-		updateAim();
+		// ねらう相手のいない所ではなしたら、やめる（ドラッグのあとのクリックも無視する）
+		dragEnded = performance.now();
+		cancelSel();
 	};
 	addEventListener("pointermove", move);
 	addEventListener("pointerup", up);
@@ -789,13 +809,22 @@ const updateAim = () => {
 
 const onHand = (h: number, fromDrag = false): boolean => {
 	if (g.cur !== 0 || busy) return false;
+	if (!fromDrag && performance.now() - dragEnded < 400) return false;
 	if (!fromDrag) se.pick();
-	if (!fromDrag && mode.m === "hand" && mode.h === h) {
+	if (!fromDrag && (mode.m === "hand" || mode.m === "place") && mode.h === h) {
+		// 同じカードをもう一度タップ：すぐ使える特技なら使う。それ以外はやめる
 		const d = card(g.p[0].hand[h].id);
-		if (playable(h, myLegal()) && d.type !== "unit" && !d.target) {
+		if (
+			mode.m === "hand" &&
+			playable(h, myLegal()) &&
+			d.type !== "unit" &&
+			!d.target
+		) {
 			void act({ t: "play", h });
 			return true;
 		}
+		cancelSel();
+		return false;
 	}
 	mode = { m: "hand", h };
 	render();
@@ -819,8 +848,18 @@ const onRef = (r: Ref) => {
 		showRefInfo(r);
 		return;
 	}
+	if (performance.now() - dragEnded < 400) return;
 	const { refs, slots } = currentTargets();
 	const isTarget = refs.some((x) => sameRef(x, r));
+	// えらんだユニット（リーダー）・マスをもう一度タップしたら、やめる
+	if (
+		(mode.m === "attack" && r.s === 0 && r.i === mode.from) ||
+		(mode.m === "place" && r.s === 0 && r.i === mode.slot) ||
+		(mode.m === "skill" && r.s === 0 && r.i < 0 && !isTarget)
+	) {
+		cancelSel();
+		return;
+	}
 	if (mode.m === "hand" && r.s === 0 && slots.includes(r.i)) {
 		const d = card(g.p[0].hand[mode.h].id);
 		if (d.target && g.targets(0, d.target).length) {

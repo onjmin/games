@@ -120,8 +120,8 @@ export interface Profile {
 }
 
 const KEY = "hoshifuda:profile";
-/** はじめの持ちものの版。魔剣士・商人・盗賊を足したときに2にした */
-const STARTER_V = 2;
+/** はじめの持ちものの版。魔剣士・商人・盗賊を足したときに2、戦士と占い師のカードを足したときに3にした */
+const STARTER_V = 3;
 /** 職業の整理で名前（ID）がかわったカード */
 const RENAMED: Record<string, string> = {
 	bt_pup: "n_pup",
