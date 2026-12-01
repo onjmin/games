@@ -10,8 +10,18 @@
 // - 強化ポイントは少しずつ振り、進化も少し迷ってから選ぶ。
 // - 迷路では見通せる相手だけを狙い、壁を回りこんで進む。チーム戦では味方を数に入れ、危ないと陣地へ戻る。
 
-import { upgradesFor } from "./tanks";
-import { CELL, HALF, NEST, Shape, Shot, type Tank, type World } from "./world";
+import { type Barrel, TANK, TIER_LEVEL, upgradesFor } from "./tanks";
+import {
+	BULLET_LIFE,
+	bulletDist,
+	CELL,
+	HALF,
+	NEST,
+	Shape,
+	Shot,
+	type Tank,
+	type World,
+} from "./world";
 
 /** 0：ふつう、1：うまい、2：とてもうまい */
 export type Skill = 0 | 1 | 2;
@@ -110,6 +120,26 @@ const LEVELS: Level[] = [
 		spray: 0.05,
 		grow: 25,
 	},
+	// 強い常連（STRONG）が「つよい」サーバーにいるとき
+	{
+		react: 5,
+		notice: 14,
+		aimK: 0.2,
+		aimD: 0.68,
+		turn: 0.3,
+		wobble: 0.012,
+		lead: [0.95, 1.03],
+		vel: 0.9,
+		dodge: 0.95,
+		look: 52,
+		tap: 4,
+		retreat: [0.32, 0.45],
+		aggro: [0.75, 1],
+		strafe: 1,
+		lapse: 0.003,
+		spray: 0.02,
+		grow: 15,
+	},
 ];
 
 /** 1台ごとのくせ */
@@ -190,6 +220,13 @@ const PLANS: Plan[] = [
 		weight: 1,
 	},
 	{
+		path: ["twin", "triple", "triplet"],
+		build: [0, 2, 0, 7, 7, 7, 7, 3],
+		order: [6, 5, 4, 3, 7, 1, 0, 2],
+		dist: 450,
+		weight: 2,
+	},
+	{
 		path: ["flank", "quad", "octo"],
 		build: [0, 2, 0, 7, 7, 7, 7, 3],
 		order: [6, 5, 4, 3, 7, 1, 0, 2],
@@ -197,10 +234,24 @@ const PLANS: Plan[] = [
 		weight: 1,
 	},
 	{
-		path: ["twin", "twinflank", "triplet"],
+		path: ["flank", "auto3", "auto5"],
+		build: [0, 2, 0, 7, 7, 7, 7, 3],
+		order: [6, 5, 4, 3, 7, 1, 0, 2],
+		dist: 420,
+		weight: 1,
+	},
+	{
+		path: ["twin", "twinflank", "tripletwin"],
 		build: [0, 2, 0, 7, 7, 7, 7, 3],
 		order: [6, 5, 4, 3, 7, 1, 0, 2],
 		dist: 440,
+		weight: 1,
+	},
+	{
+		path: ["twin", "twinflank", "battleship"],
+		build: [0, 2, 0, 7, 7, 7, 5, 5],
+		order: [3, 5, 4, 7, 6, 1, 0, 2],
+		dist: 520,
 		weight: 1,
 	},
 	{
@@ -211,6 +262,13 @@ const PLANS: Plan[] = [
 		weight: 2,
 	},
 	{
+		path: ["sniper", "assassin", "stalker"],
+		build: [0, 0, 0, 7, 7, 7, 7, 5],
+		order: [5, 6, 3, 4, 7, 1, 0, 2],
+		dist: 780,
+		weight: 1,
+	},
+	{
 		path: ["sniper", "hunter", "stream"],
 		build: [0, 2, 0, 7, 7, 7, 7, 3],
 		order: [6, 5, 4, 3, 7, 1, 0, 2],
@@ -218,11 +276,11 @@ const PLANS: Plan[] = [
 		weight: 1,
 	},
 	{
-		path: ["machine", "destroyer", "annihilator"],
-		build: [2, 3, 0, 5, 7, 7, 7, 2],
-		order: [5, 4, 6, 3, 1, 7, 0, 2],
-		dist: 380,
-		weight: 2,
+		path: ["sniper", "hunter", "predator"],
+		build: [0, 0, 0, 7, 7, 7, 7, 5],
+		order: [5, 6, 3, 4, 7, 1, 0, 2],
+		dist: 680,
+		weight: 1,
 	},
 	{
 		path: ["sniper", "overseer", "overlord"],
@@ -233,20 +291,132 @@ const PLANS: Plan[] = [
 	},
 	{
 		path: ["sniper", "overseer", "necro"],
-		build: [0, 2, 0, 7, 7, 7, 7, 3],
-		order: [3, 5, 4, 6, 7, 1, 0, 2],
+		build: [0, 2, 0, 7, 7, 7, 5, 5],
+		order: [3, 5, 4, 7, 6, 1, 0, 2],
 		dist: 520,
 		weight: 1,
 	},
 	{
-		path: ["smasher", "spiker", "crusher"],
-		build: [5, 10, 10, 0, 0, 0, 0, 8],
-		order: [2, 1, 7, 0, 3, 4, 5, 6],
-		dist: 0,
+		path: ["sniper", "overseer", "manager"],
+		build: [0, 2, 0, 7, 7, 7, 5, 5],
+		order: [3, 5, 4, 7, 6, 1, 0, 2],
+		dist: 500,
+		weight: 1,
+	},
+	{
+		path: ["sniper", "overseer", "factory"],
+		build: [0, 2, 0, 7, 7, 7, 5, 5],
+		order: [3, 5, 4, 7, 6, 1, 0, 2],
+		dist: 520,
+		weight: 1,
+	},
+	{
+		path: ["sniper", "trapper", "tritrapper"],
+		build: [2, 5, 0, 3, 7, 7, 7, 2],
+		order: [4, 5, 6, 1, 3, 0, 7, 2],
+		dist: 330,
+		weight: 1,
+	},
+	{
+		path: ["sniper", "trapper", "megatrapper"],
+		build: [2, 5, 0, 3, 7, 7, 7, 2],
+		order: [4, 5, 6, 1, 3, 0, 7, 2],
+		dist: 330,
+		weight: 1,
+	},
+	{
+		path: ["sniper", "trapper", "overtrapper"],
+		build: [2, 5, 0, 3, 7, 7, 7, 2],
+		order: [4, 5, 6, 1, 3, 0, 7, 2],
+		dist: 330,
+		weight: 1,
+	},
+	{
+		path: ["sniper", "trapper", "autotrapper"],
+		build: [2, 5, 0, 3, 7, 7, 7, 2],
+		order: [4, 5, 6, 1, 3, 0, 7, 2],
+		dist: 330,
+		weight: 1,
+	},
+	{
+		path: ["machine", "gunner", "gunnertrapper"],
+		build: [0, 2, 0, 7, 7, 7, 7, 3],
+		order: [6, 5, 4, 3, 7, 1, 0, 2],
+		dist: 400,
+		weight: 1,
+	},
+	{
+		path: ["machine", "gunner", "autogunner"],
+		build: [0, 2, 0, 7, 7, 7, 7, 3],
+		order: [6, 5, 4, 3, 7, 1, 0, 2],
+		dist: 420,
+		weight: 1,
+	},
+	{
+		path: ["machine", "sprayer"],
+		build: [0, 2, 0, 7, 7, 7, 7, 3],
+		order: [6, 5, 4, 3, 7, 1, 0, 2],
+		dist: 400,
+		weight: 1,
+	},
+	{
+		path: ["machine", "destroyer", "annihilator"],
+		build: [2, 3, 0, 5, 7, 7, 7, 2],
+		order: [5, 4, 6, 3, 1, 7, 0, 2],
+		dist: 380,
 		weight: 2,
 	},
 	{
+		path: ["machine", "destroyer", "hybrid"],
+		build: [2, 3, 0, 5, 7, 7, 7, 2],
+		order: [5, 4, 6, 3, 1, 7, 0, 2],
+		dist: 380,
+		weight: 1,
+	},
+	{
+		path: ["machine", "destroyer", "skimmer"],
+		build: [2, 3, 0, 5, 7, 7, 7, 2],
+		order: [5, 4, 6, 3, 1, 7, 0, 2],
+		dist: 420,
+		weight: 1,
+	},
+	{
+		path: ["machine", "destroyer", "rocketeer"],
+		build: [2, 3, 0, 5, 7, 7, 7, 2],
+		order: [5, 4, 6, 3, 1, 7, 0, 2],
+		dist: 420,
+		weight: 1,
+	},
+	{
+		path: ["smasher", "spiker"],
+		build: [5, 10, 10, 0, 0, 0, 0, 8],
+		order: [2, 1, 7, 0, 3, 4, 5, 6],
+		dist: 0,
+		weight: 1,
+	},
+	{
+		path: ["smasher", "landmine"],
+		build: [5, 10, 10, 0, 0, 0, 0, 8],
+		order: [2, 1, 7, 0, 3, 4, 5, 6],
+		dist: 0,
+		weight: 1,
+	},
+	{
+		path: ["smasher", "autosmasher"],
+		build: [5, 10, 10, 0, 0, 0, 0, 8],
+		order: [2, 1, 7, 0, 3, 4, 5, 6],
+		dist: 0,
+		weight: 1,
+	},
+	{
 		path: ["flank", "triangle", "booster"],
+		build: [6, 7, 7, 0, 3, 0, 3, 7],
+		order: [7, 2, 1, 0, 6, 4, 3, 5],
+		dist: 0,
+		weight: 1,
+	},
+	{
+		path: ["flank", "triangle", "fighter"],
 		build: [6, 7, 7, 0, 3, 0, 3, 7],
 		order: [7, 2, 1, 0, 6, 4, 3, 5],
 		dist: 0,
@@ -316,48 +486,99 @@ class Brain {
 
 const brains = new WeakMap<Tank, Brain>();
 
+/** よくいるプレイヤーの名前（名前なしも多い） */
 const NAMES = [
 	"potato",
-	"Kuro",
-	"Zed",
 	"mochi",
-	"Nova",
-	"Rex",
 	"tofu",
-	"Luna",
-	"Sora",
-	"pudding",
-	"Gamma",
-	"Ace",
-	"blip",
-	"Pixel",
-	"Mango",
-	"Juno",
-	"Echo",
-	"wasabi",
-	"Taco",
-	"Comet",
-	"biscuit",
-	"Nyx",
-	"Rook",
-	"sprout",
-	"Vex",
-	"Yuki",
-	"Ziggy",
-	"Bolt",
-	"orbit",
-	"Hana",
-	"Moss",
-	"kiwi",
-	"Fern",
-	"Dusk",
-	"Pebble",
-	"Max",
-	"Ollie",
-	"Gus",
 	"ramen",
-	"Iris",
+	"kiwi",
+	"Mango",
+	"sushi",
+	"xX_Shadow_Xx",
+	"NoobMaster69",
+	"ProSniper",
+	"lagggg",
+	"square farmer",
+	"no team pls",
+	"team?",
+	"friend?",
+	"dont shoot",
+	"1v1 me",
+	"free xp",
+	"gg ez",
+	"ok",
+	"?",
+	"a",
+	"AAAAAA",
+	"imnew",
+	"bruh",
+	"lol",
+	"hi",
+	"afk",
+	"Guest4821",
+	"player",
+	"Tank",
+	"Kevin",
+	"bob",
+	"my dad",
+	"no u",
+	"Dragon",
+	"Phoenix",
+	"Ninja",
+	"NightWolf",
+	"Reaper",
+	"Viper",
+	"Ghost",
+	"Blaze",
+	"Frost",
+	"Storm",
+	"Zero",
+	"Kai",
+	"Leo",
+	"Alex",
+	"Turtle",
+	"たろう",
+	"ゆうき",
+	"けんた",
+	"jp",
+	"日本人",
+	"初心者です",
+	"にゃーん",
+	"たこやき",
+	"おにぎり",
+	"ナナシ",
+	"通りすがり",
+	"あ",
+	"ああああ",
+	"草",
+	"ｗｗｗ",
+	"エンジョイ勢",
+	"AIM神",
+	"初見",
+	"みかん",
+	"らいむ",
+	"[JP] Sora",
+	"【JP】たける",
+	"♡yuki♡",
+	"ʟᴜɴᴀ",
+	"★Nova★",
+	"ツ",
+	"Rex",
+	"Echo",
 ];
+/** 頭一つ抜けて強い常連の名前。ほかより1段上の腕前で動く */
+const STRONG = [
+	"ΣΧ Zephyr",
+	"[RT] Vortex",
+	"ωσlf",
+	"ʀᴇᴀᴘᴇʀ",
+	"★彡Raiden彡★",
+	"Mirage",
+	"Ҝiro",
+];
+/** 名前を入れずに入ってくる人の割合 */
+const UNNAMED = 0.2;
 const COLORS = [
 	"#ff6b6b",
 	"#ff9f5a",
@@ -368,10 +589,16 @@ const COLORS = [
 ];
 
 export const botName = (used: Set<string>): string => {
-	const free = NAMES.filter((n) => !used.has(n));
+	if (Math.random() < UNNAMED) return "";
+	// 強い常連は同時に2人まで、ときどき入ってくる
+	const pros = STRONG.filter((n) => used.has(n)).length;
+	const pool = pros < 2 && Math.random() < 0.08 ? STRONG : NAMES;
+	const free = pool.filter((n) => !used.has(n));
 	const list = free.length ? free : NAMES;
 	return list[Math.floor(Math.random() * list.length)];
 };
+/** 強い常連か */
+export const isPro = (name: string): boolean => STRONG.includes(name);
 export const botColor = (): string =>
 	COLORS[Math.floor(Math.random() * COLORS.length)];
 
@@ -418,21 +645,43 @@ const grow = (t: Tank, br: Brain, now: boolean): void => {
 	}
 	if (now || br.clock >= br.evolveAt) {
 		const want = ups.find((u) => br.plan.path.includes(u.id));
+		// 目当ての戦車がもっと上のレベルで選べるなら、それまで進化を待つ（Smasher・Sprayer など）
+		const next = br.plan.path.find((id) => TANK[id]?.from.includes(t.defId));
+		if (!want && next && t.level < TIER_LEVEL[TANK[next].tier]) {
+			br.evolveAt = -1;
+			return;
+		}
 		t.setDef((want ?? ups[Math.floor(Math.random() * ups.length)]).id);
 		br.evolveAt = -1;
 	}
 };
 
-/** 主砲の弾の速さ */
+/** 主砲（弾・罠・回転弾・ロケットを撃つ砲） */
+const mainBarrel = (t: Tank): Barrel | undefined =>
+	t.def.barrels.find(
+		(x) =>
+			!x.kind ||
+			x.kind === "bullet" ||
+			x.kind === "skimmer" ||
+			x.kind === "rocket",
+	) ?? t.def.barrels.find((x) => x.kind === "trap");
+
+/** 主砲の弾のだいたいの速さ（撃った直後は速く、だんだん遅くなる。1秒ぶんの平均） */
 const mainSpeed = (t: Tank): number => {
-	const b = t.def.barrels.find((x) => x.kind !== "drone") ?? t.def.barrels[0];
-	return t.n.bulletSpeed * (b?.spd ?? 1);
+	const b = mainBarrel(t);
+	return bulletDist(t.n.bulletAcc * (b?.spd ?? 1), 60) / 60;
 };
 
 /** 弾の届く距離 */
 const range = (t: Tank): number => {
 	if (t.def.drones) return 900 * t.fov();
-	return mainSpeed(t) * 150 * 0.95;
+	const b = mainBarrel(t);
+	// 砲台だけの戦車は砲台の届く距離
+	if (!b) return 850;
+	// 罠は置いて待つので、近づいてきたら撒く
+	if (b.kind === "trap") return 560;
+	const life = BULLET_LIFE * (b.life ?? 1);
+	return bulletDist(t.n.bulletAcc * (b.spd ?? 1), life) * 0.9;
 };
 
 /** 相手がいまどこにいて、弾がどこで当たるか（見たときの位置と速さの見積もりから） */
@@ -514,7 +763,7 @@ const press = (br: Brain, mx: number, my: number): [number, number] => {
 export const botThink = (t: Tank, w: World, skill: Skill): void => {
 	let br = brains.get(t);
 	if (!br) {
-		br = new Brain(persona(LEVELS[skill]));
+		br = new Brain(persona(LEVELS[isPro(t.name) ? skill + 1 : skill]));
 		brains.set(t, br);
 		grow(t, br, true);
 		br.aimA = t.angle;
@@ -544,7 +793,8 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 	t.repel = false;
 	const hpk = t.hp / t.maxHp;
 	const ram = br.plan.dist === 0 || !!t.def.noGun;
-	const thrust = t.def.id === "triangle" || t.def.id === "booster";
+	const thrust =
+		t.def.id === "triangle" || t.def.id === "booster" || t.def.id === "fighter";
 	const e = br.target;
 
 	if (br.mode === "fight" && e && !e.dead) {
@@ -559,7 +809,7 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 			const uy = (e.y - t.y) / (d || 1);
 			if (ram) {
 				// 相手の動く先へ突っこむ
-				const p = guess(t, br, t.n.speed * (t.def.speed ?? 1) * 1.1);
+				const p = guess(t, br, t.n.speed * 1.1);
 				[mx, my] = toward(t, w, br, p.x, p.y);
 				// 近づくまでは少し横に揺れて弾をかわす
 				if (d > 260) {
@@ -762,6 +1012,8 @@ const perceive = (t: Tank, w: World, br: Brain, view: number): void => {
 			continue;
 		}
 		if (d > view || !w.clear(t.x, t.y, e.x, e.y)) continue;
+		// 透明になった戦車は、ぶつかるほど近くないと見えない
+		if (!e.seen && d > t.r + e.r + 60) continue;
 		const k = br.known.get(e);
 		if (k) k.last = br.clock;
 		else br.known.set(e, { first: br.clock, last: br.clock });
@@ -922,7 +1174,8 @@ const droneAttack = (t: Tank, e: Tank, br: Brain, w: World): boolean => {
 	for (const s of w.shots)
 		if (
 			s.owner === t &&
-			s.kind === "drone" &&
+			s.droneLike &&
+			s.ctl &&
 			!s.dead &&
 			Math.hypot(s.x - e.x, s.y - e.y) < 160
 		)

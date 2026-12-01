@@ -2,7 +2,7 @@
 
 import { drawTankShape } from "./draw";
 import { levelOf, MAX_LEVEL, STATS, scoreFor } from "./stats";
-import { TANK, type TankDef, TIER_LEVEL, upgradesFor } from "./tanks";
+import { TANK, TANKS, type TankDef, TIER_LEVEL, upgradesFor } from "./tanks";
 import type { Tank, World } from "./world";
 
 const $ = <T extends HTMLElement>(sel: string) =>
@@ -14,7 +14,13 @@ const el = (tag: string, cls = "", text = "") => {
 	return e;
 };
 
-export const fmt = (n: number) => Math.floor(n).toLocaleString("en-US");
+/** 原作のスコアの書き方：1000以上は 12.3k、100万以上は 1.2m */
+export const fmt = (n: number): string => {
+	const v = Math.floor(n);
+	if (v >= 1e6) return `${(v / 1e6).toFixed(1)}m`;
+	if (v >= 1e3) return `${(v / 1e3).toFixed(1)}k`;
+	return String(v);
+};
 
 /** 戦車のアイコン（canvas） */
 export const tankIcon = (
@@ -31,8 +37,9 @@ export const tankIcon = (
 	c.scale(dpr, dpr);
 	const longest = Math.max(
 		1.2,
-		...def.barrels.map((b) => b.len),
-		def.spike ? 1.45 : 0,
+		...def.barrels.map((b) => b.len + (b.kind === "trap" ? b.w * 0.48 : 0)),
+		def.guard ? 1.32 : 0,
+		def.auto === 1 ? 1.1 : def.auto ? 1.75 : 0,
 	);
 	const r = (size / 2 - 4) / longest;
 	drawTankShape(c, def, size / 2, size / 2, r, -Math.PI / 4, color, {
@@ -46,6 +53,10 @@ export class Hud {
 	private upSig = "";
 	private boardT = 0;
 	private feedEl = $("#feed");
+	private treeId: string | null = null;
+	/** M+数字で自動に振るステータスと、U+数字で予約したステータス */
+	auto: number[] = [];
+	queued: number[] = [];
 	onStat: (i: number) => void = () => {};
 	onEvolve: (id: string) => void = () => {};
 	onSkip: () => void = () => {};
@@ -59,6 +70,7 @@ export class Hud {
 			row.append(
 				el("span", "key", String(i + 1)),
 				el("span", "name", s.name),
+				el("span", "rsv"),
 				el("span", "pips"),
 				el("span", "plus", "+"),
 			);
@@ -87,7 +99,7 @@ export class Hud {
 	}
 
 	private updateStats(me: Tank): void {
-		const sig = `${me.points}|${me.stats.join(",")}|${me.defId}`;
+		const sig = `${me.points}|${me.stats.join(",")}|${me.defId}|${this.auto}|${this.queued}`;
 		if (sig === this.statSig) return;
 		this.statSig = sig;
 		const box = $("#stats");
@@ -107,6 +119,9 @@ export class Hud {
 			row.classList.toggle("off", max === 0);
 			row.classList.toggle("full", max > 0 && me.stats[i] >= max);
 			row.classList.toggle("can", me.points > 0 && me.stats[i] < max);
+			row.classList.toggle("auto", this.auto.includes(i));
+			const q = this.queued.filter((x) => x === i).length;
+			(row.querySelector(".rsv") as HTMLElement).textContent = q ? `+${q}` : "";
 		});
 	}
 
@@ -120,7 +135,11 @@ export class Hud {
 		box.classList.toggle("show", ups.length > 0);
 		if (!ups.length) return;
 		box.appendChild(
-			el("p", "head", `Upgrade · Lv ${TIER_LEVEL[me.def.tier + 1]}`),
+			el(
+				"p",
+				"head",
+				`Upgrade · Lv ${Math.max(...ups.map((u) => TIER_LEVEL[u.tier]))}`,
+			),
 		);
 		const grid = el("div", "grid");
 		for (const u of ups) {
@@ -181,6 +200,42 @@ export class Hud {
 			this.feedEl.firstElementChild?.remove();
 		setTimeout(() => p.classList.add("out"), 2800);
 		setTimeout(() => p.remove(), 3400);
+	}
+
+	/** Yを押しているあいだ：進化の道。今の戦車と、ここから行ける戦車を明るく */
+	showTree(me: Tank | null): void {
+		const box = $("#tree");
+		const id = me ? me.defId : null;
+		box.classList.toggle("show", !!me);
+		if (!me || id === this.treeId) return;
+		this.treeId = id;
+		box.innerHTML = "";
+		const reach = new Set([me.defId]);
+		for (const t of TANKS)
+			if (t.from.some((f) => reach.has(f))) reach.add(t.id);
+		const past = new Set<string>();
+		const walk = (d: string) => {
+			past.add(d);
+			for (const f of TANK[d].from) if (!past.has(f)) walk(f);
+		};
+		walk(me.defId);
+		for (let tier = 0; tier <= 3; tier++) {
+			const row = el("div", "row");
+			row.appendChild(el("span", "lv", `Lv ${TIER_LEVEL[tier]}`));
+			for (const t of TANKS.filter((x) => x.tier === tier)) {
+				const c = el(
+					"div",
+					t.id === me.defId
+						? "t me"
+						: reach.has(t.id) || past.has(t.id)
+							? "t"
+							: "t dim",
+				);
+				c.append(tankIcon(t, 40, me.color), el("span", "", t.name));
+				row.appendChild(c);
+			}
+			box.appendChild(row);
+		}
 	}
 
 	/** やられた画面 */

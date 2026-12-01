@@ -1,5 +1,6 @@
 // 描画。座標はワールド（1単位＝ズーム1のときの1px）で描き、カメラで拡大する。
 
+import { TICK, UNIT } from "./stats";
 import type { Barrel, TankDef } from "./tanks";
 import {
 	CELL,
@@ -31,6 +32,10 @@ const GRID = "#ffffff0d";
 const BARREL = "#9ba6b9";
 const BARREL_LINE = "#566174";
 const LINE_W = 3.6;
+/** 自動砲台の大きさ（車体の半径が1。原作の AutoTurret） */
+const TURRET_R = 0.5;
+const TURRET_LEN = 1.1;
+const TURRET_W = 0.588;
 
 // 色を暗く・白くする（よく使うので覚えておく）
 const cache = new Map<string, string>();
@@ -98,6 +103,80 @@ const star = (
 	c.closePath();
 };
 
+/** 罠の砲の先の台形（原作の TrapLauncher：長さは太さの 20/42、先が広がる） */
+const launcherPath = (c: CanvasRenderingContext2D, b: Barrel, r: number) => {
+	const x0 = b.len * r;
+	const y = (b.y ?? 0) * r;
+	const w0 = (b.w * r) / 2;
+	const x1 = x0 + b.w * r * (20 / 42);
+	c.beginPath();
+	c.moveTo(x0, y - w0);
+	c.lineTo(x1, y - w0 * 1.7);
+	c.lineTo(x1, y + w0 * 1.7);
+	c.lineTo(x0, y + w0);
+	c.closePath();
+};
+
+const fillBarrel = (c: CanvasRenderingContext2D) => {
+	c.fillStyle = BARREL;
+	c.strokeStyle = BARREL_LINE;
+	c.fill();
+	c.stroke();
+};
+
+/** 体当たり専用の車体の飾り（spin はフレーム数） */
+const drawGuard = (
+	c: CanvasRenderingContext2D,
+	def: TankDef,
+	r: number,
+	frame: number,
+) => {
+	c.save();
+	c.fillStyle = "#6b7385";
+	c.strokeStyle = "#3a3f4c";
+	// 回る速さは原作の1ティックあたりの量をフレームに直したもの
+	const turn = (perTick: number) => (frame * perTick) / TICK;
+	if (def.guard === "spike") {
+		for (const off of [0, Math.PI / 3, Math.PI / 6, Math.PI / 2]) {
+			poly(c, 3, r * 1.3, off + turn(0.17));
+			c.fill();
+			c.stroke();
+		}
+	} else {
+		poly(c, 6, r * 1.15, turn(0.1));
+		c.fill();
+		c.stroke();
+		if (def.guard === "hex2") {
+			poly(c, 6, r * 1.15, turn(0.05));
+			c.fill();
+			c.stroke();
+		}
+	}
+	c.restore();
+};
+
+/** 自動砲台を1つ（x,y は車体の中心から） */
+const drawTurret = (
+	c: CanvasRenderingContext2D,
+	x: number,
+	y: number,
+	r: number,
+	a: number,
+	pull: number,
+) => {
+	c.save();
+	c.translate(x, y);
+	c.rotate(a);
+	const w = (TURRET_W * r) / 2;
+	c.beginPath();
+	c.rect(0, -w, TURRET_LEN * r - pull * r * 0.15, w * 2);
+	fillBarrel(c);
+	c.beginPath();
+	c.arc(0, 0, TURRET_R * r, 0, Math.PI * 2);
+	fillBarrel(c);
+	c.restore();
+};
+
 /** 戦車の形（進化の選択肢のアイコンにも使う） */
 export const drawTankShape = (
 	c: CanvasRenderingContext2D,
@@ -107,53 +186,76 @@ export const drawTankShape = (
 	r: number,
 	angle: number,
 	color: string,
-	opts: { recoil?: number[]; spin?: number; lw?: number } = {},
+	opts: {
+		recoil?: number[];
+		frame?: number;
+		lw?: number;
+		/** 自動砲台の向き（ワールドの向き）と台座の回転 */
+		turrets?: { a: number; pull: number }[];
+		ring?: number;
+	} = {},
 ): void => {
 	const lw = opts.lw ?? LINE_W;
 	c.save();
 	c.translate(x, y);
 	c.lineJoin = "round";
 	c.lineWidth = lw;
-	if (def.spike) {
-		c.save();
-		c.rotate(opts.spin ?? 0);
-		c.fillStyle = "#6b7385";
-		c.strokeStyle = "#3a3f4c";
-		if (def.id === "smasher") poly(c, 6, r * 1.18, 0);
-		else if (def.id === "spiker") star(c, 12, r * 1.32, r * 1.02, 0);
-		else star(c, 8, r * 1.42, r * 1.05, 0);
-		c.fill();
-		c.stroke();
-		c.restore();
-	}
+	if (def.guard) drawGuard(c, def, r, opts.frame ?? 0);
+	c.save();
 	c.rotate(angle);
 	def.barrels.forEach((b, i) => {
 		c.save();
 		c.rotate(b.a);
-		barrelPath(c, b, r, opts.recoil?.[i] ?? 0);
-		c.fillStyle = BARREL;
-		c.strokeStyle = BARREL_LINE;
-		c.fill();
-		c.stroke();
+		const pull = opts.recoil?.[i] ?? 0;
+		// 回転弾・ロケットの砲は、下に細長い発射台がある
+		if (b.kind === "skimmer" || b.kind === "rocket") {
+			const w = r * 0.336;
+			c.beginPath();
+			c.rect(0, -w, r * 1.853 - pull * r * 0.18, w * 2);
+			fillBarrel(c);
+		}
+		barrelPath(c, b, r, pull);
+		fillBarrel(c);
+		if (b.kind === "trap") {
+			launcherPath(c, b, r);
+			fillBarrel(c);
+		}
 		c.restore();
 	});
 	c.fillStyle = color;
 	c.strokeStyle = dark(color);
-	if (def.convert) {
-		c.beginPath();
-		c.rect(-r * 0.9, -r * 0.9, r * 1.8, r * 1.8);
-	} else {
-		c.beginPath();
-		c.arc(0, 0, r, 0, Math.PI * 2);
-	}
+	c.beginPath();
+	if (def.boxy) c.rect(-r * 0.9, -r * 0.9, r * 1.8, r * 1.8);
+	else c.arc(0, 0, r, 0, Math.PI * 2);
 	c.fill();
 	c.stroke();
 	// つや
+	c.save();
 	c.globalAlpha *= 0.18;
 	c.fillStyle = "#fff";
 	c.beginPath();
 	c.ellipse(-r * 0.25, -r * 0.3, r * 0.45, r * 0.3, -0.5, 0, Math.PI * 2);
 	c.fill();
+	c.restore();
+	c.restore();
+	// 自動砲台（向きは車体と別に動く）
+	const n = def.auto ?? 0;
+	for (let i = 0; i < n; i++) {
+		const t = opts.turrets?.[i];
+		if (n === 1) {
+			drawTurret(c, 0, 0, r, t?.a ?? angle, t?.pull ?? 0);
+			continue;
+		}
+		const base = (opts.ring ?? 0) + (i / n) * Math.PI * 2;
+		drawTurret(
+			c,
+			Math.cos(base) * r * 0.8,
+			Math.sin(base) * r * 0.8,
+			r,
+			t?.a ?? base,
+			t?.pull ?? 0,
+		);
+	}
 	c.restore();
 };
 
@@ -265,7 +367,7 @@ export const drawWorld = (
 	// 戦車
 	for (const t of w.tanks) {
 		if (!vis(t.x, t.y, t.r * 4)) continue;
-		drawTank(c, t, w.frame);
+		drawTank(c, t, w.frame, t === w.player);
 	}
 	// 破片
 	for (const p of w.parts) {
@@ -287,8 +389,14 @@ export const drawWorld = (
 			hpBar(c, s.x, s.y + s.r + 10, s.r * 2, s.hp / s.maxHp);
 	for (const t of w.tanks) {
 		if (t.dead || !vis(t.x, t.y, t.r * 3)) continue;
+		// 透明の戦車は体力と名前も消える
+		if (t !== w.player && t.alpha < 0.99) c.globalAlpha = t.alpha;
+		if (c.globalAlpha < 0.02) {
+			c.globalAlpha = 1;
+			continue;
+		}
 		hpBar(c, t.x, t.y + t.r + 12, t.r * 2.2, t.hp / t.maxHp);
-		if (t !== w.player) {
+		if (t !== w.player && t.name) {
 			c.font = "bold 17px system-ui, sans-serif";
 			c.textAlign = "center";
 			c.lineWidth = 4;
@@ -298,6 +406,7 @@ export const drawWorld = (
 			c.strokeText(t.name, t.x, ny);
 			c.fillText(t.name, t.x, ny);
 		}
+		c.globalAlpha = 1;
 	}
 };
 
@@ -385,26 +494,44 @@ const easeOut = (t: number) => 1 - (1 - t) ** 3;
 const drawShot = (c: CanvasRenderingContext2D, s: Shot): void => {
 	const k = s.dead ? fade(c, s.deadT, 10) : 1;
 	const col = s.owner.color;
-	c.fillStyle = s.hitT > 0 ? mix(col, "#fff", 0.4) : col;
-	c.strokeStyle = dark(col);
+	const r = s.r * k;
 	c.lineWidth = LINE_W * 0.85;
 	c.lineJoin = "round";
-	if (s.kind === "bullet") {
+	c.save();
+	c.translate(s.x, s.y);
+	// 子分・回転弾・ロケットの砲
+	const gun = (a: number, len: number, w: number, tip = 1) => {
+		c.save();
+		c.rotate(a);
+		const l = len - s.pull * s.r * 0.2;
 		c.beginPath();
-		c.arc(s.x, s.y, s.r * k, 0, Math.PI * 2);
-	} else if (s.square) {
-		c.save();
-		c.translate(s.x, s.y);
-		poly(c, 4, s.r * 1.15 * k, s.angle + Math.PI / 4);
+		c.moveTo(0, -w / 2);
+		c.lineTo(l, (-w / 2) * tip);
+		c.lineTo(l, (w / 2) * tip);
+		c.lineTo(0, w / 2);
+		c.closePath();
+		fillBarrel(c);
 		c.restore();
-	} else {
-		c.save();
-		c.translate(s.x, s.y);
-		poly(c, 3, s.r * 1.25 * k, s.angle);
-		c.restore();
+	};
+	if (s.kind === "minion") gun(s.angle, s.r * 1.7, s.r * 1.008);
+	else if (s.kind === "skimmer") {
+		gun(s.angle, s.r * 1.4, 42 * UNIT);
+		gun(s.angle + Math.PI, s.r * 1.4, 42 * UNIT);
+	} else if (s.kind === "rocket")
+		gun(s.dir + Math.PI, s.r * 1.4, 36 * UNIT, 1.4);
+	c.fillStyle = s.hitT > 0 ? mix(col, "#fff", 0.4) : col;
+	c.strokeStyle = dark(col);
+	if (s.kind === "trap") star(c, 3, r * 1.3, r * 0.55, s.angle);
+	else if (s.square) poly(c, 4, r * 1.15, s.angle + Math.PI / 4);
+	else if (s.kind === "drone" || s.kind === "swarm")
+		poly(c, 3, r * 1.25, s.angle);
+	else {
+		c.beginPath();
+		c.arc(0, 0, r, 0, Math.PI * 2);
 	}
 	c.fill();
 	c.stroke();
+	c.restore();
 	c.globalAlpha = 1;
 };
 
@@ -412,14 +539,20 @@ const drawTank = (
 	c: CanvasRenderingContext2D,
 	t: Tank,
 	frame: number,
+	self: boolean,
 ): void => {
 	const k = t.dead ? fade(c, t.deadT, 20) : 1;
-	if (!t.dead && t.shield > 0)
-		c.globalAlpha = 0.55 + 0.35 * Math.sin(frame * 0.4);
+	// 透明になる戦車。自分のは見失わないよう少しだけ残す
+	let alpha = t.dead ? c.globalAlpha : self ? Math.max(0.25, t.alpha) : t.alpha;
+	if (!t.dead && t.shield > 0) alpha *= 0.55 + 0.35 * Math.sin(frame * 0.4);
+	if (alpha <= 0.01) return;
+	c.globalAlpha = alpha;
 	const col = t.hitT > 0 ? mix(t.color, "#fff", 0.5) : t.color;
 	drawTankShape(c, t.def, t.x, t.y, t.r * k, t.angle, col, {
 		recoil: t.recoil,
-		spin: frame * 0.06,
+		frame,
+		turrets: t.turrets,
+		ring: t.ring,
 	});
 	c.globalAlpha = 1;
 };

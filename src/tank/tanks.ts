@@ -1,4 +1,21 @@
 // 戦車の種類と進化の道。砲身の数・向き・性能をデータで持つ。
+// 砲ごとの数値（威力・耐久・弾の速さ・装填・反動・ばらつき・弾の寿命・押されにくさ）は
+// 原作の戦車データ（diepcustom の TankDefinitions.json）と同じにしている。
+// 長さ・太さ・横のずれは原作の値を戦車の半径（50）で割ったもの。
+
+/**
+ * 砲から出るもの。
+ * bullet：弾 / trap：罠（すぐ止まり長く残る） / drone：ドローン / swarm：寿命のある群れのドローン /
+ * minion：撃ちかえす子分 / skimmer：回りながら弾をまく弾 / rocket：後ろへ撃って加速する弾
+ */
+export type ShotKind =
+	| "bullet"
+	| "trap"
+	| "drone"
+	| "swarm"
+	| "minion"
+	| "skimmer"
+	| "rocket";
 
 /** 砲身1本。長さ・太さ・横のずれは車体の半径を1とした大きさ。 */
 export interface Barrel {
@@ -14,18 +31,28 @@ export interface Barrel {
 	delay?: number;
 	/** 装填時間の倍率（大きいほど遅い） */
 	reload?: number;
+	/** 弾の威力の倍率 */
 	dmg?: number;
 	/** 弾の耐久（貫通）の倍率 */
 	pen?: number;
+	/** 弾の速さの倍率 */
 	spd?: number;
 	/** 弾の大きさの倍率（砲身の太さが基準） */
 	size?: number;
-	/** ばらつき（ラジアン） */
-	spread?: number;
+	/** ばらつき（1で±5度。速さも少しばらつく） */
+	scatter?: number;
+	/** 弾の寿命の倍率（1で3秒） */
+	life?: number;
+	/** 弾の押されやすさ（1がふつう。小さいと押されず、相手もあまり押さない） */
+	abs?: number;
 	/** 撃ったときの反動 */
 	recoil?: number;
-	/** drone は弾の代わりにドローンを出す */
-	kind?: "bullet" | "drone";
+	/** 出すもの（ふつうは弾） */
+	kind?: ShotKind;
+	/** この砲から出せるドローンの数 */
+	max?: number;
+	/** false：出したドローンは操れず、自分で敵を探す */
+	ctl?: boolean;
 }
 
 export interface TankDef {
@@ -37,10 +64,8 @@ export interface TankDef {
 	from: string[];
 	desc: string;
 	barrels: Barrel[];
-	/** 視野の倍率 */
+	/** 視野の倍率（原作の fieldFactor の逆数） */
 	fov?: number;
-	/** 移動の速さの倍率 */
-	speed?: number;
 	/** 体当たりの強化に足す段数（トゲ車など） */
 	body?: number;
 	/** 最大ドローン数 */
@@ -51,6 +76,18 @@ export interface TankDef {
 	spike?: boolean;
 	/** 体当たり専用は砲の強化ができない */
 	noGun?: boolean;
+	/** 強化の上限（ふつうは7。Auto Smasher は10） */
+	statCap?: number;
+	/** 自動砲台の数（1は真ん中に大きいの、3・5はまわりに小さいの） */
+	auto?: number;
+	/** 透明になる（1ティックに消える量・撃つと見える量・動くと見える量） */
+	invis?: { rate: number; shoot: number; move: number };
+	/** 右クリック・Shift で、向いている方の遠くを見る */
+	zoom?: boolean;
+	/** 四角い車体 */
+	boxy?: boolean;
+	/** 体当たり専用の車体の飾り（hex：六角形、hex2：六角形2枚、spike：トゲ） */
+	guard?: "hex" | "hex2" | "spike";
 }
 
 const B = (a: number, o: Partial<Barrel> = {}): Barrel => ({
@@ -60,6 +97,75 @@ const B = (a: number, o: Partial<Barrel> = {}): Barrel => ({
 	...o,
 });
 const PI = Math.PI;
+/** 原作の長さ・太さ（戦車の半径50が基準）をこちらの倍率に */
+const u = (v: number) => v / 50;
+/** 横に並んで交互に撃つ2本 */
+const pair = (a: number, o: Partial<Barrel> = {}): Barrel[] => [
+	B(a, { y: -u(26), ...o }),
+	B(a, { y: u(26), delay: 0.5, ...o }),
+];
+/** 戦車を押し進める後ろの砲 */
+const thrust = (a: number, len: number, delay: number, recoil: number) =>
+	B(PI + a, { len: u(len), dmg: 0.2, life: 0.5, delay, recoil });
+const HUNT: Partial<Barrel> = {
+	reload: 2.5,
+	dmg: 0.75,
+	spd: 1.4,
+	size: 0.7,
+	scatter: 0.3,
+	recoil: 0.3,
+};
+const DRONE: Partial<Barrel> = {
+	len: 1.4,
+	w: 0.9,
+	tip: 1.6,
+	kind: "drone",
+	reload: 6,
+	dmg: 0.7,
+	pen: 2,
+	spd: 0.8,
+};
+/** 自分で敵を探すドローン（Hybrid・Overtrapper） */
+const AI_DRONE: Partial<Barrel> = { ...DRONE, ctl: false, pen: 1.4, spd: 1 };
+/** 罠の砲（先に台形の発射口がつく） */
+const TRAP: Partial<Barrel> = {
+	len: u(60),
+	kind: "trap",
+	reload: 1.5,
+	pen: 2,
+	spd: 2,
+	size: 0.8,
+	life: 8,
+};
+/** 4本の細い砲（Gunner） */
+const GUNNER = [
+	[-32, 65, 0.5],
+	[32, 65, 0.75],
+	[-17, 85, 0],
+	[17, 85, 0.25],
+].map(([y, len, delay]) =>
+	B(0, {
+		y: u(y),
+		len: u(len),
+		w: u(25.2),
+		delay,
+		dmg: 0.5,
+		pen: 0.45,
+		spd: 1.1,
+		recoil: 0.2,
+	}),
+);
+const DESTROYER: Partial<Barrel> = {
+	w: u(71.4),
+	reload: 4,
+	dmg: 3,
+	pen: 2,
+	spd: 0.7,
+	recoil: 15,
+	abs: 0.1,
+};
+const INVIS = { rate: 0.03, shoot: 0.23, move: 0.08 };
+const TRIO: Partial<Barrel> = { dmg: 0.6, pen: 0.7, recoil: 0.5 };
 
 export const TANKS: TankDef[] = [
 	{
@@ -77,10 +183,7 @@ export const TANKS: TankDef[] = [
 		tier: 1,
 		from: ["basic"],
 		desc: "Two cannons that fire in turn",
-		barrels: [
-			B(0, { y: -0.5, w: 0.75, dmg: 0.65, pen: 0.9 }),
-			B(0, { y: 0.5, w: 0.75, dmg: 0.65, pen: 0.9, delay: 0.5 }),
-		],
+		barrels: pair(0, { dmg: 0.65, pen: 0.9, recoil: 0.75 }),
 	},
 	{
 		id: "sniper",
@@ -88,8 +191,10 @@ export const TANKS: TankDef[] = [
 		tier: 1,
 		from: ["basic"],
 		desc: "Sees farther and fires fast bullets",
-		fov: 1.18,
-		barrels: [B(0, { len: 2.4, reload: 1.5, spd: 1.5, dmg: 1.5 })],
+		fov: 1 / 0.9,
+		barrels: [
+			B(0, { len: u(110), reload: 1.5, spd: 1.5, recoil: 3, scatter: 0.3 }),
+		],
 	},
 	{
 		id: "machine",
@@ -97,9 +202,7 @@ export const TANKS: TankDef[] = [
 		tier: 1,
 		from: ["basic"],
 		desc: "Fast fire, but the bullets scatter",
-		barrels: [
-			B(0, { len: 1.7, tip: 1.5, reload: 0.5, dmg: 0.7, spread: 0.18 }),
-		],
+		barrels: [B(0, { tip: 1.5, reload: 0.5, dmg: 0.7, scatter: 3 })],
 	},
 	{
 		id: "flank",
@@ -107,31 +210,46 @@ export const TANKS: TankDef[] = [
 		tier: 1,
 		from: ["basic"],
 		desc: "A second cannon covers your back",
-		barrels: [B(0), B(PI, { len: 1.6 })],
+		barrels: [B(0), B(PI, { len: u(80) })],
 	},
+	// ───────── Lv30 ─────────
 	{
 		id: "smasher",
 		name: "Rammer",
-		tier: 1,
+		tier: 2,
 		from: ["basic"],
 		desc: "Drops the cannon and fights by ramming",
+		fov: 1 / 0.9,
 		barrels: [],
 		spike: true,
 		noGun: true,
-		speed: 1.1,
+		guard: "hex",
 	},
-	// ───────── Lv30 ─────────
+	{
+		id: "trapper",
+		name: "Snare",
+		tier: 2,
+		from: ["sniper"],
+		desc: "Lays traps that stay put and block the way",
+		fov: 1 / 0.9,
+		barrels: [B(0, TRAP)],
+	},
+	{
+		id: "auto3",
+		name: "Sentry",
+		tier: 2,
+		from: ["flank"],
+		desc: "Three turrets that aim by themselves",
+		barrels: [],
+		auto: 3,
+	},
 	{
 		id: "triple",
 		name: "Trident",
 		tier: 2,
 		from: ["twin"],
 		desc: "Fires in three directions at once",
-		barrels: [
-			B(-0.7, { dmg: 0.7, pen: 0.9 }),
-			B(0.7, { dmg: 0.7, pen: 0.9 }),
-			B(0, { len: 2.05, dmg: 0.7, pen: 0.9 }),
-		],
+		barrels: [-PI / 4, PI / 4, 0].map((a) => B(a, { dmg: 0.7 })),
 	},
 	{
 		id: "quad",
@@ -139,7 +257,7 @@ export const TANKS: TankDef[] = [
 		tier: 2,
 		from: ["flank"],
 		desc: "Fires forward, back and to both sides",
-		barrels: [0, 1, 2, 3].map((i) => B((i * PI) / 2, { delay: (i % 2) / 2 })),
+		barrels: [0, 1, 2, 3].map((i) => B((i * PI) / 2, { dmg: 0.75 })),
 	},
 	{
 		id: "twinflank",
@@ -147,10 +265,7 @@ export const TANKS: TankDef[] = [
 		tier: 2,
 		from: ["twin", "flank"],
 		desc: "Double cannons in front and behind",
-		barrels: [0, PI].flatMap((a) => [
-			B(a, { y: -0.5, w: 0.75, dmg: 0.65 }),
-			B(a, { y: 0.5, w: 0.75, dmg: 0.65, delay: 0.5 }),
-		]),
+		barrels: [0, PI].flatMap((a) => pair(a, { dmg: 0.5 })),
 	},
 	{
 		id: "assassin",
@@ -158,8 +273,10 @@ export const TANKS: TankDef[] = [
 		tier: 2,
 		from: ["sniper"],
 		desc: "Sees even farther, with one heavy shot",
-		fov: 1.35,
-		barrels: [B(0, { len: 2.8, reload: 1.9, spd: 1.75, dmg: 2.1, pen: 1.3 })],
+		fov: 1 / 0.8,
+		barrels: [
+			B(0, { len: u(120), reload: 2, spd: 1.5, recoil: 3, scatter: 0.3 }),
+		],
 	},
 	{
 		id: "hunter",
@@ -167,10 +284,10 @@ export const TANKS: TankDef[] = [
 		tier: 2,
 		from: ["sniper"],
 		desc: "Stacked cannons fire a big and a small shot",
-		fov: 1.2,
+		fov: 1 / 0.85,
 		barrels: [
-			B(0, { len: 2.5, w: 0.6, reload: 1.6, spd: 1.5, dmg: 1, delay: 0.1 }),
-			B(0, { len: 2.15, w: 0.9, reload: 1.6, spd: 1.5, dmg: 1.3 }),
+			B(0, { len: u(110), ...HUNT }),
+			B(0, { w: u(56.7), ...HUNT, delay: 0.2 }),
 		],
 	},
 	{
@@ -179,12 +296,9 @@ export const TANKS: TankDef[] = [
 		tier: 2,
 		from: ["sniper"],
 		desc: "Controls drones that fly toward the cursor",
-		fov: 1.12,
+		fov: 1 / 0.9,
 		drones: 8,
-		barrels: [
-			B(PI / 2, { len: 1.4, w: 0.9, tip: 1.6, kind: "drone", reload: 2.4 }),
-			B(-PI / 2, { len: 1.4, w: 0.9, tip: 1.6, kind: "drone", reload: 2.4 }),
-		],
+		barrels: [PI / 2, -PI / 2].map((a) => B(a, { ...DRONE, max: 4 })),
 	},
 	{
 		id: "destroyer",
@@ -192,17 +306,7 @@ export const TANKS: TankDef[] = [
 		tier: 2,
 		from: ["machine"],
 		desc: "Huge bullets that crush everything",
-		barrels: [
-			B(0, {
-				w: 1.4,
-				reload: 3.4,
-				dmg: 3.4,
-				pen: 2.6,
-				spd: 0.75,
-				recoil: 6,
-				size: 0.85,
-			}),
-		],
+		barrels: [B(0, DESTROYER)],
 	},
 	{
 		id: "gunner",
@@ -210,19 +314,7 @@ export const TANKS: TankDef[] = [
 		tier: 2,
 		from: ["machine"],
 		desc: "Four thin cannons spray bullets",
-		barrels: [
-			B(0, {
-				y: -0.5,
-				len: 1.65,
-				w: 0.36,
-				reload: 0.75,
-				dmg: 0.5,
-				delay: 0.25,
-			}),
-			B(0, { y: 0.5, len: 1.65, w: 0.36, reload: 0.75, dmg: 0.5, delay: 0.75 }),
-			B(0, { y: -0.25, len: 1.95, w: 0.36, reload: 0.75, dmg: 0.5 }),
-			B(0, { y: 0.25, len: 1.95, w: 0.36, reload: 0.75, dmg: 0.5, delay: 0.5 }),
-		],
+		barrels: GUNNER,
 	},
 	{
 		id: "triangle",
@@ -230,24 +322,11 @@ export const TANKS: TankDef[] = [
 		tier: 2,
 		from: ["flank"],
 		desc: "Firing the two rear cannons pushes you forward",
-		speed: 1.05,
 		barrels: [
-			B(0, { recoil: 2 }),
-			B(PI - 0.5, { len: 1.6, dmg: 0.25, recoil: 3, delay: 0.5, pen: 0.5 }),
-			B(PI + 0.5, { len: 1.6, dmg: 0.25, recoil: 3, delay: 0.5, pen: 0.5 }),
+			B(0, { recoil: 0.2 }),
+			thrust(-PI / 6, 80, 0.5, 2.5),
+			thrust(PI / 6, 80, 0.5, 2.5),
 		],
-	},
-	{
-		id: "spiker",
-		name: "Thorn",
-		tier: 2,
-		from: ["smasher"],
-		desc: "More spikes, harder hits",
-		barrels: [],
-		spike: true,
-		noGun: true,
-		body: 2,
-		speed: 1.05,
 	},
 	// ───────── Lv45 ─────────
 	{
@@ -256,13 +335,14 @@ export const TANKS: TankDef[] = [
 		tier: 3,
 		from: ["triple"],
 		desc: "A fan of five cannons",
-		barrels: [-0.8, 0.8, -0.4, 0.4, 0].map((a, i) =>
-			B(a, {
-				len: 1.6 + (i >> 1) * 0.25,
-				dmg: 0.6,
-				pen: 0.9,
-				delay: i < 2 ? 0.66 : i < 4 ? 0.33 : 0,
-			}),
+		barrels: [
+			[-PI / 4, 80, 0.66],
+			[PI / 4, 80, 0.66],
+			[-PI / 8, 95, 0.33],
+			[PI / 8, 95, 0.33],
+			[0, 110, 0],
+		].map(([a, len, delay]) =>
+			B(a, { len: u(len), delay, dmg: 0.55, recoil: 0.7 }),
 		),
 	},
 	{
@@ -272,17 +352,19 @@ export const TANKS: TankDef[] = [
 		from: ["triple"],
 		desc: "Spreads small bullets in a wide arc",
 		barrels: [
-			...[-1.2, -0.9, -0.6, -0.3, 0.3, 0.6, 0.9, 1.2].map((a) =>
-				B(a, {
-					len: 1.3 + (1.2 - Math.abs(a)) * 0.35,
-					w: 0.5,
-					dmg: 0.4,
-					pen: 0.7,
-					spd: 0.8,
-					delay: ((Math.abs(a) / 0.3) * 0.2) % 1,
-				}),
+			...[5, 4, 3, 2, 1].flatMap((k) =>
+				[-1, 1].map((side) =>
+					B((side * k * PI) / 12, {
+						len: u(95 - 6 * k),
+						w: u(29.4),
+						delay: k / 6,
+						reload: 2,
+						dmg: 0.6,
+						recoil: 0.1,
+					}),
+				),
 			),
-			B(0, { len: 2, dmg: 0.9 }),
+			B(0, { reload: 2, recoil: 0.1 }),
 		],
 	},
 	{
@@ -292,19 +374,30 @@ export const TANKS: TankDef[] = [
 		from: ["quad", "twinflank"],
 		desc: "Fires in eight directions",
 		barrels: [0, 1, 2, 3, 4, 5, 6, 7].map((i) =>
-			B((i * PI) / 4, { len: 1.7, delay: (i % 2) / 2, dmg: 0.85 }),
+			B((i * PI) / 4, { delay: (i % 2) / 2, dmg: 0.65 }),
 		),
 	},
 	{
 		id: "triplet",
+		name: "Volley",
+		tier: 3,
+		from: ["triple"],
+		desc: "Three stacked cannons pour bullets forward",
+		barrels: [
+			B(0, { y: -u(26), len: u(80), delay: 0.5, ...TRIO }),
+			B(0, { y: u(26), len: u(80), delay: 0.5, ...TRIO }),
+			B(0, TRIO),
+		],
+	},
+	{
+		id: "tripletwin",
 		name: "Triad",
 		tier: 3,
 		from: ["twinflank"],
 		desc: "Double cannons in three directions",
-		barrels: [0, (2 * PI) / 3, (-2 * PI) / 3].flatMap((a) => [
-			B(a, { y: -0.5, w: 0.75, dmg: 0.6 }),
-			B(a, { y: 0.5, w: 0.75, dmg: 0.6, delay: 0.5 }),
-		]),
+		barrels: [0, (2 * PI) / 3, (-2 * PI) / 3].flatMap((a) =>
+			pair(a, { dmg: 0.5 }),
+		),
 	},
 	{
 		id: "ranger",
@@ -312,8 +405,10 @@ export const TANKS: TankDef[] = [
 		tier: 3,
 		from: ["assassin"],
 		desc: "Hits targets beyond the edge of the screen",
-		fov: 1.6,
-		barrels: [B(0, { len: 2.9, reload: 1.9, spd: 1.8, dmg: 2.3, pen: 1.4 })],
+		fov: 1 / 0.7,
+		barrels: [
+			B(0, { len: u(120), reload: 2, spd: 1.5, recoil: 3, scatter: 0.3 }),
+		],
 	},
 	{
 		id: "stream",
@@ -321,9 +416,18 @@ export const TANKS: TankDef[] = [
 		tier: 3,
 		from: ["hunter"],
 		desc: "Five stacked cannons pour out bullets",
-		fov: 1.15,
+		fov: 1 / 0.85,
 		barrels: [0, 1, 2, 3, 4].map((i) =>
-			B(0, { len: 2.6 - i * 0.2, w: 0.7, reload: 1.1, dmg: 0.4, delay: i / 5 }),
+			B(0, {
+				len: u(110 - 10 * i),
+				delay: i / 5,
+				dmg: 0.2,
+				spd: 1.1,
+				size: 0.7,
+				scatter: 0.3,
+				life: 0.8,
+				recoil: 0.2,
+			}),
 		),
 	},
 	{
@@ -332,17 +436,9 @@ export const TANKS: TankDef[] = [
 		tier: 3,
 		from: ["overseer"],
 		desc: "Four drone ports that refill quickly",
-		fov: 1.15,
+		fov: 1 / 0.9,
 		drones: 8,
-		barrels: [0, 1, 2, 3].map((i) =>
-			B((i * PI) / 2, {
-				len: 1.4,
-				w: 0.9,
-				tip: 1.6,
-				kind: "drone",
-				reload: 2.4,
-			}),
-		),
+		barrels: [0, 1, 2, 3].map((i) => B((i * PI) / 2, { ...DRONE, max: 2 })),
 	},
 	{
 		id: "necro",
@@ -350,9 +446,10 @@ export const TANKS: TankDef[] = [
 		tier: 3,
 		from: ["overseer"],
 		desc: "Squares you destroy become your drones",
-		fov: 1.15,
-		drones: 20,
+		fov: 1 / 0.9,
+		drones: 22,
 		convert: true,
+		boxy: true,
 		barrels: [],
 	},
 	{
@@ -361,17 +458,7 @@ export const TANKS: TankDef[] = [
 		tier: 3,
 		from: ["destroyer"],
 		desc: "Fires even bigger bullets",
-		barrels: [
-			B(0, {
-				w: 1.9,
-				reload: 3.6,
-				dmg: 4.6,
-				pen: 3.4,
-				spd: 0.7,
-				recoil: 9,
-				size: 0.8,
-			}),
-		],
+		barrels: [B(0, { ...DESTROYER, w: u(96.6), recoil: 17, abs: 0.05 })],
 	},
 	{
 		id: "booster",
@@ -379,26 +466,299 @@ export const TANKS: TankDef[] = [
 		tier: 3,
 		from: ["triangle"],
 		desc: "Four rear cannons for a sudden charge",
-		speed: 1.1,
 		barrels: [
-			B(0, { recoil: 2 }),
-			B(PI - 0.45, { len: 1.6, dmg: 0.2, recoil: 3, delay: 0.5, pen: 0.5 }),
-			B(PI + 0.45, { len: 1.6, dmg: 0.2, recoil: 3, delay: 0.5, pen: 0.5 }),
-			B(PI - 0.85, { len: 1.4, dmg: 0.2, recoil: 2.5, pen: 0.5 }),
-			B(PI + 0.85, { len: 1.4, dmg: 0.2, recoil: 2.5, pen: 0.5 }),
+			B(0, { recoil: 0.2 }),
+			thrust(-PI / 4, 70, 0.66, 0.2),
+			thrust(PI / 4, 70, 0.66, 0.2),
+			thrust(-PI / 6, 80, 0.33, 2.5),
+			thrust(PI / 6, 80, 0.33, 2.5),
 		],
 	},
 	{
-		id: "crusher",
-		name: "Wrecker",
+		id: "auto5",
+		name: "Garrison",
 		tier: 3,
-		from: ["spiker"],
-		desc: "Heavy and tough, with the hardest ramming",
+		from: ["quad", "auto3"],
+		desc: "Five turrets guard every side",
+		barrels: [],
+		auto: 5,
+	},
+	{
+		id: "battleship",
+		name: "Carrier",
+		tier: 3,
+		from: ["twinflank", "overseer"],
+		desc: "Launches swarms of short-lived drones to both sides",
+		fov: 1 / 0.9,
+		drones: 99,
+		barrels: [PI / 2, -PI / 2].flatMap((a) =>
+			[-1, 1].map((k) =>
+				B(a, {
+					y: u(20) * k,
+					len: u(75),
+					w: u(29.4),
+					tip: 1.5,
+					kind: "swarm",
+					dmg: 0.15,
+					size: 0.7,
+					ctl: k > 0,
+				}),
+			),
+		),
+	},
+	{
+		id: "stalker",
+		name: "Phantom",
+		tier: 3,
+		from: ["assassin"],
+		desc: "Turns invisible while standing still",
+		fov: 1 / 0.8,
+		invis: INVIS,
+		barrels: [
+			B(0, {
+				len: u(120),
+				tip: 1.35,
+				reload: 2,
+				spd: 1.5,
+				recoil: 3,
+				scatter: 0.3,
+			}),
+		],
+	},
+	{
+		id: "manager",
+		name: "Warden",
+		tier: 3,
+		from: ["overseer"],
+		desc: "Eight drones from one port, and fades out of sight",
+		fov: 1 / 0.9,
+		drones: 8,
+		invis: { rate: 0.03, shoot: 0, move: 0.08 },
+		barrels: [B(0, { ...DRONE, reload: 3, max: 8 })],
+	},
+	{
+		id: "overtrapper",
+		name: "Keeper",
+		tier: 3,
+		from: ["overseer", "trapper"],
+		desc: "Traps in front, two guard drones behind",
+		fov: 1 / 0.9,
+		barrels: [
+			B((2 * PI) / 3, { ...AI_DRONE, max: 1 }),
+			B((-2 * PI) / 3, { ...AI_DRONE, max: 1 }),
+			B(0, TRAP),
+		],
+	},
+	{
+		id: "factory",
+		name: "Foundry",
+		tier: 3,
+		from: ["overseer"],
+		desc: "Builds little tanks that circle the cursor and shoot",
+		fov: 1 / 0.9,
+		drones: 6,
+		boxy: true,
+		barrels: [
+			B(0, {
+				...DRONE,
+				kind: "minion",
+				reload: 3,
+				max: 6,
+				pen: 4,
+				spd: 0.56,
+			}),
+		],
+	},
+	{
+		id: "predator",
+		name: "Raptor",
+		tier: 3,
+		from: ["hunter"],
+		desc: "Three stacked cannons. Right click to look far ahead",
+		fov: 1 / 0.85,
+		zoom: true,
+		barrels: [
+			B(0, { len: u(110), ...HUNT, reload: 3 }),
+			B(0, { w: u(56.7), ...HUNT, reload: 3, delay: 0.2 }),
+			B(0, { len: u(80), w: u(71.4), ...HUNT, reload: 3, delay: 0.4 }),
+		],
+	},
+	{
+		id: "tritrapper",
+		name: "Minefield",
+		tier: 3,
+		from: ["trapper"],
+		desc: "Lays traps in three directions",
+		fov: 1 / 0.9,
+		barrels: [0, (2 * PI) / 3, (-2 * PI) / 3].map((a) =>
+			B(a, { ...TRAP, life: 3.2 }),
+		),
+	},
+	{
+		id: "gunnertrapper",
+		name: "Guardian",
+		tier: 3,
+		from: ["trapper", "gunner"],
+		desc: "Two small guns in front and a big trap behind",
+		fov: 1 / 0.9,
+		barrels: [
+			B(0, { y: -u(16), len: u(75), w: u(21), delay: 0.66, dmg: 0.5 }),
+			B(0, { y: u(16), len: u(75), w: u(21), delay: 0.33, dmg: 0.5 }),
+			B(PI, { ...TRAP, w: u(54.6), reload: 3 }),
+		],
+	},
+	{
+		id: "megatrapper",
+		name: "Bastion",
+		tier: 3,
+		from: ["trapper"],
+		desc: "Lays huge, tough traps",
+		fov: 1 / 0.9,
+		barrels: [
+			B(0, {
+				...TRAP,
+				w: u(54.6),
+				reload: 3.3,
+				dmg: 1.6,
+				pen: 3.2,
+				size: 1.28,
+			}),
+		],
+	},
+	{
+		id: "autotrapper",
+		name: "Outpost",
+		tier: 3,
+		from: ["trapper"],
+		desc: "Traps, plus a turret that aims by itself",
+		fov: 1 / 0.9,
+		auto: 1,
+		barrels: [B(0, TRAP)],
+	},
+	{
+		id: "hybrid",
+		name: "Ironclad",
+		tier: 3,
+		from: ["destroyer"],
+		desc: "A huge cannon, with guard drones behind",
+		barrels: [B(0, DESTROYER), B(PI, { ...AI_DRONE, max: 2 })],
+	},
+	{
+		id: "skimmer",
+		name: "Whirl",
+		tier: 3,
+		from: ["destroyer"],
+		desc: "Fires spinning shells that spray bullets both ways",
+		fov: 1 / 0.9,
+		barrels: [
+			B(0, {
+				len: u(80),
+				w: u(71.4),
+				kind: "skimmer",
+				reload: 4,
+				dmg: 1,
+				pen: 3,
+				spd: 0.5,
+				life: 1.3,
+				abs: 0.1,
+				recoil: 3,
+			}),
+		],
+	},
+	{
+		id: "rocketeer",
+		name: "Missile",
+		tier: 3,
+		from: ["destroyer"],
+		desc: "Fires rockets that speed up as they fly",
+		fov: 1 / 0.9,
+		barrels: [
+			B(0, {
+				len: u(80),
+				w: u(52.5),
+				tip: 1.3,
+				kind: "rocket",
+				reload: 4,
+				dmg: 1,
+				pen: 5,
+				spd: 0.3,
+				abs: 0.1,
+				recoil: 3,
+			}),
+		],
+	},
+	{
+		id: "autogunner",
+		name: "Gatling",
+		tier: 3,
+		from: ["gunner", "auto3"],
+		desc: "Four thin cannons and a turret on top",
+		auto: 1,
+		barrels: GUNNER,
+	},
+	{
+		id: "sprayer",
+		name: "Torrent",
+		tier: 3,
+		from: ["machine"],
+		desc: "A rapid gun with a fine spray on top",
+		barrels: [
+			B(0, { len: u(110), delay: 0.5, dmg: 0.1, size: 0.7, recoil: 0 }),
+			B(0, { tip: 1.5, reload: 0.5, dmg: 0.7, scatter: 3 }),
+		],
+	},
+	{
+		id: "fighter",
+		name: "Jet",
+		tier: 3,
+		from: ["triangle"],
+		desc: "Side guns and rear thrusters",
+		barrels: [
+			B(0, { recoil: 0.2 }),
+			B(PI / 2, { len: u(80), reload: 1.5, dmg: 0.8 }),
+			B(-PI / 2, { len: u(80), reload: 1.5, dmg: 0.8 }),
+			thrust(-PI / 6, 80, 0.5, 2.5),
+			thrust(PI / 6, 80, 0.5, 2.5),
+		],
+	},
+	{
+		id: "landmine",
+		name: "Mine",
+		tier: 3,
+		from: ["smasher"],
+		desc: "Rams, and vanishes when it stops",
+		fov: 1 / 0.9,
 		barrels: [],
 		spike: true,
 		noGun: true,
-		body: 3,
-		speed: 1,
+		guard: "hex2",
+		invis: { rate: 0.003, shoot: 0, move: 0.16 },
+	},
+	{
+		id: "autosmasher",
+		name: "Bulldozer",
+		tier: 3,
+		from: ["smasher"],
+		desc: "Rams, with a turret that aims by itself",
+		fov: 1 / 0.9,
+		barrels: [],
+		spike: true,
+		guard: "hex",
+		auto: 1,
+		statCap: 10,
+	},
+	{
+		id: "spiker",
+		name: "Thorn",
+		tier: 3,
+		from: ["smasher"],
+		desc: "Covered in spikes for the hardest ramming",
+		fov: 1 / 0.9,
+		barrels: [],
+		spike: true,
+		noGun: true,
+		body: 2,
+		guard: "spike",
 	},
 ];
 
@@ -410,11 +770,15 @@ export const TANK = Object.fromEntries(TANKS.map((t) => [t.id, t])) as Record<
 /** 進化できるレベル */
 export const TIER_LEVEL = [1, 15, 30, 45];
 
-/** 今の戦車とレベルから選べる進化先 */
+/**
+ * 今の戦車とレベルから選べる進化先。
+ * 進化を後回しにしていれば、前の段の進化先も残る（原作：Tank のまま Lv30 になると Smasher も選べる）。
+ */
 export const upgradesFor = (id: string, level: number): TankDef[] => {
 	const cur = TANK[id];
 	if (!cur) return [];
-	const next = cur.tier + 1;
-	if (next >= TIER_LEVEL.length || level < TIER_LEVEL[next]) return [];
-	return TANKS.filter((t) => t.tier === next && t.from.includes(id));
+	return TANKS.filter(
+		(t) =>
+			t.from.includes(id) && t.tier > cur.tier && level >= TIER_LEVEL[t.tier],
+	);
 };

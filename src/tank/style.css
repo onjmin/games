@@ -273,6 +273,91 @@ body.dead #hud > :not(#board) {
 .stat.off {
 	opacity: 0.3;
 }
+.stat .rsv {
+	position: absolute;
+	right: 30px;
+	font-size: 10px;
+	font-weight: 800;
+	color: var(--gold);
+}
+.stat {
+	position: relative;
+}
+.stat.auto .key {
+	color: #10131c;
+	background: var(--gold);
+	border-radius: 4px;
+	text-align: center;
+}
+
+/* ───────── Y：進化の道 / L：情報 ───────── */
+#tree {
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	transform: translate(-50%, -50%);
+	display: none;
+	flex-direction: column;
+	gap: 6px;
+	padding: 12px 14px;
+	border-radius: 16px;
+	background: var(--panel);
+	border: 1px solid var(--line);
+	pointer-events: none;
+}
+#tree.show {
+	display: flex;
+}
+#tree .row {
+	position: relative;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 2px 4px;
+	max-width: min(1080px, 92vw);
+	padding: 0 48px;
+}
+#tree .lv {
+	position: absolute;
+	left: 0;
+	font-size: 11px;
+	color: var(--dim);
+}
+#tree .t {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	width: 62px;
+	font-size: 10px;
+	border-radius: 10px;
+	padding: 2px 0;
+}
+#tree .t.dim {
+	opacity: 0.3;
+}
+#tree .t.me {
+	background: #ffffff1c;
+	outline: 1px solid var(--gold);
+	color: var(--gold);
+}
+#info {
+	position: absolute;
+	left: 50%;
+	bottom: 104px;
+	transform: translateX(-50%);
+	white-space: nowrap;
+	margin: 0;
+	padding: 4px 10px;
+	border-radius: 8px;
+	background: var(--panel);
+	font-size: 12px;
+	display: none;
+	pointer-events: none;
+}
+#info.show {
+	display: block;
+}
 
 /* ───────── スコアとレベル ───────── */
 #status {
@@ -378,18 +463,6 @@ body.dead #hud > :not(#board) {
 	color: var(--gold);
 	text-shadow: 0 1px 3px #000;
 	pointer-events: none;
-}
-
-#b-sound {
-	position: absolute;
-	right: 222px;
-	top: 12px;
-	width: 34px;
-	height: 34px;
-	border-radius: 10px;
-	border: 1px solid var(--line);
-	background: var(--panel);
-	font-size: 16px;
 }
 
 #touchbtns {
@@ -725,11 +798,6 @@ body.drone #b-repel {
 	}
 	#board li:nth-child(n + 6) {
 		display: none;
-	}
-	#b-sound {
-		top: auto;
-		right: 12px;
-		bottom: 116px;
 	}
 	#upgrades {
 		padding: 8px;

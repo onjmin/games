@@ -2,19 +2,16 @@
 // 戦場は world.ts、CPUは bot.ts、描画は draw.ts、画面の部品は hud.ts。
 
 import "./style.css";
-import { isMuted, setMuted } from "../shared/audio";
 import { startLoop } from "../shared/loop";
 import { botColor, botName, botThink, type Skill } from "./bot";
 import { Control } from "./control";
 import { type Camera, drawMinimap, drawWorld } from "./draw";
 import { fmt, Hud, tankIcon } from "./hud";
-import { se } from "./sound";
-import { scoreFor } from "./stats";
+import { scoreFor, UNIT } from "./stats";
 import { TANK, TIER_LEVEL, upgradesFor } from "./tanks";
 import {
 	MODES,
 	type Mode,
-	Shape,
 	Tank,
 	TEAM_COLORS,
 	World,
@@ -82,6 +79,14 @@ let world = new World(save.mode);
 let state: "title" | "play" | "dead" = "title";
 let me: Tank | null = null;
 let respawnAt: number[] = [];
+/** やられたら、次はだいたい半分のレベルから始まる */
+let respawnLv = 1;
+/** M+数字：押した順に上限まで自動で振る。U+数字：1回ぶん予約 */
+let autoStats: number[] = [];
+let queued: number[] = [];
+/** M・Uを押しているあいだに数字を押したか（押さずに離したら取り消し） */
+const held = { KeyM: false, KeyU: false };
+const used = { KeyM: false, KeyU: false };
 const cam: Camera = {
 	x: 0,
 	y: 0,
@@ -156,7 +161,9 @@ const events: WorldEvents = {
 		if (t === me) {
 			state = "dead";
 			ctl.active = false;
-			se.die();
+			respawnLv = Math.max(1, Math.round(t.level / 2));
+			$("#again").textContent =
+				respawnLv > 1 ? `Play again (Lv ${respawnLv})` : "Play again";
 			if (t.score > save.best) {
 				save.best = Math.floor(t.score);
 				save.bestTank = t.defId;
@@ -168,26 +175,17 @@ const events: WorldEvents = {
 			}, 1000);
 			setBodyClass();
 		} else if (by && by === me) {
-			se.kill();
-			hud.notice(`You destroyed ${t.name}`, "kill");
+			hud.notice(`You destroyed ${t.name || "an unnamed tank"}`, "kill");
 		}
-	},
-	killed: (by, target) => {
-		if (by === me && target instanceof Shape) se.pop(target.xp >= 100);
 	},
 	levelUp: (t, lv) => {
 		if (t !== me) return;
-		se.level();
 		if (TIER_LEVEL.includes(lv) && upgradesFor(t.defId, lv).length)
 			hud.notice(`Level ${lv}! Upgrade ready`, "lv");
-	},
-	shot: (t, b) => {
-		if (t === me) se.shot(b.w >= 1.3);
 	},
 	hurt: (t, amount) => {
 		if (t !== me) return;
 		cam.shake = Math.min(14, cam.shake + amount * 0.5);
-		se.hurt();
 	},
 };
 
@@ -198,18 +196,18 @@ const populate = () => {
 };
 /** モードやサーバーを変えたら戦場を作り直す */
 const newWorld = () => {
+	respawnLv = 1;
 	world = new World(save.mode);
 	populate();
 };
 populate();
 
 hud.onStat = (i) => {
-	if (me && !me.dead && me.addStat(i)) se.stat();
+	if (me && !me.dead) me.addStat(i);
 };
 hud.onEvolve = (id) => {
 	if (!me || me.dead) return;
 	me.setDef(id);
-	se.evolve();
 	hud.notice(`Upgraded to ${TANK[id].name}`, "lv");
 	setBodyClass();
 };
@@ -239,13 +237,31 @@ const toggleAuto = (kind: "fire" | "spin") => {
 const input = () => {
 	const hits = ctl.takeHits();
 	for (const h of hits) {
-		if (h === "KeyM") toggleSound();
+		if (h === "KeyM" || h === "KeyU") used[h] = false;
 		if (state !== "play" || !me) continue;
 		if (h === "KeyE") toggleAuto("fire");
 		if (h === "KeyC") toggleAuto("spin");
 		const m = /^(?:Digit|Numpad)([1-8])$/.exec(h);
-		if (m) hud.onStat(Number(m[1]) - 1);
+		if (!m) continue;
+		const i = Number(m[1]) - 1;
+		if (ctl.down("KeyM")) {
+			used.KeyM = true;
+			if (!autoStats.includes(i)) autoStats.push(i);
+		} else if (ctl.down("KeyU")) {
+			used.KeyU = true;
+			queued.push(i);
+		} else hud.onStat(i);
 	}
+	for (const k of ["KeyM", "KeyU"] as const) {
+		const now = ctl.down(k);
+		if (held[k] && !now && !used[k]) {
+			if (k === "KeyM") autoStats = [];
+			else queued = [];
+		}
+		held[k] = now;
+	}
+	hud.showTree(ctl.down("KeyY") && state !== "title" ? me : null);
+	showInfo(ctl.down("KeyL"));
 	if (state !== "play" || !me || me.dead || !inputOn) return;
 	const [mx, my] = ctl.moveVec();
 	me.moveX = mx;
@@ -268,11 +284,47 @@ const input = () => {
 
 // ───────── 進行 ─────────
 
+/** Predator 系が遠くを見はじめたときの向き（押している間は固定） */
+let zoomAt: number | null = null;
+
+/** 予約と自動のぶんを、ポイントがあるだけ振る */
+const spendReserved = () => {
+	if (!me || me.dead || state !== "play") return;
+	const t = me;
+	const ok = (i: number) => t.stats[i] < t.statMax(i);
+	while (t.points > 0) {
+		while (queued.length && !ok(queued[0])) queued.shift();
+		const i = queued.length ? queued[0] : autoStats.find(ok);
+		if (i === undefined || !t.addStat(i)) break;
+		if (queued.length) queued.shift();
+	}
+	hud.auto = autoStats;
+	hud.queued = queued;
+};
+
+// Lを押しているあいだ：モード・サーバー・fps
+let fps = 60;
+let lastDraw = 0;
+const showInfo = (on: boolean) => {
+	const box = $("#info");
+	box.classList.toggle("show", on);
+	if (!on) return;
+	const s = SERVERS[save.server];
+	const txt = [
+		MODES.find((m) => m.id === save.mode)?.name,
+		`${s.name} server`,
+		`${s.bots} bots (${SKILL_NAMES[save.skill]})`,
+		`${Math.round(fps)} fps`,
+	].join(" · ");
+	if (box.textContent !== txt) box.textContent = txt;
+};
+
 const step = () => {
 	input();
 	for (const t of world.tanks)
 		if (t.bot && !t.dead) botThink(t, world, save.skill);
 	world.step();
+	spendReserved();
 
 	// CPUがやられたら、少ししてから新しいCPUが入ってくる
 	const alive = world.tanks.filter((t) => t.bot && !t.dead).length;
@@ -292,6 +344,12 @@ const step = () => {
 		fx = me.x;
 		fy = me.y;
 		fov = me.fov();
+		// Predator 系：右クリック・Shift の間、向いている方へ 1500（原作の単位）先を見る
+		if (me.def.zoom && me.repel && !me.dead) {
+			if (zoomAt === null) zoomAt = me.angle;
+			fx += Math.cos(zoomAt) * 1500 * UNIT;
+			fy += Math.sin(zoomAt) * 1500 * UNIT;
+		} else zoomAt = null;
 	} else {
 		// タイトルでは1位のCPUを映す
 		const top = world.tanks
@@ -348,6 +406,9 @@ const drawSticks = () => {
 };
 
 const draw = () => {
+	const now = performance.now();
+	if (lastDraw) fps += (1000 / Math.max(1, now - lastDraw) - fps) * 0.05;
+	lastDraw = now;
 	drawWorld(ctx, world, cam);
 	drawSticks();
 	drawMinimap(mctx, world, mini.width / cam.dpr, cam.dpr);
@@ -366,6 +427,13 @@ const start = () => {
 	if (me) world.tanks = world.tanks.filter((t) => t !== me);
 	me = new Tank(name, ME_COLOR, false);
 	joinTeam(me);
+	autoStats = [];
+	queued = [];
+	if (respawnLv > 1) {
+		me.addScore(scoreFor(respawnLv));
+		me.hp = me.maxHp;
+		respawnLv = 1;
+	}
 	world.player = me;
 	world.spawnTank(me);
 	cam.x = me.x;
@@ -421,7 +489,6 @@ const picker = (
 			li.addEventListener("click", (e) => {
 				e.stopPropagation();
 				closePicks();
-				se.click();
 				if (i !== cur()) choose(i);
 				render();
 			});
@@ -490,11 +557,6 @@ const showTitle = () => {
 			: "";
 };
 
-const toggleSound = () => {
-	setMuted(!isMuted());
-	$("#b-sound").textContent = isMuted() ? "🔇" : "🔊";
-};
-
 $(".logo canvas").replaceWith(tankIcon(TANK.twin, 64, ME_COLOR));
 for (const b of document.querySelectorAll<HTMLButtonElement>(
 	".mode-tabs button",
@@ -503,7 +565,6 @@ for (const b of document.querySelectorAll<HTMLButtonElement>(
 		if (b.dataset.m === save.mode) return;
 		save.mode = b.dataset.m as Mode;
 		store();
-		se.click();
 		newWorld();
 		showTitle();
 	});
@@ -513,8 +574,6 @@ $<HTMLInputElement>("#name").addEventListener("keydown", (e) => {
 });
 $("#again").addEventListener("click", start);
 $("#to-title").addEventListener("click", toTitle);
-$("#b-sound").addEventListener("click", toggleSound);
-$("#b-sound").textContent = isMuted() ? "🔇" : "🔊";
 $("#b-auto").addEventListener("pointerdown", (e) => {
 	e.stopPropagation();
 	toggleAuto("fire");
