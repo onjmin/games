@@ -1406,16 +1406,26 @@ export class World {
 		}
 		this.bump(a, b, dx, dy);
 
-		// ダメージ
-		// 同じ相手には1ティックに1回だけ
+		// ダメージ（原作の LivingEntity.handleCollision）
+		// 同じ相手には1ティックに1回だけ。もう倒れているものは何もしない
 		const tick = Math.floor((this.frame * TICKS) / 60);
 		const last = a.hits.get(b.id);
 		if (last !== undefined && last >= tick) return;
 		a.hits.set(b.id, tick);
 		if (a.hits.size > 40)
 			for (const [k, f] of a.hits) if (tick - f > 4) a.hits.delete(k);
-		this.hurt(a, b);
-		this.hurt(b, a);
+		if (a.hp <= 0 || b.hp <= 0) return;
+		let da = this.damage(a, b);
+		let db = this.damage(b, a);
+		// どちらかがこのティックで倒れるなら、倒れるまでのぶんだけ当たる（原作の ratio）。
+		// だから耐久の高い弾（巨砲など）は、小さな弾をいくつも消しながら進む
+		const ratio = Math.max(1 - a.hp / da, 1 - b.hp / db);
+		if (ratio > 0) {
+			da *= 1 - ratio;
+			db *= 1 - ratio;
+		}
+		if (da > 0) this.hurt(a, b, da);
+		if (db > 0) this.hurt(b, a, db);
 	}
 
 	/**
@@ -1444,16 +1454,35 @@ export class World {
 		b.vy += ny * kb;
 	}
 
-	/** a が b から攻撃を受ける */
-	private hurt(a: Body, b: Body): void {
-		if (a instanceof Tank && a.shield > 0) return;
-		if (b instanceof Tank && b.shield > 0) return;
-		// 戦車の体当たりは、戦車へは1.5倍、弾とドローンへは1/4
+	/**
+	 * a が b から1ティックに受けるダメージ。原作は damagePerTick に、2つの min/maxDamageMultiplier
+	 * から決まる倍率（max(minA,minB) × min(maxA,maxB)）をかける。戦車は min1・max6、図形は min1・max4、
+	 * 弾は min0.25・max1、ドローンは min1・max1。なので
+	 * 戦車→図形4・戦車→戦車6・戦車→弾とドローン1・図形→戦車4・図形→弾とドローン1・弾どうし1/4・ほかは1。
+	 * この戦場の dmg は、戦車は図形への値（×4）、図形は戦車への値（×4）で持っている。
+	 */
+	private damage(a: Body, b: Body): number {
+		// 出たばかりの無敵の戦車は、受けも与えもしない
+		if (a instanceof Tank && a.shield > 0) return 0;
+		if (b instanceof Tank && b.shield > 0) return 0;
 		let dmg = b.dmg;
 		if (b instanceof Tank) {
 			if (a instanceof Tank) dmg *= 1.5;
 			else if (a instanceof Shot) dmg *= 0.25;
-		}
+		} else if (b instanceof Shape) {
+			if (a instanceof Shot) dmg *= 0.25;
+		} else if (
+			b instanceof Shot &&
+			a instanceof Shot &&
+			!a.droneLike &&
+			!b.droneLike
+		)
+			dmg *= 0.25;
+		return dmg;
+	}
+
+	/** a が b から dmg のダメージを受ける */
+	private hurt(a: Body, b: Body, dmg: number): void {
 		a.hp -= dmg;
 		if (!(a instanceof Shot && a.kind === "bullet")) a.hitT = 6;
 		const by = b instanceof Tank ? b : b instanceof Shot ? b.owner : null;
