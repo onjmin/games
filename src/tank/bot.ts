@@ -1319,6 +1319,7 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 		calm &&
 		((br.partyT > 0 && br.mode !== "fight") ||
 			(P.spin && br.mode === "farm" && !br.enemies));
+	t.autoFire = t.autoSpin;
 };
 
 /** 敵のドローンの群れの強さ（数が多いほど持ち主の強さに近い） */

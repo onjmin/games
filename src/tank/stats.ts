@@ -14,9 +14,36 @@ export const STATS = [
 	{ id: "speed", name: "Move Speed", color: "#5eead4" },
 ] as const;
 
-/** そのレベルになるまでに要るスコア */
+/** そのレベルになるまでに要るスコア（原作wikiの表） */
+const LEVEL_SCORE = [
+	0, 4, 13, 28, 50, 78, 113, 157, 211, 275, 350, 437, 538, 655, 787, 938, 1109,
+	1301, 1516, 1757, 2026, 2325, 2658, 3026, 3433, 3883, 4379, 4925, 5525, 6184,
+	6907, 7698, 8537, 9426, 10368, 11367, 12426, 13549, 14739, 16000, 17337,
+	18754, 20256, 21849, 23536,
+];
 export const scoreFor = (lv: number): number =>
-	Math.round(4 * (lv - 1) + 1.8 * (lv - 1) ** 2.5);
+	LEVEL_SCORE[Math.max(1, Math.min(MAX_LEVEL, lv)) - 1];
+
+/** やられたあと、やり直すときのレベル（原作wikiの表。Lv11までは1つ下がるだけ） */
+export const respawnLevel = (lv: number): number => {
+	if (lv <= 12) return Math.max(1, lv - 1);
+	const t: [number, number][] = [
+		[13, 11],
+		[15, 12],
+		[18, 13],
+		[20, 14],
+		[23, 15],
+		[26, 16],
+		[30, 17],
+		[33, 18],
+		[37, 19],
+		[41, 20],
+		[44, 21],
+		[45, 22],
+	];
+	for (const [top, r] of t) if (lv <= top) return r;
+	return 22;
+};
 
 export const levelOf = (score: number): number => {
 	let lv = 1;
@@ -48,7 +75,7 @@ export const FRICTION = 0.9 ** (1 / TICK);
  * - 弾の耐久（貫通）：(2 + 1.5×段階) × 砲ごとの倍率
  * - 弾の威力：(7 + 3×段階) × 砲ごとの倍率
  * - 弾の速さ：(20 + 3×段階) × 砲ごとの倍率。撃った直後は +30 で、そこから減っていく（world.ts）
- * - 装填：15ティック × 0.914^段階
+ * - 装填：15ティック × 0.914^段階（切り上げ）
  * - 体力回復：1秒に最大体力の (1+4×段階)/1000。30秒当たらないと1秒に10%の速い回復（world.ts）
  * - 移動：1ティックに 2.55 × 1.07^段階 ÷ 1.015^(レベル-1) ずつ加速し、摩擦で最高速はその10倍
  */
@@ -62,7 +89,8 @@ export const tankNumbers = (lv: number, s: number[]) => ({
 	bulletAcc: 20 + 3 * s[3],
 	bulletHp: 2 + 1.5 * s[4],
 	bulletDmg: 7 + 3 * s[5],
-	reload: 15 * TICK * 0.914 ** s[6],
+	// 原作は切り上げた整数のティック（15, 14, 13, … 8）
+	reload: Math.ceil(15 * 0.914 ** s[6]) * TICK,
 	/** 最高速（1フレームのピクセル） */
 	speed: (10 * 2.55 * VEL * 1.07 ** s[7]) / 1.015 ** (lv - 1),
 	fov: 1.01 ** ((lv - 1) / 2),

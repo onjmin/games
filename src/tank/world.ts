@@ -1010,7 +1010,8 @@ export class World {
 		}
 
 		// 向き
-		if (t.autoSpin) t.angle += 0.035;
+		// 原作：自動回転は1秒に1ラジアン。撃つのは自動射撃だけ
+		if (t.autoSpin) t.angle += 1 / 60;
 		else t.angle = Math.atan2(t.aimY - t.y, t.aimX - t.x);
 
 		// 回復：ふだんは少しずつ、30秒当たらないと一気に（1秒に最大体力の10%）
@@ -1019,7 +1020,7 @@ export class World {
 		t.hp = Math.min(t.maxHp, t.hp + (t.maxHp * reg) / 60);
 		if (t.hitT > 0) t.hitT--;
 
-		const fire = t.firing || t.autoFire || t.autoSpin;
+		const fire = t.firing || t.autoFire;
 		if (t.shield > 0) {
 			t.shield--;
 			if (fire && !t.bot && this.frame - t.bornAt > 30) t.shield = 0;
@@ -1627,9 +1628,8 @@ export class World {
 	 * この戦場の dmg は、戦車は図形への値（×4）、図形は戦車への値（×4）で持っている。
 	 */
 	private damage(a: Body, b: Body): number {
-		// 出たばかりの無敵の戦車は、受けも与えもしない
+		// 出たばかりの無敵の戦車は受けないが、体当たりのダメージは与える（原作wiki）
 		if (a instanceof Tank && a.shield > 0) return 0;
-		if (b instanceof Tank && b.shield > 0) return 0;
 		let dmg = b.dmg;
 		// 陣地のドローンは、受けるときはドローンと同じ
 		if (b instanceof Tank) {

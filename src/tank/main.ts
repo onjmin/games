@@ -17,7 +17,7 @@ import {
 import { Control } from "./control";
 import { type Camera, drawMinimap, drawWorld } from "./draw";
 import { fmt, Hud, tankIcon } from "./hud";
-import { scoreFor, UNIT } from "./stats";
+import { respawnLevel, scoreFor, UNIT } from "./stats";
 import { TANK, TIER_LEVEL, upgradesFor } from "./tanks";
 import {
 	MODES,
@@ -234,7 +234,7 @@ const events: WorldEvents = {
 		if (t === me) {
 			state = "dead";
 			ctl.active = false;
-			respawnLv = Math.max(1, Math.round(t.level / 2));
+			respawnLv = respawnLevel(t.level);
 			$("#again").textContent =
 				respawnLv > 1 ? `Play again (Lv ${respawnLv})` : "Play again";
 			if (t.score > save.best) {
@@ -248,7 +248,10 @@ const events: WorldEvents = {
 			}, 1000);
 			setBodyClass();
 		} else if (by && by === me) {
-			hud.notice(`You destroyed ${t.name || "an unnamed tank"}`, "kill");
+			// 原作：FFA と迷路では20レベル以上下の相手を倒しても知らせない
+			const quiet = !world.teams && me.level - t.level >= 20;
+			if (!quiet)
+				hud.notice(`You killed ${t.name || "an unnamed tank"}`, "kill");
 		}
 	},
 	levelUp: (t, lv) => {
@@ -327,10 +330,8 @@ const input = () => {
 	}
 	for (const k of ["KeyM", "KeyU"] as const) {
 		const now = ctl.down(k);
-		if (held[k] && !now && !used[k]) {
-			if (k === "KeyM") autoStats = [];
-			else queued = [];
-		}
+		// 原作：U だけ押すと予約を消す。M だけでは消さない
+		if (held[k] && !now && !used[k] && k === "KeyU") queued = [];
 		held[k] = now;
 	}
 	hud.showTree(ctl.down("KeyY") && state !== "title" ? me : null);

@@ -164,7 +164,8 @@ const DESTROYER: Partial<Barrel> = {
 	recoil: 15,
 	abs: 0.1,
 };
-const INVIS = { rate: 0.03, shoot: 0.23, move: 0.08 };
+/** 原作wiki：Stalker は約2.2秒で消える */
+const INVIS = { rate: 0.018, shoot: 0.23, move: 0.08 };
 const TRIO: Partial<Barrel> = { dmg: 0.6, pen: 0.7, recoil: 0.5 };
 
 export const TANKS: TankDef[] = [
@@ -255,7 +256,7 @@ export const TANKS: TankDef[] = [
 		id: "quad",
 		name: "Cross",
 		tier: 2,
-		from: ["flank"],
+		from: ["flank", "twin"],
 		desc: "Fires forward, back and to both sides",
 		barrels: [0, 1, 2, 3].map((i) => B((i * PI) / 2, { dmg: 0.75 })),
 	},
@@ -371,7 +372,7 @@ export const TANKS: TankDef[] = [
 		id: "octo",
 		name: "Compass",
 		tier: 3,
-		from: ["quad", "twinflank"],
+		from: ["quad"],
 		desc: "Fires in eight directions",
 		barrels: [0, 1, 2, 3, 4, 5, 6, 7].map((i) =>
 			B((i * PI) / 4, { delay: (i % 2) / 2, dmg: 0.65 }),
@@ -414,7 +415,7 @@ export const TANKS: TankDef[] = [
 		id: "stream",
 		name: "Meteor",
 		tier: 3,
-		from: ["hunter"],
+		from: ["hunter", "gunner"],
 		desc: "Five stacked cannons pour out bullets",
 		fov: 1 / 0.85,
 		barrels: [0, 1, 2, 3, 4].map((i) =>
@@ -533,7 +534,8 @@ export const TANKS: TankDef[] = [
 		desc: "Eight drones from one port, and fades out of sight",
 		fov: 1 / 0.9,
 		drones: 8,
-		invis: { rate: 0.03, shoot: 0, move: 0.08 },
+		// 原作wiki：約2.35秒で消える
+		invis: { rate: 0.017, shoot: 0, move: 0.08 },
 		barrels: [B(0, { ...DRONE, reload: 3, max: 8 })],
 	},
 	{
