@@ -775,6 +775,9 @@ const duelRound = () => {
 	setBodyClass();
 	// 最初のドローンが出る前に強化を振りきる（出たときの速さのまま飛ぶので）
 	spendReserved();
+	// 相手も強化を振りきってから出す（振る前に出すと弱いドローンになる）
+	botThink(op, world, 2);
+	op.hp = op.maxHp;
 	// ドローン・子分は出しきった状態から始める
 	world.fillDrones(me);
 	world.fillDrones(op);
