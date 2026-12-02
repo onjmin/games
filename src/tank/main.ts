@@ -7,6 +7,7 @@ import {
 	botColor,
 	botName,
 	botThink,
+	brainOf,
 	isPro,
 	presetStyle,
 	type Skill,
@@ -639,6 +640,7 @@ if (import.meta.env.DEV)
 				return t;
 			},
 			styleOf,
+			brainOf,
 			/** n フレームまとめて進める */
 			run: (n: number) => {
 				for (let i = 0; i < n; i++) step();

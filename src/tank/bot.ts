@@ -576,6 +576,7 @@ const brains = new WeakMap<Tank, Brain>();
 export const presetStyle = new WeakMap<Tank, Style>();
 /** 確かめ用：そのCPUの戦い方 */
 export const styleOf = (t: Tank): Style | null => brains.get(t)?.style ?? null;
+export const brainOf = (t: Tank) => brains.get(t);
 
 /** よくいるプレイヤーの名前（名前なしも多い） */
 const NAMES = [
@@ -951,6 +952,24 @@ const toward = (
 		}
 		x = n.x;
 		y = n.y;
+	} else {
+		// 巣の向こうへ行くときは、巣のふちを回りこむ（突撃三角と五角形にぶつからないように）
+		const R = NEST + 220;
+		const dc = Math.hypot(t.x, t.y);
+		const sx = gx - t.x;
+		const sy = gy - t.y;
+		const k = clamp(-(t.x * sx + t.y * sy) / (sx * sx + sy * sy || 1), 0, 1);
+		if (
+			dc > NEST + 80 &&
+			Math.hypot(gx, gy) > NEST + 120 &&
+			Math.hypot(t.x + sx * k, t.y + sy * k) < R
+		) {
+			const side = t.x * sy - t.y * sx > 0 ? 1 : -1;
+			const a =
+				Math.atan2(t.y, t.x) + side * (Math.acos(Math.min(1, R / dc)) + 0.25);
+			x = Math.cos(a) * R * 1.1;
+			y = Math.sin(a) * R * 1.1;
+		}
 	}
 	const dx = x - t.x;
 	const dy = y - t.y;
@@ -1429,15 +1448,17 @@ const perceive = (t: Tank, w: World, br: Brain, view: number): void => {
 		}
 	}
 
-	// 逃げる：体力が少ない、または近くの敵がまとめて強い（味方がいれば心強い）。突進者は逃げない
+	// 逃げる：体力が少ない、または近くの敵がまとめて強い（味方がいれば心強い）。
+	// 突進者は逃げない。タックラーは強い相手を承知で突っこむので、体力が減るまで逃げない
 	const ram = br.plan.dist === 0;
 	const side = me + help * 0.6;
 	const danger = br.style !== "rammer" && (br.threats.length > 0 || !!sw);
 	const scared =
 		danger &&
 		(hpk < P.retreat ||
-			near > side * (ram ? 1.2 : 1.45) ||
-			(t.level < 12 && near > side * 1.1));
+			(br.style !== "tackler" &&
+				(near > side * (ram ? 1.2 : 1.45) ||
+					(t.level < 12 && near > side * 1.1))));
 	const still = danger && br.mode === "flee" && hpk < P.retreat + 0.2;
 	if (scared || still) {
 		br.mode = "flee";
