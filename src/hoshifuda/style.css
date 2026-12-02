@@ -3762,3 +3762,88 @@ select {
 .credit a {
 	color: inherit;
 }
+
+/* 特技・武器の絵（アイコン） */
+.art-icon {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	line-height: 1;
+	filter: drop-shadow(0 2px 2px #000b);
+}
+.c-art,
+.bc-art {
+	container-type: size;
+}
+.c-img.art-icon {
+	font-size: min(50cqh, 62cqw);
+}
+.bc-img.art-icon {
+	font-size: min(70cqh, 60cqw);
+}
+.w-img.art-icon {
+	font-size: 15px;
+}
+.dc-img.art-icon {
+	font-size: 22px;
+}
+.ca-img.art-icon {
+	width: auto;
+	font-size: min(24vh, 170px);
+	margin: 0;
+}
+
+/* 場のユニットの中身（タップで出す） */
+.preview.peek {
+	right: 8px;
+}
+.unit-peek {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+}
+.unit-peek .c-atk.up,
+.unit-peek .c-hp.up {
+	color: #6bff8a;
+}
+.unit-peek .c-atk.down,
+.unit-peek .c-hp.hurt {
+	color: #ff9a9a;
+}
+.pk-side {
+	flex: 1;
+	min-width: 0;
+	max-width: 220px;
+	font-size: 0.7rem;
+	line-height: 1.4;
+	padding: 6px 8px;
+	background: #0b0a18e6;
+	border: 1px solid #ffffff33;
+	border-radius: 8px;
+	box-shadow: 0 6px 20px #000a;
+}
+.pk-side p {
+	margin: 4px 0 0;
+}
+.pk-side p b {
+	display: block;
+	color: #ffd76a;
+}
+.pk-st {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 3px;
+}
+.pk-st i {
+	font-style: normal;
+	font-size: 0.62rem;
+	padding: 0 5px;
+	border-radius: 4px;
+	background: #ffffff22;
+}
+.pk-hp {
+	font-weight: bold;
+}
+.pk-base {
+	color: #b8bdcc;
+}

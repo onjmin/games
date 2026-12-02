@@ -53,6 +53,7 @@ import {
 	clsColor,
 	esc,
 	typeName,
+	unitPeekHtml,
 } from "./view";
 import { renderWiki } from "./wiki";
 
@@ -111,21 +112,6 @@ const describe = (d: CardDef, cost = d.cost): string => {
 				? ` 攻撃${d.atk}・${d.dur}回`
 				: "";
 	return `<b style="color:${clsColor(d)}">${esc(d.name)}</b> <small>${cost}MP ${typeName(d)}${stat}${d.legend ? " ★レジェンド" : ""}</small><br>${esc(cardText(d) || "（効果なし）")}`;
-};
-
-const describeUnit = (u: Unit): string => {
-	const d = card(u.id);
-	const kws = u.kw.map((k) => KW_NAME[k]).join("・");
-	const text = u.silenced
-		? "（封印されている）"
-		: [kws, d.text].filter(Boolean).join("。");
-	const st = [
-		u.frozen ? "こおっている" : "",
-		u.sick && !u.kw.includes("haste") ? "出たばかり" : "",
-	]
-		.filter(Boolean)
-		.join("・");
-	return `<b style="color:${clsColor(d)}">${esc(d.name)}</b> <small>${u.atk}/${Math.max(0, u.hp)}${u.hp < u.maxHp ? `（最大${u.maxHp}）` : ""}${st ? `　${st}` : ""}</small><br>${esc(text || "（効果なし）")}`;
 };
 
 // ───────── ホーム ─────────
@@ -303,6 +289,8 @@ let level: Level = 1;
 let mode: Mode = { m: "idle" };
 let busy = false;
 let info = "";
+/** タップして中身を見ているユニット（uid がちがえばもういない） */
+let peek: { r: Ref; uid: number } | null = null;
 let cpuCls: Cls = "mg";
 /** ランクマッチか（フリー対戦なら星はうごかない） */
 let ranked = false;
@@ -351,6 +339,7 @@ const putInHand = (game: Game, ids: string[]) => {
 
 const startMatch = async (rk: boolean, test?: TestRun) => {
 	matchId++;
+	peek = null;
 	const my = matchId;
 	ranked = rk;
 	testRun = test;
@@ -607,6 +596,18 @@ const render = () => {
 		}
 	}
 	if (mode.m === "attack") infoHtml = "攻撃する相手を選んでください";
+	// 場のユニットをタップしたら（攻撃をえらんだときも）中身を出す
+	const pr =
+		mode.m === "attack" && mode.from >= 0
+			? { s: 0 as Side, i: mode.from }
+			: peek?.r;
+	const pu = pr ? vg.unitAt(pr) : null;
+	if (
+		pr &&
+		pu &&
+		(mode.m === "attack" || (mode.m === "idle" && pu.uid === peek?.uid))
+	)
+		preview = `<div class="preview peek">${unitPeekHtml(card(pu.id), pu, pr.s === 1)}</div>`;
 	if (mode.m === "skill")
 		infoHtml = `「${esc(SKILLS[g.p[0].cls].name)}」：ねらう相手を選んでください`;
 	if (busy && g?.cur === 1 && !fx.rush)
@@ -680,9 +681,13 @@ const bind = () => {
 	};
 	// カード・マス・ボタンのない所をタップしたら、えらんでいるものをやめる
 	board.onclick = (e) => {
-		if (mode.m === "idle" || busy) return;
 		const t = e.target as HTMLElement;
 		if (t.closest("[data-h],[data-s],button,select,.preview")) return;
+		if (peek) {
+			peek = null;
+			if (busy || mode.m === "idle") return render();
+		}
+		if (mode.m === "idle" || busy) return;
 		cancelSel();
 	};
 };
@@ -752,6 +757,13 @@ const startDrag = (e: PointerEvent, begin: () => boolean | undefined) => {
 
 /** ねらいの矢印（手札・攻撃・スキルをえらんでいるあいだ） */
 let aimTo: fx.Pt | null = null;
+// 盤面の外をタップしても、見ているユニットの中身を閉じる
+addEventListener("click", (e) => {
+	const board = boardEl();
+	if (!peek || !board || board.contains(e.target as Node)) return;
+	peek = null;
+	render();
+});
 addEventListener("pointermove", (e) => {
 	if (mode.m === "idle" || busy) return;
 	aimTo = { x: e.clientX, y: e.clientY };
@@ -811,6 +823,7 @@ const onHand = (h: number, fromDrag = false): boolean => {
 	if (g.cur !== 0 || busy) return false;
 	if (!fromDrag && performance.now() - dragEnded < 400) return false;
 	if (!fromDrag) se.pick();
+	peek = null;
 	if (!fromDrag && (mode.m === "hand" || mode.m === "place") && mode.h === h) {
 		// 同じカードをもう一度タップ：すぐ使える特技なら使う。それ以外はやめる
 		const d = card(g.p[0].hand[h].id);
@@ -891,7 +904,8 @@ const onRef = (r: Ref) => {
 
 const showRefInfo = (r: Ref) => {
 	const u = vg.unitAt(r);
-	if (u) info = describeUnit(u);
+	peek = u ? { r, uid: u.uid } : null;
+	if (u) info = "";
 	else if (r.i < 0) {
 		const p = vg.p[r.s];
 		const l = leaderOf(p.cls);
@@ -909,6 +923,7 @@ const act = async (a: Action) => {
 	const my = matchId;
 	mode = { m: "idle" };
 	info = "";
+	peek = null;
 	aimTo = null;
 	busy = true;
 	render();
