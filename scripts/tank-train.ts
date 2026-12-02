@@ -155,7 +155,7 @@ const move = (
 	op: Tank,
 	at: Seen,
 	dist: number,
-	dodge: boolean,
+	dodge: boolean | 2,
 ): void => {
 	const d = Math.hypot(at.x - me.x, at.y - me.y) || 1;
 	const ux = (at.x - me.x) / d;
@@ -167,7 +167,21 @@ const move = (
 	if (!dodge) return;
 	let ox = 0;
 	let oy = 0;
-	for (const b of swarmOf(w, op)) {
+	// 2：子分などの弾もよけ、子分には近づかない（人がやっていること）
+	const all = dodge === 2;
+	const list = all
+		? (w.shots.filter(
+				(b) => b instanceof Shot && b.owner === op && !b.dead,
+			) as Shot[])
+		: swarmOf(w, op);
+	for (const b of list) {
+		if (all && b.droneLike) {
+			const dd = Math.hypot(me.x - b.x, me.y - b.y);
+			if (dd < 380) {
+				ox += ((me.x - b.x) / (dd || 1)) * (1 - dd / 380) * 2;
+				oy += ((me.y - b.y) / (dd || 1)) * (1 - dd / 380) * 2;
+			}
+		}
 		const px = me.x - b.x;
 		const py = me.y - b.y;
 		const vx = b.vx - me.vx;
@@ -192,7 +206,7 @@ const move = (
 
 /** 相手の本体を狙い続ける（Overlord・Factory など） */
 export const chase =
-	(dist: number, dodge = false): Script =>
+	(dist: number, dodge: boolean | 2 = false): Script =>
 	(w, me, op, at) => {
 		me.autoFire = true;
 		me.aimX = at.x + at.vx * 15;
@@ -254,6 +268,10 @@ const CHECKS: [string, string, () => Script, string][] = [
 	// 遠くから一方的にドローンを当てる人（訓練場で多かった勝ち方）
 	["overlord", "chase1400+dodge", () => chase(1400, true), "αηιmαl"],
 	["overlord", "chase1400+dodge", () => chase(1400, true), "Selfkiller"],
+	// 子分の弾もよけて、子分には近づかない人（訓練場の人の動きにいちばん近い）
+	["overlord", "chase600+よける", () => chase(600, 2), "αηιmαl"],
+	["overlord", "chase600+よける", () => chase(600, 2), "Selfkiller"],
+	["overlord", "chase1200+よける", () => chase(1200, 2), "Selfkiller"],
 	// 足で詰めて、近くからドローンを当てる人
 	["overlord", "chase300", () => chase(300), "αηιmαl"],
 	["overlord", "chase300", () => chase(300), "Selfkiller"],

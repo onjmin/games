@@ -616,7 +616,7 @@ export const TUNE = {
 	prefMinion: 1000,
 	kiteMinion: 800,
 	/** Factory：敵がドローン使いのときの間合いと、逃げはじめる距離 */
-	facPref: 1100,
+	facPref: 1400,
 	facKite: 700,
 	/** 逃げるときに壁から中央へ戻りはじめる近さ（端を1）と、戻る強さ */
 	wallNear: 0.6,
@@ -2081,6 +2081,7 @@ const droneMaster = (t: Tank, e: Tank, br: Brain, w: World): boolean => {
 	const rammer = !!e.def.noGun || brains.get(e)?.plan.dist === 0;
 	const weak = e.hp / e.maxHp < 0.3;
 	const few = n < t.maxDrones() * 0.5;
+
 	if ((rammer && de < 520) || de < 300 || (few && !weak && de < 650)) {
 		// 盾：自分と相手の間、相手寄りに群れを置く（体当たり車に間へ入られないように）
 		const k = Math.min(de * 0.55, 170);
@@ -2159,7 +2160,10 @@ const droneMaster = (t: Tank, e: Tank, br: Brain, w: World): boolean => {
 	const dx = p.x - cx;
 	const dy = p.y - cy;
 	const l = Math.hypot(dx, dy) || 1;
-	aim(t, br, p.x + (dx / l) * 60, p.y + (dy / l) * 60);
+	// 子分（Factory）は狙いのまわりを回りながら撃つので、相手のすこし向こうを狙って体当たりさせる
+	// （原作wiki：相手より先をクリックすると、子分は回らずに突っこむ）。よける人に当たりやすい
+	const OV = t.def.barrels.some((b) => b.kind === "minion") ? 300 : 60;
+	aim(t, br, p.x + (dx / l) * OV, p.y + (dy / l) * OV);
 	return true;
 };
 
