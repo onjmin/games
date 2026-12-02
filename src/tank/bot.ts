@@ -1218,6 +1218,13 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 				const minions =
 					br.legend && e.def.barrels.some((b) => b.kind === "minion");
 				if (minions && br.style === "overlord" && t.def.drones) pref = 1000;
+				// レジェンドのFactory：子分は遅いので、本体は遠くに置いて子分だけで攻め、
+				// 相手のドローンが来たら早めに逃げる（本体を直接ねらわれると弱い）
+				const factory =
+					br.legend &&
+					!!e.def.drones &&
+					t.def.barrels.some((b) => b.kind === "minion");
+				if (factory && br.style === "overlord") pref = 1100;
 				const radial = clamp((d - pref) / 160, -1, 1);
 				mx = ux * radial - uy * br.strafe * P.strafe;
 				my = uy * radial + ux * br.strafe * P.strafe;
@@ -1240,7 +1247,7 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 				const sw = br.swarm;
 				if (br.style === "overlord" && t.def.drones && sw) {
 					const sd = Math.hypot(sw.x - t.x, sw.y - t.y) || 1;
-					if (sd < (minions ? 800 : 380)) {
+					if (sd < (minions ? 800 : factory ? 700 : 380)) {
 						const ax = (t.x - sw.x) / sd;
 						const ay = (t.y - sw.y) / sd;
 						mx = ax * 0.75 - ay * br.strafe * 0.65;
