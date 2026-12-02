@@ -149,7 +149,8 @@ let slowT = 0;
 /**
  * 訓練場（?duel=名前）：レジェンドと Lv45 で1対1をくり返し、記録を残す（duel.ts）。
  * 名前を省くと Tw.S（Overlord）。自分の戦車は &me=penta のように選べる（省くと Overlord）。
- * 強化は &build=02077771 のように8けたで決められる。省くと M で振る順を最初から入れておく
+ * 強化は &build=02077771 のように8けたで決められる。省くと M で振る順を最初から入れておく。
+ * 相手の戦車は &op=hybrid のように変えられる（省くとその名前のいつもの戦車）
  */
 const duelOpp = (() => {
 	const q = new URLSearchParams(location.search);
@@ -160,6 +161,10 @@ const duelOpp = (() => {
 const duelMe = (() => {
 	const id = new URLSearchParams(location.search).get("me") ?? "";
 	return id in TANK ? id : "overlord";
+})();
+const duelOpTank = (() => {
+	const id = new URLSearchParams(location.search).get("op") ?? "";
+	return id in TANK ? id : null;
 })();
 /** 自分の強化（8けた。なければ null） */
 const duelBuild = (() => {
@@ -754,7 +759,7 @@ const duelRound = () => {
 	const op = new Tank(duelOpp, botColor(), true);
 	skills.set(op, 2);
 	op.addScore(scoreFor(45));
-	op.setDef(masterTank(duelOpp) ?? "overlord");
+	op.setDef(duelOpTank ?? masterTank(duelOpp) ?? "overlord");
 	op.hp = op.maxHp;
 	world.spawnTank(op);
 	// 左右に分かれて始める
