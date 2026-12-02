@@ -31,19 +31,43 @@ import {
 
 const ME_COLOR = "#4fd8b8";
 const SAVE_KEY = "games:tank:save";
-/** サーバー＝CPUの数。人数は自分を入れて数える */
-const SERVERS = [
-	{ name: "Quiet", bots: 5 },
-	{ name: "Normal", bots: 11 },
-	{ name: "Busy", bots: 23 },
+/**
+ * サーバー（地域）。地域ごとにCPUの数と腕前の割合（Casual・Skilled・Expert）が違う。
+ * 画面には地域の名前だけを出し、人の多さや腕前は見せない
+ */
+const SERVERS: {
+	name: string;
+	bots: number;
+	skill: [number, number, number];
+}[] = [
+	{ name: "Tokyo", bots: 13, skill: [0.15, 0.5, 0.35] },
+	{ name: "Singapore", bots: 17, skill: [0.25, 0.5, 0.25] },
+	{ name: "Sydney", bots: 5, skill: [0.6, 0.35, 0.05] },
+	{ name: "Frankfurt", bots: 15, skill: [0.1, 0.45, 0.45] },
+	{ name: "London", bots: 11, skill: [0.3, 0.5, 0.2] },
+	{ name: "Atlanta", bots: 23, skill: [0.35, 0.45, 0.2] },
+	{ name: "Los Angeles", bots: 19, skill: [0.2, 0.5, 0.3] },
+	{ name: "Miami", bots: 7, skill: [0.45, 0.4, 0.15] },
+	{ name: "São Paulo", bots: 9, skill: [0.5, 0.4, 0.1] },
 ];
-const SKILL_NAMES = ["Casual", "Skilled", "Expert"];
+const serverOf = () =>
+	SERVERS.find((v) => v.name === save.server) ?? SERVERS[0];
+/** CPUごとの腕前 */
+const skills = new WeakMap<Tank, Skill>();
+const rollSkill = (): Skill => {
+	const w = serverOf().skill;
+	let r = Math.random();
+	for (let i = 0; i < 2; i++) {
+		if (r < w[i]) return i as Skill;
+		r -= w[i];
+	}
+	return 2;
+};
 
 interface Save {
 	name: string;
-	skill: Skill;
 	mode: Mode;
-	server: number;
+	server: string;
 	best: number;
 	bestTank: string;
 }
@@ -51,17 +75,15 @@ interface Save {
 const load = (): Save => {
 	const d: Save = {
 		name: "",
-		skill: 1,
 		mode: "ffa",
-		server: 1,
+		server: "Tokyo",
 		best: 0,
 		bestTank: "basic",
 	};
 	try {
 		const s = { ...d, ...JSON.parse(localStorage.getItem(SAVE_KEY) ?? "{}") };
 		if (!MODES.some((m) => m.id === s.mode)) s.mode = "ffa";
-		if (!SERVERS[s.server]) s.server = 1;
-		if (![0, 1, 2].includes(s.skill)) s.skill = 1;
+		if (!SERVERS.some((v) => v.name === s.server)) s.server = "Tokyo";
 		return s;
 	} catch {
 		return d;
@@ -125,7 +147,7 @@ const resize = () => {
 addEventListener("resize", resize);
 resize();
 
-const botCount = () => SERVERS[save.server].bots;
+const botCount = () => serverOf().bots;
 
 /** チーム戦で、いちばん人の少ないチーム */
 const smallestSide = (): number => {
@@ -147,6 +169,7 @@ const joinTeam = (t: Tank) => {
 const addBot = (start: boolean, name?: string, level?: number): Tank => {
 	const used = new Set(world.tanks.filter((t) => !t.dead).map((t) => t.name));
 	const t = new Tank(name ?? botName(used), botColor(), true);
+	skills.set(t, rollSkill());
 	joinTeam(t);
 	// はじめは高いレベルのCPUも混ぜて、戦場がにぎやかな状態から始める。
 	// 達人は育つのが速いので、得意の戦車に近いレベルで入ってくる
@@ -325,11 +348,9 @@ const showInfo = (on: boolean) => {
 	const box = $("#info");
 	box.classList.toggle("show", on);
 	if (!on) return;
-	const s = SERVERS[save.server];
 	const txt = [
 		MODES.find((m) => m.id === save.mode)?.name,
-		`${s.name} server`,
-		`${s.bots} bots (${SKILL_NAMES[save.skill]})`,
+		serverOf().name,
 		`${Math.round(fps)} fps`,
 	].join(" · ");
 	if (box.textContent !== txt) box.textContent = txt;
@@ -338,7 +359,7 @@ const showInfo = (on: boolean) => {
 const step = () => {
 	input();
 	for (const t of world.tanks)
-		if (t.bot && !t.dead) botThink(t, world, save.skill);
+		if (t.bot && !t.dead) botThink(t, world, skills.get(t) ?? 1);
 	world.step();
 	spendReserved();
 
@@ -523,39 +544,13 @@ const picker = (
 	return render;
 };
 
-/** 強さの目印（電波の棒のようなもの） */
-const bars = (n: number) => {
-	const s = document.createElement("span");
-	s.className = "bars";
-	for (let i = 0; i < 3; i++) {
-		const b = document.createElement("i");
-		if (i < n) b.className = "on";
-		s.appendChild(b);
-	}
-	return s;
-};
-
 picker(
 	$("#pick-server"),
-	() => {
-		const s = SERVERS[save.server];
-		return `Server: ${s.name} · ${s.bots + 1} players`;
-	},
-	() => SERVERS.map((s) => [s.name, `${s.bots + 1} players`]),
-	() => save.server,
+	() => `Server: ${serverOf().name}`,
+	() => SERVERS.map((v) => [v.name, ""]),
+	() => SERVERS.indexOf(serverOf()),
 	(i) => {
-		save.server = i;
-		store();
-		newWorld();
-	},
-);
-picker(
-	$("#pick-bots"),
-	() => `Bots: ${SKILL_NAMES[save.skill]}`,
-	() => SKILL_NAMES.map((n, i) => [n, bars(i + 1)]),
-	() => save.skill,
-	(i) => {
-		save.skill = i as Skill;
+		save.server = SERVERS[i].name;
 		store();
 		newWorld();
 	},

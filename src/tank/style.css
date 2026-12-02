@@ -644,29 +644,6 @@ body.dead #hud > :not(#board) {
 	opacity: 0.8;
 	font-variant-numeric: tabular-nums;
 }
-.bars {
-	display: inline-flex;
-	align-items: flex-end;
-	gap: 2px;
-	height: 10px;
-}
-.bars i {
-	width: 3px;
-	border-radius: 1px;
-	background: #ffffff26;
-}
-.bars i:nth-child(1) {
-	height: 4px;
-}
-.bars i:nth-child(2) {
-	height: 7px;
-}
-.bars i:nth-child(3) {
-	height: 10px;
-}
-.bars i.on {
-	background: var(--me);
-}
 .go {
 	width: 100%;
 	padding: 12px;
