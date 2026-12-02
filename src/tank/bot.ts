@@ -19,7 +19,7 @@
 // - 低レベルの突進者：体当たりに振り、レベルの高い戦車へ捨て身で突っこむ
 
 import { makeName, type NameOrigin } from "./names";
-import { FRICTION, VEL } from "./stats";
+import { FRICTION, UNIT, VEL } from "./stats";
 
 export type { NameOrigin };
 
@@ -718,12 +718,28 @@ const MASTERS: Record<
 	string,
 	{ style: Style; path: string[]; legend?: boolean }
 > = {
-	"Tw.S": {
+	// レジェンドは、その戦車の世界記録を持つ人の名前（WRA の TOP100 と原作wikiより。2026年12月に調べた）
+	endless: {
 		style: "overlord",
 		path: ["sniper", "overseer", "overlord"],
 		legend: true,
 	},
-	"JB Colombia": {
+	Selfkiller: {
+		style: "overlord",
+		path: ["sniper", "overseer", "factory"],
+		legend: true,
+	},
+	Bela: {
+		style: "normal",
+		path: ["twin", "triple", "penta"],
+		legend: true,
+	},
+	lagbreaker: {
+		style: "cannon",
+		path: ["machine", "destroyer", "hybrid"],
+		legend: true,
+	},
+	JASON: {
 		style: "cannon",
 		path: ["machine", "destroyer", "annihilator"],
 		legend: true,
@@ -1002,7 +1018,26 @@ const aim = (t: Tank, br: Brain, x: number, y: number): number => {
 	br.aimR += (Math.hypot(x - t.x, y - t.y) - br.aimR) * 0.2;
 	t.aimX = t.x + Math.cos(br.aimA) * br.aimR;
 	t.aimY = t.y + Math.sin(br.aimA) * br.aimR;
+	// レジェンドのカーソルは人と同じく画面の中まで
+	if (br.legend) {
+		const [hw, hh] = screenHalf(t);
+		t.aimX = t.x + clamp(t.aimX - t.x, -hw, hw);
+		t.aimY = t.y + clamp(t.aimY - t.y, -hh, hh);
+	}
 	return Math.abs(wrap(want - br.aimA));
+};
+
+/**
+ * 人の画面に映る広さの半分（横, 縦）。16:9 の画面で、main.ts のカメラの式
+ * （ズーム = 0.55 / 視野 × 画面の大きさ / UNIT）から出す
+ */
+const screenHalf = (t: Tank): [number, number] => {
+	const k = (UNIT / 0.55) * t.fov();
+	return [960 * k, 540 * k];
+};
+const onScreen = (t: Tank, x: number, y: number): boolean => {
+	const [hw, hh] = screenHalf(t);
+	return Math.abs(x - t.x) <= hw && Math.abs(y - t.y) <= hh;
 };
 
 /** (gx,gy) へ向かう向き。迷路では壁を回りこむ */
@@ -1128,8 +1163,7 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 	}
 	if (br.lapseT > 0) br.lapseT--;
 
-	// レジェンドは画面の端まで見ている（ふつうの人は真ん中あたりしか気にしない）
-	const view = 900 * t.fov() * (br.legend ? 1.4 : 1);
+	const view = 900 * t.fov();
 	if ((br.clock + t.id) % P.react === 0) perceive(t, w, br, view);
 
 	let mx = 0;
@@ -1546,7 +1580,9 @@ const perceive = (t: Tank, w: World, br: Brain, view: number): void => {
 			if (d < 600) help += power(e);
 			continue;
 		}
-		if (d > view || !w.clear(t.x, t.y, e.x, e.y)) continue;
+		// レジェンドは人と同じ画面の中だけ見える（ほかのCPUは丸く見る）
+		const out = br.legend ? !onScreen(t, e.x, e.y) : d > view;
+		if (out || !w.clear(t.x, t.y, e.x, e.y)) continue;
 		// 透明になった戦車は、ぶつかるほど近くないと見えない
 		if (!e.seen && d > t.r + e.r + 60) continue;
 		const k = br.known.get(e);
