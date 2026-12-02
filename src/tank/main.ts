@@ -149,7 +149,7 @@ let slowT = 0;
 /**
  * 訓練場（?duel=名前）：レジェンドと Lv45 で1対1をくり返し、記録を残す（duel.ts）。
  * 名前を省くと Tw.S（Overlord）。自分の戦車は &me=penta のように選べる（省くと Overlord）。
- * 強化は最初から M で振る順を入れておく
+ * 強化は &build=02077771 のように8けたで決められる。省くと M で振る順を最初から入れておく
  */
 const duelOpp = (() => {
 	const q = new URLSearchParams(location.search);
@@ -160,6 +160,11 @@ const duelOpp = (() => {
 const duelMe = (() => {
 	const id = new URLSearchParams(location.search).get("me") ?? "";
 	return id in TANK ? id : "overlord";
+})();
+/** 自分の強化（8けた。なければ null） */
+const duelBuild = (() => {
+	const b = new URLSearchParams(location.search).get("build") ?? "";
+	return /^\d{8}$/.test(b) ? [...b].map(Number) : null;
 })();
 const duel = duelOpp ? new Duel(duelOpp) : null;
 let duelOp: Tank | null = null;
@@ -733,6 +738,9 @@ const duelRound = () => {
 	me = new Tank(name, ME_COLOR, false);
 	me.addScore(scoreFor(45));
 	me.setDef(duelMe);
+	if (duelBuild)
+		for (let i = 0; i < 8; i++)
+			for (let k = 0; k < duelBuild[i]; k++) me.addStat(i);
 	me.hp = me.maxHp;
 	world.player = me;
 	world.spawnTank(me);
@@ -971,7 +979,11 @@ addEventListener("pointerdown", (e) => {
 if (duel) {
 	// ふだん M で振る順。ドローン：体力回復・弾の速さ・貫通・威力・移動。
 	// 弾を撃つ戦車：弾の速さ・貫通・威力・装填・移動
-	autoStats = TANK[duelMe].drones ? [0, 3, 4, 5, 7] : [3, 4, 5, 6, 7];
+	autoStats = duelBuild
+		? []
+		: TANK[duelMe].drones
+			? [0, 3, 4, 5, 7]
+			: [3, 4, 5, 6, 7];
 	duelRound();
 } else showTitle();
 setBodyClass();
