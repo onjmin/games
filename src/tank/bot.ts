@@ -505,8 +505,107 @@ const PLANS: Plan[] = [
 	},
 ];
 
+/**
+ * 人ごとの個性。戦い方（Style）や腕前とは別に、どこで何をしたがるかのくせ
+ * - camper：芋。チーム戦は自陣のそば、ほかは隅から離れない
+ * - passive：消極的。撃ってきた相手としか戦わない
+ * - coward：臆病。すぐ逃げる
+ * - berserker：突っこみ屋。強い相手にも挑み、なかなか逃げない
+ * - bully：弱い者いじめ。レベルの低い相手ばかり狙う
+ * - farmer：図形集め一筋。よほど近くないと戦わない
+ * - nester：巣（真ん中の五角形）に住みつく
+ * - longshot：遠くから撃つ
+ * - rusher：近くまで詰める
+ * - spammer：ずっと撃ちっぱなし
+ * - afk：ときどき手を離して止まる
+ * - explorer：図形より歩き回るのが好き
+ * - friendly：FFAで近くの人についていき、撃たれるまで撃たない
+ * - escort：チーム戦で強い味方にくっつく
+ * - vulture：弱った相手を横取りしにいく
+ * - grudger：撃ってきた相手をいつまでも追う
+ */
+export type Quirk =
+	| "none"
+	| "camper"
+	| "passive"
+	| "coward"
+	| "berserker"
+	| "bully"
+	| "farmer"
+	| "nester"
+	| "longshot"
+	| "rusher"
+	| "spammer"
+	| "afk"
+	| "explorer"
+	| "friendly"
+	| "escort"
+	| "vulture"
+	| "grudger";
+const QUIRKS: [Quirk, number][] = [
+	["none", 10],
+	["camper", 3],
+	["passive", 3],
+	["coward", 2],
+	["berserker", 2],
+	["bully", 2],
+	["farmer", 3],
+	["nester", 1],
+	["longshot", 2],
+	["rusher", 2],
+	["spammer", 2],
+	["afk", 1.5],
+	["explorer", 1.5],
+	["friendly", 1.5],
+	["escort", 1.5],
+	["vulture", 1.5],
+	["grudger", 1.5],
+];
+const rollQuirk = (): Quirk => {
+	let r = Math.random() * QUIRKS.reduce((a, [, w]) => a + w, 0);
+	for (const [q, w] of QUIRKS) {
+		r -= w;
+		if (r <= 0) return q;
+	}
+	return "none";
+};
+/** 個性に合わせて、くせの数字を寄せる */
+const tweak = (p: Persona, q: Quirk): void => {
+	if (q === "coward") p.retreat = Math.min(0.7, p.retreat + 0.18);
+	if (q === "berserker") {
+		p.retreat = Math.max(0.06, p.retreat - 0.15);
+		p.aggro = 1;
+	}
+	if (q === "farmer" || q === "camper") p.aggro *= 0.35;
+	if (q === "bully") p.aggro = Math.min(1, p.aggro + 0.3);
+	if (q === "rusher") {
+		p.dist *= 0.65;
+		p.aggro = Math.min(1, p.aggro + 0.3);
+	}
+	if (q === "longshot") p.dist *= 1.4;
+	if (q === "spammer") p.spray = true;
+	if (q === "vulture") p.vulture = true;
+	if (q === "grudger") p.grudge = 1;
+};
+/** 逃げだす強さの倍率（小さいほどすぐ逃げる） */
+const FEAR: Partial<Record<Quirk, number>> = { coward: 0.6, berserker: 2.5 };
+/** 挑む相手の強さの倍率 */
+const BRAVE: Partial<Record<Quirk, number>> = {
+	coward: 0.6,
+	berserker: 1.8,
+	farmer: 0.8,
+	camper: 0.8,
+};
+
 class Brain {
 	plan: Plan;
+	/** 個性 */
+	quirk: Quirk = "none";
+	/** いたい場所と、そこから離れてよい距離（芋・巣・ついていく相手） */
+	anchor: { x: number; y: number } | null = null;
+	leash = 0;
+	/** 放置して止まっている残りフレーム */
+	afkT = 0;
 	seq: number[];
 	clock = 0;
 	// 狙い（マウスの向きと距離）
@@ -602,6 +701,10 @@ export const presetStyle = new WeakMap<Tank, Style>();
 /** 確かめ用：そのCPUの戦い方 */
 export const styleOf = (t: Tank): Style | null => brains.get(t)?.style ?? null;
 export const brainOf = (t: Tank) => brains.get(t);
+/** 確かめ用：そのCPUの個性を、はじめて考える前に決めておく */
+export const presetQuirk = new WeakMap<Tank, Quirk>();
+/** 確かめ用：そのCPUの個性 */
+export const quirkOf = (t: Tank): Quirk | null => brains.get(t)?.quirk ?? null;
 
 /**
  * 頭一つ抜けて強い常連（達人）。名前ごとに決まった戦車と戦い方があり、サーバーの強さより2段上の腕前で動く。
@@ -987,7 +1090,11 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 					: "normal";
 		const style: Style = m ? m.style : (presetStyle.get(t) ?? roll());
 		const L = LEVELS[m ? (m.legend ? 5 : Math.min(4, skill + 2)) : skill];
-		br = new Brain(persona(L, !!m), style, !!m, m?.path);
+		const q: Quirk = m ? "none" : (presetQuirk.get(t) ?? rollQuirk());
+		const p = persona(L, !!m);
+		tweak(p, q);
+		br = new Brain(p, style, !!m, m?.path);
+		br.quirk = q;
 		brains.set(t, br);
 		grow(t, br, true);
 		br.aimA = t.angle;
@@ -996,6 +1103,19 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 	}
 	const P = br.p;
 	br.clock++;
+	// 放置：ときどき手を離して、しばらく何もしない
+	if (br.quirk === "afk") {
+		if (br.afkT > 0) {
+			br.afkT--;
+			t.moveX = 0;
+			t.moveY = 0;
+			t.firing = false;
+			t.autoSpin = false;
+			t.autoFire = false;
+			return;
+		}
+		if (Math.random() < 1 / (60 * 50)) br.afkT = 600 + Math.random() * 1800;
+	}
 	grow(t, br, false);
 	if (t.kills > br.kills) {
 		br.kills = t.kills;
@@ -1172,9 +1292,22 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 			fire = !t.def.noGun && err < 0.5;
 		}
 	} else {
-		// 図形を集める
+		// 図形を集める。いたい場所から離れすぎたら戻る
 		const s = br.shape;
-		if (s && !s.dead) {
+		const A = br.anchor;
+		const far = A ? Math.hypot(A.x - t.x, A.y - t.y) : 0;
+		if (A && far > br.leash) {
+			[mx, my] = toward(t, w, br, A.x, A.y);
+			if (s && !s.dead) aim(t, br, s.x, s.y);
+			else aim(t, br, t.x + mx * 300, t.y + my * 300);
+			fire = P.spray && !t.def.noGun;
+		} else if (A && br.quirk === "friendly") {
+			// ついていく相手のそばでうろうろして、ときどき回ってみせる
+			mx = ((-br.strafe * (A.y - t.y)) / (far || 1)) * 0.4;
+			my = ((br.strafe * (A.x - t.x)) / (far || 1)) * 0.4;
+			aim(t, br, A.x, A.y);
+			if (br.partyT <= 0 && Math.random() < 0.004) br.partyT = 60;
+		} else if (s && !s.dead) {
 			const d = Math.hypot(s.x - t.x, s.y - t.y);
 			const ux = (s.x - t.x) / (d || 1);
 			const uy = (s.y - t.y) / (d || 1);
@@ -1201,11 +1334,11 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 				Math.hypot(br.wander.x - t.x, br.wander.y - t.y) < 150
 			) {
 				br.wander.t = 400;
-				const p = w.openSpot(
-					60,
-					(x, y) =>
-						(Math.hypot(x, y) > NEST + 300 || t.level >= 30) &&
-						(!w.teams || Math.hypot(x, y) < w.size * 0.85),
+				const p = w.openSpot(60, (x, y) =>
+					A
+						? Math.hypot(x - A.x, y - A.y) < br.leash
+						: (Math.hypot(x, y) > NEST + 300 || t.level >= 30) &&
+							(!w.teams || Math.hypot(x, y) < w.size * 0.85),
 				);
 				br.wander.x = p.x;
 				br.wander.y = p.y;
@@ -1374,6 +1507,16 @@ const perceive = (t: Tank, w: World, br: Brain, view: number): void => {
 		br.dodgeY = 0;
 	} else [br.dodgeX, br.dodgeY] = dodge(t, w, br);
 	br.enemies = vis.length;
+	place(t, w, br, vis);
+	const Q = br.quirk;
+	const A = br.anchor;
+	/** いたい場所から遠すぎる相手（芋・巣の人は追わない） */
+	const outside = (e: Tank) =>
+		!!A &&
+		(Q === "camper" || Q === "nester") &&
+		Math.hypot(e.x - A.x, e.y - A.y) > br.leash + 350;
+	/** 撃たれた相手としか戦わない */
+	const meek = Q === "passive" || Q === "friendly";
 
 	// 敵のドローン（Overlord など）。持ち主が見えなくても、群れが近いと危ない
 	let dn = 0;
@@ -1439,8 +1582,8 @@ const perceive = (t: Tank, w: World, br: Brain, view: number): void => {
 		danger &&
 		(hpk < P.retreat ||
 			(br.style !== "tackler" &&
-				(near > side * (ram ? 1.2 : 1.45) ||
-					(t.level < 12 && near > side * 1.1))));
+				(near > side * (ram ? 1.2 : 1.45) * (FEAR[Q] ?? 1) ||
+					(t.level < 12 && near > side * 1.1 * (FEAR[Q] ?? 1)))));
 	const still = danger && br.mode === "flee" && hpk < P.retreat + 0.2;
 	if (scared || still) {
 		br.mode = "flee";
@@ -1476,12 +1619,15 @@ const perceive = (t: Tank, w: World, br: Brain, view: number): void => {
 	// 今の相手
 	let cur = br.mode === "fight" ? br.target : null;
 	if (cur?.dead) cur = null;
+	// 芋・巣の人は、いたい場所から離れた相手を追わない（撃たれている間は別）
+	if (cur && outside(cur) && cur !== shooter) cur = null;
 	if (cur && !vis.includes(cur)) {
 		const seer = br.style === "seer";
 		// 読みの達人：見えない相手の位置を、飛んでくる弾からさかのぼって読み直す
 		const r = seer ? readShots(t, w, br, cur, view) : null;
 		if (r) br.seen = r;
 		br.lost += seer ? (r ? 1 : P.react * 0.5) : P.react;
+		if (outside(cur)) br.lost = 9999;
 		if (
 			br.lost > 150 + P.aggro * 150 ||
 			(!seer && Math.hypot(br.seen.x - t.x, br.seen.y - t.y) < 100)
@@ -1507,12 +1653,22 @@ const perceive = (t: Tank, w: World, br: Brain, view: number): void => {
 		if (!noticed) continue;
 		const ratio = power(e) / me;
 		const mad = (br.grudge.get(e) ?? 0) > br.clock;
+		if (meek && !mad && e !== shooter) continue;
+		if (outside(e) && e !== shooter) continue;
 		// ドローン使いの達人は強い相手にも挑む。根に持っている相手には少し無理をする
 		const brave =
-			br.style === "overlord" ? 2.4 : mad ? 1.6 + 0.6 * P.grudge : 1.6;
+			(br.style === "overlord" ? 2.4 : mad ? 1.6 + 0.6 * P.grudge : 1.6) *
+			(BRAVE[Q] ?? 1);
 		if (ratio > brave && e !== shooter && e !== cur) continue;
 		// レベルの低い相手は、倒しても得るものが少ないので近くにいるときだけ
-		if (t.level >= 25 && e.level < 12 && d > 420 && e !== shooter) continue;
+		if (
+			Q !== "bully" &&
+			t.level >= 25 &&
+			e.level < 12 &&
+			d > 420 &&
+			e !== shooter
+		)
+			continue;
 		// 横取りする人は、弱った相手なら囲まれていても狙う
 		const steal = P.vulture && e.hp / e.maxHp < 0.35;
 		let s =
@@ -1523,6 +1679,8 @@ const perceive = (t: Tank, w: World, br: Brain, view: number): void => {
 			(steal ? -1 : crowd(w, t, e) * 0.9) +
 			noise(t.id, e.id) * 0.8;
 		if (e === shooter) s -= 1.2;
+		// 弱い者いじめは、レベルの低い相手ほど選ぶ
+		if (Q === "bully") s += (Math.min(2, ratio) - 0.7) * 2.5;
 		if (e === cur) s -= 1;
 		if (mad) s -= 0.8 + P.grudge;
 		// ドローンを向けてくる相手は、本体を狙う
@@ -1581,17 +1739,70 @@ const perceive = (t: Tank, w: World, br: Brain, view: number): void => {
 	br.mode = "farm";
 	br.target = null;
 	if (!br.shape || br.shape.dead || Math.random() < 0.3)
-		br.shape = pickShape(t, w, view);
+		br.shape = pickShape(t, w, view, A ? { ...A, r: br.leash } : null);
+	// 歩き回るのが好きな人は、近くの図形しか拾わない
+	if (
+		Q === "explorer" &&
+		br.shape &&
+		Math.hypot(br.shape.x - t.x, br.shape.y - t.y) > 320
+	)
+		br.shape = null;
+};
+
+/** 個性に合わせて、いたい場所を決める */
+const place = (t: Tank, w: World, br: Brain, vis: Tank[]): void => {
+	const Q = br.quirk;
+	if (Q === "camper") {
+		const b = w.bases.find((b) => b.side === t.side);
+		if (b) {
+			br.anchor = { x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2 };
+			br.leash = Math.max(b.x1 - b.x0, b.y1 - b.y0) / 2 + 450;
+		} else if (!br.anchor) {
+			// 隅のどれか
+			const S = w.size * 0.78;
+			br.anchor = {
+				x: Math.random() < 0.5 ? S : -S,
+				y: Math.random() < 0.5 ? S : -S,
+			};
+			br.leash = 650;
+		}
+	} else if (Q === "nester") {
+		const ok = w.rules.nest && t.level >= 28;
+		br.anchor = ok ? { x: 0, y: 0 } : null;
+		br.leash = NEST + 450;
+	} else if (Q === "escort" && w.teams) {
+		let best: Tank | null = null;
+		for (const o of w.tanks)
+			if (
+				o !== t &&
+				!o.dead &&
+				o.team === t.team &&
+				(!best || o.score > best.score)
+			)
+				best = o;
+		br.anchor = best && best.score > t.score ? { x: best.x, y: best.y } : null;
+		br.leash = 380;
+	} else if (Q === "friendly" && !w.teams) {
+		const f = vis.find((e) => !br.grudge.has(e) && e.shield <= 0);
+		br.anchor = f ? { x: f.x, y: f.y } : null;
+		br.leash = 300;
+	}
 };
 
 /** 集める図形：点数が高く近いもの */
-const pickShape = (t: Tank, w: World, view: number): Shape | null => {
+const pickShape = (
+	t: Tank,
+	w: World,
+	view: number,
+	area: { x: number; y: number; r: number } | null,
+): Shape | null => {
 	let best: Shape | null = null;
 	let bs = 0;
 	const lowHp = t.hp / t.maxHp < 0.5;
 	for (const b of w.near(t.x, t.y, view * 0.8)) {
 		if (!(b instanceof Shape) || b.dead || b.crasher) continue;
 		if (b.nest && (t.level < 28 || lowHp)) continue;
+		if (area && Math.hypot(b.x - area.x, b.y - area.y) > area.r) continue;
 		if (b.type === "alpha" && (t.level < 38 || t.def.noGun)) continue;
 		const d = Math.hypot(b.x - t.x, b.y - t.y);
 		const v = (b.type === "alpha" ? 600 : b.xp) / (d + 150) ** 1.15;

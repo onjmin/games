@@ -12,6 +12,7 @@ import {
 	isPro,
 	type NameOrigin,
 	presetStyle,
+	quirkOf,
 	type Skill,
 	type Style,
 	styleOf,
@@ -909,6 +910,7 @@ if (import.meta.env.DEV)
 				return t;
 			},
 			styleOf,
+			quirkOf,
 			brainOf,
 			/** n フレームまとめて進める */
 			run: (n: number) => {
