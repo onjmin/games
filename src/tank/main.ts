@@ -33,22 +33,18 @@ const ME_COLOR = "#4fd8b8";
 const SAVE_KEY = "games:tank:save";
 /**
  * サーバー（地域）。地域ごとにCPUの数と腕前の割合（Casual・Skilled・Expert）が違う。
- * 画面には地域の名前だけを出し、人の多さや腕前は見せない
+ * 画面には地域の名前と人数（自分を入れた数）を出し、腕前は見せない
  */
 const SERVERS: {
 	name: string;
 	bots: number;
 	skill: [number, number, number];
 }[] = [
-	{ name: "Tokyo", bots: 15, skill: [0.1, 0.45, 0.45] },
-	{ name: "Singapore", bots: 27, skill: [0.2, 0.5, 0.3] },
-	{ name: "Sydney", bots: 2, skill: [0.8, 0.2, 0] },
-	{ name: "Frankfurt", bots: 19, skill: [0.05, 0.3, 0.65] },
-	{ name: "London", bots: 9, skill: [0.3, 0.5, 0.2] },
+	{ name: "Singapore", bots: 23, skill: [0.15, 0.45, 0.4] },
 	{ name: "Atlanta", bots: 39, skill: [0.4, 0.4, 0.2] },
-	{ name: "Los Angeles", bots: 31, skill: [0.15, 0.45, 0.4] },
-	{ name: "Miami", bots: 5, skill: [0.6, 0.35, 0.05] },
+	{ name: "Frankfurt", bots: 8, skill: [0.05, 0.3, 0.65] },
 	{ name: "São Paulo", bots: 12, skill: [0.7, 0.25, 0.05] },
+	{ name: "Sydney", bots: 2, skill: [0.8, 0.2, 0] },
 ];
 const serverOf = () =>
 	SERVERS.find((v) => v.name === save.server) ?? SERVERS[0];
@@ -76,14 +72,14 @@ const load = (): Save => {
 	const d: Save = {
 		name: "",
 		mode: "ffa",
-		server: "Tokyo",
+		server: "Singapore",
 		best: 0,
 		bestTank: "basic",
 	};
 	try {
 		const s = { ...d, ...JSON.parse(localStorage.getItem(SAVE_KEY) ?? "{}") };
 		if (!MODES.some((m) => m.id === s.mode)) s.mode = "ffa";
-		if (!SERVERS.some((v) => v.name === s.server)) s.server = "Tokyo";
+		if (!SERVERS.some((v) => v.name === s.server)) s.server = "Singapore";
 		return s;
 	} catch {
 		return d;
@@ -147,7 +143,45 @@ const resize = () => {
 addEventListener("resize", resize);
 resize();
 
-const botCount = () => serverOf().bots;
+/**
+ * 地域ごとのいまのCPUの数。設定の数を中心に、半分から1.5倍のあいだをゆっくり上下する。
+ * 減るときは、遠くにいるCPUが抜けていく
+ */
+const pops = new Map(
+	SERVERS.map((v) => [
+		v.name,
+		Math.max(1, Math.round(v.bots * (0.75 + Math.random() * 0.5))),
+	]),
+);
+const driftPops = () => {
+	for (const v of SERVERS) {
+		const p = pops.get(v.name) ?? v.bots;
+		const lo = Math.max(1, Math.round(v.bots * 0.5));
+		const hi = Math.max(lo + 1, Math.round(v.bots * 1.5));
+		// 設定の数から離れるほど、戻る向きに動きやすい
+		const up = 0.5 + ((v.bots - p) / v.bots) * 0.6;
+		const n = p + (Math.random() < up ? 1 : -1);
+		pops.set(v.name, Math.max(lo, Math.min(hi, n)));
+	}
+	renderServers?.();
+};
+const botCount = () => pops.get(serverOf().name) ?? serverOf().bots;
+let renderServers: (() => void) | null = null;
+
+/** CPUが1体ぬける（自分からいちばん遠いもの） */
+const leaveBot = () => {
+	const cx = me && !me.dead ? me.x : cam.x;
+	const cy = me && !me.dead ? me.y : cam.y;
+	const t = world.tanks
+		.filter((o) => o.bot && !o.dead)
+		.sort(
+			(a, b) => Math.hypot(b.x - cx, b.y - cy) - Math.hypot(a.x - cx, a.y - cy),
+		)[0];
+	if (!t) return;
+	for (const s of world.shots) if (s.owner === t) world.kill(s, null);
+	t.dead = true;
+	t.deadT = 999;
+};
 
 /** チーム戦で、いちばん人の少ないチーム */
 const smallestSide = (): number => {
@@ -363,8 +397,11 @@ const step = () => {
 	world.step();
 	spendReserved();
 
+	// 地域の人数は10秒ごとに少し変わる
+	if (world.frame % 600 === 0) driftPops();
 	// CPUがやられたら、少ししてから新しいCPUが入ってくる
 	const alive = world.tanks.filter((t) => t.bot && !t.dead).length;
+	if (alive > botCount() && world.frame % 120 === 0) leaveBot();
 	if (alive + respawnAt.length < botCount())
 		respawnAt.push(world.frame + 200 + Math.random() * 300);
 	respawnAt = respawnAt.filter((f) => {
@@ -544,10 +581,11 @@ const picker = (
 	return render;
 };
 
-picker(
+renderServers = picker(
 	$("#pick-server"),
 	() => `Server: ${serverOf().name}`,
-	() => SERVERS.map((v) => [v.name, ""]),
+	() =>
+		SERVERS.map((v) => [v.name, `${(pops.get(v.name) ?? v.bots) + 1} players`]),
 	() => SERVERS.indexOf(serverOf()),
 	(i) => {
 		save.server = SERVERS[i].name;

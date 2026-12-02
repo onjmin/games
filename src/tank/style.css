@@ -619,18 +619,6 @@ body.dead #hud > :not(#board) {
 .pick.open ul {
 	display: block;
 }
-/* 地域は多いので3列に並べ、カードからはみ出さないようにする */
-#pick-server.open ul {
-	display: grid;
-	grid-template-columns: repeat(3, auto);
-	gap: 2px;
-	min-width: 0;
-	width: max-content;
-	max-width: calc(100vw - 32px);
-}
-#pick-server li {
-	white-space: nowrap;
-}
 .pick li {
 	display: flex;
 	justify-content: space-between;
