@@ -210,6 +210,7 @@ export type ShapeType =
 	| "square"
 	| "triangle"
 	| "pentagon"
+	| "hexagon"
 	| "alpha"
 	| "crasher"
 	| "bigcrasher";
@@ -228,6 +229,8 @@ export const SHAPE_INFO: Record<
 	square: { sides: 4, r: 19, hp: 10, dmg: 8, xp: 10, color: "#ffd166" },
 	triangle: { sides: 3, r: 19, hp: 30, dmg: 8, xp: 25, color: "#ff7b6b" },
 	pentagon: { sides: 5, r: 32, hp: 100, dmg: 12, xp: 130, color: "#8f86ff" },
+	// 原作wiki：体力1500・経験値1500。五角形より大きく、当たると痛い
+	hexagon: { sides: 6, r: 46, hp: 1500, dmg: 16, xp: 1500, color: "#5fd8e6" },
 	alpha: { sides: 5, r: 92, hp: 3000, dmg: 20, xp: 3000, color: "#8f86ff" },
 	crasher: { sides: 3, r: 12, hp: 10, dmg: 8, xp: 15, color: "#ff8ad8" },
 	bigcrasher: { sides: 3, r: 18, hp: 30, dmg: 8, xp: 25, color: "#ff8ad8" },
@@ -239,7 +242,19 @@ const SHAPE_CAP: [ShapeType, boolean, number][] = [
 	["triangle", false, 80],
 	["pentagon", false, 22],
 	["pentagon", true, 16],
+	// 原作wiki：五角形50個に1つほど
+	["hexagon", false, 1],
 ];
+/** 大きい五角形は巣に1〜6個（原作wiki）。ここでは3つまで、1分おきに出る */
+const ALPHAS = 3;
+/** 緑の図形（原作wiki：100万分の1。体力10倍、色 #8AFF69） */
+const GREEN = { chance: 1e-6, color: "#8aff69" };
+const GREEN_XP: Partial<Record<ShapeType, number>> = {
+	square: 1000,
+	triangle: 2500,
+	pentagon: 13000,
+	hexagon: 150000,
+};
 /**
  * 突撃三角の上限。原作の濃さ（原作の単位で、巣のまわりの広さ約1500万の帯に30体）を、
  * この巣の広さ（約480万）に直したもの
@@ -249,6 +264,14 @@ const CRASHERS = 10;
 export class Shape extends Body {
 	spin = (Math.random() - 0.5) * 0.02;
 	drift = Math.random() * Math.PI * 2;
+	/** 円を描いて進むときの曲がり方（原作wiki：図形は円や楕円を描いて動く） */
+	turn = (Math.random() < 0.5 ? -1 : 1) * rand(0.002, 0.006);
+	/** 最後に当たってからのフレーム（30秒で体力が戻りはじめる） */
+	calm = 0;
+	/** 突撃三角が追っている戦車（どちらかが倒れるまで追う） */
+	chase: Tank | null = null;
+	/** 緑の図形 */
+	readonly green = Math.random() < GREEN.chance;
 	/** 出てくる演出（0→1） */
 	grow = 0;
 	constructor(
@@ -258,7 +281,7 @@ export class Shape extends Body {
 		super();
 		const s = SHAPE_INFO[type];
 		this.r = s.r;
-		this.hp = this.maxHp = s.hp;
+		this.hp = this.maxHp = s.hp * (this.green ? 10 : 1);
 		this.dmg = s.dmg;
 		this.angle = Math.random() * Math.PI * 2;
 		// 原作：五角形は押されにくく強く押す。大きい五角形はほとんど動かない
@@ -268,7 +291,11 @@ export class Shape extends Body {
 		}
 	}
 	get xp(): number {
-		return SHAPE_INFO[this.type].xp;
+		const x = SHAPE_INFO[this.type].xp;
+		return this.green ? (GREEN_XP[this.type] ?? x * 10) : x;
+	}
+	get color(): string {
+		return this.green ? GREEN.color : SHAPE_INFO[this.type].color;
 	}
 	get crasher(): boolean {
 		return this.type === "crasher" || this.type === "bigcrasher";
@@ -882,16 +909,35 @@ export class World {
 			this.shapes.push(s);
 			return;
 		}
-		// 大きい五角形は1つだけ。倒されたらしばらくして出る
+		// 大きい五角形：巣に ALPHAS 個まで、1分おきに1つ出る
 		if (this.alphaWait > 0) this.alphaWait--;
 		else if (
-			!this.shapes.some((s) => s.type === "alpha" && !s.dead) &&
-			// 迷路で巣の真ん中が壁なら出ない
-			!this.hitsWall(0, 0, SHAPE_INFO.alpha.r)
+			this.shapes.filter((s) => s.type === "alpha" && !s.dead).length < ALPHAS
 		) {
 			const s = new Shape("alpha", true);
-			s.grow = instant ? 1 : 0;
-			this.shapes.push(s);
+			const lim = NEST - s.r;
+			for (let i = 0; i < 20; i++) {
+				const a = rand(0, Math.PI * 2);
+				const d = Math.sqrt(Math.random()) * lim * 0.8;
+				const x = Math.cos(a) * d;
+				const y = Math.sin(a) * d;
+				if (this.hitsWall(x, y, s.r)) continue;
+				if (
+					this.shapes.some(
+						(o) =>
+							o.type === "alpha" &&
+							!o.dead &&
+							Math.hypot(o.x - x, o.y - y) < o.r + s.r,
+					)
+				)
+					continue;
+				s.x = x;
+				s.y = y;
+				s.grow = instant ? 1 : 0;
+				this.shapes.push(s);
+				break;
+			}
+			this.alphaWait = instant ? 0 : 60 * 60;
 		}
 	}
 
@@ -906,7 +952,8 @@ export class World {
 		this.collide();
 		if (this.walls) {
 			for (const t of this.tanks) if (!t.dead) this.pushOut(t);
-			for (const s of this.shapes) if (!s.dead) this.pushOut(s);
+			// 原作：突撃三角は迷路の壁を通りぬける
+			for (const s of this.shapes) if (!s.dead && !s.crasher) this.pushOut(s);
 			// 原作：ドローン・群れ・子分は迷路の壁に当たると消える
 			for (const s of this.shots)
 				if (!s.dead && s.droneLike && this.hitsWall(s.x, s.y, s.r))
@@ -1259,19 +1306,27 @@ export class World {
 	private stepShape(s: Shape): void {
 		if (s.grow < 1) s.grow = Math.min(1, s.grow + 0.05);
 		if (s.hitT > 0) s.hitT--;
+		// 30秒当たらないと、1秒に最大体力の10%ずつ戻る
+		s.calm++;
+		if (s.calm > 30 * 60 && s.hp < s.maxHp)
+			s.hp = Math.min(s.maxHp, s.hp + (s.maxHp * 0.1) / 60);
 		s.angle += s.spin;
 		if (s.crasher) {
-			// 突撃三角：巣に入ってきた戦車を追う
-			let tgt: Tank | null = null;
-			let bd = 520;
-			for (const t of this.tanks) {
-				if (t.dead || !t.seen) continue;
-				const d = Math.hypot(t.x - s.x, t.y - s.y);
-				if (d < bd && Math.hypot(t.x, t.y) < NEST + 260) {
-					bd = d;
-					tgt = t;
+			// 突撃三角：巣のまわりで見つけた戦車を、どちらかが倒れるまで追う（巣の外へも出る）
+			const c = s.chase;
+			if (c && (c.dead || !this.tanks.includes(c))) s.chase = null;
+			if (!s.chase) {
+				let bd = 700;
+				for (const t of this.tanks) {
+					if (t.dead || !t.seen || t.shield > 0) continue;
+					const d = Math.hypot(t.x - s.x, t.y - s.y);
+					if (d < bd) {
+						bd = d;
+						s.chase = t;
+					}
 				}
 			}
+			const tgt = s.chase;
 			const top = s.type === "crasher" ? 4 : 3.25;
 			if (tgt) {
 				const a = Math.atan2(tgt.y - s.y, tgt.x - s.x);
@@ -1280,13 +1335,16 @@ export class World {
 				s.angle = a;
 				s.spin = 0;
 			} else {
-				s.drift += rand(-0.1, 0.1);
+				// 何もいなければ巣のまわりを回る。離れていたら巣へ戻る
+				const d = Math.hypot(s.x, s.y);
+				if (d > NEST) s.drift = Math.atan2(-s.y, -s.x);
+				else s.drift += s.turn * 4;
 				s.vx += Math.cos(s.drift) * 0.6 * (1 - FRICTION);
 				s.vy += Math.sin(s.drift) * 0.6 * (1 - FRICTION);
 				if (!s.spin) s.spin = 0.01;
 			}
 		} else {
-			s.drift += rand(-0.02, 0.02);
+			s.drift += s.turn;
 			s.vx += Math.cos(s.drift) * 0.08 * (1 - FRICTION);
 			s.vy += Math.sin(s.drift) * 0.08 * (1 - FRICTION);
 		}
@@ -1294,8 +1352,12 @@ export class World {
 		s.vy *= FRICTION;
 		s.x += s.vx;
 		s.y += s.vy;
-		// 巣の図形は巣から出ない
-		if (s.nest) {
+		if (s.crasher) {
+			const lim = HALF - s.r;
+			s.x = Math.max(-lim, Math.min(lim, s.x));
+			s.y = Math.max(-lim, Math.min(lim, s.y));
+		} else if (s.nest) {
+			// 巣の図形は巣から出ない
 			const d = Math.hypot(s.x, s.y);
 			const lim = NEST - s.r * (s.type === "alpha" ? 1 : 0.2);
 			if (d > lim) {
@@ -1651,6 +1713,7 @@ export class World {
 	private hurt(a: Body, b: Body, dmg: number): void {
 		a.hp -= dmg;
 		if (!(a instanceof Shot && a.kind === "bullet")) a.hitT = 6;
+		if (a instanceof Shape) a.calm = 0;
 		const by = b instanceof Tank ? b : b instanceof Shot ? b.owner : null;
 		if (by) {
 			a.lastBy = by;
@@ -1706,14 +1769,7 @@ export class World {
 			return;
 		}
 		if (b instanceof Shape) {
-			this.burst(
-				b.x,
-				b.y,
-				SHAPE_INFO[b.type].color,
-				b.type === "alpha" ? 22 : 6,
-				b.r,
-			);
-			if (b.type === "alpha") this.alphaWait = 60 * 60;
+			this.burst(b.x, b.y, b.color, b.type === "alpha" ? 22 : 6, b.r);
 			if (by && !by.dead) {
 				this.reward(by, b, b.xp);
 				// 屍術車：倒した四角形がドローンになる

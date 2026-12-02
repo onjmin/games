@@ -481,12 +481,13 @@ const drawShape = (c: CanvasRenderingContext2D, s: Shape): void => {
 	let k = s.dead ? fade(c, s.deadT, 14) : 1;
 	k *= s.grow < 1 ? 0.3 + 0.7 * easeOut(s.grow) : 1;
 	if (!s.dead && s.grow < 1) c.globalAlpha = s.grow;
-	const col = s.hitT > 0 ? mix(info.color, "#fff", 0.45) : info.color;
+	const base = s.color;
+	const col = s.hitT > 0 ? mix(base, "#fff", 0.45) : base;
 	c.save();
 	c.translate(s.x, s.y);
 	c.fillStyle = col;
-	c.strokeStyle = dark(info.color);
-	c.lineWidth = s.type === "alpha" ? 6 : LINE_W;
+	c.strokeStyle = dark(base);
+	c.lineWidth = s.type === "alpha" || s.type === "hexagon" ? 6 : LINE_W;
 	c.lineJoin = "round";
 	const r = s.r * k;
 	poly(c, info.sides, info.sides === 4 ? r : r, s.angle);
