@@ -1,5 +1,6 @@
 // 描画。座標はワールド（1単位＝ズーム1のときの1px）で描き、カメラで拡大する。
 
+import { fmt } from "./hud";
 import { TICK, UNIT } from "./stats";
 import type { Barrel, TankDef } from "./tanks";
 import {
@@ -417,16 +418,27 @@ export const drawWorld = (
 			continue;
 		}
 		hpBar(c, t.x, t.y + t.r + 12, t.r * 2.2, t.hp / t.maxHp);
-		if (t !== w.player && t.name) {
-			c.font = "bold 17px system-ui, sans-serif";
+		// 原作は戦車の上に名前、そのすぐ下に小さくスコア（名前のない戦車もスコアは出る）
+		if (t !== w.player && (t.name || !t.npc)) {
 			c.textAlign = "center";
 			c.lineWidth = 4;
 			c.strokeStyle = "#0b0e16";
-			// Sandbox でずるをした人は名前が黄色（原作wiki）
-			c.fillStyle = t.cheat ? "#ffe066" : "#fff";
-			const ny = t.y - t.r * (t.def.spike ? 1.5 : 1.2) - 12;
-			c.strokeText(t.name, t.x, ny);
-			c.fillText(t.name, t.x, ny);
+			c.fillStyle = "#fff";
+			let sy = t.y - t.r * (t.def.spike ? 1.5 : 1.2) - 8;
+			if (t.npc) sy += 16;
+			else {
+				const score = fmt(t.score);
+				c.font = "bold 12px system-ui, sans-serif";
+				c.strokeText(score, t.x, sy);
+				c.fillText(score, t.x, sy);
+			}
+			if (t.name) {
+				c.font = "bold 17px system-ui, sans-serif";
+				// Sandbox でずるをした人は名前が黄色（原作wiki）
+				c.fillStyle = t.cheat ? "#ffe066" : "#fff";
+				c.strokeText(t.name, t.x, sy - 16);
+				c.fillText(t.name, t.x, sy - 16);
+			}
 		}
 		c.globalAlpha = 1;
 	}
