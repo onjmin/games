@@ -701,6 +701,10 @@ export interface WorldEvents {
 	hurt?: (t: Tank, amount: number) => void;
 	/** みんなへのお知らせ */
 	notice?: (text: string) => void;
+	/** 戦車の体が何かにぶつかった */
+	rammed?: (t: Tank, target: Body) => void;
+	/** 弾・ドローン・子分が倒された */
+	shotDown?: (by: Tank, s: Shot) => void;
 }
 
 export class World {
@@ -2247,6 +2251,8 @@ export class World {
 			a.lastBy = null;
 			a.lastName = b.name;
 		}
+		if (b instanceof Tank && (a instanceof Shape || a instanceof Tank))
+			this.ev.rammed?.(b, a);
 		if (a instanceof Tank) {
 			a.calm = 0;
 			// 透明の戦車も、当たると見えてくる（原作：1ティックに0.2）
@@ -2262,7 +2268,8 @@ export class World {
 			if (!t.dead && t.hp <= 0) this.kill(t, t.lastBy);
 		for (const s of this.shapes)
 			if (!s.dead && s.hp <= 0) this.kill(s, s.lastBy);
-		for (const s of this.shots) if (!s.dead && s.hp <= 0) this.kill(s, null);
+		for (const s of this.shots)
+			if (!s.dead && s.hp <= 0) this.kill(s, s.lastBy);
 		for (const g of this.guards) {
 			if (!g.dead && g.hp <= 0) this.kill(g, null);
 			if (g.dead) g.deadT++;
@@ -2288,6 +2295,7 @@ export class World {
 			return;
 		}
 		if (b instanceof Shot) {
+			if (by && by !== b.owner) this.ev.shotDown?.(by, b);
 			// 屍術車の四角のドローンを倒すと10（緑なら1000）
 			if (b.square && by && !by.dead && by.team !== b.team)
 				this.reward(by, b, 10);

@@ -555,6 +555,39 @@ const drawFlag = (
 	c.restore();
 };
 
+/** 画面の外にあるものの向きを矢印で示す */
+const edgeArrow = (
+	c: CanvasRenderingContext2D,
+	cam: Camera,
+	x: number,
+	y: number,
+	color: string,
+): void => {
+	const dx = (x - cam.x) * cam.zoom;
+	const dy = (y - cam.y) * cam.zoom;
+	const hw = cam.w / 2 - 30;
+	const hh = cam.h / 2 - 30;
+	if (Math.abs(dx) < hw && Math.abs(dy) < hh) return;
+	// 端は順位表などに隠れるので、画面のまん中のまわりの輪の上に出す
+	const a = Math.atan2(dy, dx);
+	const R = Math.min(hw, hh) * 0.82;
+	c.save();
+	c.translate(cam.w / 2 + Math.cos(a) * R, cam.h / 2 + Math.sin(a) * R);
+	c.rotate(a);
+	c.fillStyle = color;
+	c.strokeStyle = "#fff";
+	c.lineWidth = 3;
+	c.lineJoin = "round";
+	c.beginPath();
+	c.moveTo(14, 0);
+	c.lineTo(-10, 11);
+	c.lineTo(-10, -11);
+	c.closePath();
+	c.fill();
+	c.stroke();
+	c.restore();
+};
+
 /** 画面に重ねるもの：モードの状況、母艦の体力と向き */
 const drawOverlay = (
 	c: CanvasRenderingContext2D,
@@ -574,6 +607,14 @@ const drawOverlay = (
 		c.strokeText(txt, 14, y);
 		c.fillText(txt, 14, y);
 		y += 12;
+	}
+	// 原作wiki：1位の向きを矢印で（1位本人とチーム戦には出ない）
+	const me = w.player;
+	if (me && !me.dead && !w.teams) {
+		let lead: Tank | null = null;
+		for (const t of w.tanks)
+			if (!t.dead && !t.npc && (!lead || t.score > lead.score)) lead = t;
+		if (lead && lead !== me) edgeArrow(c, cam, lead.x, lead.y, "#c8ced8");
 	}
 	// 原作wiki：母艦の体力を出し、見えないときは向きを矢印で
 	const ships = w.rules.ships;
@@ -596,28 +637,7 @@ const drawOverlay = (
 		c.strokeText(s.name, x + bw + 8, y + 9);
 		c.fillText(s.name, x + bw + 8, y + 9);
 		y += 18;
-		if (s.dead) return;
-		const dx = (s.x - cam.x) * cam.zoom;
-		const dy = (s.y - cam.y) * cam.zoom;
-		const hw = cam.w / 2 - 30;
-		const hh = cam.h / 2 - 30;
-		if (Math.abs(dx) < hw && Math.abs(dy) < hh) return;
-		const k = Math.min(hw / Math.abs(dx || 1), hh / Math.abs(dy || 1));
-		const a = Math.atan2(dy, dx);
-		c.save();
-		c.translate(cam.w / 2 + dx * k, cam.h / 2 + dy * k);
-		c.rotate(a);
-		c.fillStyle = s.color;
-		c.strokeStyle = "#fff";
-		c.lineWidth = 3;
-		c.beginPath();
-		c.moveTo(14, 0);
-		c.lineTo(-10, 11);
-		c.lineTo(-10, -11);
-		c.closePath();
-		c.fill();
-		c.stroke();
-		c.restore();
+		if (!s.dead) edgeArrow(c, cam, s.x, s.y, s.color);
 	});
 };
 

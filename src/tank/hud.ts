@@ -23,6 +23,18 @@ export const fmt = (n: number): string => {
 };
 
 /** 戦車のアイコン（canvas） */
+/** 順位表の小さなアイコン（戦車と色ごとに作りおき） */
+const icons = new Map<string, string>();
+const iconUrl = (def: TankDef, color: string): string => {
+	const k = `${def.id}|${color}`;
+	let u = icons.get(k);
+	if (!u) {
+		u = tankIcon(def, 16, color).toDataURL();
+		icons.set(k, u);
+	}
+	return u;
+};
+
 export const tankIcon = (
 	def: TankDef,
 	size: number,
@@ -187,7 +199,12 @@ export class Hud {
 			const li = el("li", t === w.player ? "me" : "");
 			li.style.setProperty("--c", t.color);
 			li.style.setProperty("--k", String(Math.max(0.05, t.score / top)));
-			li.append(el("span", "n", t.name), el("span", "s", fmt(t.score)));
+			// 原作wiki：順位表に戦車の種類のアイコン
+			const ic = document.createElement("img");
+			ic.className = "ic";
+			ic.alt = "";
+			ic.src = iconUrl(t.def, t.color);
+			li.append(ic, el("span", "n", t.name), el("span", "s", fmt(t.score)));
 			ol.appendChild(li);
 		});
 	}

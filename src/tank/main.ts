@@ -3,6 +3,7 @@
 
 import "./style.css";
 import { startLoop } from "../shared/loop";
+import { ACHS, Achievements } from "./achieve";
 import {
 	botColor,
 	botName,
@@ -17,7 +18,7 @@ import {
 import { Control } from "./control";
 import { type Camera, drawMinimap, drawWorld } from "./draw";
 import { fmt, Hud, tankIcon } from "./hud";
-import { respawnLevel, scoreFor, UNIT } from "./stats";
+import { respawnLevel, STATS, scoreFor, UNIT } from "./stats";
 import { TANK, TANKS, TIER_LEVEL, upgradesFor } from "./tanks";
 import {
 	MODES,
@@ -102,6 +103,18 @@ const mini = $<HTMLCanvasElement>("#mini");
 const mctx = mini.getContext("2d") as CanvasRenderingContext2D;
 const ctl = new Control(view);
 const hud = new Hud();
+const ach = new Achievements();
+ach.onUnlock = (a) => {
+	hud.notice(`Achievement: ${a.name}`, "lv");
+	renderAch();
+};
+addEventListener("pagehide", () => ach.store());
+/** 自分を倒した戦車（やられたあと、その戦車を映す） */
+let killer: Tank | null = null;
+/** 体当たりした相手と、そのフレーム（続けて当たっているのは1回と数える） */
+const rams = new WeakMap<object, number>();
+/** こま数が低い時間 */
+let slowT = 0;
 
 let world = new World(save.mode);
 let state: "title" | "play" | "dead" = "title";
@@ -240,6 +253,7 @@ const events: WorldEvents = {
 	tankDied: (t, by) => {
 		if (t.bot && world.mode === "tag") tagSides.push(t.side);
 		if (t === me) {
+			killer = by && by !== me ? by : null;
 			state = "dead";
 			ctl.active = false;
 			// 迷路でアリーナを閉じる戦車に倒されたら Lv1 から（原作wiki）
@@ -275,6 +289,55 @@ const events: WorldEvents = {
 			hud.notice(`Level ${lv}! Upgrade ready`, "lv");
 	},
 	notice: (text) => hud.notice(text, "lv"),
+	killed: (by, target, gain) => {
+		if (by !== me) return;
+		ach.add("things", 1, [
+			[1, "thing1"],
+			[500, "thing500"],
+			[10000, "thing10000"],
+		]);
+		if (gain >= 20000) ach.get("jackpot");
+		if (target instanceof Tank) {
+			if (target.boss)
+				ach.add("bosses", 1, [
+					[1, "boss1"],
+					[10, "boss10"],
+				]);
+			else
+				ach.add("tanks", 1, [
+					[1, "tank1"],
+					[10, "tank10"],
+					[100, "tank100"],
+					[1000, "tank1000"],
+				]);
+			if (target.defId === "overlord" && by.defId === "necro")
+				ach.add("necro", 1, [[50, "necro50"]]);
+		} else if ("type" in target) {
+			const s = target as { type: string; green?: boolean };
+			if (s.type === "square")
+				ach.add("squares", 1, [
+					[10, "sq10"],
+					[500, "sq500"],
+					[10000, "sq10000"],
+				]);
+			if (s.green) ach.get("shiny");
+		}
+	},
+	rammed: (t, target) => {
+		if (t !== me) return;
+		const last = rams.get(target);
+		rams.set(target, world.frame);
+		if (last !== undefined && world.frame - last < 60) return;
+		ach.add("rams", 1, [
+			[1, "ram1"],
+			[100, "ram100"],
+			[3000, "ram3000"],
+		]);
+	},
+	shotDown: (by, s) => {
+		if (by === me && s.kind === "minion")
+			ach.add("minions", 1, [[100, "minion100"]]);
+	},
 	hurt: (t, amount) => {
 		if (t !== me) return;
 		cam.shake = Math.min(14, cam.shake + amount * 0.5);
@@ -301,6 +364,9 @@ hud.onStat = (i) => {
 hud.onEvolve = (id) => {
 	if (!me || me.dead) return;
 	me.setDef(id);
+	ach.get(`up-${id}`);
+	if (id === "sniper") ach.add("sniper", 1, [[100, "sniper100"]]);
+	if (id === "overseer") ach.add("overseer", 1, [[100, "overseer100"]]);
 	hud.notice(`Upgraded to ${TANK[id].name}`, "lv");
 	setBodyClass();
 };
@@ -443,12 +509,33 @@ const showInfo = (on: boolean) => {
 	if (box.textContent !== txt) box.textContent = txt;
 };
 
+/** 毎フレーム見る実績（スコア・レベル・強化・こま数） */
+const checkAch = () => {
+	if (state !== "play" || !me || me.dead || world.frame % 30) return;
+	const s = me.score;
+	for (const [k, id] of [
+		[1e3, "pts1k"],
+		[1e4, "pts10k"],
+		[1e5, "pts100k"],
+		[1e6, "pts1m"],
+	] as const)
+		if (s >= k) ach.get(id);
+	if (me.defId === "basic" && me.level >= 45) ach.get("basic45");
+	if (me.defId === "spike" && s >= 250000) ach.get("spike250k");
+	for (let i = 0; i < 8; i++)
+		if (me.stats[i] > 0 && me.stats[i] >= me.statMax(i))
+			ach.get(`max-${STATS[i].id}`);
+	slowT = fps < 15 ? slowT + 1 : 0;
+	if (slowT >= 6) ach.get("lag");
+};
+
 const step = () => {
 	input();
 	for (const t of world.tanks)
 		if (t.bot && !t.dead) botThink(t, world, skills.get(t) ?? 1);
 	world.step();
 	spendReserved();
+	checkAch();
 
 	// 地域の人数は10秒ごとに少し変わる
 	if (world.frame % 600 === 0) driftPops();
@@ -486,6 +573,11 @@ const step = () => {
 	if (me && state !== "title") {
 		fx = me.x;
 		fy = me.y;
+		// やられたら、倒した相手を映す（原作wiki）
+		if (me.dead && killer && !killer.dead) {
+			fx = killer.x;
+			fy = killer.y;
+		}
 		fov = me.dead ? 0.4 : 0.55 / me.fov();
 		// Predator 系：右クリック・Shift の間、向いている方へ 1500（原作の単位）先を見る
 		// 原作wiki：見ている場所は押した時点で決まり、戦車が動いても動かない
@@ -675,6 +767,31 @@ renderServers = picker(
 	},
 );
 addEventListener("click", closePicks);
+
+/** 実績の一覧（取ったものは色つき） */
+const renderAch = () => {
+	$("#ach-btn").textContent = `Achievements ${ach.done.size}/${ACHS.length}`;
+	const ul = $("#ach ul");
+	ul.innerHTML = "";
+	for (const a of ACHS) {
+		const li = document.createElement("li");
+		if (ach.done.has(a.id)) li.className = "on";
+		const b = document.createElement("b");
+		b.textContent = a.name;
+		const p = document.createElement("span");
+		p.textContent = a.desc;
+		li.append(b, p);
+		ul.appendChild(li);
+	}
+};
+renderAch();
+$("#ach-btn").addEventListener("click", (e) => {
+	e.stopPropagation();
+	$("#ach").classList.add("show");
+});
+$("#ach-close").addEventListener("click", () =>
+	$("#ach").classList.remove("show"),
+);
 
 const showTitle = () => {
 	$("#title").classList.add("show");
