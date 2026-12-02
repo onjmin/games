@@ -24,6 +24,7 @@ import {
 	BULLET_LIFE,
 	bulletDist,
 	CELL,
+	GUARD,
 	HALF,
 	NEST,
 	Shape,
@@ -1282,7 +1283,8 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 	// 敵の陣地には近づかない
 	for (const b of w.bases) {
 		if (b.side === t.side) continue;
-		const m = 220;
+		// 陣地のドローンが追ってくる範囲の外にいる
+		const m = GUARD.reach + 80;
 		if (t.x > b.x0 - m && t.x < b.x1 + m && t.y > b.y0 - m && t.y < b.y1 + m) {
 			const d = Math.hypot(t.x, t.y) || 1;
 			mx -= (t.x / d) * 1.2;

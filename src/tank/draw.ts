@@ -5,6 +5,7 @@ import type { Barrel, TankDef } from "./tanks";
 import {
 	CELL,
 	CELLS,
+	type Guard,
 	HALF,
 	NEST,
 	SHAPE_INFO,
@@ -364,6 +365,12 @@ export const drawWorld = (
 		if (!vis(s.x, s.y, s.r * 1.6)) continue;
 		drawShot(c, s);
 	}
+	// 陣地のドローン
+	for (const g of w.guards) {
+		if (g.dead && g.deadT >= 10) continue;
+		if (!vis(g.x, g.y, g.r * 1.6)) continue;
+		drawGuardDrone(c, g);
+	}
 	// 戦車
 	for (const t of w.tanks) {
 		if (!vis(t.x, t.y, t.r * 4)) continue;
@@ -490,6 +497,23 @@ const drawShape = (c: CanvasRenderingContext2D, s: Shape): void => {
 };
 
 const easeOut = (t: number) => 1 - (1 - t) ** 3;
+
+/** 陣地のドローン：チームの色を暗くした小さな三角 */
+const drawGuardDrone = (c: CanvasRenderingContext2D, g: Guard): void => {
+	const k = g.dead ? fade(c, g.deadT, 10) : 1;
+	const col = mix(TEAM_COLORS[g.side], "#000", 0.25);
+	c.lineWidth = LINE_W * 0.85;
+	c.lineJoin = "round";
+	c.save();
+	c.translate(g.x, g.y);
+	c.fillStyle = g.hitT > 0 ? mix(col, "#fff", 0.4) : col;
+	c.strokeStyle = dark(col);
+	poly(c, 3, g.r * 1.25 * k, g.angle);
+	c.fill();
+	c.stroke();
+	c.restore();
+	c.globalAlpha = 1;
+};
 
 const drawShot = (c: CanvasRenderingContext2D, s: Shot): void => {
 	const k = s.dead ? fade(c, s.deadT, 10) : 1;

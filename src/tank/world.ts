@@ -50,13 +50,14 @@ export const MODES: { id: Mode; name: string; teams: number }[] = [
 	{ id: "teams4", name: "4 Teams", teams: 4 },
 ];
 export const TEAM_COLORS = ["#4f9ef8", "#f0606a", "#4cc98a", "#b27cf2"];
+export const TEAM_NAMES = ["Blue", "Red", "Green", "Purple"];
 
 /** 迷路の区画の大きさ。戦場は CELLS×CELLS の区画に分かれる */
 export const CELL = 200;
 export const CELLS = (HALF * 2) / CELL;
 const cellOf = (v: number) => Math.floor((v + HALF) / CELL);
 
-/** チームの陣地（入ってきた敵は削られる） */
+/** チームの陣地（入ってきた敵は陣地のドローンが追い払う） */
 export interface Base {
 	side: number;
 	x0: number;
@@ -65,20 +66,26 @@ export interface Base {
 	y1: number;
 }
 
+/** 陣地と戦場の端の間の隙間（原作も陣地の裏側を通り抜けられる） */
+const BASE_GAP = 130;
+
 const makeBases = (teams: number): Base[] => {
 	const B = 520;
 	const C = 700;
+	const lo = -HALF + BASE_GAP;
+	const hi = HALF - BASE_GAP;
 	if (teams === 2)
 		return [
-			{ side: 0, x0: -HALF, y0: -HALF, x1: -HALF + B, y1: HALF },
-			{ side: 1, x0: HALF - B, y0: -HALF, x1: HALF, y1: HALF },
+			{ side: 0, x0: lo, y0: lo, x1: lo + B, y1: hi },
+			{ side: 1, x0: hi - B, y0: lo, x1: hi, y1: hi },
 		];
 	if (teams === 4)
 		return [
-			{ side: 0, x0: -HALF, y0: -HALF, x1: -HALF + C, y1: -HALF + C },
-			{ side: 1, x0: HALF - C, y0: HALF - C, x1: HALF, y1: HALF },
-			{ side: 2, x0: HALF - C, y0: -HALF, x1: HALF, y1: -HALF + C },
-			{ side: 3, x0: -HALF, y0: HALF - C, x1: -HALF + C, y1: HALF },
+			// 原作：青が左上、赤が右下、緑が左下、紫が右上
+			{ side: 0, x0: lo, y0: lo, x1: lo + C, y1: lo + C },
+			{ side: 1, x0: hi - C, y0: hi - C, x1: hi, y1: hi },
+			{ side: 2, x0: lo, y0: hi - C, x1: lo + C, y1: hi },
+			{ side: 3, x0: hi - C, y0: lo, x1: hi, y1: lo + C },
 		];
 	return [];
 };
@@ -181,6 +188,8 @@ export class Body {
 	hits = new Map<number, number>();
 	/** 最後に当ててきた戦車（倒したときの手柄） */
 	lastBy: Tank | null = null;
+	/** 最後に当ててきたのが陣地やそのドローンのときの名前 */
+	lastName = "";
 	/** 押されやすさ（原作の absorbtionFactor） */
 	absorb = 1;
 	/** 相手を押す力（原作の pushFactor） */
@@ -292,6 +301,81 @@ export class Shot extends Body {
 		return isDroneKind(this.kind);
 	}
 }
+
+/**
+ * 陣地を守るドローン（原作の Base Drones）。原作wiki：
+ * - 4 Teams は陣地ごとに真ん中に12体、2 Teams は全部で30体を2体ずつ陣地に等間隔に置く
+ * - 体力2000。当たると7ずつ、とても速い間隔で削る。やられても出なおす
+ * - ブースターより速く、相手の行き先を読んで追う。範囲に入った敵の戦車だけを狙い、突撃三角は狙わない
+ * 陣地そのものは敵を削らない。守るのはこのドローンだけ
+ */
+export const GUARD = {
+	r: 10,
+	hp: 2000,
+	dmg: 7,
+	/** 最高速（1フレームのピクセル） */
+	speed: 10,
+	/** 陣地の外へ追いかける幅 */
+	reach: 240,
+	/** 持ち場から追いかける距離 */
+	range: 800,
+	/** やられてから出なおすまで */
+	respawn: 10 * 60,
+};
+
+export class Guard extends Body {
+	slot = Math.random() * Math.PI * 2;
+	target: Tank | null = null;
+	constructor(
+		readonly side: number,
+		/** 持ち場 */
+		readonly ax: number,
+		readonly ay: number,
+		/** 持ち場のまわりを回る半径 */
+		readonly orbit: number,
+	) {
+		super();
+		this.team = -10 - side;
+		this.r = GUARD.r;
+		this.push = 4;
+		this.reset();
+	}
+	reset(): void {
+		this.hp = this.maxHp = GUARD.hp;
+		this.dmg = GUARD.dmg;
+		this.dead = false;
+		this.deadT = 0;
+		this.vx = 0;
+		this.vy = 0;
+		this.x = this.ax + Math.cos(this.slot) * this.orbit;
+		this.y = this.ay + Math.sin(this.slot) * this.orbit;
+		this.hits.clear();
+		this.target = null;
+	}
+	get name(): string {
+		return `${TEAM_NAMES[this.side]} base drones`;
+	}
+}
+
+const makeGuards = (bases: Base[]): Guard[] => {
+	const out: Guard[] = [];
+	for (const b of bases) {
+		const cx = (b.x0 + b.x1) / 2;
+		if (bases.length === 2) {
+			// 全部で30体：陣地ごとに15体を2体ずつ縦に並べる
+			const spots = 8;
+			for (let i = 0; i < 15; i++) {
+				const k = Math.floor(i / 2);
+				const y = b.y0 + ((k + 0.5) / spots) * (b.y1 - b.y0);
+				out.push(new Guard(b.side, cx, y, 40));
+			}
+		} else {
+			const cy = (b.y0 + b.y1) / 2;
+			for (let i = 0; i < 12; i++) out.push(new Guard(b.side, cx, cy, 90));
+		}
+	}
+	return out;
+};
 
 /** 戦車にのった自動砲台 */
 export interface Turret {
@@ -470,6 +554,7 @@ export class World {
 	tanks: Tank[] = [];
 	shapes: Shape[] = [];
 	shots: Shot[] = [];
+	guards: Guard[] = [];
 	parts: Particle[] = [];
 	player: Tank | null = null;
 	alphaWait = 0;
@@ -486,6 +571,7 @@ export class World {
 		this.teams = MODES.find((m) => m.id === mode)?.teams ?? 0;
 		this.walls = mode === "maze" ? makeMaze() : null;
 		this.bases = makeBases(this.teams);
+		this.guards = makeGuards(this.bases);
 		// はじめから図形を並べておく
 		for (let i = 0; i < 400; i++) this.fillShapes(true);
 	}
@@ -649,6 +735,18 @@ export class World {
 		return best;
 	}
 
+	/** その場所が side の陣地のまわり（margin だけ広げた範囲）か */
+	nearBase(side: number, x: number, y: number, margin: number): boolean {
+		const b = this.bases.find((o) => o.side === side);
+		return (
+			!!b &&
+			x > b.x0 - margin &&
+			x < b.x1 + margin &&
+			y > b.y0 - margin &&
+			y < b.y1 + margin
+		);
+	}
+
 	/** その場所の陣地のチーム（-1 は陣地の外） */
 	baseAt(x: number, y: number): number {
 		for (const b of this.bases)
@@ -789,13 +887,13 @@ export class World {
 		for (const t of this.tanks) if (!t.dead) this.stepTank(t);
 		for (const s of this.shapes) if (!s.dead) this.stepShape(s);
 		for (const s of this.shots) if (!s.dead) this.stepShot(s);
+		for (const g of this.guards) this.stepGuard(g);
 		this.collide();
 		if (this.walls) {
 			for (const t of this.tanks) if (!t.dead) this.pushOut(t);
 			for (const s of this.shapes) if (!s.dead) this.pushOut(s);
 			for (const s of this.shots) if (!s.dead && s.droneLike) this.pushOut(s);
 		}
-		if (this.bases.length) this.guardBases();
 		this.reap();
 		this.fillShapes();
 		for (const p of this.parts) {
@@ -808,25 +906,55 @@ export class World {
 		this.parts = this.parts.filter((p) => p.life > 0);
 	}
 
-	/** 陣地に入った敵の戦車は削られて押し戻され、敵の弾とドローンは消える */
-	private guardBases(): void {
-		for (const t of this.tanks) {
-			if (t.dead) continue;
-			const b = this.baseAt(t.x, t.y);
-			if (b < 0 || b === t.side) continue;
-			t.hp -= t.maxHp * 0.025;
-			t.calm = 0;
-			t.hitT = 6;
-			t.lastBy = null;
-			const d = Math.hypot(t.x, t.y) || 1;
-			t.vx -= (t.x / d) * 0.6;
-			t.vy -= (t.y / d) * 0.6;
+	/** 陣地のドローン：範囲に入った敵の戦車を追い、いなければ持ち場のまわりを回る */
+	private stepGuard(g: Guard): void {
+		if (g.dead) {
+			if (g.deadT >= GUARD.respawn) g.reset();
+			return;
 		}
-		for (const s of this.shots) {
-			if (s.dead) continue;
-			const b = this.baseAt(s.x, s.y);
-			if (b >= 0 && b !== s.owner.side) this.kill(s, null);
+		if (g.hitT > 0) g.hitT--;
+		const inRange = (t: Tank) =>
+			!t.dead &&
+			t.shield <= 0 &&
+			t.team !== g.team &&
+			this.nearBase(g.side, t.x, t.y, GUARD.reach) &&
+			Math.hypot(t.x - g.ax, t.y - g.ay) < GUARD.range;
+		if (!g.target || !inRange(g.target)) {
+			g.target = null;
+			let bd = Number.POSITIVE_INFINITY;
+			for (const t of this.tanks) {
+				if (!inRange(t)) continue;
+				const d = Math.hypot(t.x - g.x, t.y - g.y);
+				if (d < bd) {
+					bd = d;
+					g.target = t;
+				}
+			}
 		}
+		let tx: number;
+		let ty: number;
+		let want = GUARD.speed;
+		const t = g.target;
+		if (t) {
+			// 行き先を読む
+			const lead = Math.min(30, Math.hypot(t.x - g.x, t.y - g.y) / GUARD.speed);
+			tx = t.x + t.vx * lead;
+			ty = t.y + t.vy * lead;
+		} else {
+			g.slot += 0.012;
+			tx = g.ax + Math.cos(g.slot) * g.orbit;
+			ty = g.ay + Math.sin(g.slot) * g.orbit;
+			want *= Math.min(1, Math.hypot(tx - g.x, ty - g.y) / 120) * 0.5;
+		}
+		const a = Math.atan2(ty - g.y, tx - g.x);
+		g.vx = g.vx * FRICTION + Math.cos(a) * want * (1 - FRICTION);
+		g.vy = g.vy * FRICTION + Math.sin(a) * want * (1 - FRICTION);
+		g.x += g.vx;
+		g.y += g.vy;
+		if (Math.hypot(g.vx, g.vy) > 0.4) g.angle = Math.atan2(g.vy, g.vx);
+		const lim = HALF - g.r;
+		g.x = Math.max(-lim, Math.min(lim, g.x));
+		g.y = Math.max(-lim, Math.min(lim, g.y));
 	}
 
 	private stepTank(t: Tank): void {
@@ -1367,6 +1495,7 @@ export class World {
 		for (const t of this.tanks) add(t);
 		for (const s of this.shapes) add(s);
 		for (const s of this.shots) add(s);
+		for (const s of this.guards) add(s);
 		for (const [k, cell] of g) {
 			const cx = Math.floor(k / 4096) - 1000;
 			const cy = (k % 4096) - 1000;
@@ -1390,6 +1519,10 @@ export class World {
 		const bShot = b instanceof Shot ? b : null;
 
 		if (a.team === b.team) {
+			// 陣地のドローンは味方をすり抜ける（ドローンどうしは押しあう）
+			const ga = a instanceof Guard;
+			const gb = b instanceof Guard;
+			if (ga !== gb) return;
 			// 味方どうしはダメージなし。押しあうのは図形どうし・戦車どうし・
 			// 同じ持ち主のドローンどうし・出たばかりの同じ持ち主の罠どうし（原作も同じ）
 			if (aShot && bShot) {
@@ -1419,13 +1552,20 @@ export class World {
 		let db = this.damage(b, a);
 		// どちらかがこのティックで倒れるなら、倒れるまでのぶんだけ当たる（原作の ratio）。
 		// だから耐久の高い弾（巨砲など）は、小さな弾をいくつも消しながら進む
-		const ratio = Math.max(1 - a.hp / da, 1 - b.hp / db);
+		const ra = 1 - a.hp / da;
+		const rb = 1 - b.hp / db;
+		const ratio = Math.max(ra, rb);
 		if (ratio > 0) {
 			da *= 1 - ratio;
 			db *= 1 - ratio;
 		}
 		if (da > 0) this.hurt(a, b, da);
 		if (db > 0) this.hurt(b, a, db);
+		// 倒れる側は、計算の端数で体力がわずかに残らないよう0にする（残るといつまでも倒れない）
+		if (ratio > 0) {
+			if (ra >= rb) a.hp = 0;
+			if (rb >= ra) b.hp = 0;
+		}
 	}
 
 	/**
@@ -1466,11 +1606,12 @@ export class World {
 		if (a instanceof Tank && a.shield > 0) return 0;
 		if (b instanceof Tank && b.shield > 0) return 0;
 		let dmg = b.dmg;
+		// 陣地のドローンは、受けるときはドローンと同じ
 		if (b instanceof Tank) {
 			if (a instanceof Tank) dmg *= 1.5;
-			else if (a instanceof Shot) dmg *= 0.25;
+			else if (a instanceof Shot || a instanceof Guard) dmg *= 0.25;
 		} else if (b instanceof Shape) {
-			if (a instanceof Shot) dmg *= 0.25;
+			if (a instanceof Shot || a instanceof Guard) dmg *= 0.25;
 		} else if (
 			b instanceof Shot &&
 			a instanceof Shot &&
@@ -1486,7 +1627,14 @@ export class World {
 		a.hp -= dmg;
 		if (!(a instanceof Shot && a.kind === "bullet")) a.hitT = 6;
 		const by = b instanceof Tank ? b : b instanceof Shot ? b.owner : null;
-		if (by) a.lastBy = by;
+		if (by) {
+			a.lastBy = by;
+			a.lastName = "";
+		} else if (b instanceof Guard) {
+			// 陣地のドローンに倒されたら、それまでに当てた戦車の手柄にはならない
+			a.lastBy = null;
+			a.lastName = b.name;
+		}
 		if (a instanceof Tank) {
 			a.calm = 0;
 			// 透明の戦車も、当たると見えてくる（原作：1ティックに0.2）
@@ -1503,6 +1651,10 @@ export class World {
 		for (const s of this.shapes)
 			if (!s.dead && s.hp <= 0) this.kill(s, s.lastBy);
 		for (const s of this.shots) if (!s.dead && s.hp <= 0) this.kill(s, null);
+		for (const g of this.guards) {
+			if (!g.dead && g.hp <= 0) this.kill(g, null);
+			if (g.dead) g.deadT++;
+		}
 		for (const t of this.tanks) if (t.dead) t.deadT++;
 		for (const s of this.shapes) if (s.dead) s.deadT++;
 		for (const s of this.shots) if (s.dead) s.deadT++;
@@ -1517,6 +1669,10 @@ export class World {
 		if (b.dead) return;
 		b.dead = true;
 		b.deadT = 0;
+		if (b instanceof Guard) {
+			this.burst(b.x, b.y, TEAM_COLORS[b.side], 5, b.r);
+			return;
+		}
 		if (b instanceof Shot) {
 			if (b.droneLike) {
 				b.owner.drones--;
@@ -1553,13 +1709,14 @@ export class World {
 			this.burst(b.x, b.y, b.color, 14, b.r);
 			for (const s of this.shots)
 				if (s.owner === b && s.droneLike) this.kill(s, null);
-			b.killerName = by ? by.name || "an unnamed tank" : "";
+			b.killerName = by ? by.name || "an unnamed tank" : b.lastName;
 			if (by && !by.dead && by !== b) {
 				by.kills++;
+				// 原作：倒した相手のスコアがそのまま入る（Lv45になるぶんまで）
 				this.reward(
 					by,
 					b,
-					Math.round(Math.min(b.score, scoreFor(MAX_LEVEL)) * 0.5) + 20,
+					Math.max(20, Math.round(Math.min(b.score, scoreFor(MAX_LEVEL)))),
 				);
 			}
 			this.ev.tankDied?.(b, by);

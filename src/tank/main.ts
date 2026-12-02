@@ -24,6 +24,7 @@ import {
 	type Mode,
 	Tank,
 	TEAM_COLORS,
+	TEAM_NAMES,
 	World,
 	type WorldEvents,
 } from "./world";
@@ -37,7 +38,6 @@ const SERVERS = [
 	{ name: "Busy", bots: 23 },
 ];
 const SKILL_NAMES = ["Casual", "Skilled", "Expert"];
-const TEAM_NAMES = ["Blue", "Red", "Green", "Purple"];
 
 interface Save {
 	name: string;
