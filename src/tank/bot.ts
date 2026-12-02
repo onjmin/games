@@ -386,8 +386,9 @@ const PLANS: Plan[] = [
 	},
 	{
 		path: ["sniper", "overseer", "factory"],
-		build: [0, 2, 0, 7, 7, 7, 5, 5],
-		order: [3, 5, 4, 7, 6, 1, 0, 2],
+		// 子分は遅く、Overlord のドローンに先に本体へ届かれやすいので、装填より体力に振る
+		build: [0, 5, 2, 7, 7, 7, 0, 5],
+		order: [3, 5, 4, 1, 7, 2, 6, 0],
 		dist: 520,
 		weight: 1,
 	},
