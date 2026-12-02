@@ -52,6 +52,10 @@ export class Duel {
 	dealt = 0;
 	taken = 0;
 	private lastHp = { me: 0, op: 0 };
+	/** false にすると試合を記録しない（確かめ用の自動の試合） */
+	record = true;
+	/** 記録しなかった試合（確かめ用） */
+	test: Round[] = [];
 
 	constructor(readonly opp: string) {}
 
@@ -97,6 +101,11 @@ export class Duel {
 			taken: Math.round(this.taken),
 			samples: this.samples,
 		};
+		if (!this.record) {
+			delete r.samples;
+			this.test.push(r);
+			return r;
+		}
 		this.rounds.push(r);
 		let n = 0;
 		for (let i = this.rounds.length - 1; i >= 0; i--)

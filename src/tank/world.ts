@@ -1349,8 +1349,7 @@ export class World {
 		const fire = t.firing || t.autoFire;
 		if (t.shield > 0) {
 			t.shield--;
-			if ((fire || t.repel) && this.frame - t.bornAt > 30)
-				t.shield = 0;
+			if ((fire || t.repel) && this.frame - t.bornAt > 30) t.shield = 0;
 		}
 
 		// 透明になる戦車：撃つ・動くと見えてきて、じっとしていると消えていく（原作は1ティックごとの量）

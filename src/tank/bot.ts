@@ -645,6 +645,8 @@ class Brain {
 	wander = { x: 0, y: 0, t: 0 };
 	nav = { gx: 0, gy: 0, x: 0, y: 0, t: 0 };
 	clawT = 0;
+	/** レジェンド */
+	legend = false;
 	/** 見えている敵の数 */
 	enemies = 0;
 	/** 近くの敵のドローンの群れ（中心・数・持ち主） */
@@ -915,20 +917,6 @@ const predict = (t: Tank, br: Brain): { x: number; y: number } => {
 	return { x, y };
 };
 
-/** (ox,oy) から速さ speed で向かうものが、相手に追いつく場所 */
-const intercept = (
-	br: Brain,
-	ox: number,
-	oy: number,
-	speed: number,
-): { x: number; y: number } => {
-	const p = whereNow(br);
-	const T =
-		Math.min(90, Math.hypot(p.x - ox, p.y - oy) / Math.max(0.5, speed)) *
-		br.p.lead;
-	return { x: p.x + br.vx * T, y: p.y + br.vy * T };
-};
-
 /** 巨砲（装填の長い大きな一発）なら、その砲 */
 const bigGun = (t: Tank): Barrel | null => {
 	const b = mainBarrel(t);
@@ -1098,6 +1086,7 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 		tweak(p, q);
 		br = new Brain(p, style, !!m, m?.path);
 		br.quirk = q;
+		br.legend = !!m?.legend;
 		brains.set(t, br);
 		grow(t, br, true);
 		br.aimA = t.angle;
@@ -1137,7 +1126,8 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 	}
 	if (br.lapseT > 0) br.lapseT--;
 
-	const view = 900 * t.fov();
+	// レジェンドは画面の端まで見ている（ふつうの人は真ん中あたりしか気にしない）
+	const view = 900 * t.fov() * (br.legend ? 1.4 : 1);
 	if ((br.clock + t.id) % P.react === 0) perceive(t, w, br, view);
 
 	let mx = 0;
@@ -1228,6 +1218,14 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 						const ay = (t.y - sw.y) / sd;
 						mx = ax * 0.75 - ay * br.strafe * 0.65;
 						my = ay * 0.75 + ax * br.strafe * 0.65;
+					}
+				}
+				// レジェンド：向かってくるドローンの線から、ぎりぎりで横へ外れる（ドローンは曲がるのが遅い）
+				if (br.legend) {
+					const [dx, dy] = droneDodge(t, w, br);
+					if (dx || dy) {
+						mx = dx;
+						my = dy;
 					}
 				}
 				if (t.def.drones)
@@ -1711,7 +1709,9 @@ const perceive = (t: Tank, w: World, br: Brain, view: number): void => {
 	}
 	if (best && hpk > P.retreat + 0.1) {
 		// 図形集めの途中なら、近いか撃たれたとき・根に持っている相手だけ相手をする
+		// レジェンドは見えた相手にすぐ向かう
 		const eager =
+			br.legend ||
 			best === cur ||
 			best === shooter ||
 			br.mode === "fight" ||
@@ -1909,7 +1909,12 @@ const droneMaster = (t: Tank, e: Tank, br: Brain, w: World): boolean => {
 		aim(t, br, t.x + ux * k, t.y + uy * k);
 		return true;
 	}
-	const p = intercept(br, cx, cy, sp * 0.8);
+	// 先読みは短めにする（ドローンは飛びながら向きを直せるので、読みすぎると遠回りになる）
+	const now = whereNow(br);
+	const T =
+		Math.min(25, Math.hypot(now.x - cx, now.y - cy) / Math.max(0.5, sp)) *
+		br.p.lead;
+	const p = { x: now.x + br.vx * T, y: now.y + br.vy * T };
 	br.clawT--;
 	if (br.clawT < -70 && close >= Math.max(3, n * 0.6) && Math.random() < 0.08)
 		br.clawT = 9;
@@ -1941,6 +1946,46 @@ const droneMaster = (t: Tank, e: Tank, br: Brain, w: World): boolean => {
 	const l = Math.hypot(dx, dy) || 1;
 	aim(t, br, p.x + (dx / l) * 60, p.y + (dy / l) * 60);
 	return true;
+};
+
+/**
+ * 向かってくる敵のドローンの線から外れる向き（なければ 0, 0）。
+ * ドローンは向きを変えるのに時間がかかるので、近づいてからまっすぐ横へ逃げると行き過ぎる
+ */
+const droneDodge = (t: Tank, w: World, br: Brain): [number, number] => {
+	let ox = 0;
+	let oy = 0;
+	for (const b of w.near(t.x, t.y, 340)) {
+		if (!(b instanceof Shot) || b.dead || !b.droneLike || b.team === t.team)
+			continue;
+		const px = t.x - b.x;
+		const py = t.y - b.y;
+		const vx = b.vx - t.vx;
+		const vy = b.vy - t.vy;
+		const vv = vx * vx + vy * vy;
+		if (vv < 1) continue;
+		const tc = (px * vx + py * vy) / vv;
+		if (tc < 0 || tc > 45) continue;
+		const cx = px - vx * tc;
+		const cy = py - vy * tc;
+		const cd = Math.hypot(cx, cy);
+		const safe = t.r + b.r + 30;
+		if (cd > safe) continue;
+		let nx = cx;
+		let ny = cy;
+		let nl = cd;
+		if (nl < 1) {
+			const v = Math.sqrt(vv);
+			nx = (-vy / v) * br.strafe;
+			ny = (vx / v) * br.strafe;
+			nl = 1;
+		}
+		const k = ((safe - cd) / safe + 0.3) * (1 - tc / 55);
+		ox += (nx / nl) * k;
+		oy += (ny / nl) * k;
+	}
+	const l = Math.hypot(ox, oy);
+	return l > 0.05 ? [ox / l, oy / l] : [0, 0];
 };
 
 /** その相手と戦うことにする（見えている相手） */
