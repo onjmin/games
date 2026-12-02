@@ -1622,7 +1622,9 @@ const perceive = (t: Tank, w: World, br: Brain, view: number): void => {
 				(near > side * (ram ? 1.2 : 1.45) * (FEAR[Q] ?? 1) ||
 					(t.level < 12 && near > side * 1.1 * (FEAR[Q] ?? 1)))));
 	const still = danger && br.mode === "flee" && hpk < P.retreat + 0.2;
-	if (scared || still) {
+	// レジェンドは1対1なら逃げない（子分やドローンの数におびえて引くと、攻めが止まって削られる）
+	const duel = br.legend && br.threats.length <= 1;
+	if ((scared || still) && !duel) {
 		br.mode = "flee";
 		br.target = null;
 		return;
