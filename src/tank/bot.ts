@@ -1219,6 +1219,17 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 				const radial = clamp((d - pref) / 160, -1, 1);
 				mx = ux * radial - uy * br.strafe * P.strafe;
 				my = uy * radial + ux * br.strafe * P.strafe;
+				// ドローン使いの達人：敵のドローンが本体に迫ったら、群れから横へ逃げて当たる数を減らす
+				const sw = br.swarm;
+				if (br.style === "overlord" && t.def.drones && sw) {
+					const sd = Math.hypot(sw.x - t.x, sw.y - t.y) || 1;
+					if (sd < 380) {
+						const ax = (t.x - sw.x) / sd;
+						const ay = (t.y - sw.y) / sd;
+						mx = ax * 0.75 - ay * br.strafe * 0.65;
+						my = ay * 0.75 + ax * br.strafe * 0.65;
+					}
+				}
 				if (t.def.drones)
 					fire =
 						br.style === "overlord"
@@ -1907,9 +1918,12 @@ const droneMaster = (t: Tank, e: Tank, br: Brain, w: World): boolean => {
 		t.repel = true;
 		return false;
 	}
-	// 正面の弾幕へまっすぐ飛びこまず、相手の横へ回りこませてから当てる
+	// 正面の弾幕へまっすぐ飛びこまず、相手の横へ回りこませてから当てる。
+	// ドローン使いや罠の相手には正面がないので、まっすぐ本体へ当てにいく（回りこむと先に削られる）
 	const gap = Math.hypot(cx - at.x, cy - at.y);
-	if (br.lost === 0 && !e.def.noGun && gap > e.r + 110) {
+	const gun = mainBarrel(e);
+	const bullets = !e.def.drones && !!gun && gun.kind !== "trap";
+	if (br.lost === 0 && bullets && gap > e.r + 110) {
 		const off = wrap(Math.atan2(cy - at.y, cx - at.x) - e.angle);
 		if (Math.abs(off) < 1.1) {
 			const a = e.angle + (off >= 0 ? 1.8 : -1.8);

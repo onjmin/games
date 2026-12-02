@@ -38,7 +38,8 @@ export interface Round {
 
 const load = (): Round[] => {
 	try {
-		return JSON.parse(localStorage.getItem(KEY) ?? "[]");
+		const v = JSON.parse(localStorage.getItem(KEY) ?? "[]");
+		return Array.isArray(v) ? v : [];
 	} catch {
 		return [];
 	}
