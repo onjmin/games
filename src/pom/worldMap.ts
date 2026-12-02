@@ -5,11 +5,11 @@
 import { H, W } from "./consts";
 
 export const AREA_NAME = [
-	"そよかぜ草原",
-	"しおさい岬",
-	"こなゆき山",
-	"ごうごう火山",
-	"ほしふる遺跡",
+	"BREEZY MEADOW",
+	"SEASIDE CAPE",
+	"POWDER PEAK",
+	"ROARING VOLCANO",
+	"STARFALL RUINS",
 ];
 
 export interface AreaLook {
