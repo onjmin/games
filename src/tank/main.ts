@@ -183,8 +183,7 @@ const driftPops = () => {
 /** Sandbox は自分だけ（原作wiki：ほかの人はリンクで入る） */
 const botCount = () =>
 	save.mode === "sandbox" ? 0 : (pops.get(serverOf().name) ?? serverOf().bots);
-/** Tag：やられたCPUが次に入るチーム */
-let tagSides: number[] = [];
+
 let renderServers: (() => void) | null = null;
 
 /** CPUが1体ぬける（自分からいちばん遠いもの） */
@@ -212,10 +211,9 @@ const smallestSide = (): number => {
 	return c[Math.floor(Math.random() * c.length)];
 };
 
-const joinTeam = (t: Tank, keep = -1) => {
+const joinTeam = (t: Tank) => {
 	if (!world.teams) return;
-	// Tag：倒した相手のチームに入る
-	const s = keep >= 0 ? keep : smallestSide();
+	const s = smallestSide();
 	t.setSide(s);
 	t.color = TEAM_COLORS[s];
 };
@@ -224,7 +222,7 @@ const addBot = (start: boolean, name?: string, level?: number): Tank => {
 	const used = new Set(world.tanks.filter((t) => !t.dead).map((t) => t.name));
 	const t = new Tank(name ?? botName(used), botColor(), true);
 	skills.set(t, rollSkill());
-	joinTeam(t, world.mode === "tag" && !start ? (tagSides.shift() ?? -1) : -1);
+	joinTeam(t);
 	// はじめは高いレベルのCPUも混ぜて、戦場がにぎやかな状態から始める。
 	// 達人は育つのが速いので、得意の戦車に近いレベルで入ってくる
 	const lv =
@@ -251,7 +249,6 @@ const setBodyClass = () => {
 
 const events: WorldEvents = {
 	tankDied: (t, by) => {
-		if (t.bot && world.mode === "tag") tagSides.push(t.side);
 		if (t === me) {
 			killer = by && by !== me ? by : null;
 			state = "dead";
@@ -347,7 +344,6 @@ const events: WorldEvents = {
 const populate = () => {
 	world.ev = events;
 	respawnAt = [];
-	tagSides = [];
 	for (let i = 0; i < botCount(); i++) addBot(true);
 };
 /** モードやサーバーを変えたら戦場を作り直す */
@@ -666,7 +662,6 @@ const start = () => {
 	store();
 	closePicks();
 	// 閉じているアリーナには入れないので、新しいアリーナへ。Battle Royale は毎回新しい試合
-	const side = me?.side ?? -1;
 	if (world.closing || world.mode === "royale") {
 		const keep = respawnLv;
 		me = null;
@@ -675,7 +670,7 @@ const start = () => {
 	}
 	if (me) world.tanks = world.tanks.filter((t) => t !== me);
 	me = new Tank(name, ME_COLOR, false);
-	joinTeam(me, world.mode === "tag" && side >= 0 ? side : -1);
+	joinTeam(me);
 	autoStats = [];
 	queued = [];
 	if (respawnLv > 1) {

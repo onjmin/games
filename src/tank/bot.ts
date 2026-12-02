@@ -1059,16 +1059,7 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 	// 敵のドローンを撃ち落としたあと、狙いをもとに戻せるように
 	const aim0 = [br.aimA, br.aimV, br.aimR];
 
-	// モードの目当て（旗・Dominator・母艦・区画）
-	const goal = w.rules.goal(t);
-	if (goal?.urgent) {
-		// 旗を持ったら、戦っていても陣地へ戻る
-		[mx, my] = toward(t, w, br, goal.x, goal.y);
-		if (e && !e.dead && br.mode === "fight" && br.lost === 0) {
-			const err = aim(t, br, e.x, e.y);
-			fire = !t.def.noGun && (t.def.drones ? true : err < 0.4);
-		} else aim(t, br, t.x + mx * 300, t.y + my * 300);
-	} else if (br.mode === "fight" && e && !e.dead) {
+	if (br.mode === "fight" && e && !e.dead) {
 		if (br.lost > 0) {
 			const p = whereNow(br);
 			const dd = Math.hypot(p.x - t.x, p.y - t.y);
@@ -1204,14 +1195,6 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 			const err = aim(t, br, o.x, o.y);
 			fire = !t.def.noGun && err < 0.5;
 		}
-	} else if (goal) {
-		const d = Math.hypot(goal.x - t.x, goal.y - t.y);
-		if (d > 40) [mx, my] = toward(t, w, br, goal.x, goal.y);
-		const a = goal.aim;
-		if (a) {
-			const err = aim(t, br, a.x, a.y);
-			fire = !t.def.noGun && (!!t.def.drones || err < 0.3);
-		} else aim(t, br, t.x + mx * 300, t.y + my * 300);
 	} else {
 		// 図形を集める
 		const s = br.shape;

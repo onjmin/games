@@ -97,10 +97,6 @@ export interface TankDef {
 	speed?: number;
 	/** 三角の車体（ボス） */
 	tri?: boolean;
-	/** 大きな特別の戦車（Dominator・Mothership）。半径・体力・体当たり */
-	big?: { r: number; hp: number; dmg: number; regen: number };
-	/** 黒い六角形の台座（Dominator） */
-	hexBase?: boolean;
 	/** ボス */
 	boss?: {
 		/** 動き方。nest：巣のまわりを回る / edge：戦場の端を回る / ram：体当たりで追う / free：うろつく */
@@ -1057,112 +1053,8 @@ export const CLOSER: TankDef = {
 	],
 };
 
-/**
- * Domination の陣（原作の Dominator）。動かず反動もない。体力6000。名前は原作と同じ種類名にしない
- * 原作wiki：Destroyer は威力×10・耐久×100、Gunner は3本で耐久×5、Trapper は8方向の罠（耐久×15・威力×3.6）
- */
-const DOM = { r: 78, hp: 6000, dmg: 40, regen: 0.0015 };
-export const DOMS: TankDef[] = [
-	{
-		id: "dom-cannon",
-		name: "Cannon Tower",
-		tier: 9,
-		from: [],
-		desc: "A capturable tower with one huge cannon",
-		fov: 1.3,
-		speed: 0,
-		hexBase: true,
-		big: DOM,
-		barrels: [
-			B(0, {
-				w: u(60),
-				len: 1.5,
-				reload: 3,
-				dmg: 10,
-				pen: 100,
-				spd: 0.6,
-				recoil: 0,
-			}),
-		],
-	},
-	{
-		id: "dom-gunner",
-		name: "Gatling Tower",
-		tier: 9,
-		from: [],
-		desc: "A capturable tower with three cannons",
-		fov: 1.4,
-		speed: 0,
-		hexBase: true,
-		big: DOM,
-		barrels: [
-			B(0, { y: -u(22), len: 1.3, w: u(22), reload: 0.5, pen: 5, recoil: 0 }),
-			B(0, {
-				y: u(22),
-				len: 1.3,
-				w: u(22),
-				reload: 0.5,
-				pen: 5,
-				recoil: 0,
-				delay: 0.5,
-			}),
-			B(0, { len: 1.5, w: u(30), reload: 0.5, pen: 5, recoil: 0, delay: 0.25 }),
-		],
-	},
-	{
-		id: "dom-trapper",
-		name: "Snare Tower",
-		tier: 9,
-		from: [],
-		desc: "A capturable tower ringed with trap launchers",
-		fov: 1.4,
-		speed: 0,
-		hexBase: true,
-		big: DOM,
-		barrels: [0, 1, 2, 3, 4, 5, 6, 7].map((i) =>
-			B((i * PI) / 4, {
-				...TRAP,
-				len: 1.05,
-				w: 0.42,
-				reload: 1,
-				pen: 15,
-				dmg: 3.6,
-				spd: 2.5,
-				recoil: 0,
-			}),
-		),
-	},
-];
-
-/**
- * Mothership モードの母艦。原作wiki：体力7000、16の砲からドローン32体（半分は自分で動く）。
- * とても遅く、回復は速い
- */
-export const MOTHERSHIP: TankDef = {
-	id: "mothership",
-	name: "Mothership",
-	tier: 9,
-	from: [],
-	desc: "A huge carrier with sixteen drone ports",
-	fov: 1.3,
-	speed: 0.3,
-	drones: 32,
-	big: { r: 140, hp: 7000, dmg: 40, regen: 0.01 },
-	barrels: Array.from({ length: 16 }, (_, i) =>
-		B((i * PI) / 8, {
-			...(i % 2 ? AI_DRONE : DRONE),
-			len: 1.12,
-			w: 0.22,
-			tip: 1.3,
-			reload: 2,
-			size: 1.6,
-			max: 2,
-		}),
-	),
-};
-
 export const TANK = Object.fromEntries(
-	[...TANKS, ...BOSSES, CLOSER, ...DOMS, MOTHERSHIP].map((t) => [t.id, t]),
+	[...TANKS, ...BOSSES, CLOSER].map((t) => [t.id, t]),
 ) as Record<string, TankDef>;
 
 /** 進化できるレベル */

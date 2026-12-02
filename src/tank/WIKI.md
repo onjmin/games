@@ -45,14 +45,14 @@ diep.io の fandom wiki に書いてあって、まだ入っていない・ち�
 
 ## モード
 
-- [x] 2 Teams Maze・4 Teams Maze
+- [x] 常設のモード（FFA・2 Teams・4 Teams・Maze・Battle Royale・Sandbox）
 - [x] 終わり（閉じる人が出てきて全員を倒す。FFA の合計スコアの基準は wiki にないので75万にした）
-- [x] Domination、Tag、Mothership、Breakout、Capture the Flag、Battle Royale、Sandbox（きまりは modes.ts）
-- [x] モードごとの経験値の倍率（Domination 2倍、Tag・Mothership・Battle Royale 3倍。Battle Royale・Breakout は何もしなくても入る）
+- [x] モードごとの経験値の倍率（Battle Royale は3倍で、何もしなくても入る）
 
-原作とちがうところ：母艦は人が交代で操るのでなくCPUが動かす。Battle Royale は人がそろうまで待たずにすぐ始まる。Domination にも順位表を出している。
+原作とちがうところ：Battle Royale は人がそろうまで待たずにすぐ始まる。
 
 ## 入れないもの
 
 - 陣地が敵の戦車をはじく・削る：ユーザーの判断で、陣地は入れて陣地のドローンが追い払う形にしている
+- 日替わりのモード（Domination・Tag・Mothership・Breakout・Capture the Flag）と、2 Teams Maze・4 Teams Maze：いったん入れたが、面白くないので外した
 - イベント限定のもの（誕生日の図形、ハロウィンのまね図形、Tier 5 など）、スマホ版だけのUI
