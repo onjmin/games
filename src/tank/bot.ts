@@ -579,87 +579,172 @@ export const presetStyle = new WeakMap<Tank, Style>();
 export const styleOf = (t: Tank): Style | null => brains.get(t)?.style ?? null;
 export const brainOf = (t: Tank) => brains.get(t);
 
-/** よくいるプレイヤーの名前（名前なしも多い） */
-const NAMES = [
-	"potato",
-	"mochi",
-	"tofu",
-	"ramen",
-	"kiwi",
-	"Mango",
-	"sushi",
-	"xX_Shadow_Xx",
-	"NoobMaster69",
-	"ProSniper",
-	"lagggg",
-	"square farmer",
-	"no team pls",
-	"team?",
-	"friend?",
-	"dont shoot",
-	"1v1 me",
-	"free xp",
-	"gg ez",
-	"ok",
-	"?",
-	"a",
-	"AAAAAA",
-	"imnew",
-	"bruh",
-	"lol",
-	"hi",
-	"afk",
-	"Guest4821",
-	"player",
-	"Tank",
-	"Kevin",
-	"bob",
-	"my dad",
-	"no u",
-	"Dragon",
-	"Phoenix",
-	"Ninja",
-	"NightWolf",
-	"Reaper",
-	"Viper",
-	"Ghost",
-	"Blaze",
-	"Frost",
-	"Storm",
-	"Zero",
-	"Kai",
-	"Leo",
-	"Alex",
-	"Turtle",
-	"たろう",
-	"ゆうき",
-	"けんた",
-	"jp",
-	"日本人",
-	"初心者です",
-	"にゃーん",
-	"たこやき",
-	"おにぎり",
-	"ナナシ",
-	"通りすがり",
-	"あ",
-	"ああああ",
-	"草",
-	"ｗｗｗ",
-	"エンジョイ勢",
-	"AIM神",
-	"初見",
-	"みかん",
-	"らいむ",
-	"[JP] Sora",
-	"【JP】たける",
-	"♡yuki♡",
-	"ʟᴜɴᴀ",
-	"★Nova★",
-	"ツ",
-	"Rex",
-	"Echo",
-];
+/** よくいるプレイヤーの名前（名前なしも多い）。どの地域にもいる名前と、その地域に多い名前に分ける */
+const NAMES = {
+	/** どこにでもいる */
+	any: [
+		"potato",
+		"kiwi",
+		"Mango",
+		"xX_Shadow_Xx",
+		"NoobMaster69",
+		"ProSniper",
+		"lagggg",
+		"square farmer",
+		"no team pls",
+		"team?",
+		"friend?",
+		"dont shoot",
+		"1v1 me",
+		"free xp",
+		"gg ez",
+		"ok",
+		"?",
+		"a",
+		"AAAAAA",
+		"imnew",
+		"lol",
+		"hi",
+		"afk",
+		"Guest4821",
+		"player",
+		"Tank",
+		"no u",
+		"Dragon",
+		"Phoenix",
+		"Ninja",
+		"NightWolf",
+		"Reaper",
+		"Viper",
+		"Ghost",
+		"Blaze",
+		"Frost",
+		"Storm",
+		"Zero",
+		"Kai",
+		"Leo",
+		"Alex",
+		"Turtle",
+		"ʟᴜɴᴀ",
+		"★Nova★",
+		"ツ",
+		"Rex",
+		"Echo",
+	],
+	/** 日本 */
+	jp: [
+		"mochi",
+		"tofu",
+		"ramen",
+		"sushi",
+		"たろう",
+		"ゆうき",
+		"けんた",
+		"jp",
+		"日本人",
+		"初心者です",
+		"にゃーん",
+		"たこやき",
+		"おにぎり",
+		"ナナシ",
+		"通りすがり",
+		"あ",
+		"ああああ",
+		"草",
+		"ｗｗｗ",
+		"エンジョイ勢",
+		"AIM神",
+		"初見",
+		"みかん",
+		"らいむ",
+		"[JP] Sora",
+		"【JP】たける",
+		"♡yuki♡",
+	],
+	/** 東南アジア・韓国・中国 */
+	asia: [
+		"[SG] Wei",
+		"[PH] jhay",
+		"[MY] Aiman",
+		"[VN] Minh",
+		"[ID] budi",
+		"wkwkwk",
+		"lah",
+		"Pinoy",
+		"아무개",
+		"ㅋㅋㅋ",
+		"고수",
+		"小明",
+		"菜鸟",
+		"哈哈哈",
+	],
+	/** アメリカ */
+	us: [
+		"Kevin",
+		"bob",
+		"my dad",
+		"bruh",
+		"Tyler",
+		"BigChungus",
+		"TTV_Jake",
+		"yeet",
+		"[US] Hawk",
+		"Texas",
+		"mom said 5 more min",
+		"school pc",
+	],
+	/** ヨーロッパ */
+	eu: [
+		"[DE] Lukas",
+		"Kartoffel",
+		"Jonas",
+		"Hans",
+		"[FR] Hugo",
+		"baguette",
+		"[PL] Kuba",
+		"kurwa",
+		"[UK] Ollie",
+		"innit",
+		"[NL] Daan",
+		"Szymon",
+		"[RU] Vanya",
+		"Иван",
+		"[TR] Emre",
+		"[ES] Pablo",
+	],
+	/** ブラジルなど南米 */
+	br: [
+		"[BR] Lucas",
+		"BR",
+		"kkkkkk",
+		"rsrsrs",
+		"Gabriel",
+		"Matheus",
+		"Brasil",
+		"sou novo",
+		"time?",
+		"amigo?",
+		"não atira",
+		"[AR] Mati",
+		"Pedrinho",
+		"jajaja",
+	],
+	/** オーストラリア・ニュージーランド */
+	au: [
+		"[AU] Jack",
+		"mate",
+		"Kangaroo",
+		"Koala",
+		"oi",
+		"Aussie",
+		"[NZ] Kiwi",
+		"Noah",
+		"Harper",
+		"Brekkie",
+		"g'day",
+	],
+};
+export type NameOrigin = keyof typeof NAMES;
 /**
  * 頭一つ抜けて強い常連（達人）。名前ごとに決まった戦車と戦い方があり、サーバーの強さより2段上の腕前で動く
  */
@@ -687,14 +772,31 @@ const COLORS = [
 	"#fb7185",
 ];
 
-export const botName = (used: Set<string>): string => {
+/**
+ * CPUの名前。mix はサーバーごとの「どこの人が多いか」の割合で、
+ * 近い地域の名前ほど出やすい（書いていない地域は出ない。any はどこにでもいる名前）
+ */
+export const botName = (
+	used: Set<string>,
+	mix: Partial<Record<NameOrigin, number>>,
+): string => {
 	if (Math.random() < UNNAMED) return "";
 	// 強い常連は同時に2人まで、ときどき入ってくる
 	const pros = STRONG.filter((n) => used.has(n)).length;
-	const pool = pros < 2 && Math.random() < 0.08 ? STRONG : NAMES;
+	let pool = pros < 2 && Math.random() < 0.08 ? STRONG : pickOrigin(mix);
+	if (!pool.some((n) => !used.has(n))) pool = NAMES.any;
 	const free = pool.filter((n) => !used.has(n));
-	const list = free.length ? free : NAMES;
+	const list = free.length ? free : pool;
 	return list[Math.floor(Math.random() * list.length)];
+};
+const pickOrigin = (mix: Partial<Record<NameOrigin, number>>): string[] => {
+	const all = Object.entries(mix) as [NameOrigin, number][];
+	let r = Math.random() * all.reduce((a, [, w]) => a + w, 0);
+	for (const [k, w] of all) {
+		if (r < w) return NAMES[k];
+		r -= w;
+	}
+	return NAMES.any;
 };
 /** 強い常連か */
 export const isPro = (name: string): boolean => STRONG.includes(name);
