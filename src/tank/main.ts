@@ -40,15 +40,15 @@ const SERVERS: {
 	bots: number;
 	skill: [number, number, number];
 }[] = [
-	{ name: "Tokyo", bots: 13, skill: [0.15, 0.5, 0.35] },
-	{ name: "Singapore", bots: 17, skill: [0.25, 0.5, 0.25] },
-	{ name: "Sydney", bots: 5, skill: [0.6, 0.35, 0.05] },
-	{ name: "Frankfurt", bots: 15, skill: [0.1, 0.45, 0.45] },
-	{ name: "London", bots: 11, skill: [0.3, 0.5, 0.2] },
-	{ name: "Atlanta", bots: 23, skill: [0.35, 0.45, 0.2] },
-	{ name: "Los Angeles", bots: 19, skill: [0.2, 0.5, 0.3] },
-	{ name: "Miami", bots: 7, skill: [0.45, 0.4, 0.15] },
-	{ name: "São Paulo", bots: 9, skill: [0.5, 0.4, 0.1] },
+	{ name: "Tokyo", bots: 15, skill: [0.1, 0.45, 0.45] },
+	{ name: "Singapore", bots: 27, skill: [0.2, 0.5, 0.3] },
+	{ name: "Sydney", bots: 2, skill: [0.8, 0.2, 0] },
+	{ name: "Frankfurt", bots: 19, skill: [0.05, 0.3, 0.65] },
+	{ name: "London", bots: 9, skill: [0.3, 0.5, 0.2] },
+	{ name: "Atlanta", bots: 39, skill: [0.4, 0.4, 0.2] },
+	{ name: "Los Angeles", bots: 31, skill: [0.15, 0.45, 0.4] },
+	{ name: "Miami", bots: 5, skill: [0.6, 0.35, 0.05] },
+	{ name: "São Paulo", bots: 12, skill: [0.7, 0.25, 0.05] },
 ];
 const serverOf = () =>
 	SERVERS.find((v) => v.name === save.server) ?? SERVERS[0];
