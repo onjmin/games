@@ -103,6 +103,8 @@ export interface Profile {
 	coll: Record<string, number>;
 	/** リーダーごとのデッキ */
 	decks: Partial<Record<Cls, string[]>>;
+	/** 使用デッキ（ランクマッチ・フリー対戦で使うリーダー。デッキ画面でえらぶ） */
+	main?: Cls;
 	rank: Rank;
 	/** いちばん高かったランク */
 	best: number;

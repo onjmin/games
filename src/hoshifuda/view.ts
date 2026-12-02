@@ -178,3 +178,9 @@ export const bindSort = (root: HTMLElement, redraw: () => void): void => {
 			redraw();
 		};
 };
+
+/** カードのキーワードの説明（詳しい中身の横に出す） */
+export const kwHelpHtml = (d: CardDef): string =>
+	(d.kw ?? [])
+		.map((k) => `<p><b>${KW_NAME[k]}</b>${esc(KW_HELP[k])}</p>`)
+		.join("");

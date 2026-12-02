@@ -33,6 +33,7 @@ import {
 	applyRank,
 	canFree,
 	cpuFor,
+	DECK_SIZE,
 	LEGEND_TIER,
 	loadProfile,
 	playDeck,
@@ -90,6 +91,9 @@ const settings = loadJson<Settings>(SETTINGS_KEY, {
 settings.speed = settings.speed < 1 ? 0.55 : 1;
 /** ゴールド・カード・デッキ・ランク（save.ts） */
 const prof = loadProfile();
+// 使用デッキ：前は対戦のたびにえらんでいた（settings.me）ので、それを引きつぐ
+prof.main ??= settings.me;
+const mainCls = (): Cls => prof.main ?? "sw";
 const saveProf = () => saveProfile(prof);
 
 addEventListener("pointerdown", () => unlockAudio());
@@ -155,6 +159,7 @@ const showHome = () => {
 				<small>${r.streak >= 2 ? `${r.streak}連勝中・` : ""}${prof.win}勝${prof.lose}敗</small>
 			</div>
 		</div>
+		${useDeckHtml()}
 		<button class="big-btn" id="rank">ランクマッチ<small>相手：CPU（${LEVEL_NAME[cpu.level]}）・勝利で${WIN_GOLD.rank}G</small></button>
 		<div class="home-grid">
 			<button class="tile" id="shop"><span class="tile-ic">📖</span>カードパック${canFree(prof) ? `<i class="badge">無料</i>` : ""}</button>
@@ -174,10 +179,15 @@ const showHome = () => {
 	</div>
 	<div id="overlay"></div>`;
 	const q = (s: string) => app.querySelector(s) as HTMLElement;
-	q("#rank").onclick = () => pickLeader(true);
-	q("#free").onclick = () => pickLeader(false);
+	// ランクマッチは使用デッキですぐ始める（本家と同じく、デッキは対戦のたびにえらばない）
+	q("#rank").onclick = () => {
+		saveProf();
+		void startMatch(true);
+	};
+	q("#free").onclick = pickFree;
+	q("#usedeck").onclick = openDeck;
 	q("#shop").onclick = () => renderShop(app, prof, saveProf, showHome);
-	q("#deck").onclick = () => renderDeck(app, prof, saveProf, showHome);
+	q("#deck").onclick = openDeck;
 	q("#wiki").onclick = () => renderWiki(app, showHome);
 	(q("#spd") as HTMLSelectElement).onchange = () => {
 		settings.speed = Number((q("#spd") as HTMLSelectElement).value);
@@ -201,25 +211,30 @@ const customHost = (): CustomHost => ({
 	test: (t) => void startMatch(false, t),
 });
 
-/** 対戦のまえ：リーダー（デッキ）をえらぶ */
-const pickLeader = (ranked: boolean) => {
+const openDeck = () => renderDeck(app, prof, saveProf, showHome, mainCls());
+
+/** ホームの使用デッキ（タップでデッキ画面） */
+const useDeckHtml = (): string => {
+	const l = leaderOf(mainCls());
+	const deck = prof.decks[l.cls];
+	const ok = deck?.length === DECK_SIZE;
+	return `<button class="use-deck" id="usedeck" style="--lc:${l.color}">
+		<img src="${leaderUrl(l.cls)}" alt="" draggable="false">
+		<span class="ud-text"><small>使用デッキ</small><b>${l.job} ${l.name}</b><small>${ok ? `${DECK_SIZE}枚` : "おまかせデッキ"}</small></span>
+		<span class="ud-go">変更 ▶</span>
+	</button>`;
+};
+
+/** フリー対戦のまえ：相手と強さをえらぶ（デッキは使用デッキ） */
+const pickFree = () => {
 	const ov = overlay();
 	const draw = () => {
-		const l = leaderOf(settings.me);
-		const deck = playDeck(prof, settings.me);
-		const legends = deck.filter((id) => card(id).legend).length;
+		const l = leaderOf(mainCls());
 		ov.innerHTML = `<div class="modal pick">
-			<h2>${ranked ? "ランクマッチ" : "フリー対戦"}</h2>
-			<div class="pick-leaders">${LEADERS.map(
-				(x) =>
-					`<button class="pl${x.cls === settings.me ? " on" : ""}" data-cls="${x.cls}" style="--lc:${x.color}"><img src="${leaderUrl(x.cls)}" alt="" draggable="false"><span>${x.job}</span><small>${x.name}</small></button>`,
-			).join("")}</div>
+			<h2>フリー対戦</h2>
+			${useDeckHtml()}
 			<p class="lp-style">${esc(l.style)}<br><small>テンションスキル「${esc(SKILLS[l.cls].name)}」：${esc(SKILLS[l.cls].text)}</small></p>
-			<p class="deck-note">デッキ${deck.length}枚・レジェンドレア${legends}枚</p>
-			${
-				ranked
-					? `<p class="deck-note">${rankLabel(prof.rank)}・相手はCPU（${LEVEL_NAME[cpuFor(prof.rank).level]}）</p>`
-					: `<div class="row">
+			${`<div class="row">
 				<label>相手 <select id="cpu">
 					<option value="random">おまかせ</option>
 					${LEADERS.map((x) => `<option value="${x.cls}"${settings.cpu === x.cls ? " selected" : ""}>${x.job} ${x.name}</option>`).join("")}
@@ -227,19 +242,15 @@ const pickLeader = (ranked: boolean) => {
 				<label>強さ <select id="lv">
 					${LEVEL_NAME.map((n, i) => `<option value="${i}"${i === settings.level ? " selected" : ""}>${n}</option>`).join("")}
 				</select></label>
-			</div>`
-			}
+			</div>`}
 			<button class="big-btn" id="go">対戦スタート</button>
-			<div class="row"><button class="btn" id="edit">デッキを見る</button><button class="btn" id="close">戻る</button></div>
+			<div class="row"><button class="btn" id="close">戻る</button></div>
 		</div>`;
 		const q = (s: string) => ov.querySelector(s) as HTMLElement;
-		ov.querySelectorAll<HTMLElement>(".pl").forEach((b) => {
-			b.onclick = () => {
-				settings.me = b.dataset.cls as Cls;
-				se.pick();
-				draw();
-			};
-		});
+		q("#usedeck").onclick = () => {
+			ov.innerHTML = "";
+			openDeck();
+		};
 		const cpuSel = ov.querySelector("#cpu") as HTMLSelectElement | null;
 		if (cpuSel)
 			cpuSel.onchange = () => {
@@ -253,11 +264,7 @@ const pickLeader = (ranked: boolean) => {
 		q("#go").onclick = () => {
 			saveJson(SETTINGS_KEY, settings);
 			saveProf();
-			void startMatch(ranked);
-		};
-		q("#edit").onclick = () => {
-			ov.innerHTML = "";
-			renderDeck(app, prof, saveProf, showHome, settings.me);
+			void startMatch(false);
 		};
 		q("#close").onclick = () => {
 			ov.innerHTML = "";
@@ -361,8 +368,8 @@ const startMatch = async (rk: boolean, test?: TestRun) => {
 		level = settings.level;
 		cpuDeck = DECKS[cpuCls];
 	}
-	const myCls = test?.cls ?? settings.me;
-	const myDeck = test?.deck ?? playDeck(prof, settings.me);
+	const myCls = test?.cls ?? mainCls();
+	const myDeck = test?.deck ?? playDeck(prof, myCls);
 	warmArt([...myDeck, ...cpuDeck, ...TOKEN_IDS]);
 	fx.setSpeed(settings.speed);
 	fx.setRush(false);

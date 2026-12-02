@@ -1,7 +1,7 @@
 // デッキ編成：リーダーごとに30枚。持っている枚数まで（レジェンドレアは1枚・ほかは2枚まで）入れられる。
 // 変えるたびに保存する（30枚そろっていないデッキは、対戦のときおまかせでつくりなおす）。
 
-import { artImg, leaderUrl } from "./art";
+import { leaderUrl } from "./art";
 import { LEADERS } from "./cards";
 import { type CardDef, type Cls, card } from "./engine";
 import {
@@ -22,11 +22,13 @@ import {
 	bigCardHtml,
 	bindSort,
 	cardHtml,
-	cardText,
 	clsColor,
+	clsName,
 	compareCards,
 	esc,
+	kwHelpHtml,
 	sortBarHtml,
+	typeName,
 } from "./view";
 
 const COSTS = ["全", "0", "1", "2", "3", "4", "5", "6", "7+"];
@@ -42,7 +44,6 @@ export const renderDeck = (
 	let deck: string[] = [];
 	let cost = 0;
 	let onlyOwned = false;
-	let info = "";
 	// NEWのしるしはこの画面で1回見せたら消す
 	const fresh = new Set(prof.fresh);
 	prof.fresh = [];
@@ -67,7 +68,6 @@ export const renderDeck = (
 	const load = () => {
 		const d = prof.decks[cls];
 		deck = d ? [...d] : [...playDeck(prof, cls)];
-		info = "";
 	};
 
 	const commit = () => {
@@ -79,42 +79,59 @@ export const renderDeck = (
 	const progress = () =>
 		`所持 ${all.filter((d) => owned(prof, d.id) > 0).length}/${all.length}種`;
 
+	/** そのカードをデッキに入れられる上限（持っている数とルールの小さいほう） */
+	const capOf = (id: string) => Math.min(maxCopies(card(id)), owned(prof, id));
+	const countOf = (id: string) => deck.filter((x) => x === id).length;
+
 	const cellHtml = (d: CardDef) => {
 		const own = owned(prof, d.id);
 		return `<div class="dk-cell${own ? "" : " lack"}" data-id="${d.id}">
 			${cardHtml(d)}
-			<span class="cell-own">×${own}</span>
-			<span class="cell-in"></span>
+			${own ? `<button class="cell-add" aria-label="入れる">＋</button>` : ""}
+			<span class="cell-tag"></span>
 			${fresh.has(d.id) ? `<span class="oc-new">NEW</span>` : ""}
 		</div>`;
 	};
+
+	const HINT = "カードをタッチで中身を見る　＋で入れる　右のリストの −で外す";
+	let hintTimer = 0;
 
 	const draw = () => {
 		app.innerHTML = `<div class="deck-ed">
 			<header class="dk-top">
 				<button class="mini" id="back">◀ ホーム</button>
-				<span class="dk-title">デッキ</span>
+				<span class="dk-title">デッキ<small>${progress()}</small></span>
 				<button class="mini" id="auto">おまかせ</button>
 				<button class="mini" id="clear">空にする</button>
 			</header>
-			<p class="dk-prog">${progress()}</p>
 			<div class="dk-leaders">${LEADERS.map(
 				(l) =>
-					`<button class="dl${l.cls === cls ? " on" : ""}" data-cls="${l.cls}" style="--lc:${l.color}"><img src="${leaderUrl(l.cls)}" alt="" draggable="false"><span>${l.job}</span></button>`,
+					`<button class="dl${l.cls === cls ? " on" : ""}" data-cls="${l.cls}" style="--lc:${l.color}"><img src="${leaderUrl(l.cls)}" alt="" draggable="false"><span>${l.job}</span>${prof.main === l.cls ? `<b class="dl-main">使用中</b>` : ""}</button>`,
 			).join("")}</div>
-			<div class="dk-sum">
-				<div class="dk-count"></div>
-				<div class="curve"></div>
-				<p class="dk-warn"></p>
+			<div class="dk-use">${
+				prof.main === cls
+					? `<span class="dk-using">★ ランクマッチ・フリー対戦はこのデッキで戦う</span>`
+					: `<button class="btn go" id="use">このデッキを使う</button>`
+			}</div>
+			<div class="dk-body">
+				<section class="dk-pool">
+					<div class="dk-filter">
+						${COSTS.map((c, i) => `<button class="cf${i === cost ? " on" : ""}" data-c="${i}">${c}</button>`).join("")}
+						<label class="own"><input type="checkbox" id="own"${onlyOwned ? " checked" : ""}>持っているものだけ</label>
+					</div>
+					<div class="dk-sort">${sortBarHtml()}</div>
+					<div class="dk-grid">${pool().map(cellHtml).join("")}</div>
+				</section>
+				<aside class="dk-side">
+					<div class="dk-sum">
+						<div class="dk-count"></div>
+						<div class="curve"></div>
+						<p class="dk-warn"></p>
+					</div>
+					<div class="dk-list"></div>
+				</aside>
 			</div>
-			<div class="dk-filter">
-				${COSTS.map((c, i) => `<button class="cf${i === cost ? " on" : ""}" data-c="${i}">${c}</button>`).join("")}
-				<label class="own"><input type="checkbox" id="own"${onlyOwned ? " checked" : ""}>持っているものだけ</label>
-			</div>
-			<div class="dk-sort">${sortBarHtml()}</div>
-			<div class="dk-grid">${pool().map(cellHtml).join("")}</div>
-			<div class="dk-info"></div>
-			<div class="dk-list"></div>
+			<p class="dk-hint">${HINT}</p>
 		</div><div id="overlay"></div>`;
 		const q = (s: string) => app.querySelector(s) as HTMLElement;
 		q("#back").onclick = back;
@@ -130,6 +147,14 @@ export const renderDeck = (
 			commit();
 			paint();
 		};
+		const use = app.querySelector("#use") as HTMLElement | null;
+		if (use)
+			use.onclick = () => {
+				prof.main = cls;
+				se.buff();
+				save();
+				draw();
+			};
 		for (const b of app.querySelectorAll<HTMLElement>(".dl"))
 			b.onclick = () => {
 				if (b.dataset.cls === cls) return;
@@ -148,8 +173,21 @@ export const renderDeck = (
 			onlyOwned = (e.target as HTMLInputElement).checked;
 			draw();
 		};
-		for (const el of app.querySelectorAll<HTMLElement>(".dk-cell"))
-			el.onclick = () => add(el);
+		for (const el of app.querySelectorAll<HTMLElement>(".dk-cell")) {
+			const id = el.dataset.id as string;
+			el.onclick = () => detail(id);
+			const plus = el.querySelector(".cell-add") as HTMLElement | null;
+			if (plus)
+				plus.onclick = (e) => {
+					e.stopPropagation();
+					const why = add(id);
+					if (why) ng(el, why);
+					else
+						el.animate([{ transform: "scale(.92)" }, { transform: "none" }], {
+							duration: 160,
+						});
+				};
+		}
 		bindSort(app, () => {
 			se.pick();
 			draw();
@@ -157,22 +195,24 @@ export const renderDeck = (
 		paint();
 	};
 
-	const add = (el: HTMLElement) => {
-		const id = el.dataset.id as string;
+	/** 入れられないわけ（入れられるなら ""） */
+	const cantAdd = (id: string): string => {
 		const d = card(id);
-		info = id;
-		if (deck.length >= DECK_SIZE) {
-			ng(el, `デッキは${DECK_SIZE}枚まで`);
-			return;
-		}
-		if (room(prof, deck, id) <= 0) {
-			ng(
-				el,
-				owned(prof, id) === 0
-					? "まだ持っていないカード"
-					: `${esc(d.name)}はもう入れられない（${d.legend ? "レジェンドレアは1枚" : "2枚"}まで）`,
-			);
-			return;
+		if (owned(prof, id) === 0) return "まだ持っていないカード";
+		if (deck.length >= DECK_SIZE) return `デッキは${DECK_SIZE}枚まで`;
+		if (room(prof, deck, id) <= 0)
+			return countOf(id) >= maxCopies(d)
+				? `${esc(d.name)}はもう入れられない（${d.legend ? "レジェンドレアは1枚" : "2枚"}まで）`
+				: `${esc(d.name)}は持っている${owned(prof, id)}枚まで`;
+		return "";
+	};
+
+	/** 1枚入れる（入れられなければそのわけ） */
+	const add = (id: string): string => {
+		const why = cantAdd(id);
+		if (why) {
+			se.ng();
+			return why;
 		}
 		deck.push(id);
 		se.play();
@@ -181,34 +221,28 @@ export const renderDeck = (
 		const chip = app.querySelector(
 			`.dchip[data-id="${id}"]`,
 		) as HTMLElement | null;
-		const list = app.querySelector(".dk-list") as HTMLElement;
-		if (chip)
-			list.scrollLeft =
-				chip.offsetLeft - list.clientWidth / 2 + chip.offsetWidth / 2;
+		chip?.scrollIntoView({ block: "nearest" });
 		chip?.animate(
 			[
-				{ transform: "scale(1.3)", filter: "brightness(2)" },
+				{ transform: "scale(1.08)", filter: "brightness(2)" },
 				{ transform: "none" },
 			],
 			{ duration: 260 },
 		);
-		el.animate([{ transform: "scale(.9)" }, { transform: "none" }], {
-			duration: 160,
-		});
+		return "";
 	};
 
 	const remove = (id: string) => {
 		const k = deck.lastIndexOf(id);
 		if (k < 0) return;
 		deck.splice(k, 1);
-		info = id;
 		se.pick();
 		commit();
 		paint();
 	};
 
+	/** 入れられなかった：カードをゆらして、わけを下に少しのあいだ出す */
 	const ng = (el: HTMLElement, msg: string) => {
-		se.ng();
 		el.animate(
 			[
 				{ transform: "translateX(-4px)" },
@@ -217,16 +251,23 @@ export const renderDeck = (
 			],
 			{ duration: 160 },
 		);
-		paint(msg);
+		const h = app.querySelector(".dk-hint") as HTMLElement;
+		h.innerHTML = msg;
+		h.classList.add("ng");
+		clearTimeout(hintTimer);
+		hintTimer = window.setTimeout(() => {
+			h.textContent = HINT;
+			h.classList.remove("ng");
+		}, 2200);
 	};
 
 	/** 数・グラフ・リストだけかきかえる（一覧のスクロールはそのまま） */
-	const paint = (msg = "") => {
+	const paint = () => {
 		const q = (s: string) => app.querySelector(s) as HTMLElement;
 		const prob = deckProblem(prof, cls, deck);
 		const cnt = q(".dk-count");
 		cnt.className = `dk-count${deck.length === DECK_SIZE ? " ok" : ""}`;
-		cnt.innerHTML = `<b>${deck.length}</b>/${DECK_SIZE}`;
+		cnt.innerHTML = `<b>${deck.length}</b>/${DECK_SIZE}枚`;
 		// マナカーブ
 		const curve = Array.from(
 			{ length: 8 },
@@ -241,60 +282,92 @@ export const renderDeck = (
 			.join("");
 		q(".dk-warn").textContent =
 			deck.length === DECK_SIZE
-				? prob
-					? prob
-					: "このデッキで対戦する"
-				: `${DECK_SIZE}枚になるまでは、おまかせデッキで対戦する`;
+				? prob || "OK"
+				: `${DECK_SIZE}枚になるまでは、おまかせデッキで戦う`;
 		q(".dk-warn").classList.toggle("good", !prob);
-		// 一覧の数
+		// 一覧：デッキに何枚入っているか（入れられる上限まで●）
 		for (const el of app.querySelectorAll<HTMLElement>(".dk-cell")) {
 			const id = el.dataset.id as string;
-			const n = deck.filter((x) => x === id).length;
-			const inEl = el.querySelector(".cell-in") as HTMLElement;
-			inEl.textContent = n ? `${n}` : "";
+			const n = countOf(id);
+			const cap = capOf(id);
+			const tag = el.querySelector(".cell-tag") as HTMLElement;
+			tag.innerHTML = cap
+				? Array.from(
+						{ length: cap },
+						(_, k) => `<i class="${k < n ? "on" : ""}"></i>`,
+					).join("")
+				: "未所持";
 			el.classList.toggle("in", n > 0);
-			el.classList.toggle(
-				"full",
-				n > 0 && n >= Math.min(maxCopies(card(id)), owned(prof, id)),
-			);
+			el.classList.toggle("full", cap > 0 && n >= cap);
 		}
-		// デッキの中身
+		// デッキの中身（MP順のたてのリスト）
 		const ids = [...new Set(deck)];
 		q(".dk-list").innerHTML = ids.length
 			? ids
 					.map((id) => {
 						const d = card(id);
-						const n = deck.filter((x) => x === id).length;
-						return `<button class="dchip r-${d.rarity ?? "N"}" data-id="${id}" style="--cc:${clsColor(d)}"><span class="dc-cost">${d.cost}</span>${artImg(id, "dc-img")}<span class="dc-name">${esc(d.name)}</span>${n > 1 ? `<b>×${n}</b>` : ""}</button>`;
+						const n = countOf(id);
+						return `<div class="dchip r-${d.rarity ?? "N"}" data-id="${id}" style="--cc:${clsColor(d)}"><span class="dc-cost">${d.cost}</span><span class="dc-name">${esc(d.name)}</span><b>${n > 1 ? `×${n}` : ""}</b><button class="dc-rm" aria-label="外す">−</button></div>`;
 					})
 					.join("")
-			: `<p class="dk-empty">カードをタッチして追加</p>`;
-		for (const b of app.querySelectorAll<HTMLElement>(".dchip"))
-			b.onclick = () => remove(b.dataset.id as string);
-		// 説明
-		const inf = q(".dk-info");
-		if (msg) inf.innerHTML = `<span class="dk-msg">${msg}</span>`;
-		else if (info) {
-			const d = card(info);
-			inf.innerHTML = `<button class="mini" id="zoom">🔍</button><span><b style="color:${clsColor(d)}">${esc(d.name)}</b> <small>${d.cost}MP・<b class="rt rt-${d.rarity ?? "N"}">${RARITY_NAME[d.rarity ?? "N"]}</b>${d.type === "unit" ? `・${d.atk}/${d.hp}` : d.type === "weapon" ? `・攻撃${d.atk}・${d.dur}回` : ""}</small><br>${esc(cardText(d) || "（効果なし）")}</span>`;
-			(inf.querySelector("#zoom") as HTMLElement).onclick = () => zoom(info);
-		} else
-			inf.innerHTML = `<span class="dk-msg">カードをタッチで追加、下のリストをタッチで外す</span>`;
+			: `<p class="dk-empty">左のカードの ＋ で入れる</p>`;
+		for (const b of app.querySelectorAll<HTMLElement>(".dchip")) {
+			const id = b.dataset.id as string;
+			b.onclick = () => detail(id);
+			(b.querySelector(".dc-rm") as HTMLElement).onclick = (e) => {
+				e.stopPropagation();
+				remove(id);
+			};
+		}
 	};
 
-	const zoom = (id: string) => {
+	/** カードの詳しい中身（タップで出す）。ここでも入れる・外す */
+	const detail = (id: string, msg = "") => {
+		const d = card(id);
 		const ov = app.querySelector("#overlay") as HTMLElement;
-		ov.innerHTML = `<div class="op-detail"><div class="od-card">${bigCardHtml(card(id))}</div><p>タッチで戻る</p></div>`;
-		(ov.firstElementChild as HTMLElement).onclick = () => {
+		const first = !ov.querySelector(".dk-detail");
+		const n = countOf(id);
+		const stat =
+			d.type === "unit"
+				? `攻撃${d.atk}・体力${d.hp}`
+				: d.type === "weapon"
+					? `攻撃${d.atk}・${d.dur}回`
+					: "";
+		ov.innerHTML = `<div class="op-detail dk-detail">
+			<div class="dd-main">
+				<div class="dd-card">${bigCardHtml(d)}</div>
+				<div class="pk-side">
+					<div class="pk-st"><i>${clsName(d)}</i><i>${typeName(d)}</i><i>${RARITY_NAME[d.rarity ?? "N"]}</i></div>
+					<p class="pk-hp">${d.cost}MP${stat ? `・${stat}` : ""}</p>
+					<p>所持 ${owned(prof, id)}枚　デッキに ${n}／${capOf(id)}枚</p>
+					${kwHelpHtml(d)}
+				</div>
+			</div>
+			<p class="dd-msg">${msg}</p>
+			<div class="dd-btns">
+				<button class="btn dd-rm" ${n ? "" : "disabled"}>− 外す</button>
+				<button class="btn go dd-add" ${cantAdd(id) ? "disabled" : ""}>＋ 入れる</button>
+			</div>
+			<p class="dd-close">まわりをタッチで戻る</p>
+		</div>`;
+		const root = ov.firstElementChild as HTMLElement;
+		root.onclick = (e) => {
+			if ((e.target as HTMLElement).closest(".dd-main,.dd-btns")) return;
 			ov.innerHTML = "";
 		};
-		(ov.querySelector(".od-card") as HTMLElement).animate(
-			[
-				{ transform: "scale(.6)", opacity: 0 },
-				{ transform: "scale(1.5)", opacity: 1 },
-			],
-			{ duration: 200, easing: "cubic-bezier(.2,.9,.3,1.2)", fill: "both" },
-		);
+		(root.querySelector(".dd-add") as HTMLElement).onclick = () => {
+			const why = add(id);
+			detail(id, why || `${esc(d.name)}を入れた`);
+		};
+		(root.querySelector(".dd-rm") as HTMLElement).onclick = () => {
+			remove(id);
+			detail(id, `${esc(d.name)}を外した`);
+		};
+		if (first)
+			(root.querySelector(".dd-main") as HTMLElement).animate(
+				[{ transform: "scale(.8)", opacity: 0 }, { transform: "none" }],
+				{ duration: 180, easing: "cubic-bezier(.2,.9,.3,1.2)" },
+			);
 	};
 
 	load();
