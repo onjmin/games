@@ -148,15 +148,15 @@ let slowT = 0;
 
 /**
  * 訓練場（?duel=名前）：レジェンドと Lv45 で1対1をくり返し、記録を残す（duel.ts）。
- * 名前を省くと endless（Overlord）。自分の戦車は &me=penta のように選べる（省くと Overlord）。
+ * 名前を省くと αηιmαl（Overlord）。自分の戦車は &me=penta のように選べる（省くと Overlord）。
  * 強化は &build=02077771 のように8けたで決められる。省くと M で振る順を最初から入れておく。
  * 相手の戦車は &op=hybrid のように変えられる（省くとその名前のいつもの戦車）
  */
 const duelOpp = (() => {
 	const q = new URLSearchParams(location.search);
 	if (!q.has("duel")) return null;
-	const n = q.get("duel") || "endless";
-	return masterTank(n) ? n : "endless";
+	const n = q.get("duel") || "αηιmαl";
+	return masterTank(n) ? n : "αηιmαl";
 })();
 const duelMe = (() => {
 	const id = new URLSearchParams(location.search).get("me") ?? "";

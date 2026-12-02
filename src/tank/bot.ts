@@ -750,8 +750,8 @@ const MASTERS: Record<
 	string,
 	{ style: Style; path: string[]; legend?: boolean }
 > = {
-	// レジェンドは、その戦車の世界記録を持つ人の名前（WRA の TOP100 と原作wikiより。2026年12月に調べた）
-	endless: {
+	// レジェンドは、その戦車の FFA の世界記録を持つ人の名前（WRA の記録表。Web Archive の2022年1月の写しより）
+	αηιmαl: {
 		style: "overlord",
 		path: ["sniper", "overseer", "overlord"],
 		legend: true,
@@ -761,7 +761,7 @@ const MASTERS: Record<
 		path: ["sniper", "overseer", "factory"],
 		legend: true,
 	},
-	Bela: {
+	Potatoboi: {
 		style: "normal",
 		path: ["twin", "triple", "penta"],
 		legend: true,

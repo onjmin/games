@@ -243,16 +243,16 @@ const BUILD: Record<string, string> = {
 
 /** 台本とレジェンドの組。[自分の戦車, 台本, 相手のレジェンド] */
 const CHECKS: [string, string, () => Script, string][] = [
-	["overlord", "chase600", () => chase(600), "endless"],
-	["overlord", "chase1000", () => chase(1000), "endless"],
-	["factory", "chase600+dodge", () => chase(600, true), "endless"],
-	["factory", "chase900+dodge", () => chase(900, true), "endless"],
-	["penta", "gunner900", () => gunner(900), "endless"],
-	["penta", "gunner300", () => gunner(300, false), "endless"],
+	["overlord", "chase600", () => chase(600), "αηιmαl"],
+	["overlord", "chase1000", () => chase(1000), "αηιmαl"],
+	["factory", "chase600+dodge", () => chase(600, true), "αηιmαl"],
+	["factory", "chase900+dodge", () => chase(900, true), "αηιmαl"],
+	["penta", "gunner900", () => gunner(900), "αηιmαl"],
+	["penta", "gunner300", () => gunner(300, false), "αηιmαl"],
 	["overlord", "chase600", () => chase(600), "Selfkiller"],
 	["overlord", "chase1000", () => chase(1000), "Selfkiller"],
-	["overlord", "chase600", () => chase(600), "Bela"],
-	["penta", "gunner600", () => gunner(600), "Bela"],
+	["overlord", "chase600", () => chase(600), "Potatoboi"],
+	["penta", "gunner600", () => gunner(600), "Potatoboi"],
 	["hybrid", "gunner600", () => gunner(600), "lagbreaker"],
 	["overlord", "chase600", () => chase(600), "lagbreaker"],
 	["overlord", "chase600", () => chase(600), "JASON"],
@@ -293,13 +293,13 @@ const KNOBS: Record<keyof Tune, [number, number, number]> = {
 
 /** レジェンド同士の組（どちらの向きでも戦わせる） */
 const PAIRS: [string, string][] = [
-	["endless", "endless"],
-	["endless", "Selfkiller"],
-	["endless", "Bela"],
-	["endless", "lagbreaker"],
-	["endless", "JASON"],
-	["Selfkiller", "Bela"],
-	["Bela", "lagbreaker"],
+	["αηιmαl", "αηιmαl"],
+	["αηιmαl", "Selfkiller"],
+	["αηιmαl", "Potatoboi"],
+	["αηιmαl", "lagbreaker"],
+	["αηιmαl", "JASON"],
+	["Selfkiller", "Potatoboi"],
+	["Potatoboi", "lagbreaker"],
 	["lagbreaker", "JASON"],
 ];
 
