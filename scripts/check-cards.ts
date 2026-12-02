@@ -7,8 +7,9 @@
 // 上限は職業ごとの許し幅。プラスの許し幅は数字だけのユニット向けで、効果つきは0まで（占いは占いのぶん+1）。
 // 攻撃が低い壁（攻撃 ≤ HP−3）は+1。代償つき（自分のリーダーへのダメージ・相手が引く）は+1（魔剣士は+2）。
 // 速攻の0.5点ぶんは見のがす。
+// 系統（kin）：トークン以外のユニットは系統が必須で、系統ごとの特徴（cards.ts の KIN）をもつこと。
 
-import { CARD_LIST } from "../src/hoshifuda/cards.ts";
+import { CARD_LIST, KIN } from "../src/hoshifuda/cards.ts";
 import type { CardDef } from "../src/hoshifuda/engine.ts";
 
 const KW_PT: Record<string, number> = { haste: 1.5, metal: 2 };
@@ -46,11 +47,55 @@ const shape = (c: CardDef): string | null => {
 	return null;
 };
 
+const kw = (c: CardDef, k: string): boolean => !!c.kw?.includes(k as never);
+const text = (c: CardDef): string => c.text ?? "";
+
+/** 系統の特徴をもっているか（cards.ts の KIN と同じ並び） */
+const KIN_TEST: Record<string, (c: CardDef) => boolean> = {
+	dragon: (c) => /召喚時：.*ダメージ/.test(text(c)),
+	bone: (c) => !!c.death,
+	corpse: (c) =>
+		!!c.death ||
+		/自分のリーダーに\d+ダメージ|味方ユニット1体を倒し/.test(text(c)),
+	wolf: (c) => /出す/.test(text(c)),
+	shishin: (c) => /回復/.test(text(c)),
+	baku: (c) => kw(c, "taunt"),
+	bird: (c) => kw(c, "haste"),
+	crow: (c) => /カードを\d+枚引く|ぬすむ/.test(text(c)),
+	bug: (c) => kw(c, "poison"),
+	snake: (c) => kw(c, "poison"),
+	spirit: (c) => !!c.play && /^召喚時：/.test(text(c)),
+	demon: (c) => /MP|コスト/.test(text(c)),
+	holy: (c) => /自分のリーダーを\d+回復/.test(text(c)),
+	rat: (c) => /ぬすむ/.test(text(c)),
+	giant: (c) => (c.atk ?? 0) + (c.hp ?? 0) >= c.cost * 2,
+	oni: (c) => !!c.onAttack || kw(c, "haste") || kw(c, "snipe"),
+	goblin: (c) => kw(c, "haste") || /\+\d+\/\+\d+/.test(text(c)),
+	charge: (c) => kw(c, "haste"),
+	chimera: (c) => kw(c, "haste"),
+	golem: (c) => kw(c, "taunt"),
+	caravan: (c) => /道具/.test(text(c)),
+	plant: (c) => !!c.turnEnd && /回復/.test(text(c)),
+	vampire: (c) => /自分のリーダーを\d+回復/.test(text(c)),
+	caster: (c) => /ダメージ/.test(text(c)),
+	star: (c) => /占い/.test(text(c)),
+	yokai: (c) => !!c.onSpell || kw(c, "double"),
+	none: () => true,
+};
+for (const k of Object.keys(KIN))
+	if (!KIN_TEST[k]) throw new Error(`KIN_TEST に ${k} がない`);
+
 const bad: string[] = [];
 const skipped: string[] = [];
 for (const c of CARD_LIST) {
 	if (c.type !== "unit" || c.token) continue;
 	const tag = `${c.name}（${c.id}）${c.cost}コスト ${c.atk}/${c.hp}`;
+	if (!c.kin || !KIN[c.kin])
+		bad.push(`${tag}：系統（kin）がない。cards.ts の KIN から選ぶ`);
+	else if (!KIN_TEST[c.kin](c))
+		bad.push(
+			`${tag}：系統「${KIN[c.kin].name}」の特徴（${KIN[c.kin].trait}）がない`,
+		);
 	if (c.ratioOk) {
 		skipped.push(`${tag}：${c.ratioOk}`);
 		continue;
@@ -79,11 +124,18 @@ if (skipped.length) {
 	for (const s of skipped) console.log(`  ${s}`);
 }
 if (bad.length) {
-	console.error("マナレシオか職業の特徴にあっていないカード：");
+	console.error("マナレシオ・職業・系統の特徴にあっていないカード：");
 	for (const b of bad) console.error(`  ${b}`);
 	console.error(
-		"数字を直すか、わざとなら ratioOk に理由を書く（基準は src/hoshifuda/RESEARCH.md）",
+		"数字や効果を直す。マナレシオをわざと外すときだけ ratioOk に理由を書く（基準は src/hoshifuda/RESEARCH.md）",
 	);
 	process.exit(1);
 }
-console.log("カードのマナレシオ：OK");
+const byKin = new Map<string, string[]>();
+for (const c of CARD_LIST)
+	if (c.kin && c.kin !== "none")
+		byKin.set(c.kin, [...(byKin.get(c.kin) ?? []), c.name]);
+if (process.argv.includes("--kin"))
+	for (const [k, names] of byKin)
+		console.log(`${KIN[k].name}（${KIN[k].trait}）：${names.join("・")}`);
+console.log("カードのマナレシオと系統：OK");

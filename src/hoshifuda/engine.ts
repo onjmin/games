@@ -42,6 +42,18 @@ export const KW_NAME: Record<Kw, string> = {
 	metal: "メタルボディ",
 };
 
+/** 盤面のユニットにつけるキーワードのアイコン */
+export const KW_ICON: Record<Kw, string> = {
+	taunt: "🛡️",
+	haste: "💨",
+	pierce: "🔱",
+	snipe: "🎯",
+	double: "⚔️",
+	stealth: "👻",
+	poison: "🧪",
+	metal: "🔩",
+};
+
 export const KW_HELP: Record<Kw, string> = {
 	taunt: "前列にいる間、相手はにおうだちのユニットしか攻撃できない",
 	haste: "出したターンに攻撃できる",
@@ -113,6 +125,8 @@ export interface CardDef {
 	onSpell?: Effect;
 	/** CPUの見つもりに足す値（毎ターンの効果など） */
 	aiValue?: number;
+	/** 系統（見た目の似たモンスターのなかま。cards.ts の KIN）。トークン以外のユニットは必須 */
+	kin?: string;
 	/** マナレシオの基準をわざと外す理由（scripts/check-cards.ts がこのカードを調べない） */
 	ratioOk?: string;
 	/** オリカの絵・大きな絵・召喚ボイス（外部URLか data: URI） */

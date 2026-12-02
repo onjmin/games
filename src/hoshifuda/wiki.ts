@@ -5,6 +5,7 @@ import { CARD_LIST, LEADERS, SKILLS } from "./cards";
 import {
 	type CardDef,
 	KW_HELP,
+	KW_ICON,
 	KW_NAME,
 	type Kw,
 	MAX_MANA,
@@ -27,6 +28,7 @@ import {
 	cardText,
 	clsColor,
 	compareCards,
+	EFFECT_MARKS,
 	esc,
 	sortBarHtml,
 	typeName,
@@ -118,8 +120,11 @@ const WORDS: [string, string][] = [
 
 const kwHtml = () =>
 	`<h3>キーワード</h3><dl class="kw-list">${(Object.keys(KW_NAME) as Kw[])
-		.map((k) => `<dt>${KW_NAME[k]}</dt><dd>${esc(KW_HELP[k])}</dd>`)
+		.map(
+			(k) => `<dt>${KW_ICON[k]} ${KW_NAME[k]}</dt><dd>${esc(KW_HELP[k])}</dd>`,
+		)
 		.join("")}</dl>
+	<h3>効果のアイコン</h3><p>場のユニットには、キーワードのほかに効果の種類のアイコンもつく。</p><dl class="kw-list">${EFFECT_MARKS.map((e) => `<dt>${e.icon} ${e.name}</dt><dd>${esc(e.help)}</dd>`).join("")}</dl>
 	<h3>カードの言葉</h3><dl class="kw-list">${WORDS.map(([w, h]) => `<dt>${w}</dt><dd>${h}</dd>`).join("")}</dl>`;
 
 const leaderHtml = () =>

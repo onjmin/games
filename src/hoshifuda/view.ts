@@ -4,7 +4,14 @@
 
 import { artImg } from "./art";
 import { leaderOf } from "./cards";
-import { type CardDef, KW_HELP, KW_NAME, type Unit } from "./engine";
+import {
+	type CardDef,
+	KW_HELP,
+	KW_ICON,
+	KW_NAME,
+	type Kw,
+	type Unit,
+} from "./engine";
 
 export const esc = (s: string): string =>
 	s.replace(
@@ -67,6 +74,54 @@ export const bigCardHtml = (d: CardDef, cost = d.cost): string => {
 	</div>`;
 };
 
+/** 効果の種類のアイコン（盤面のユニットにつける） */
+export const EFFECT_MARKS: {
+	icon: string;
+	name: string;
+	help: string;
+	has: (d: CardDef) => boolean;
+}[] = [
+	{
+		icon: "💀",
+		name: "死亡時",
+		help: "倒れたときに効果が起きる",
+		has: (d) => !!d.death,
+	},
+	{
+		icon: "⚡",
+		name: "攻撃時",
+		help: "攻撃するたびに効果が起きる",
+		has: (d) => !!d.onAttack,
+	},
+	{
+		icon: "♾️",
+		name: "常在",
+		help: "場にいるあいだ、ターン終了時や特技を使ったときなどに効果が起きる",
+		has: (d) => !!(d.turnEnd || d.turnStart || d.onSpell),
+	},
+];
+
+const mark = (icon: string, name: string, cls: string): string =>
+	`<i class="mk ${cls}" title="${name}" aria-label="${name}">${icon}</i>`;
+
+/** 盤面のユニットのアイコン（キーワードと、死亡時・攻撃時・常在の効果） */
+export const unitMarksHtml = (d: CardDef, u: Unit): string =>
+	u.silenced
+		? ""
+		: [
+				...u.kw.map((k) => mark(KW_ICON[k], KW_NAME[k], `mk-${k}`)),
+				...EFFECT_MARKS.filter((e) => e.has(d)).map((e) =>
+					mark(e.icon, e.name, "mk-fx"),
+				),
+			].join("");
+
+const kwHelp = (k: Kw): string =>
+	`<p><b>${KW_ICON[k]} ${KW_NAME[k]}</b>${esc(KW_HELP[k])}</p>`;
+const fxHelp = (d: CardDef): string =>
+	EFFECT_MARKS.filter((e) => e.has(d))
+		.map((e) => `<p><b>${e.icon} ${e.name}</b>${esc(e.help)}</p>`)
+		.join("");
+
 /** 場のユニットの詳しい中身（タップで出す）：今の攻撃・体力のカードと、状態・キーワードの説明 */
 export const unitPeekHtml = (d: CardDef, u: Unit, enemy: boolean): string => {
 	const r = d.rarity ?? "N";
@@ -88,9 +143,7 @@ export const unitPeekHtml = (d: CardDef, u: Unit, enemy: boolean): string => {
 		u.atk !== d.atk || u.maxHp !== d.hp
 			? `<p class="pk-base">元の攻撃${d.atk ?? 0}・体力${d.hp ?? 0}</p>`
 			: "";
-	const helps = kw
-		.map((k) => `<p><b>${KW_NAME[k]}</b>${esc(KW_HELP[k])}</p>`)
-		.join("");
+	const helps = kw.map(kwHelp).join("") + (u.silenced ? "" : fxHelp(d));
 	const hpCls = u.hp < u.maxHp ? " hurt" : u.maxHp > (d.hp ?? 0) ? " up" : "";
 	return `<div class="unit-peek">
 		<div class="card big t-unit r-${r}${d.legend ? " legend" : ""}" style="--cc:${clsColor(d)}">
@@ -181,6 +234,4 @@ export const bindSort = (root: HTMLElement, redraw: () => void): void => {
 
 /** カードのキーワードの説明（詳しい中身の横に出す） */
 export const kwHelpHtml = (d: CardDef): string =>
-	(d.kw ?? [])
-		.map((k) => `<p><b>${KW_NAME[k]}</b>${esc(KW_HELP[k])}</p>`)
-		.join("");
+	(d.kw ?? []).map(kwHelp).join("") + (d.type === "unit" ? fxHelp(d) : "");

@@ -54,6 +54,7 @@ import {
 	clsColor,
 	esc,
 	typeName,
+	unitMarksHtml,
 	unitPeekHtml,
 } from "./view";
 import { renderWiki } from "./wiki";
@@ -472,10 +473,7 @@ const unitHtml = (
 	]
 		.filter(Boolean)
 		.join(" ");
-	const marks = u.kw
-		.filter((k) => !u.silenced && k !== "taunt" && k !== "stealth")
-		.map((k) => `<i>${KW_NAME[k]}</i>`)
-		.join("");
+	const marks = unitMarksHtml(d, u);
 	return `<div class="${cls}" ${ref} style="--cc:${clsColor(d)};--bob:${(i * 0.37) % 1}s">
 		<span class="u-art">${artImg(u.id, "u-img")}</span>
 		<span class="u-name">${esc(d.name)}</span>

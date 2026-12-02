@@ -737,21 +737,35 @@ select {
 	text-overflow: ellipsis;
 	padding: 0 3px 4px;
 }
+/* キーワードと効果の種類のアイコン（名前のすぐ上に並べる） */
 .u-marks {
 	position: absolute;
-	top: 1px;
-	left: 2px;
-	right: 2px;
+	bottom: 15px;
+	left: 4px;
+	right: 4px;
 	display: flex;
-	flex-wrap: wrap;
+	flex-wrap: wrap-reverse;
+	justify-content: center;
 	gap: 1px;
+	z-index: 2;
+	pointer-events: none;
 }
-.u-marks i {
+.u-marks .mk {
 	font-style: normal;
-	font-size: 0.5rem;
-	background: #000a;
-	border-radius: 3px;
-	padding: 0 2px;
+	font-size: 0.78rem;
+	line-height: 1;
+	width: 21px;
+	height: 21px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 50%;
+	background: radial-gradient(circle at 40% 35%, #3a3460, #120f24);
+	border: 1px solid #ffffff55;
+	box-shadow: 0 1px 0 #000a;
+}
+.u-marks .mk-fx {
+	border-color: #ffd76a99;
 }
 .u-atk,
 .u-hp,
