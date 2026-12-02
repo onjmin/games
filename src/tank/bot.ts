@@ -597,8 +597,40 @@ const BRAVE: Partial<Record<Quirk, number>> = {
 	camper: 0.8,
 };
 
+/**
+ * レジェンドの立ち回りの数字。scripts/tank-train.ts（pnpm tank-train tune）でCPU同士を戦わせて選ぶ
+ */
+export const TUNE = {
+	/** 弾よけの重み（回りこみより優先する強さ） */
+	dodgeK: 2.5,
+	/** ドローン使い：敵のドローンの群れがこの距離まで来たら逃げる */
+	kite: 380,
+	/** ドローン使い：敵がドローン使いのときの間合い */
+	vsDrone: 560,
+	/** ドローン使い：弾を撃つ敵への間合い（敵の射程にこれを足す。上限は prefMax） */
+	prefAdd: 150,
+	prefMax: 1300,
+	/** Overlord：敵が Factory のときの間合いと、子分から逃げはじめる距離 */
+	prefMinion: 1000,
+	kiteMinion: 800,
+	/** Factory：敵がドローン使いのときの間合いと、逃げはじめる距離 */
+	facPref: 1100,
+	facKite: 700,
+	/** 逃げるときに壁から中央へ戻りはじめる近さ（端を1）と、戻る強さ */
+	wallNear: 0.6,
+	wallPush: 8,
+	/** そろえたドローンで突っこみ続けるフレーム数 */
+	dive: 300,
+	/** 弾の戦車：敵のドローンがこの距離に入ったら、本体より先に撃ち落とす（0で撃たない） */
+	gunR: 450,
+};
+export type Tune = typeof TUNE;
+/** CPUごとに数字を変えるとき（tank-train） */
+export const presetTune = new WeakMap<Tank, Tune>();
+
 class Brain {
 	plan: Plan;
+	tune: Tune = TUNE;
 	/** 個性 */
 	quirk: Quirk = "none";
 	/** いたい場所と、そこから離れてよい距離（芋・巣・ついていく相手） */
@@ -1027,6 +1059,22 @@ const aim = (t: Tank, br: Brain, x: number, y: number): number => {
 	return Math.abs(wrap(want - br.aimA));
 };
 
+/** いちばん近い敵のドローン（r より遠ければ null） */
+const nearDrone = (t: Tank, w: World, r: number): Shot | null => {
+	let best: Shot | null = null;
+	let bd = r;
+	for (const b of w.near(t.x, t.y, r)) {
+		if (!(b instanceof Shot) || b.dead || !b.droneLike || b.team === t.team)
+			continue;
+		const d = Math.hypot(b.x - t.x, b.y - t.y);
+		if (d < bd) {
+			bd = d;
+			best = b;
+		}
+	}
+	return best;
+};
+
 /**
  * 人の画面に映る広さの半分（横, 縦）。16:9 の画面で、main.ts のカメラの式
  * （ズーム = 0.55 / 視野 × 画面の大きさ / UNIT）から出す
@@ -1124,6 +1172,7 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 		br = new Brain(p, style, !!m, m?.path);
 		br.quirk = q;
 		br.legend = !!m?.legend;
+		br.tune = presetTune.get(t) ?? TUNE;
 		brains.set(t, br);
 		grow(t, br, true);
 		br.aimA = t.angle;
@@ -1244,21 +1293,27 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 						t.drones < t.maxDrones() * 0.5
 							? 950
 							: e.def.drones
-								? 560
+								? br.legend
+									? br.tune.vsDrone
+									: 560
 								: br.legend
-									? Math.min(1300, Math.max(700, range(e) + 150))
+									? Math.min(
+											br.tune.prefMax,
+											Math.max(700, range(e) + br.tune.prefAdd),
+										)
 									: 700;
 				// レジェンド：子分（Factory）は近くで撃たれると一気に削られるので、遠くに置く
 				const minions =
 					br.legend && e.def.barrels.some((b) => b.kind === "minion");
-				if (minions && br.style === "overlord" && t.def.drones) pref = 1000;
+				if (minions && br.style === "overlord" && t.def.drones)
+					pref = br.tune.prefMinion;
 				// レジェンドのFactory：子分は遅いので、本体は遠くに置いて子分だけで攻め、
 				// 相手のドローンが来たら早めに逃げる（本体を直接ねらわれると弱い）
 				const factory =
 					br.legend &&
 					!!e.def.drones &&
 					t.def.barrels.some((b) => b.kind === "minion");
-				if (factory && br.style === "overlord") pref = 1100;
+				if (factory && br.style === "overlord") pref = br.tune.facPref;
 				const radial = clamp((d - pref) / 160, -1, 1);
 				mx = ux * radial - uy * br.strafe * P.strafe;
 				my = uy * radial + ux * br.strafe * P.strafe;
@@ -1281,7 +1336,14 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 				const sw = br.swarm;
 				if (br.style === "overlord" && t.def.drones && sw) {
 					const sd = Math.hypot(sw.x - t.x, sw.y - t.y) || 1;
-					if (sd < (minions ? 800 : factory ? 700 : 380)) {
+					const kr = minions
+						? br.tune.kiteMinion
+						: factory
+							? br.tune.facKite
+							: br.legend
+								? br.tune.kite
+								: 380;
+					if (sd < kr) {
 						const ax = (t.x - sw.x) / sd;
 						const ay = (t.y - sw.y) / sd;
 						mx = ax * 0.75 - ay * br.strafe * 0.65;
@@ -1292,10 +1354,11 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 							mx = ax * 0.75 - ay * side;
 							my = ay * 0.75 + ax * side;
 							const near = Math.max(Math.abs(t.x), Math.abs(t.y)) / w.size;
-							if (near > 0.6) {
+							const { wallNear: wn, wallPush: wp } = br.tune;
+							if (near > wn) {
 								const c = Math.hypot(t.x, t.y) || 1;
-								mx -= (t.x / c) * (near - 0.6) * 8;
-								my -= (t.y / c) * (near - 0.6) * 8;
+								mx -= (t.x / c) * (near - wn) * wp;
+								my -= (t.y / c) * (near - wn) * wp;
 							}
 						}
 					}
@@ -1315,7 +1378,16 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 							: droneAttack(t, e, br, w);
 				else {
 					const p = br.master ? predict(t, br) : guess(t, br, mainSpeed(t));
-					if (big && ready) {
+					// レジェンド：ドローン使いには、近づいたドローンを先に撃ち落とす
+					const dr =
+						br.legend && e.def.drones && br.tune.gunR > 0
+							? nearDrone(t, w, br.tune.gunR)
+							: null;
+					if (dr) {
+						const T = Math.hypot(dr.x - t.x, dr.y - t.y) / mainSpeed(t);
+						const err = aim(t, br, dr.x + dr.vx * T, dr.y + dr.vy * T);
+						fire = err < 0.15;
+					} else if (big && ready) {
 						// 温存した一発は、よけきれないとき・詰められたとき・弱った相手にだけ撃つ。
 						// それまでは狙いを少しずらしておき（フェイント）、撃つ直前に向ける
 						const slack = e.hp / e.maxHp < 0.4 ? 1.5 : 1;
@@ -1469,7 +1541,7 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 
 	// 弾をよける（見直したときに気づいた弾だけ）
 	// レジェンドは回りこみより弾よけを優先する（遠くからの流れ弾で少しずつ削られないように）
-	const dk = br.legend ? 2.5 : 1.1;
+	const dk = br.legend ? br.tune.dodgeK : 1.1;
 	mx += br.dodgeX * dk;
 	my += br.dodgeY * dk;
 
@@ -2133,7 +2205,7 @@ const strike = (
 		return true;
 	}
 	if (n >= t.maxDrones() - 1) {
-		br.diveT = 300;
+		br.diveT = br.tune.dive;
 		aim(t, br, at.x, at.y);
 		return true;
 	}

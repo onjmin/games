@@ -1,9 +1,16 @@
 // タンクのレジェンドを、ブラウザなしで1対1で何度も戦わせて強さを調べる。
-//   pnpm tank-train check [試合数]
+//   pnpm tank-train check [試合数]       台本との勝ち率を出す
+//   pnpm tank-train tune [回数] [試合数]  CPU同士と台本で戦わせて、レジェンドの数字（bot.ts の TUNE）を選ぶ
 // 訓練場（?duel）と同じ条件（Lv45・広さ1400・左右600から・球を出しきって始める）で戦う。
 // 相手役は、人の動きをまねた簡単な台本（scripted）か、別のレジェンド。
 
-import { botThink, masterTank } from "../src/tank/bot";
+import {
+	botThink,
+	masterTank,
+	presetTune,
+	TUNE,
+	type Tune,
+} from "../src/tank/bot";
 import { scoreFor, UNIT } from "../src/tank/stats";
 import { Shot, Tank, World } from "../src/tank/world";
 
@@ -26,7 +33,22 @@ export interface Side {
 	build?: string;
 	/** 台本（なければレジェンドのCPU） */
 	script?: Script;
+	/** CPUの数字（省くといまの TUNE） */
+	tune?: Tune;
 }
+
+/** 乱数を決まった並びにする（同じ seed なら同じ試合の流れになり、数字の差だけを比べられる） */
+const realRandom = Math.random;
+const seeded = (seed: number): void => {
+	let a = seed >>> 0;
+	Math.random = () => {
+		a = (a + 0x6d2b79f5) >>> 0;
+		let t = a;
+		t = Math.imul(t ^ (t >>> 15), t | 1);
+		t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+		return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+	};
+};
 
 /** 1試合。a が勝てば 1、b が勝てば 0、引き分け・時間切れは 0.5 */
 export const round = (a: Side, b: Side, limit = 60 * 60): number => {
@@ -40,6 +62,7 @@ export const round = (a: Side, b: Side, limit = 60 * 60): number => {
 			for (let i = 0; i < 8; i++)
 				for (let k = 0; k < +s.build[i]; k++) t.addStat(i);
 		t.hp = t.maxHp;
+		if (s.tune) presetTune.set(t, s.tune);
 		w.spawnTank(t);
 		t.x = x;
 		t.y = 0;
@@ -101,10 +124,16 @@ const look = (me: Tank, op: Tank, s: Seen): void => {
 };
 
 /** n 試合して a の [勝ち率, 引き分け・時間切れの割合] */
-export const rate = (a: Side, b: Side, n: number): [number, number] => {
+export const rate = (
+	a: Side,
+	b: Side,
+	n: number,
+	seed = 0,
+): [number, number] => {
 	let s = 0;
 	let d = 0;
 	for (let i = 0; i < n; i++) {
+		if (seed) seeded(seed + i * 7919);
 		const r = round(a, b);
 		s += r;
 		if (r === 0.5) d++;
@@ -243,5 +272,118 @@ const check = (n: number): void => {
 	}
 };
 
+// ───────── 数字を選ぶ（山登り） ─────────
+
+/** 動かす数字と、1回で動かす幅・下限・上限 */
+const KNOBS: Record<keyof Tune, [number, number, number]> = {
+	dodgeK: [0.5, 0.5, 5],
+	kite: [60, 0, 800],
+	vsDrone: [80, 300, 1200],
+	prefAdd: [60, -200, 500],
+	prefMax: [100, 800, 1800],
+	prefMinion: [100, 600, 1500],
+	kiteMinion: [100, 300, 1200],
+	facPref: [100, 600, 1500],
+	facKite: [100, 300, 1200],
+	wallNear: [0.05, 0.4, 0.9],
+	wallPush: [2, 0, 16],
+	dive: [60, 60, 600],
+	gunR: [60, 0, 800],
+};
+
+/** レジェンド同士の組（どちらの向きでも戦わせる） */
+const PAIRS: [string, string][] = [
+	["endless", "endless"],
+	["endless", "Selfkiller"],
+	["endless", "Bela"],
+	["endless", "lagbreaker"],
+	["endless", "JASON"],
+	["Selfkiller", "Bela"],
+	["Bela", "lagbreaker"],
+	["lagbreaker", "JASON"],
+];
+
+/**
+ * 数字 t の強さ。台本に勝つ割合と、いまの一番（champ）に勝つ割合の平均。
+ * 同じ seed で戦うので、champ 自身なら同士討ちの部分はちょうど半分になる
+ */
+const score = (t: Tune, champ: Tune, n: number): [number, number] => {
+	let vs = 0;
+	let k = 0;
+	for (const [tank, , sc, legend] of CHECKS) {
+		vs +=
+			1 -
+			rate(
+				{ name: "script", tank, build: BUILD[tank], script: sc() },
+				{ name: legend, tune: t },
+				n,
+				1000 + k * 100,
+			)[0];
+		k++;
+	}
+	vs /= CHECKS.length;
+	let self = 0;
+	let j = 0;
+	for (const [x, y] of PAIRS) {
+		self += rate(
+			{ name: x, tune: t },
+			{ name: y, tune: champ },
+			n,
+			50000 + j * 100,
+		)[0];
+		self +=
+			1 -
+			rate(
+				{ name: y, tune: champ },
+				{ name: x, tune: t },
+				n,
+				60000 + j * 100,
+			)[0];
+		j++;
+	}
+	self /= PAIRS.length * 2;
+	return [vs, self];
+};
+
+const tune = (iters: number, n: number): void => {
+	let champ: Tune = { ...TUNE };
+	const [v0] = score(champ, champ, n);
+	let best = (v0 + 0.5) / 2;
+	console.log(
+		`はじめ：台本 ${(v0 * 100).toFixed(1)}%  点 ${(best * 100).toFixed(1)}`,
+	);
+	const keys = Object.keys(KNOBS) as (keyof Tune)[];
+	for (let i = 0; i < iters; i++) {
+		const next = { ...champ };
+		const moved: string[] = [];
+		const m = Math.random() < 0.5 ? 1 : 2;
+		for (let q = 0; q < m; q++) {
+			const key = keys[Math.floor(realRandom() * keys.length)];
+			const [step, lo, hi] = KNOBS[key];
+			const v = Math.max(
+				lo,
+				Math.min(hi, next[key] + (realRandom() < 0.5 ? -step : step)),
+			);
+			next[key] = Math.round(v * 100) / 100;
+			moved.push(`${key}=${next[key]}`);
+		}
+		const [v, self] = score(next, champ, n);
+		const sc = (v + self) / 2;
+		const ok = sc > best + 0.01;
+		console.log(
+			`${String(i + 1).padStart(3)} ${moved.join(" ").padEnd(34)} 台本 ${(v * 100).toFixed(1)}% 対一番 ${(self * 100).toFixed(1)}% 点 ${(sc * 100).toFixed(1)} ${ok ? "← 採用" : ""}`,
+		);
+		if (ok) {
+			champ = next;
+			// 一番が変わったら、新しい一番どうしで点を測りなおす
+			best = (score(champ, champ, n)[0] + 0.5) / 2;
+		}
+	}
+	console.log("いちばんの数字：");
+	console.log(JSON.stringify(champ, null, "	"));
+};
+
 const cmd = process.argv[2];
 if (cmd === "check") check(Number(process.argv[3] ?? 100));
+if (cmd === "tune")
+	tune(Number(process.argv[3] ?? 40), Number(process.argv[4] ?? 20));
