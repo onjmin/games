@@ -742,6 +742,8 @@ const duelRound = () => {
 	me.x = -600 * side;
 	op.x = 600 * side;
 	me.y = op.y = 0;
+	// 訓練場は最初から無敵なし
+	me.shield = op.shield = 0;
 	duelOp = op;
 	duelEndAt = -1;
 	cam.x = me.x;

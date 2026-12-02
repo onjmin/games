@@ -1349,7 +1349,7 @@ export class World {
 		const fire = t.firing || t.autoFire;
 		if (t.shield > 0) {
 			t.shield--;
-			if ((fire || t.repel) && !t.bot && this.frame - t.bornAt > 30)
+			if ((fire || t.repel) && this.frame - t.bornAt > 30)
 				t.shield = 0;
 		}
 
