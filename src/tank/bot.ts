@@ -1217,6 +1217,21 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 				const radial = clamp((d - pref) / 160, -1, 1);
 				mx = ux * radial - uy * br.strafe * P.strafe;
 				my = uy * radial + ux * br.strafe * P.strafe;
+				// レジェンド：壁や角に追いつめられないよう、相手のまわりを中央寄りの向きへ回る
+				if (br.legend && t.def.drones && !e.def.drones) {
+					const S = w.size;
+					const near = Math.max(Math.abs(t.x), Math.abs(t.y)) / S;
+					// 中央へ向かう側へ回る
+					const side = -uy * -t.x + ux * -t.y >= 0 ? 1 : -1;
+					const k = near > 0.55 ? 1 : 0.7;
+					mx = ux * radial * 0.8 - uy * side * k;
+					my = uy * radial * 0.8 + ux * side * k;
+					if (near > 0.75) {
+						const c = Math.hypot(t.x, t.y) || 1;
+						mx -= (t.x / c) * (near - 0.75) * 4;
+						my -= (t.y / c) * (near - 0.75) * 4;
+					}
+				}
 				// ドローン使いの達人：敵のドローンが本体に迫ったら、群れから横へ逃げて当たる数を減らす
 				const sw = br.swarm;
 				if (br.style === "overlord" && t.def.drones && sw) {
