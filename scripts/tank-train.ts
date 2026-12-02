@@ -234,7 +234,7 @@ export const gunner = (dist: number, dodge = true): Script => {
 
 /** 人の強化（訓練場で使ったもの） */
 const BUILD: Record<string, string> = {
-	overlord: "23077707",
+	overlord: "02377707",
 	factory: "11277744",
 	penta: "22077771",
 	hybrid: "04077744",

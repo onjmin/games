@@ -365,8 +365,8 @@ const PLANS: Plan[] = [
 	},
 	{
 		path: ["sniper", "overseer", "overlord"],
-		build: [0, 2, 0, 7, 7, 7, 5, 5],
-		order: [3, 5, 4, 7, 6, 1, 0, 2],
+		build: [0, 2, 0, 7, 7, 7, 7, 3],
+		order: [3, 5, 4, 6, 7, 1, 0, 2],
 		dist: 520,
 		weight: 2,
 	},
@@ -386,9 +386,9 @@ const PLANS: Plan[] = [
 	},
 	{
 		path: ["sniper", "overseer", "factory"],
-		// 子分は遅く、Overlord のドローンに先に本体へ届かれやすいので、装填より体力に振る
-		build: [0, 5, 2, 7, 7, 7, 0, 5],
-		order: [3, 5, 4, 1, 7, 2, 6, 0],
+		// 装填で子分の弾の数と子分の出る速さが上がる。体力に振るより、弾の流れで敵のドローンを削るほうが強い（原作wiki）
+		build: [0, 0, 0, 7, 7, 7, 7, 5],
+		order: [6, 3, 5, 4, 7, 1, 0, 2],
 		dist: 520,
 		weight: 1,
 	},
