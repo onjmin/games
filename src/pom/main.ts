@@ -75,6 +75,10 @@ const emptySave = (): Save => ({
 const isAbility = (v: unknown): v is Ability =>
 	typeof v === "string" && (ABILITIES as readonly string[]).includes(v);
 
+/** 4-1 に剣士の広場（24マス）を足したので、それより右のたねの古いキーを読みかえる */
+const movedSeed = (id: string, k: string): string =>
+	id === "4-1" && k === "0:119:10" ? "0:143:10" : k;
+
 const readSave = (): Save => {
 	try {
 		const s = JSON.parse(
@@ -89,7 +93,7 @@ const readSave = (): Save => {
 				: [];
 		for (const id of strs(s.clear)) if (ids.has(id)) e.clear.push(id);
 		for (const id of ids) {
-			e.seeds[id] = strs(s.seeds?.[id]);
+			e.seeds[id] = strs(s.seeds?.[id]).map((k) => movedSeed(id, k));
 			e.best[id] = Number(s.best?.[id]) || 0;
 		}
 		for (const k of GAME_ORDER) {

@@ -132,7 +132,7 @@ const SRC: AreaSrc[] = [
 		game: "kazan",
 		mids: [
 			[1, 0, 72, 12, "brazier"],
-			[1, 0, 4, 12, "kenshi"],
+			[0, 0, 92, 12, "kenshi"],
 		],
 		peek: [0, 0, 30],
 	},
