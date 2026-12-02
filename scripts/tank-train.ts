@@ -234,7 +234,7 @@ export const gunner = (dist: number, dodge = true): Script => {
 
 /** 人の強化（訓練場で使ったもの） */
 const BUILD: Record<string, string> = {
-	overlord: "70077705",
+	overlord: "23077707",
 	factory: "11277744",
 	penta: "22077771",
 	hybrid: "04077744",
@@ -251,6 +251,9 @@ const CHECKS: [string, string, () => Script, string][] = [
 	["penta", "gunner300", () => gunner(300, false), "αηιmαl"],
 	["overlord", "chase600", () => chase(600), "Selfkiller"],
 	["overlord", "chase1000", () => chase(1000), "Selfkiller"],
+	// 遠くから一方的にドローンを当てる人（訓練場で多かった勝ち方）
+	["overlord", "chase1400+dodge", () => chase(1400, true), "αηιmαl"],
+	["overlord", "chase1400+dodge", () => chase(1400, true), "Selfkiller"],
 	["overlord", "chase600", () => chase(600), "Potatoboi"],
 	["penta", "gunner600", () => gunner(600), "Potatoboi"],
 	["hybrid", "gunner600", () => gunner(600), "lagbreaker"],
@@ -324,21 +327,12 @@ const score = (t: Tune, champ: Tune, n: number): [number, number] => {
 	vs /= CHECKS.length;
 	let self = 0;
 	let j = 0;
+	// t と champ を入れかえて同じ seed で戦わせる。champ 自身ならちょうど半分になる
 	for (const [x, y] of PAIRS) {
-		self += rate(
-			{ name: x, tune: t },
-			{ name: y, tune: champ },
-			n,
-			50000 + j * 100,
-		)[0];
+		const seed = 50000 + j * 100;
+		self += rate({ name: x, tune: t }, { name: y, tune: champ }, n, seed)[0];
 		self +=
-			1 -
-			rate(
-				{ name: y, tune: champ },
-				{ name: x, tune: t },
-				n,
-				60000 + j * 100,
-			)[0];
+			1 - rate({ name: x, tune: champ }, { name: y, tune: t }, n, seed)[0];
 		j++;
 	}
 	self /= PAIRS.length * 2;
