@@ -93,11 +93,10 @@ body.dead #hud > :not(#board) {
 	gap: 6px;
 	align-items: center;
 	height: 19px;
-	margin-top: 3px;
-	padding: 0 6px;
+	margin-top: 5px;
+	padding: 0 6px 0 2px;
 	border-radius: 10px;
 	font-size: 12px;
-	overflow: hidden;
 	background: #ffffff0d;
 }
 #board li::before {
@@ -109,10 +108,12 @@ body.dead #hud > :not(#board) {
 	opacity: 0.35;
 	border-radius: 10px;
 }
+/* 原作：機体アイコンはバーより大きく、上下にはみ出す */
 #board li .ic {
 	position: relative;
-	width: 16px;
-	height: 16px;
+	width: 28px;
+	height: 28px;
+	margin: -5px -4px -5px -6px;
 	flex: none;
 }
 #board li .n {
@@ -800,6 +801,10 @@ body.drone #b-repel {
 	#board li {
 		height: 16px;
 		font-size: 10px;
+	}
+	#board li .ic {
+		width: 22px;
+		height: 22px;
 	}
 	#board li:nth-child(n + 6) {
 		display: none;

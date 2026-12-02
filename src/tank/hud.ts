@@ -31,7 +31,7 @@ const iconUrl = (def: TankDef, color: string): string => {
 	const k = `${def.id}|${color}`;
 	let u = icons.get(k);
 	if (!u) {
-		u = tankIcon(def, 16, color).toDataURL();
+		u = tankIcon(def, 28, color).toDataURL();
 		icons.set(k, u);
 	}
 	return u;
