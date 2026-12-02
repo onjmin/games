@@ -35,6 +35,7 @@ import { se } from "./sound";
 import { ALL_STAGES, AREAS, RUSH, type StageDef, seedKeys } from "./stages";
 import { FONT, text } from "./text";
 import { type Carry, roundRect, World } from "./world";
+import { AREA_NAME, drawLand, LOOKS } from "./worldMap";
 
 const SAVE_KEY = "games:pom:save2";
 
@@ -272,16 +273,18 @@ interface MapNode {
 /** 点の並び：0〜2ステージ・3ボス・4ミニゲーム・5おまけ・6剣士の道場（エリア5だけ） */
 const nodesOf = (a: number): MapNode[] => {
 	const ar = AREAS[a];
+	const P = LOOKS[a].pts;
+	const at = (i: number) => ({ x: P[i][0], y: P[i][1] });
 	const ns: MapNode[] = [
-		{ kind: "stage", st: ar.stages[0], x: 46, y: 124, n: 1 },
-		{ kind: "stage", st: ar.stages[1], x: 110, y: 100, n: 2 },
-		{ kind: "stage", st: ar.stages[2], x: 176, y: 122, n: 3 },
-		{ kind: "boss", st: ar.boss, x: 272, y: 98, n: 0 },
-		{ kind: "game", st: null, x: 92, y: 152, n: 0 },
-		{ kind: "ex", st: ar.ex, x: 220, y: 66, n: 0 },
+		{ kind: "stage", st: ar.stages[0], ...at(0), n: 1 },
+		{ kind: "stage", st: ar.stages[1], ...at(1), n: 2 },
+		{ kind: "stage", st: ar.stages[2], ...at(2), n: 3 },
+		{ kind: "boss", st: ar.boss, ...at(3), n: 0 },
+		{ kind: "game", st: null, ...at(4), n: 0 },
+		{ kind: "ex", st: ar.ex, ...at(5), n: 0 },
 	];
-	if (ar.rival) ns.push({ kind: "rival", st: ar.rival, x: 146, y: 56, n: 0 });
-	if (ar.final) ns.push({ kind: "final", st: ar.final, x: 290, y: 52, n: 0 });
+	if (ar.rival) ns.push({ kind: "rival", st: ar.rival, ...at(6), n: 0 });
+	if (ar.final) ns.push({ kind: "final", st: ar.final, ...at(7), n: 0 });
 	return ns;
 };
 
@@ -344,11 +347,42 @@ const startGame = (kind: GameKind): void => {
 	go("game");
 };
 
+/** エリアを移るあいだ（前の地図が流れ出て、次の地図が流れこむ） */
+interface MapMove {
+	from: number;
+	to: number;
+	/** 移る前の点の場所 */
+	fx: number;
+	fy: number;
+	t: number;
+}
+const MOVE_T = 56;
+const BANNER_T = 110;
+let mapMove: MapMove | null = null;
+/** エリアの名前の帯を出してからの時間 */
+let bannerT = BANNER_T;
+/** ボスを倒して次のエリアへ進んだ：地図に戻ったら移る演出をする */
+let arriveFrom: number | null = null;
+
+const moveArea = (from: number, fromNode: number, to: number, node: number) => {
+	const p = nodesOf(from)[fromNode] ?? nodesOf(from)[0];
+	mapMove = { from, to, fx: p.x, fy: p.y, t: 0 };
+	save.area = to;
+	save.node = node;
+	bannerT = BANNER_T;
+	bgm(BGM[AREAS[to].bgm]);
+};
+
 const toMap = (): void => {
 	world = null;
 	game = null;
 	paused = false;
-	bgm(BGM[AREAS[save.area].bgm]);
+	mapMove = null;
+	bannerT = 0;
+	if (arriveFrom !== null && arriveFrom !== save.area)
+		moveArea(arriveFrom, 3, save.area, save.node);
+	else bgm(BGM[AREAS[save.area].bgm]);
+	arriveFrom = null;
 	go("map");
 };
 
@@ -378,6 +412,7 @@ const finish = (w: World): void => {
 	if (clear && w.stage.kind === "boss" && w.stage.area < AREAS.length - 1) {
 		save.area = w.stage.area + 1;
 		save.node = 0;
+		arriveFrom = w.stage.area;
 	}
 	writeSave();
 };
@@ -429,6 +464,15 @@ const nearest = (dx: number, dy: number): number | null => {
 };
 
 const stepMap = (): void => {
+	if (mapMove) {
+		if (++mapMove.t >= MOVE_T) {
+			mapMove = null;
+			bannerT = 0;
+			se.confirm();
+		}
+		return;
+	}
+	if (bannerT < BANNER_T) bannerT++;
 	if (sceneT < 8) return;
 	for (const [k, [dx, dy]] of Object.entries(DIRS) as [
 		keyof typeof DIRS,
@@ -444,15 +488,11 @@ const stepMap = (): void => {
 			save.area < AREAS.length - 1 &&
 			areaOpen(save.area + 1)
 		) {
-			save.area++;
-			save.node = 0;
 			se.select();
-			bgm(BGM[AREAS[save.area].bgm]);
+			moveArea(save.area, save.node, save.area + 1, 0);
 		} else if (dx < 0 && save.area > 0) {
-			save.area--;
-			save.node = 3;
 			se.select();
-			bgm(BGM[AREAS[save.area].bgm]);
+			moveArea(save.area, save.node, save.area - 1, 3);
 		}
 		break;
 	}
@@ -894,43 +934,71 @@ const drawEndingHud = (c: CanvasRenderingContext2D): void => {
 const AREA_SKY: Sky[] = ["day", "sea", "snow", "volcano", "ruins"];
 
 /** 地図：エリアの空と地面、道、点 */
-const drawMapWorld = (c: CanvasRenderingContext2D): void => {
-	const a = save.area;
-	const ar = AREAS[a];
-	drawBackground(c, AREA_SKY[a], sceneT * 0.3, 30, sceneT);
-	// 地面の丘
-	c.fillStyle = ar.ground;
-	c.beginPath();
-	c.moveTo(0, H);
-	c.lineTo(0, 118);
-	c.quadraticCurveTo(80, 84, 160, 104);
-	c.quadraticCurveTo(250, 124, W, 84);
-	c.lineTo(W, H);
-	c.fill();
-	c.fillStyle = "#14112a44";
-	c.fillRect(0, 140, W, H - 140);
+const ease = (k: number): number =>
+	k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
+
+/** 点と点をつなぐ道（曲がった帯。開いていれば金の点線が流れる） */
+const drawRoads = (c: CanvasRenderingContext2D, a: number): void => {
 	const ns = nodesOf(a);
-	// 道（点線）
-	for (const [i, j] of LINKS) {
+	const look = LOOKS[a];
+	LINKS.forEach(([i, j], li) => {
 		const p = ns[i];
 		const q = ns[j];
-		if (!p || !q) continue;
+		if (!p || !q) return;
 		const open = nodeOpen(a, j);
-		const n = Math.ceil(Math.hypot(q.x - p.x, q.y - p.y) / 5);
-		for (let k = 1; k < n; k++) {
-			if (k % 2) continue;
-			const x = p.x + ((q.x - p.x) * k) / n;
-			const y = p.y + ((q.y - p.y) * k) / n;
-			c.fillStyle = open ? "#ffe14d" : "#14112a88";
-			c.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2);
+		const len = Math.hypot(q.x - p.x, q.y - p.y) || 1;
+		const bend = look.bend[li] ?? 0;
+		// +は上へふくらむ（どちら向きの道でも）
+		const sg = q.x >= p.x ? 1 : -1;
+		const mx = (p.x + q.x) / 2 + ((q.y - p.y) / len) * bend * sg;
+		const my = (p.y + q.y) / 2 - ((q.x - p.x) / len) * bend * sg;
+		const path = () => {
+			c.beginPath();
+			c.moveTo(p.x, p.y);
+			c.quadraticCurveTo(mx, my, q.x, q.y);
+		};
+		c.lineCap = "round";
+		c.globalAlpha = open ? 1 : 0.4;
+		path();
+		c.strokeStyle = look.road[0];
+		c.lineWidth = 6;
+		c.stroke();
+		path();
+		c.strokeStyle = look.road[1];
+		c.lineWidth = 4;
+		c.stroke();
+		c.globalAlpha = 1;
+		if (open) {
+			path();
+			c.setLineDash([2, 4]);
+			c.lineDashOffset = -sceneT * 0.25;
+			c.strokeStyle = "#ffe14d";
+			c.lineWidth = 2;
+			c.lineCap = "butt";
+			c.stroke();
+			c.setLineDash([]);
 		}
-	}
+	});
+};
+
+/** 1つのエリアの地図（ox だけ横にずらす） */
+const drawArea = (c: CanvasRenderingContext2D, a: number, ox: number): void => {
+	const ar = AREAS[a];
+	c.save();
+	c.translate(Math.round(ox), 0);
+	c.beginPath();
+	c.rect(0, 0, W, H);
+	c.clip();
+	drawBackground(c, AREA_SKY[a], sceneT * 0.3, 30, sceneT);
+	drawLand(c, a, sceneT);
+	drawRoads(c, a);
+	const ns = nodesOf(a);
 	const it = items();
 	const blink = Math.floor(sceneT / 8) % 2 === 0;
 	ns.forEach((n, i) => {
 		const open = nodeOpen(a, i);
 		const done = nodeDone(a, i);
-		const isNew = fresh.has(nodeKey(a, i)) && blink;
+		const isNew = a === save.area && fresh.has(nodeKey(a, i)) && blink;
 		const x = n.x;
 		const y = n.y;
 		// 台
@@ -999,10 +1067,34 @@ const drawMapWorld = (c: CanvasRenderingContext2D): void => {
 			if (done) drawSprite(c, it.starBit, x + 10, y - 12);
 		}
 	});
-	// ポム（選んでいる点で跳ねる）
-	const p = ns[save.node];
-	const hop = Math.abs(Math.sin(sceneT * 0.12)) * 5;
-	drawSprite(c, pomSprite("stand", "none", 0), p.x, p.y - 3 - hop);
+	c.restore();
+};
+
+const drawMapWorld = (c: CanvasRenderingContext2D): void => {
+	const m = mapMove;
+	if (!m) {
+		drawArea(c, save.area, 0);
+		const p = nodesOf(save.area)[save.node];
+		const hop = Math.abs(Math.sin(sceneT * 0.12)) * 5;
+		drawSprite(c, pomSprite("stand", "none", 0), p.x, p.y - 3 - hop);
+		return;
+	}
+	// 前のエリアが流れ出て、次のエリアが流れこむ。ポムは走って渡る
+	const dir = m.to > m.from ? 1 : -1;
+	const k = ease(m.t / MOVE_T);
+	drawArea(c, m.from, -dir * W * k);
+	drawArea(c, m.to, dir * W * (1 - k));
+	// さかいめの影
+	const sx = Math.round(dir > 0 ? W * (1 - k) : W * k);
+	c.fillStyle = "#14112a55";
+	c.fillRect(sx - 2, 0, 4, H);
+	const q = nodesOf(m.to)[save.node];
+	const lin = m.t / MOVE_T;
+	const x = m.fx + (q.x - m.fx) * lin;
+	const y = m.fy + (q.y - m.fy) * lin;
+	const hop = Math.abs(Math.sin(m.t * 0.35)) * 7;
+	const pose = hop > 4 ? "jump" : Math.floor(m.t / 4) % 2 ? "run1" : "run2";
+	drawSprite(c, pomSprite(pose, "none", 0), x, y - 3 - hop, dir < 0);
 };
 
 const drawMenu = (
@@ -1152,45 +1244,137 @@ const drawTitleHud = (c: CanvasRenderingContext2D): void => {
 	});
 };
 
+/** エリアに着いたとき上から下りてくる名前の帯 */
+const drawAreaBanner = (c: CanvasRenderingContext2D): void => {
+	if (mapMove || bannerT >= BANNER_T) return;
+	const t = bannerT;
+	const k =
+		t < 14 ? ease(t / 14) : t > BANNER_T - 14 ? ease((BANNER_T - t) / 14) : 1;
+	const a = save.area;
+	const col = AREAS[a].color;
+	const y = -40 + k * 74;
+	const w = 168;
+	const x = W / 2 - w / 2;
+	// リボンのはし
+	c.fillStyle = "#3a3366";
+	for (const s of [-1, 1]) {
+		const ex = s < 0 ? x - 10 : x + w + 10;
+		c.beginPath();
+		c.moveTo(ex, y + 6);
+		c.lineTo(ex + s * 10, y + 6);
+		c.lineTo(ex + s * 4, y + 17);
+		c.lineTo(ex + s * 10, y + 28);
+		c.lineTo(ex, y + 28);
+		c.fill();
+	}
+	c.fillStyle = "#14112a";
+	roundRect(c, x - 2, y - 2, w + 4, 34, 7);
+	c.fillStyle = col;
+	roundRect(c, x, y, w, 30, 6);
+	c.fillStyle = "#14112a33";
+	c.fillRect(x + 4, y + 22, w - 8, 4);
+	text(c, `AREA ${a + 1}`, W / 2, y + 3, {
+		size: 7,
+		align: "center",
+		color: "#ffffff",
+	});
+	text(c, AREA_NAME[a], W / 2, y + 11, {
+		size: 12,
+		align: "center",
+		color: "#ffffff",
+	});
+	// きらきら
+	for (let i = 0; i < 4; i++) {
+		const sx = x + 10 + ((i * 47 + t * 1.5) % (w - 20));
+		const sy = y + 4 + ((i * 7) % 20);
+		c.fillStyle = "#ffffff";
+		c.globalAlpha = 0.5 + Math.sin(t * 0.3 + i) * 0.5;
+		c.fillRect(sx, sy, 2, 2);
+	}
+	c.globalAlpha = 1;
+};
+
 const drawMapHud = (c: CanvasRenderingContext2D): void => {
 	const a = save.area;
-	// エリアの点（今いるエリアは大きく）
+	const m = mapMove;
+	const k = m ? ease(m.t / MOVE_T) : 1;
+	// エリアの帯：5つのエリアを道でつなぎ、今いる所にポムの印
+	const gap = 22;
+	const x0 = W / 2 - ((AREAS.length - 1) * gap) / 2;
+	c.fillStyle = "#14112acc";
+	roundRect(c, x0 - 14, 3, (AREAS.length - 1) * gap + 28, 17, 8);
 	AREAS.forEach((ar, i) => {
-		const x = W / 2 - (AREAS.length - 1) * 9 + i * 18;
-		const on = i === a;
+		const x = x0 + i * gap;
+		if (i > 0) {
+			c.fillStyle = areaOpen(i) ? "#ffe14d" : "#3a3366";
+			for (let d = 6; d < gap - 6; d += 3) c.fillRect(x - gap + d, 11, 2, 1);
+		}
+		const on = i === a && !m;
 		const open = areaOpen(i);
+		const r = on ? 5.5 + Math.sin(sceneT * 0.15) * 0.6 : 4;
 		c.fillStyle = "#14112a";
 		c.beginPath();
-		c.arc(x, 10, on ? 6 : 4.5, 0, Math.PI * 2);
+		c.arc(x, 11.5, r + 1, 0, Math.PI * 2);
 		c.fill();
 		c.fillStyle = open ? ar.color : "#3a3366";
 		c.beginPath();
-		c.arc(x, 10, on ? 5 : 3.5, 0, Math.PI * 2);
+		c.arc(x, 11.5, r, 0, Math.PI * 2);
 		c.fill();
+		if (cleared(ar.boss.id)) {
+			c.fillStyle = "#ffe14d";
+			c.fillRect(x - 1, 10.5, 2, 2);
+		}
 	});
-	// 隣のエリアへ行ける印
-	const pulse = 0.6 + Math.sin(sceneT * 0.15) * 0.4;
-	c.fillStyle = `rgba(255,225,77,${pulse})`;
-	if (a < AREAS.length - 1 && areaOpen(a + 1)) {
-		c.beginPath();
-		c.moveTo(W - 6, 90);
-		c.lineTo(W - 14, 84);
-		c.lineTo(W - 14, 96);
-		c.fill();
+	// ポムの印（エリアを移る間は帯の上を走る）
+	const from = m ? m.from : a;
+	const px = x0 + (from + (a - from) * k) * gap;
+	const bob = m ? Math.abs(Math.sin(m.t * 0.35)) * 2 : 0;
+	c.fillStyle = "#ffe14d";
+	c.beginPath();
+	c.moveTo(px, 24 - bob);
+	c.lineTo(px - 3, 28 - bob);
+	c.lineTo(px + 3, 28 - bob);
+	c.fill();
+	// 今いるエリアの名前（右上）
+	if (!m && bannerT >= BANNER_T) {
+		text(c, AREA_NAME[a], W - 6, 6, {
+			size: 8,
+			align: "right",
+			color: AREAS[a].color,
+		});
 	}
-	if (a > 0) {
-		c.beginPath();
-		c.moveTo(6, 90);
-		c.lineTo(14, 84);
-		c.lineTo(14, 96);
-		c.fill();
+	// 隣のエリアへの道しるべ（はしで跳ねる矢印と行き先の色）
+	if (!m) {
+		const nudge = Math.abs(Math.sin(sceneT * 0.12)) * 3;
+		const sign = (side: 1 | -1, to: number) => {
+			const x = side > 0 ? W - 10 + nudge : 10 - nudge;
+			c.fillStyle = "#14112acc";
+			c.beginPath();
+			c.arc(x - side * 2, 90, 9, 0, Math.PI * 2);
+			c.fill();
+			c.fillStyle = AREAS[to].color;
+			c.beginPath();
+			c.moveTo(x + side * 4, 90);
+			c.lineTo(x - side * 4, 84);
+			c.lineTo(x - side * 4, 96);
+			c.fill();
+			text(c, `${to + 1}`, x - side * 2, 100, {
+				size: 7,
+				align: "center",
+				color: AREAS[to].color,
+			});
+		};
+		if (a < AREAS.length - 1 && areaOpen(a + 1)) sign(1, a + 1);
+		if (a > 0) sign(-1, a - 1);
 	}
+	drawAreaBanner(c);
 	// 持っているコピーとなかま
 	const cr = save.carry;
 	c.fillStyle = "#14112acc";
 	roundRect(c, 4, 4, 44, 24, 4);
 	icon(c, abilityIcon(cr?.ability ?? "none"), 15, 16, 1.4);
 	if (cr?.helper) icon(c, abilityIcon(cr.helper), 36, 16, 1.1, 0.85);
+	if (m) return;
 	// 選んでいる点の様子（たね・ハイスコア・メダル）
 	const n = nodesOf(a)[save.node];
 	const open = nodeOpen(a, save.node);
