@@ -238,6 +238,8 @@ export type ShapeType =
 
 /** 消える演出のフレーム数（原作は5ティック） */
 export const FADE = Math.round(5 * TICK);
+/** 出てきたときの無敵（原作は374ティック、撃つかドローンを離すと切れる） */
+export const SHIELD = Math.round(374 * TICK);
 
 /** 大きさは原作（diepcustom）の size を UNIT で直したもの：四角・三角 55/√2、五角形 75/√2、大きい五角形 200/√2、突撃三角 35/√2・55/√2 */
 export const SHAPE_INFO: Record<
@@ -482,7 +484,7 @@ export class Tank extends Body {
 	autoFire = false;
 	autoSpin = false;
 	/** 出てきたときの無敵 */
-	shield = 150;
+	shield = SHIELD;
 	/** 最後にダメージを受けてからのフレーム */
 	calm = 0;
 	kills = 0;
@@ -912,7 +914,7 @@ export class World {
 		t.aimX = t.x + 100;
 		t.aimY = t.y;
 		t.bornAt = this.frame;
-		t.shield = 150;
+		t.shield = SHIELD;
 		if (!this.tanks.includes(t)) this.tanks.push(t);
 	}
 
@@ -1347,7 +1349,8 @@ export class World {
 		const fire = t.firing || t.autoFire;
 		if (t.shield > 0) {
 			t.shield--;
-			if (fire && !t.bot && this.frame - t.bornAt > 30) t.shield = 0;
+			if ((fire || t.repel) && !t.bot && this.frame - t.bornAt > 30)
+				t.shield = 0;
 		}
 
 		// 透明になる戦車：撃つ・動くと見えてきて、じっとしていると消えていく（原作は1ティックごとの量）
