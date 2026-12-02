@@ -907,7 +907,10 @@ export class World {
 		if (this.walls) {
 			for (const t of this.tanks) if (!t.dead) this.pushOut(t);
 			for (const s of this.shapes) if (!s.dead) this.pushOut(s);
-			for (const s of this.shots) if (!s.dead && s.droneLike) this.pushOut(s);
+			// 原作：ドローン・群れ・子分は迷路の壁に当たると消える
+			for (const s of this.shots)
+				if (!s.dead && s.droneLike && this.hitsWall(s.x, s.y, s.r))
+					this.kill(s, null);
 		}
 		// 原作：敵の弾・ドローン・罠は陣地に入ると消える（戦車は入れる。追い払うのは陣地のドローン）
 		if (this.bases.length)
