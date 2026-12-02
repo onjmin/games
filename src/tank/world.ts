@@ -5,6 +5,7 @@
 // 弾は耐久（貫通）がなくなるまで当たり続けるので、体当たりの強い戦車ほど弾を早く消して受けるダメージが減る。
 // 体力が0になると、最後に当てた戦車の手柄になる。
 
+import { Rules } from "./modes";
 import {
 	FRICTION,
 	levelOf,
@@ -49,7 +50,20 @@ export const isDroneKind = (k: ShotKind): boolean =>
 /** 自動砲台：大きさ・砲身・弾（原作の AutoTurret） */
 const TURRET = { r: 0.5, len: 1.1, w: 0.588 };
 
-export type Mode = "ffa" | "maze" | "teams2" | "teams4" | "maze2" | "maze4";
+export type Mode =
+	| "ffa"
+	| "maze"
+	| "teams2"
+	| "teams4"
+	| "maze2"
+	| "maze4"
+	| "dom"
+	| "tag"
+	| "ship"
+	| "breakout"
+	| "ctf"
+	| "royale"
+	| "sandbox";
 export const MODES: {
 	id: Mode;
 	name: string;
@@ -63,6 +77,20 @@ export const MODES: {
 	// 原作wiki：チーム戦の陣地と陣地のドローンに、迷路の壁を足したもの。ボスは出ない
 	{ id: "maze2", name: "2 Teams Maze", teams: 2, maze: true },
 	{ id: "maze4", name: "4 Teams Maze", teams: 4, maze: true },
+	// 原作wiki：Dominator を4つとも取ったチームの勝ち
+	{ id: "dom", name: "Domination", teams: 2 },
+	// 原作wiki：倒した相手が自分のチームに入る。最後に残ったチームの勝ち
+	{ id: "tag", name: "Tag", teams: 4 },
+	// 原作wiki：相手の母艦を倒したチームの勝ち
+	{ id: "ship", name: "Mothership", teams: 2 },
+	// 原作wiki：区画を取りあう。相手の区画を全部取ったチームの勝ち
+	{ id: "breakout", name: "Breakout", teams: 2 },
+	// 原作wiki：相手の旗を10回持ち帰ったチームの勝ち
+	{ id: "ctf", name: "Capture the Flag", teams: 2 },
+	// 原作wiki：やられたら戻れない。最後の1人の勝ち
+	{ id: "royale", name: "Battle Royale", teams: 0 },
+	// 原作wiki：小さな戦場で、レベルや戦車を自由に変えられる
+	{ id: "sandbox", name: "Sandbox", teams: 0 },
 ];
 export const TEAM_COLORS = ["#4f9ef8", "#f0606a", "#4cc98a", "#b27cf2"];
 export const TEAM_NAMES = ["Blue", "Red", "Green", "Purple"];
@@ -84,11 +112,35 @@ export interface Base {
 /** 陣地と戦場の端の間の隙間（原作も陣地の裏側を通り抜けられる） */
 const BASE_GAP = 60;
 
-const makeBases = (teams: number): Base[] => {
+const makeBases = (mode: Mode): Base[] => {
 	const B = 520;
 	const C = 700;
 	const lo = -HALF + BASE_GAP;
 	const hi = HALF - BASE_GAP;
+	if (mode === "dom") {
+		// 原作wiki：青は左の角、赤は右の角（上か下かは毎回変わる）
+		const top = Math.random() < 0.5;
+		const ya = top ? lo : hi - C;
+		const yb = top ? hi - C : lo;
+		return [
+			{ side: 0, x0: lo, y0: ya, x1: lo + C, y1: ya + C },
+			{ side: 1, x0: hi - C, y0: yb, x1: hi, y1: yb + C },
+		];
+	}
+	if (mode === "ctf")
+		// 原作wiki：真ん中の陣地（旗は上と下の小さな陣地にある）
+		return [
+			{ side: 0, x0: lo, y0: -450, x1: lo + 560, y1: 450 },
+			{ side: 1, x0: hi - 560, y0: -450, x1: hi, y1: 450 },
+		];
+	const teams = MODES.find((m) => m.id === mode)?.teams ?? 0;
+	if (
+		mode !== "teams2" &&
+		mode !== "teams4" &&
+		mode !== "maze2" &&
+		mode !== "maze4"
+	)
+		return [];
 	if (teams === 2)
 		return [
 			{ side: 0, x0: lo, y0: lo, x1: lo + B, y1: hi },
@@ -422,11 +474,11 @@ export class Guard extends Body {
 	}
 }
 
-const makeGuards = (bases: Base[]): Guard[] => {
+const makeGuards = (bases: Base[], strip: boolean): Guard[] => {
 	const out: Guard[] = [];
 	for (const b of bases) {
 		const cx = (b.x0 + b.x1) / 2;
-		if (bases.length === 2) {
+		if (strip) {
 			// 全部で30体：陣地ごとに15体を2体ずつ縦に並べる
 			const spots = 8;
 			for (let i = 0; i < 15; i++) {
@@ -504,6 +556,14 @@ export class Tank extends Body {
 	boss = false;
 	/** アリーナを閉じる戦車（倒せない） */
 	closer = false;
+	/** Domination の Dominator */
+	dom = false;
+	/** Mothership の母艦 */
+	ship = false;
+	/** Sandbox でずるをした（名前が黄色） */
+	cheat = false;
+	/** Sandbox の無敵 */
+	god = false;
 	/** ボスが追っている相手 */
 	prey: Body | null = null;
 	/** ボスの動く向き（1か-1） */
@@ -521,6 +581,10 @@ export class Tank extends Body {
 
 	get def(): TankDef {
 		return TANK[this.defId];
+	}
+	/** 人でない戦車（ボス・閉じる戦車・Dominator・母艦） */
+	get npc(): boolean {
+		return this.boss || this.closer || this.dom || this.ship;
 	}
 	/** チームに入る。同じ team どうしは当たらない */
 	setSide(s: number): void {
@@ -582,6 +646,13 @@ export class Tank extends Body {
 			this.maxHp = 3000;
 			this.hp = Math.min(this.maxHp, this.maxHp * k);
 			this.dmg = 40;
+		}
+		const big = this.def.big;
+		if (big) {
+			this.r = big.r;
+			this.maxHp = big.hp;
+			this.hp = Math.min(this.maxHp, this.maxHp * k);
+			this.dmg = big.dmg;
 		}
 		if (this.cd.length !== this.def.barrels.length) {
 			this.cd = this.def.barrels.map(() => 0);
@@ -648,6 +719,10 @@ export class World {
 	/** 次にボスが出るフレーム（原作wiki：サーバーが始まって45分後。倒されたら0〜45分後） */
 	bossAt = 45 * 60 * 60;
 	ev: WorldEvents = {};
+	/** 戦場の半分の広さ（Sandbox・Breakout は狭く、Tag・Battle Royale は縮む） */
+	size = HALF;
+	/** モードごとのきまり */
+	readonly rules: Rules;
 	readonly teams: number;
 	/** 迷路の壁（CELLS×CELLS、1が壁）。迷路でなければ null */
 	readonly walls: Uint8Array | null;
@@ -659,14 +734,35 @@ export class World {
 	constructor(readonly mode: Mode = "ffa") {
 		const m = MODES.find((o) => o.id === mode);
 		this.teams = m?.teams ?? 0;
-		this.bases = makeBases(this.teams);
-		this.walls = m?.maze ? makeMaze(this.bases) : null;
-		this.guards = makeGuards(this.bases);
+		this.bases = makeBases(mode);
+		this.walls = m?.maze
+			? makeMaze(this.bases)
+			: mode === "breakout"
+				? new Uint8Array(CELLS * CELLS)
+				: null;
+		// 陣地のドローン（Capture the Flag の陣地にはいない）
+		this.guards =
+			mode === "ctf"
+				? []
+				: makeGuards(this.bases, mode === "teams2" || mode === "maze2");
+		this.rules = new Rules(this);
+		this.rules.setup();
 		// はじめから図形を並べておく
 		for (let i = 0; i < 400; i++) this.fillShapes(true);
 	}
 
 	// ───────── 壁と陣地 ─────────
+
+	/** 壁が変わった（Breakout）。道のりを計算しなおす */
+	wallsChanged(): void {
+		this.flows.clear();
+	}
+
+	/** 何かを倒したのでなく入る経験値（Battle Royale・Breakout・旗） */
+	giveXp(t: Tank, v: number): void {
+		const up = t.addScore(v);
+		if (up > 0) this.ev.levelUp?.(t, t.level);
+	}
 
 	wallCell(cx: number, cy: number): boolean {
 		if (!this.walls || cx < 0 || cy < 0 || cx >= CELLS || cy >= CELLS)
@@ -847,8 +943,9 @@ export class World {
 	/** 壁と陣地を避けた、何もない場所 */
 	openSpot(r: number, ok: (x: number, y: number) => boolean = () => true) {
 		for (let i = 0; i < 40; i++) {
-			const x = rand(-HALF + r + 60, HALF - r - 60);
-			const y = rand(-HALF + r + 60, HALF - r - 60);
+			const S = this.size;
+			const x = rand(-S + r + 60, S - r - 60);
+			const y = rand(-S + r + 60, S - r - 60);
 			if (this.hitsWall(x, y, r) || this.baseAt(x, y) >= 0) continue;
 			if (ok(x, y)) return { x, y };
 		}
@@ -862,17 +959,25 @@ export class World {
 		// 敵から離れた場所を選ぶ（遠ければどこでもよいので、離れすぎた壁ぎわにはこだわらない）
 		let best = { x: 0, y: 0, d: -1 };
 		const home = this.bases.find((b) => b.side === t.side);
+		const spot = this.rules.spawn(t);
+		const S = this.size;
 		for (let i = 0; i < 16; i++) {
 			let x: number;
 			let y: number;
-			if (home) {
+			if (spot) {
+				// Breakout は自分の区画から
+				const p = i ? this.rules.spawn(t) : spot;
+				x = p?.x ?? spot.x;
+				y = p?.y ?? spot.y;
+			} else if (home) {
 				// チーム戦は自分の陣地から
 				x = rand(home.x0 + 80, home.x1 - 80);
 				y = rand(home.y0 + 80, home.y1 - 80);
 			} else {
-				x = rand(-HALF + 450, HALF - 450);
-				y = rand(-HALF + 450, HALF - 450);
-				if (Math.hypot(x, y) < NEST + 300) continue;
+				const m = Math.min(450, S * 0.3);
+				x = rand(-S + m, S - m);
+				y = rand(-S + m, S - m);
+				if (S > 1400 && Math.hypot(x, y) < NEST + 300) continue;
 				if (this.hitsWall(x, y, t.r + 60)) continue;
 			}
 			let d = 1e9;
@@ -926,14 +1031,15 @@ export class World {
 			} else {
 				const p = this.openSpot(
 					r + 20,
-					(px, py) => Math.hypot(px, py) >= NEST + 100,
+					(px, py) => !this.rules.nest || Math.hypot(px, py) >= NEST + 100,
 				);
 				x = p.x;
 				y = p.y;
+				if (this.hitsWall(x, y, r)) continue;
 			}
 			if (!near(x, y)) return { x, y };
 		}
-		return nest ? null : { x, y };
+		return nest || this.hitsWall(x, y, r) ? null : { x, y };
 	}
 
 	/**
@@ -942,14 +1048,17 @@ export class World {
 	 * 場所に当たるのが3%なので、倒した突撃三角はほかの図形が倒されるうちに少しずつ戻る。
 	 */
 	private fillShapes(instant = false): void {
-		// 迷路は壁のぶん狭いので少なめ
-		const k = this.walls ? 0.75 : 1;
+		// 迷路は壁のぶん狭いので少なめ。狭い戦場も少なめ（Sandbox は1人12.5個）
+		const k =
+			this.walls && this.mode !== "breakout" ? 0.75 : this.rules.shapeK();
+		const nestOk = this.rules.nest;
 		let crashers = 0;
 		for (const s of this.shapes) if (!s.dead && s.crasher) crashers++;
 		for (const [type, nest, max] of SHAPE_CAP) {
-			if (this.count(type, nest) >= max * k) continue;
+			if (nest && !nestOk) continue;
+			if (this.count(type, nest) >= Math.floor(max * k + 0.5)) continue;
 			const crash =
-				crashers < CRASHERS * k && (instant || Math.random() < 0.03);
+				nestOk && crashers < CRASHERS * k && (instant || Math.random() < 0.03);
 			// 大きい突撃三角は原作と同じ2割
 			const s = crash
 				? new Shape(Math.random() < 0.2 ? "bigcrasher" : "crasher", true)
@@ -965,6 +1074,7 @@ export class World {
 		// 大きい五角形：巣に ALPHAS 個まで、1分おきに1つ出る
 		if (this.alphaWait > 0) this.alphaWait--;
 		else if (
+			nestOk &&
 			this.shapes.filter((s) => s.type === "alpha" && !s.dead).length < ALPHAS
 		) {
 			const s = new Shape("alpha", true);
@@ -1000,6 +1110,7 @@ export class World {
 		this.frame++;
 		this.stepBosses();
 		this.checkClose();
+		this.rules.step();
 		for (const t of this.tanks) if (t.closer && !t.dead) this.thinkCloser(t);
 		for (const t of this.tanks) if (!t.dead) this.stepTank(t);
 		for (const s of this.shapes) if (!s.dead) this.stepShape(s);
@@ -1013,11 +1124,14 @@ export class World {
 			// 原作：陣地のドローンも迷路の壁に当たると消える
 			for (const g of this.guards)
 				if (!g.dead && this.hitsWall(g.x, g.y, g.r)) this.kill(g, null);
-			// 原作：ドローン・群れ・子分は迷路の壁に当たると消える
+			// 原作：ドローン・群れ・子分は迷路の壁に当たると消える（Breakout の壁は削る）
 			for (const s of this.shots)
-				if (!s.dead && s.droneLike && this.hitsWall(s.x, s.y, s.r))
+				if (!s.dead && s.droneLike && this.hitsWall(s.x, s.y, s.r)) {
+					this.rules.wallHit(s, s.owner, s.dmg);
 					this.kill(s, null);
+				}
 		}
+		this.rules.after();
 		// 原作：敵の弾・ドローン・罠は陣地に入ると消える（戦車は入れる。追い払うのは陣地のドローン）
 		if (this.bases.length)
 			for (const s of this.shots) {
@@ -1099,8 +1213,8 @@ export class World {
 	 * FFA は全員のスコアの合計が大きくなったら（原作でもはっきりしない。ここでは75万）。
 	 */
 	private checkClose(): void {
-		if (this.closing) return;
-		const alive = this.tanks.filter((t) => !t.dead && !t.boss && !t.closer);
+		if (this.closing || this.rules.ownClose) return;
+		const alive = this.tanks.filter((t) => !t.dead && !t.npc);
 		let close = false;
 		if (this.walls && this.frame >= 5 * 60 * 60 * 60) close = true;
 		else if (this.teams) {
@@ -1120,7 +1234,7 @@ export class World {
 		if (this.closing) return;
 		this.closing = true;
 		this.ev.notice?.("Arena closed: No players can join");
-		const alive = this.tanks.filter((t) => !t.dead && !t.closer).length;
+		const alive = this.tanks.filter((t) => !t.dead && !t.npc).length;
 		const n = Math.min(16, Math.max(4, Math.ceil(alive / 2)));
 		for (let i = 0; i < n; i++) {
 			const t = new Tank(CLOSER.name, "#ffe066", false);
@@ -1130,9 +1244,10 @@ export class World {
 			t.hp = t.maxHp;
 			t.shield = 0;
 			const a = (i / n) * Math.PI * 2;
-			const R = HALF * 1.35;
-			t.x = Math.max(-HALF, Math.min(HALF, Math.cos(a) * R));
-			t.y = Math.max(-HALF, Math.min(HALF, Math.sin(a) * R));
+			const S = this.size;
+			const R = S * 1.35;
+			t.x = Math.max(-S, Math.min(S, Math.cos(a) * R));
+			t.y = Math.max(-S, Math.min(S, Math.sin(a) * R));
 			t.bornAt = this.frame;
 			this.tanks.push(t);
 		}
@@ -1140,9 +1255,7 @@ export class World {
 
 	/** 閉じる戦車が残っている戦車をすべて倒したか */
 	get closed(): boolean {
-		return (
-			this.closing && this.tanks.every((t) => t.dead || t.closer || t.boss)
-		);
+		return this.closing && this.tanks.every((t) => t.dead || t.npc);
 	}
 
 	/** 閉じる戦車：いちばん近い戦車を追って撃つ。いなければ回る */
@@ -1150,7 +1263,7 @@ export class World {
 		let best: Tank | null = null;
 		let bd = Number.POSITIVE_INFINITY;
 		for (const o of this.tanks) {
-			if (o.dead || o.closer) continue;
+			if (o.dead || o.closer || o.dom) continue;
 			const d = Math.hypot(o.x - t.x, o.y - t.y);
 			if (d < bd) {
 				bd = d;
@@ -1179,7 +1292,7 @@ export class World {
 	/** ボスを出し、動かす。迷路には出ない（原作wiki） */
 	private stepBosses(): void {
 		const live = this.tanks.filter((t) => t.boss && !t.dead);
-		if (!live.length && !this.walls && this.frame >= this.bossAt) {
+		if (!live.length && this.rules.bosses && this.frame >= this.bossAt) {
 			this.bossAt = Number.POSITIVE_INFINITY;
 			this.spawnBoss();
 		}
@@ -1290,13 +1403,14 @@ export class World {
 			mx /= ml;
 			my /= ml;
 		}
-		const acc = n.speed * (def.speed ?? 1) * (1 - FRICTION);
+		const acc =
+			n.speed * (def.speed ?? 1) * this.rules.speedK(t) * (1 - FRICTION);
 		t.vx = t.vx * FRICTION + mx * acc;
 		t.vy = t.vy * FRICTION + my * acc;
 		t.x += t.vx;
 		t.y += t.vy;
 		// 壁（閉じる戦車は外から入ってくる）
-		const lim = HALF - t.r + (t.closer ? 800 : 0);
+		const lim = this.size - t.r + (t.closer ? 800 : 0);
 		if (Math.abs(t.x) > lim) {
 			t.x = Math.sign(t.x) * lim;
 			t.vx = 0;
@@ -1319,7 +1433,9 @@ export class World {
 		// 回復：ふだんは少しずつ、30秒当たらないと一気に（1秒に最大体力の10%）
 		t.calm++;
 		// ボスは1秒に0.1%（原作wiki）
-		const reg = (t.boss ? 0.001 : n.regen) + (t.calm > 30 * 60 ? 0.1 : 0);
+		const reg =
+			(t.boss ? 0.001 : (def.big?.regen ?? n.regen)) +
+			(t.calm > 30 * 60 && !t.dom ? 0.1 : 0);
 		t.hp = Math.min(t.maxHp, t.hp + (t.maxHp * reg) / 60);
 		if (t.hitT > 0) t.hitT--;
 
@@ -1335,6 +1451,8 @@ export class World {
 			if (fire) t.alpha += inv.shoot / TICK;
 			if (ml > 0.1) t.alpha += inv.move / TICK;
 			t.alpha = Math.max(0, Math.min(1, t.alpha - inv.rate / TICK));
+			// 原作wiki：Tag では消えきれない
+			if (this.mode === "tag") t.alpha = Math.max(0.3, t.alpha);
 		} else t.alpha = 1;
 
 		// 砲
@@ -1651,7 +1769,7 @@ export class World {
 		s.x += s.vx;
 		s.y += s.vy;
 		if (s.crasher) {
-			const lim = HALF - s.r;
+			const lim = this.size - s.r;
 			s.x = Math.max(-lim, Math.min(lim, s.x));
 			s.y = Math.max(-lim, Math.min(lim, s.y));
 		} else if (s.nest) {
@@ -1664,12 +1782,12 @@ export class World {
 				s.drift = Math.atan2(-s.y, -s.x);
 			}
 		} else {
-			const lim = HALF - s.r;
+			const lim = this.size - s.r;
 			s.x = Math.max(-lim, Math.min(lim, s.x));
 			s.y = Math.max(-lim, Math.min(lim, s.y));
 			// 巣には入らない
 			const d = Math.hypot(s.x, s.y);
-			if (d < NEST + s.r) {
+			if (this.rules.nest && d < NEST + s.r) {
 				s.x *= (NEST + s.r) / d;
 				s.y *= (NEST + s.r) / d;
 			}
@@ -1704,11 +1822,15 @@ export class World {
 		else if (s.kind === "firework") this.stepFirework(s);
 		if (
 			s.life <= 0 ||
-			Math.abs(s.x) > HALF + 200 ||
-			Math.abs(s.y) > HALF + 200 ||
-			(!s.owner.closer && this.hitsWall(s.x, s.y, s.r * 0.6))
+			Math.abs(s.x) > this.size + 200 ||
+			Math.abs(s.y) > this.size + 200
 		)
 			this.kill(s, null);
+		else if (!s.owner.closer && this.hitsWall(s.x, s.y, s.r * 0.6)) {
+			// Breakout の壁は弾で削れる
+			this.rules.wallHit(s, s.orphan ? null : s.owner, s.dmg);
+			this.kill(s, null);
+		}
 	}
 
 	/** 回転弾（Skimmer）：回りながら左右の砲から弾をまく */
@@ -1875,7 +1997,7 @@ export class World {
 			s.angle = toA;
 			if (mode !== "orbit") this.minionFire(s);
 		} else if (Math.hypot(s.vx, s.vy) > 0.4) s.angle = Math.atan2(s.vy, s.vx);
-		const lim = HALF - s.r;
+		const lim = this.size - s.r;
 		s.x = Math.max(-lim, Math.min(lim, s.x));
 		s.y = Math.max(-lim, Math.min(lim, s.y));
 	}
@@ -2079,7 +2201,14 @@ export class World {
 	 */
 	private damage(a: Body, b: Body): number {
 		// 出たばかりの無敵の戦車は受けないが、体当たりのダメージは与える（原作wiki）
-		if (a instanceof Tank && (a.shield > 0 || a.closer)) return 0;
+		if (a instanceof Tank && (a.shield > 0 || a.closer || a.god)) return 0;
+		// 中立の Dominator は図形を削れない（原作wiki）
+		if (
+			a instanceof Shape &&
+			((b instanceof Shot && !this.rules.hurtsShapes(b.owner)) ||
+				(b instanceof Tank && !this.rules.hurtsShapes(b)))
+		)
+			return 0;
 		let dmg = b.dmg;
 		// 陣地のドローンは、受けるときはドローンと同じ
 		// 屍術車の四角のドローンは図形と同じに受ける（原作wiki）
@@ -2150,6 +2279,8 @@ export class World {
 
 	kill(b: Body, by: Tank | null): void {
 		if (b.dead) return;
+		// Dominator は倒れずに持ち主が変わる
+		if (b instanceof Tank && this.rules.save(b, by)) return;
 		b.dead = true;
 		b.deadT = 0;
 		if (b instanceof Guard) {
@@ -2179,7 +2310,7 @@ export class World {
 					d.x = b.x;
 					d.y = b.y;
 					d.angle = b.angle;
-				} else this.reward(by, b, b.xp);
+				} else this.reward(by, b, b.xp * this.rules.xpMul);
 			}
 			return;
 		}
@@ -2209,10 +2340,11 @@ export class World {
 					by,
 					b,
 					b.boss
-						? 30000
+						? 30000 * this.rules.xpMul
 						: Math.max(20, Math.round(Math.min(b.score, scoreFor(MAX_LEVEL)))),
 				);
 			}
+			this.rules.died(b, by);
 			this.ev.tankDied?.(b, by);
 		}
 	}

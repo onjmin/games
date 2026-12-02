@@ -47,8 +47,10 @@ diep.io の fandom wiki に書いてあって、まだ入っていない・ち�
 
 - [x] 2 Teams Maze・4 Teams Maze
 - [x] 終わり（閉じる人が出てきて全員を倒す。FFA の合計スコアの基準は wiki にないので75万にした）
-- [ ] Domination、Tag、Mothership、Breakout、Capture the Flag、Battle Royale、Sandbox
-- [ ] モードごとの経験値の倍率
+- [x] Domination、Tag、Mothership、Breakout、Capture the Flag、Battle Royale、Sandbox（きまりは modes.ts）
+- [x] モードごとの経験値の倍率（Domination 2倍、Tag・Mothership・Battle Royale 3倍。Battle Royale・Breakout は何もしなくても入る）
+
+原作とちがうところ：母艦は人が交代で操るのでなくCPUが動かす。Battle Royale は人がそろうまで待たずにすぐ始まる。Domination にも順位表を出している。
 
 ## 入れないもの
 

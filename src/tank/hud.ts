@@ -177,7 +177,7 @@ export class Hud {
 
 	private updateBoard(w: World): void {
 		const list = w.tanks
-			.filter((t) => !t.dead && !t.boss && !t.closer)
+			.filter((t) => !t.dead && !t.npc)
 			.sort((a, b) => b.score - a.score)
 			.slice(0, 10);
 		const ol = $("#board ol");

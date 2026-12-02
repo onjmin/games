@@ -18,7 +18,7 @@ import { Control } from "./control";
 import { type Camera, drawMinimap, drawWorld } from "./draw";
 import { fmt, Hud, tankIcon } from "./hud";
 import { respawnLevel, scoreFor, UNIT } from "./stats";
-import { TANK, TIER_LEVEL, upgradesFor } from "./tanks";
+import { TANK, TANKS, TIER_LEVEL, upgradesFor } from "./tanks";
 import {
 	MODES,
 	type Mode,
@@ -167,7 +167,11 @@ const driftPops = () => {
 	}
 	renderServers?.();
 };
-const botCount = () => pops.get(serverOf().name) ?? serverOf().bots;
+/** Sandbox は自分だけ（原作wiki：ほかの人はリンクで入る） */
+const botCount = () =>
+	save.mode === "sandbox" ? 0 : (pops.get(serverOf().name) ?? serverOf().bots);
+/** Tag：やられたCPUが次に入るチーム */
+let tagSides: number[] = [];
 let renderServers: (() => void) | null = null;
 
 /** CPUが1体ぬける（自分からいちばん遠いもの） */
@@ -195,9 +199,10 @@ const smallestSide = (): number => {
 	return c[Math.floor(Math.random() * c.length)];
 };
 
-const joinTeam = (t: Tank) => {
+const joinTeam = (t: Tank, keep = -1) => {
 	if (!world.teams) return;
-	const s = smallestSide();
+	// Tag：倒した相手のチームに入る
+	const s = keep >= 0 ? keep : smallestSide();
 	t.setSide(s);
 	t.color = TEAM_COLORS[s];
 };
@@ -206,7 +211,7 @@ const addBot = (start: boolean, name?: string, level?: number): Tank => {
 	const used = new Set(world.tanks.filter((t) => !t.dead).map((t) => t.name));
 	const t = new Tank(name ?? botName(used), botColor(), true);
 	skills.set(t, rollSkill());
-	joinTeam(t);
+	joinTeam(t, world.mode === "tag" && !start ? (tagSides.shift() ?? -1) : -1);
 	// はじめは高いレベルのCPUも混ぜて、戦場がにぎやかな状態から始める。
 	// 達人は育つのが速いので、得意の戦車に近いレベルで入ってくる
 	const lv =
@@ -233,13 +238,20 @@ const setBodyClass = () => {
 
 const events: WorldEvents = {
 	tankDied: (t, by) => {
+		if (t.bot && world.mode === "tag") tagSides.push(t.side);
 		if (t === me) {
 			state = "dead";
 			ctl.active = false;
 			// 迷路でアリーナを閉じる戦車に倒されたら Lv1 から（原作wiki）
 			respawnLv = by?.closer && world.walls ? 1 : respawnLevel(t.level);
+			// Battle Royale はやられたら戻れない（次の試合へ）
+			if (world.mode === "royale") respawnLv = 1;
 			$("#again").textContent =
-				respawnLv > 1 ? `Play again (Lv ${respawnLv})` : "Play again";
+				world.mode === "royale"
+					? "Next match"
+					: respawnLv > 1
+						? `Play again (Lv ${respawnLv})`
+						: "Play again";
 			if (t.score > save.best) {
 				save.best = Math.floor(t.score);
 				save.bestTank = t.defId;
@@ -272,6 +284,7 @@ const events: WorldEvents = {
 const populate = () => {
 	world.ev = events;
 	respawnAt = [];
+	tagSides = [];
 	for (let i = 0; i < botCount(); i++) addBot(true);
 };
 /** モードやサーバーを変えたら戦場を作り直す */
@@ -314,6 +327,26 @@ const toggleAuto = (kind: "fire" | "spin") => {
 	$("#b-auto").classList.toggle("on", me.autoFire);
 };
 
+/** Sandbox のずる（原作wiki）：\ で戦車を変える、O でやられる、; で無敵 */
+const cheat = (h: string) => {
+	if (!me || me.dead) return;
+	if (h === "Backslash") {
+		const list = TANKS;
+		const i = list.findIndex((d) => d.id === me?.defId);
+		const next = list[(i + 1) % list.length];
+		me.setDef(next.id);
+		me.cheat = true;
+		hud.notice(`Switched to ${next.name}`, "lv");
+		setBodyClass();
+	} else if (h === "KeyO") {
+		world.kill(me, me);
+	} else if (h === "Semicolon") {
+		me.god = !me.god;
+		me.cheat = true;
+		hud.notice(me.god ? "God mode: ON" : "God mode: OFF", "lv");
+	}
+};
+
 const input = () => {
 	const hits = ctl.takeHits();
 	for (const h of hits) {
@@ -321,6 +354,7 @@ const input = () => {
 		if (state !== "play" || !me) continue;
 		if (h === "KeyE") toggleAuto("fire");
 		if (h === "KeyC") toggleAuto("spin");
+		if (world.mode === "sandbox") cheat(h);
 		const m = /^(?:Digit|Numpad)([1-8])$/.exec(h);
 		if (!m) continue;
 		const i = Number(m[1]) - 1;
@@ -337,6 +371,20 @@ const input = () => {
 		// 原作：U だけ押すと予約を消す。M だけでは消さない
 		if (held[k] && !now && !used[k] && k === "KeyU") queued = [];
 		held[k] = now;
+	}
+	// Sandbox：K を押している間レベルが上がる
+	if (
+		world.mode === "sandbox" &&
+		state === "play" &&
+		me &&
+		!me.dead &&
+		ctl.down("KeyK") &&
+		world.frame % 4 === 0 &&
+		me.level < 45
+	) {
+		me.addScore(scoreFor(me.level + 1) - me.score);
+		me.cheat = true;
+		events.levelUp?.(me, me.level);
 	}
 	hud.showTree(ctl.down("KeyY") && state !== "title" ? me : null);
 	showInfo(ctl.down("KeyL"));
@@ -418,7 +466,11 @@ const step = () => {
 			hud.notice("A new arena has opened", "lv");
 		}
 	} else closedT = 0;
-	if (!world.closing && alive + respawnAt.length < botCount())
+	if (
+		!world.closing &&
+		world.mode !== "royale" &&
+		alive + respawnAt.length < botCount()
+	)
 		respawnAt.push(world.frame + 200 + Math.random() * 300);
 	respawnAt = respawnAt.filter((f) => {
 		if (world.frame < f) return true;
@@ -521,8 +573,9 @@ const start = () => {
 	save.name = name === "Player" ? "" : name;
 	store();
 	closePicks();
-	// 閉じているアリーナには入れないので、新しいアリーナへ
-	if (world.closing) {
+	// 閉じているアリーナには入れないので、新しいアリーナへ。Battle Royale は毎回新しい試合
+	const side = me?.side ?? -1;
+	if (world.closing || world.mode === "royale") {
 		const keep = respawnLv;
 		me = null;
 		newWorld();
@@ -530,7 +583,7 @@ const start = () => {
 	}
 	if (me) world.tanks = world.tanks.filter((t) => t !== me);
 	me = new Tank(name, ME_COLOR, false);
-	joinTeam(me);
+	joinTeam(me, world.mode === "tag" && side >= 0 ? side : -1);
 	autoStats = [];
 	queued = [];
 	if (respawnLv > 1) {

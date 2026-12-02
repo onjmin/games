@@ -1,5 +1,6 @@
 // 描画。座標はワールド（1単位＝ズーム1のときの1px）で描き、カメラで拡大する。
 
+import { FLAG_R, TILE, TILES } from "./modes";
 import { TICK, UNIT } from "./stats";
 import type { Barrel, TankDef } from "./tanks";
 import {
@@ -202,6 +203,14 @@ export const drawTankShape = (
 	c.lineJoin = "round";
 	c.lineWidth = lw;
 	if (def.guard) drawGuard(c, def, r, opts.frame ?? 0);
+	if (def.hexBase) {
+		// Dominator の黒い六角形の台座
+		c.fillStyle = "#3b3f48";
+		c.strokeStyle = "#24272e";
+		poly(c, 6, r * 1.32, 0);
+		c.fill();
+		c.stroke();
+	}
 	c.save();
 	c.rotate(angle);
 	def.barrels.forEach((b, i) => {
@@ -318,40 +327,44 @@ export const drawWorld = (
 	const vis = (x: number, y: number, r: number) =>
 		x + r > x0 && x - r < x1 && y + r > y0 && y - r < y1;
 
-	// 地面と格子
+	// 地面と格子（戦場の広さはモードで変わり、縮むこともある）
+	const S = w.size;
 	c.fillStyle = BG_IN;
-	c.fillRect(-HALF, -HALF, HALF * 2, HALF * 2);
-	const nest = c.createRadialGradient(0, 0, NEST * 0.2, 0, 0, NEST + 60);
-	nest.addColorStop(0, "#2a2350");
-	nest.addColorStop(1, "#2a235000");
-	c.fillStyle = nest;
-	c.beginPath();
-	c.arc(0, 0, NEST + 60, 0, Math.PI * 2);
-	c.fill();
+	c.fillRect(-S, -S, S * 2, S * 2);
+	if (w.rules.nest) {
+		const nest = c.createRadialGradient(0, 0, NEST * 0.2, 0, 0, NEST + 60);
+		nest.addColorStop(0, "#2a2350");
+		nest.addColorStop(1, "#2a235000");
+		c.fillStyle = nest;
+		c.beginPath();
+		c.arc(0, 0, NEST + 60, 0, Math.PI * 2);
+		c.fill();
+	}
 	c.strokeStyle = GRID;
 	c.lineWidth = 1.5;
 	c.beginPath();
 	const step = 50;
 	for (
-		let x = Math.max(-HALF, Math.floor(x0 / step) * step);
-		x <= Math.min(HALF, x1);
+		let x = Math.max(-S, Math.ceil(x0 / step) * step);
+		x <= Math.min(S, x1);
 		x += step
 	) {
-		c.moveTo(x, Math.max(-HALF, y0));
-		c.lineTo(x, Math.min(HALF, y1));
+		c.moveTo(x, Math.max(-S, y0));
+		c.lineTo(x, Math.min(S, y1));
 	}
 	for (
-		let y = Math.max(-HALF, Math.floor(y0 / step) * step);
-		y <= Math.min(HALF, y1);
+		let y = Math.max(-S, Math.ceil(y0 / step) * step);
+		y <= Math.min(S, y1);
 		y += step
 	) {
-		c.moveTo(Math.max(-HALF, x0), y);
-		c.lineTo(Math.min(HALF, x1), y);
+		c.moveTo(Math.max(-S, x0), y);
+		c.lineTo(Math.min(S, x1), y);
 	}
 	c.stroke();
 	c.strokeStyle = "#ffffff22";
 	c.lineWidth = 4;
-	c.strokeRect(-HALF, -HALF, HALF * 2, HALF * 2);
+	c.strokeRect(-S, -S, S * 2, S * 2);
+	drawTiles(c, w);
 
 	// 陣地
 	for (const b of w.bases) {
@@ -365,6 +378,8 @@ export const drawWorld = (
 		c.setLineDash([]);
 	}
 	if (w.walls) drawWalls(c, w, x0, y0, x1, y1);
+	drawHollow(c, w);
+	drawCtf(c, w);
 
 	// 図形
 	for (const s of w.shapes) {
@@ -419,13 +434,191 @@ export const drawWorld = (
 			c.textAlign = "center";
 			c.lineWidth = 4;
 			c.strokeStyle = "#0b0e16";
-			c.fillStyle = "#fff";
+			// Sandbox でずるをした人は名前が黄色（原作wiki）
+			c.fillStyle = t.cheat ? "#ffe066" : "#fff";
 			const ny = t.y - t.r * (t.def.spike ? 1.5 : 1.2) - 12;
 			c.strokeText(t.name, t.x, ny);
 			c.fillText(t.name, t.x, ny);
 		}
 		c.globalAlpha = 1;
 	}
+	if (w.rules.flags.length)
+		for (const f of w.rules.flags) drawFlag(c, f.x, f.y, f.side);
+	drawOverlay(c, w, cam);
+};
+
+/** Breakout の区画：取ったチームの色をうすく塗る。壁に戻る区画は黄色く点滅 */
+const drawTiles = (c: CanvasRenderingContext2D, w: World): void => {
+	const R = w.rules;
+	if (!R.tiles.length) return;
+	R.tiles.forEach((o, k) => {
+		const r = R.tileRect(k);
+		if (k === R.evac && Math.floor(w.frame / 10) % 2 === 0) {
+			c.fillStyle = "#ffe06640";
+			c.fillRect(r.x0, r.y0, TILE, TILE);
+		} else if (!o.wall && o.owner >= 0) {
+			const a = Math.round(20 + 30 * (o.hp / o.max));
+			c.fillStyle = `${TEAM_COLORS[o.owner]}${a.toString(16).padStart(2, "0")}`;
+			c.fillRect(r.x0, r.y0, TILE, TILE);
+			if (o.inv > 0) {
+				c.strokeStyle = `${TEAM_COLORS[o.owner]}aa`;
+				c.lineWidth = 6;
+				c.strokeRect(r.x0 + 6, r.y0 + 6, TILE - 12, TILE - 12);
+			}
+		}
+	});
+	c.strokeStyle = "#ffffff14";
+	c.lineWidth = 3;
+	c.beginPath();
+	const S = (TILES * TILE) / 2;
+	for (let i = 0; i <= TILES; i++) {
+		const v = -S + i * TILE;
+		c.moveTo(v, -S);
+		c.lineTo(v, S);
+		c.moveTo(-S, v);
+		c.lineTo(S, v);
+	}
+	c.stroke();
+};
+
+/** Breakout の壁：削れるほど中がくり抜かれる（原作wiki） */
+const drawHollow = (c: CanvasRenderingContext2D, w: World): void => {
+	const R = w.rules;
+	R.tiles.forEach((o, k) => {
+		if (!o.wall || o.hp >= o.max) return;
+		const r = R.tileRect(k);
+		const s = TILE * 0.86 * (1 - o.hp / o.max);
+		const cx = (r.x0 + r.x1) / 2;
+		const cy = (r.y0 + r.y1) / 2;
+		c.fillStyle = BG_IN;
+		c.fillRect(cx - s / 2, cy - s / 2, s, s);
+		c.strokeStyle = "#47536e";
+		c.lineWidth = 4;
+		c.strokeRect(cx - s / 2, cy - s / 2, s, s);
+	});
+};
+
+/** Capture the Flag：旗の陣地と真ん中の仕切り */
+const drawCtf = (c: CanvasRenderingContext2D, w: World): void => {
+	const R = w.rules;
+	if (w.mode !== "ctf") return;
+	for (const f of R.flags) {
+		const col = TEAM_COLORS[f.side];
+		c.fillStyle = `${col}18`;
+		c.strokeStyle = `${col}66`;
+		c.lineWidth = 4;
+		c.setLineDash([18, 12]);
+		c.beginPath();
+		c.arc(f.hx, f.hy, 190, 0, Math.PI * 2);
+		c.fill();
+		c.stroke();
+		c.setLineDash([]);
+	}
+	if (R.barrierT > 0) {
+		c.strokeStyle = "#ffffff55";
+		c.lineWidth = 10;
+		c.setLineDash([30, 20]);
+		c.beginPath();
+		c.moveTo(0, -w.size);
+		c.lineTo(0, w.size);
+		c.stroke();
+		c.setLineDash([]);
+	}
+};
+
+const drawFlag = (
+	c: CanvasRenderingContext2D,
+	x: number,
+	y: number,
+	side: number,
+): void => {
+	const col = TEAM_COLORS[side];
+	c.save();
+	c.translate(x, y);
+	c.lineJoin = "round";
+	c.lineWidth = LINE_W;
+	c.fillStyle = "#9ba6b9";
+	c.strokeStyle = "#566174";
+	c.beginPath();
+	c.rect(-4, -FLAG_R, 8, FLAG_R * 2);
+	c.fill();
+	c.stroke();
+	c.fillStyle = col;
+	c.strokeStyle = dark(col);
+	c.beginPath();
+	c.moveTo(4, -FLAG_R);
+	c.lineTo(4 + FLAG_R * 1.3, -FLAG_R * 0.55);
+	c.lineTo(4, -FLAG_R * 0.1);
+	c.closePath();
+	c.fill();
+	c.stroke();
+	c.restore();
+};
+
+/** 画面に重ねるもの：モードの状況、母艦の体力と向き */
+const drawOverlay = (
+	c: CanvasRenderingContext2D,
+	w: World,
+	cam: Camera,
+): void => {
+	c.setTransform(cam.dpr, 0, 0, cam.dpr, 0, 0);
+	// 左上：モードの状況（上のまん中はお知らせが出るので避ける）
+	const txt = w.rules.status();
+	let y = 24;
+	c.textAlign = "left";
+	c.font = "bold 14px system-ui, sans-serif";
+	c.lineWidth = 4;
+	c.strokeStyle = "#0b0e16";
+	c.fillStyle = "#fff";
+	if (txt) {
+		c.strokeText(txt, 14, y);
+		c.fillText(txt, 14, y);
+		y += 12;
+	}
+	// 原作wiki：母艦の体力を出し、見えないときは向きを矢印で
+	const ships = w.rules.ships;
+	if (!ships.length) return;
+	const top = Math.max(...ships.map((s) => (s.dead ? 0 : s.hp)), 1);
+	ships.forEach((s) => {
+		const bw = Math.min(200, cam.w * 0.3);
+		const x = 14;
+		c.fillStyle = "#0a0d14cc";
+		c.beginPath();
+		c.roundRect(x - 2, y - 2, bw + 4, 14, 6);
+		c.fill();
+		c.fillStyle = s.color;
+		c.beginPath();
+		c.roundRect(x, y, Math.max(2, (bw * (s.dead ? 0 : s.hp)) / top), 10, 5);
+		c.fill();
+		c.font = "bold 11px system-ui, sans-serif";
+		c.fillStyle = "#fff";
+		c.textAlign = "left";
+		c.strokeText(s.name, x + bw + 8, y + 9);
+		c.fillText(s.name, x + bw + 8, y + 9);
+		y += 18;
+		if (s.dead) return;
+		const dx = (s.x - cam.x) * cam.zoom;
+		const dy = (s.y - cam.y) * cam.zoom;
+		const hw = cam.w / 2 - 30;
+		const hh = cam.h / 2 - 30;
+		if (Math.abs(dx) < hw && Math.abs(dy) < hh) return;
+		const k = Math.min(hw / Math.abs(dx || 1), hh / Math.abs(dy || 1));
+		const a = Math.atan2(dy, dx);
+		c.save();
+		c.translate(cam.w / 2 + dx * k, cam.h / 2 + dy * k);
+		c.rotate(a);
+		c.fillStyle = s.color;
+		c.strokeStyle = "#fff";
+		c.lineWidth = 3;
+		c.beginPath();
+		c.moveTo(14, 0);
+		c.lineTo(-10, 11);
+		c.lineTo(-10, -11);
+		c.closePath();
+		c.fill();
+		c.stroke();
+		c.restore();
+	});
 };
 
 /** 迷路の壁。外に面した辺だけ縁どる */
@@ -613,12 +806,22 @@ export const drawMinimap = (
 	c.roundRect(0.75, 0.75, size - 1.5, size - 1.5, 6);
 	c.fill();
 	c.stroke();
-	const k = (size - 12) / (HALF * 2);
-	const m = (x: number) => 6 + (x + HALF) * k;
-	c.fillStyle = "#3a2f7055";
-	c.beginPath();
-	c.arc(m(0), m(0), NEST * k, 0, Math.PI * 2);
-	c.fill();
+	const S = w.size;
+	const k = (size - 12) / (S * 2);
+	const m = (x: number) => 6 + (x + S) * k;
+	if (w.rules.nest) {
+		c.fillStyle = "#3a2f7055";
+		c.beginPath();
+		c.arc(m(0), m(0), NEST * k, 0, Math.PI * 2);
+		c.fill();
+	}
+	const R = w.rules;
+	R.tiles.forEach((o, i) => {
+		if (o.wall || o.owner < 0) return;
+		const r = R.tileRect(i);
+		c.fillStyle = `${TEAM_COLORS[o.owner]}66`;
+		c.fillRect(m(r.x0), m(r.y0), TILE * k, TILE * k);
+	});
 	for (const b of w.bases) {
 		c.fillStyle = `${TEAM_COLORS[b.side]}55`;
 		c.fillRect(m(b.x0), m(b.y0), (b.x1 - b.x0) * k, (b.y1 - b.y0) * k);
@@ -634,6 +837,17 @@ export const drawMinimap = (
 						CELL * k + 0.3,
 						CELL * k + 0.3,
 					);
+	}
+	// Dominator（小さな四角）と旗
+	for (const d of R.doms) {
+		c.fillStyle = d.color;
+		c.fillRect(m(d.x) - 3, m(d.y) - 3, 6, 6);
+	}
+	for (const f of R.flags) {
+		c.fillStyle = TEAM_COLORS[f.side];
+		c.beginPath();
+		c.arc(m(f.x), m(f.y), 2.5, 0, Math.PI * 2);
+		c.fill();
 	}
 	// 味方
 	const p0 = w.player;

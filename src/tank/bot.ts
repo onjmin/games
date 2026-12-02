@@ -1059,7 +1059,16 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 	// 敵のドローンを撃ち落としたあと、狙いをもとに戻せるように
 	const aim0 = [br.aimA, br.aimV, br.aimR];
 
-	if (br.mode === "fight" && e && !e.dead) {
+	// モードの目当て（旗・Dominator・母艦・区画）
+	const goal = w.rules.goal(t);
+	if (goal?.urgent) {
+		// 旗を持ったら、戦っていても陣地へ戻る
+		[mx, my] = toward(t, w, br, goal.x, goal.y);
+		if (e && !e.dead && br.mode === "fight" && br.lost === 0) {
+			const err = aim(t, br, e.x, e.y);
+			fire = !t.def.noGun && (t.def.drones ? true : err < 0.4);
+		} else aim(t, br, t.x + mx * 300, t.y + my * 300);
+	} else if (br.mode === "fight" && e && !e.dead) {
 		if (br.lost > 0) {
 			const p = whereNow(br);
 			const dd = Math.hypot(p.x - t.x, p.y - t.y);
@@ -1195,6 +1204,14 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 			const err = aim(t, br, o.x, o.y);
 			fire = !t.def.noGun && err < 0.5;
 		}
+	} else if (goal) {
+		const d = Math.hypot(goal.x - t.x, goal.y - t.y);
+		if (d > 40) [mx, my] = toward(t, w, br, goal.x, goal.y);
+		const a = goal.aim;
+		if (a) {
+			const err = aim(t, br, a.x, a.y);
+			fire = !t.def.noGun && (!!t.def.drones || err < 0.3);
+		} else aim(t, br, t.x + mx * 300, t.y + my * 300);
 	} else {
 		// 図形を集める
 		const s = br.shape;
@@ -1229,7 +1246,7 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 					60,
 					(x, y) =>
 						(Math.hypot(x, y) > NEST + 300 || t.level >= 30) &&
-						(!w.teams || Math.hypot(x, y) < HALF * 0.85),
+						(!w.teams || Math.hypot(x, y) < w.size * 0.85),
 				);
 				br.wander.x = p.x;
 				br.wander.y = p.y;
@@ -1272,10 +1289,11 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 
 	// 壁ぎわを避ける
 	const edge = 260;
-	if (t.x > HALF - edge) mx -= (t.x - (HALF - edge)) / edge;
-	if (t.x < -HALF + edge) mx += (-HALF + edge - t.x) / edge;
-	if (t.y > HALF - edge) my -= (t.y - (HALF - edge)) / edge;
-	if (t.y < -HALF + edge) my += (-HALF + edge - t.y) / edge;
+	const S = w.size;
+	if (t.x > S - edge) mx -= (t.x - (S - edge)) / edge;
+	if (t.x < -S + edge) mx += (-S + edge - t.x) / edge;
+	if (t.y > S - edge) my -= (t.y - (S - edge)) / edge;
+	if (t.y < -S + edge) my += (-S + edge - t.y) / edge;
 	if (w.walls) {
 		const [wx, wy] = wallAvoid(t, w);
 		mx += wx;
@@ -1296,7 +1314,7 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 
 	// 弱いうちは巣（突撃三角）に近づかない
 	const dc = Math.hypot(t.x, t.y);
-	if (t.level < 28 && dc < NEST + 320) {
+	if (w.rules.nest && t.level < 28 && dc < NEST + 320) {
 		const k = (NEST + 320 - dc) / 200;
 		mx += (t.x / (dc || 1)) * k;
 		my += (t.y / (dc || 1)) * k;
