@@ -18,6 +18,13 @@ const KW_PT: Record<string, number> = { haste: 1.5, metal: 2 };
 const hasCost = (c: CardDef): boolean =>
 	/自分のリーダーに\d+ダメージ|相手はカードを/.test(c.text ?? "");
 
+/**
+ * 効果つきユニットの上限（コスト別）。ライバルズの効果つきユニットの基準からの差の中央値
+ * （1:0、2〜4:-1、5:-2、6:-3、7:-4、8:-5、9〜10:-7）より少しゆるくした
+ */
+const EFFECT_MAX = (cost: number): number =>
+	cost <= 4 ? 0 : cost <= 6 ? -1 : cost <= 7 ? -2 : cost <= 8 ? -3 : -4;
+
 /** 効果のない数字だけのユニットに許す、基準からの上ずれ */
 const allow = (c: CardDef): number => {
 	switch (c.cls) {
@@ -112,6 +119,8 @@ for (const c of CARD_LIST) {
 	);
 	const fortune = c.cls === "as" && (c.text ?? "").includes("占い");
 	let max = effect && !fortune ? Math.min(allow(c), 0) : allow(c);
+	// 重いユニットは数字より効果で勝負する（ライバルズの効果つきユニットは高いほど数字が低い）
+	if (effect) max = Math.min(max, EFFECT_MAX(c.cost) + (fortune ? 1 : 0));
 	if ((c.atk ?? 0) <= (c.hp ?? 0) - 3) max += 1;
 	if (hasCost(c)) max += c.cls === "mk" ? 2 : 1;
 	if (diff > max + 0.5) bad.push(`${tag}：基準より ${diff} 点（上限 ${max}）`);
