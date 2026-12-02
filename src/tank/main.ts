@@ -753,6 +753,8 @@ const duelRound = () => {
 	hud.hideDeath();
 	$("#title").classList.remove("show");
 	setBodyClass();
+	// 最初のドローンが出る前に強化を振りきる（出たときの速さのまま飛ぶので）
+	spendReserved();
 	duel.begin(world, me, op);
 };
 
