@@ -217,8 +217,10 @@ export class Body {
 	hits = new Map<number, number>();
 	/** 最後に当ててきた戦車（倒したときの手柄） */
 	lastBy: Tank | null = null;
-	/** 最後に当ててきたのが陣地やそのドローンのときの名前 */
+	/** 最後に当ててきたのが陣地やそのドローン・図形のときの名前 */
 	lastName = "";
+	/** 最後に当たったのが図形か（図形で倒れたら、前に当てた戦車の手柄にしない） */
+	lastShape = false;
 	/** 押されやすさ（原作の absorbtionFactor） */
 	absorb = 1;
 	/** 相手を押す力（原作の pushFactor） */
@@ -253,6 +255,17 @@ export const SHAPE_INFO: Record<
 	alpha: { sides: 5, r: 92, hp: 3000, dmg: 20, xp: 3000, color: "#8f86ff" },
 	crasher: { sides: 3, r: 12, hp: 10, dmg: 8, xp: 15, color: "#ff8ad8" },
 	bigcrasher: { sides: 3, r: 18, hp: 30, dmg: 8, xp: 25, color: "#ff8ad8" },
+};
+
+/** やられた画面に出す図形の名前 */
+const SHAPE_NAME: Record<ShapeType, string> = {
+	square: "a Square",
+	triangle: "a Triangle",
+	pentagon: "a Pentagon",
+	hexagon: "a Hexagon",
+	alpha: "an Alpha Pentagon",
+	crasher: "a Crasher",
+	bigcrasher: "a Crasher",
 };
 
 /** 図形の数の上限（種類, 巣のものか, 数） */
@@ -2132,9 +2145,13 @@ export class World {
 		if (a instanceof Shape) a.calm = 0;
 		const by =
 			b instanceof Tank ? b : b instanceof Shot && !b.orphan ? b.owner : null;
+		a.lastShape = b instanceof Shape;
 		if (by) {
 			a.lastBy = by;
 			a.lastName = "";
+		} else if (b instanceof Shape) {
+			// lastBy は NPC の仕返しに使うので残し、名前だけ図形にする
+			a.lastName = SHAPE_NAME[b.type];
 		} else if (b instanceof Shot && b.orphan) {
 			a.lastBy = null;
 			a.lastName = "an unnamed tank";
@@ -2157,7 +2174,7 @@ export class World {
 
 	private reap(): void {
 		for (const t of this.tanks)
-			if (!t.dead && t.hp <= 0) this.kill(t, t.lastBy);
+			if (!t.dead && t.hp <= 0) this.kill(t, t.lastShape ? null : t.lastBy);
 		for (const s of this.shapes)
 			if (!s.dead && s.hp <= 0) this.kill(s, s.lastBy);
 		for (const s of this.shots)
