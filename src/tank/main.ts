@@ -144,6 +144,15 @@ const rams = new WeakMap<object, number>();
 let slowT = 0;
 
 let world = new World(save.mode);
+const roomKey = () => `${save.mode}/${serverOf().name}`;
+/** いまの戦場の部屋（モードとサーバー） */
+let room = roomKey();
+/**
+ * さっきまでいた部屋のCPUの名前。その人たちはまだ向こうで遊んでいるので、
+ * しばらくは別の部屋に同じ名前を出さない
+ */
+const away = new Map<string, { room: string; until: number }>();
+const AWAY_MS = 10 * 60 * 1000;
 let state: "title" | "play" | "dead" = "title";
 let me: Tank | null = null;
 let respawnAt: number[] = [];
@@ -246,6 +255,10 @@ const joinTeam = (t: Tank) => {
 
 const addBot = (start: boolean, name?: string, level?: number): Tank => {
 	const used = new Set(world.tanks.filter((t) => !t.dead).map((t) => t.name));
+	const now = Date.now();
+	for (const [n, a] of away)
+		if (a.until < now) away.delete(n);
+		else if (a.room !== room) used.add(n);
 	const t = new Tank(name ?? botName(used, serverOf().names), botColor(), true);
 	skills.set(t, rollSkill());
 	joinTeam(t);
@@ -370,6 +383,10 @@ const populate = () => {
 };
 /** モードやサーバーを変えたら戦場を作り直す */
 const newWorld = () => {
+	const until = Date.now() + AWAY_MS;
+	for (const t of world.tanks)
+		if (t.bot && t.name) away.set(t.name, { room, until });
+	room = roomKey();
 	respawnLv = 1;
 	world = new World(save.mode);
 	populate();
