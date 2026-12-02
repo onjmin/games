@@ -148,13 +148,18 @@ let slowT = 0;
 
 /**
  * 訓練場（?duel=名前）：レジェンドと Lv45 で1対1をくり返し、記録を残す（duel.ts）。
- * 名前を省くと Tw.S（Overlord）。自分は Overlord で、強化はふだん M で振る順を最初から入れておく
+ * 名前を省くと Tw.S（Overlord）。自分の戦車は &me=penta のように選べる（省くと Overlord）。
+ * 強化は最初から M で振る順を入れておく
  */
 const duelOpp = (() => {
 	const q = new URLSearchParams(location.search);
 	if (!q.has("duel")) return null;
 	const n = q.get("duel") || "Tw.S";
 	return masterTank(n) ? n : "Tw.S";
+})();
+const duelMe = (() => {
+	const id = new URLSearchParams(location.search).get("me") ?? "";
+	return id in TANK ? id : "overlord";
 })();
 const duel = duelOpp ? new Duel(duelOpp) : null;
 let duelOp: Tank | null = null;
@@ -727,7 +732,7 @@ const duelRound = () => {
 	const name = save.name || "Player";
 	me = new Tank(name, ME_COLOR, false);
 	me.addScore(scoreFor(45));
-	me.setDef("overlord");
+	me.setDef(duelMe);
 	me.hp = me.maxHp;
 	world.player = me;
 	world.spawnTank(me);
@@ -964,8 +969,9 @@ addEventListener("pointerdown", (e) => {
 });
 
 if (duel) {
-	// ふだん M で振る順（体力回復・弾の速さ・貫通・威力・移動）
-	autoStats = [0, 3, 4, 5, 7];
+	// ふだん M で振る順。ドローン：体力回復・弾の速さ・貫通・威力・移動。
+	// 弾を撃つ戦車：弾の速さ・貫通・威力・装填・移動
+	autoStats = TANK[duelMe].drones ? [0, 3, 4, 5, 7] : [3, 4, 5, 6, 7];
 	duelRound();
 } else showTitle();
 setBodyClass();
