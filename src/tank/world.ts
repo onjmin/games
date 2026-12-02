@@ -67,7 +67,7 @@ export interface Base {
 }
 
 /** 陣地と戦場の端の間の隙間（原作も陣地の裏側を通り抜けられる） */
-const BASE_GAP = 130;
+const BASE_GAP = 60;
 
 const makeBases = (teams: number): Base[] => {
 	const B = 520;

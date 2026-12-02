@@ -602,7 +602,7 @@ const render = () => {
 		else if (d.type === "unit") infoHtml = "出すマスを選んでください";
 		else if (d.target) infoHtml = "ねらう相手を選んでください";
 		else {
-			infoHtml = "もう一度タップするか「使う」を押してください";
+			infoHtml = "「使う」を押すと使います";
 			infoBtns += `<button class="mini go" id="use">使う</button>`;
 		}
 	}
@@ -744,8 +744,10 @@ const startDrag = (e: PointerEvent, begin: () => boolean | undefined) => {
 			return;
 		}
 		drag = null;
-		const el = document
-			.elementsFromPoint(ev.clientX, ev.clientY)
+		const under = document.elementsFromPoint(ev.clientX, ev.clientY);
+		// 手札の上ではなしたら使わない（手札をなぞって見ているだけ）
+		const onHandArea = under[0]?.closest?.("#board .hand");
+		const el = (onHandArea ? [] : under)
 			.find((x) => (x as HTMLElement).dataset?.s !== undefined) as
 			| HTMLElement
 			| undefined;
@@ -840,17 +842,7 @@ const onHand = (h: number, fromDrag = false): boolean => {
 	if (!fromDrag) se.pick();
 	peek = null;
 	if (!fromDrag && (mode.m === "hand" || mode.m === "place") && mode.h === h) {
-		// 同じカードをもう一度タップ：すぐ使える特技なら使う。それ以外はやめる
-		const d = card(g.p[0].hand[h].id);
-		if (
-			mode.m === "hand" &&
-			playable(h, myLegal()) &&
-			d.type !== "unit" &&
-			!d.target
-		) {
-			void act({ t: "play", h });
-			return true;
-		}
+		// 同じカードをもう一度タップしたら、やめる（見るだけのつもりで使ってしまわないように。使うのは「使う」ボタン）
 		cancelSel();
 		return false;
 	}
