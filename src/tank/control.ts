@@ -30,12 +30,18 @@ export class Control {
 		addEventListener("keydown", (e) => {
 			if (e.target instanceof HTMLInputElement) return;
 			this.touch = false;
-			if (!e.repeat) this.hits.push(e.code);
+			// 原作の Sandbox はキーコードで見る（日本語キーボードの ¥| が \ になる）
+			const kc = `kc${e.keyCode}`;
+			if (!e.repeat) this.hits.push(e.code, kc);
 			this.keys.add(e.code);
+			this.keys.add(kc);
 			if (this.active && (e.code.startsWith("Arrow") || e.code === "Space"))
 				e.preventDefault();
 		});
-		addEventListener("keyup", (e) => this.keys.delete(e.code));
+		addEventListener("keyup", (e) => {
+			this.keys.delete(e.code);
+			this.keys.delete(`kc${e.keyCode}`);
+		});
 		addEventListener("blur", () => {
 			this.keys.clear();
 			this.left = this.right = false;

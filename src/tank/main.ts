@@ -428,10 +428,13 @@ const toggleAuto = (kind: "fire" | "spin") => {
 	$("#b-auto").classList.toggle("on", me.autoFire);
 };
 
-/** Sandbox のずる（原作wiki）：\ で戦車を変える、O でやられる、; で無敵 */
+/**
+ * Sandbox のずる（原作wiki）：\ で戦車を変える、O でやられる、; で無敵。
+ * 原作どおりキーコードで見る（日本語キーボードでは ¥| と :* のキー）
+ */
 const cheat = (h: string) => {
 	if (!me || me.dead) return;
-	if (h === "Backslash") {
+	if (h === "kc220") {
 		const list = TANKS;
 		const i = list.findIndex((d) => d.id === me?.defId);
 		const next = list[(i + 1) % list.length];
@@ -439,9 +442,9 @@ const cheat = (h: string) => {
 		me.cheat = true;
 		hud.notice(`Switched to ${next.name}`, "lv");
 		setBodyClass();
-	} else if (h === "KeyO") {
+	} else if (h === "kc79") {
 		world.kill(me, me);
-	} else if (h === "Semicolon") {
+	} else if (h === "kc186") {
 		me.god = !me.god;
 		me.cheat = true;
 		hud.notice(me.god ? "God mode: ON" : "God mode: OFF", "lv");
@@ -479,7 +482,7 @@ const input = () => {
 		state === "play" &&
 		me &&
 		!me.dead &&
-		ctl.down("KeyK") &&
+		ctl.down("kc75") &&
 		world.frame % 4 === 0 &&
 		me.level < 45
 	) {
