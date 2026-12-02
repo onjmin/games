@@ -21,9 +21,11 @@
 //   ・ひばしら：床の3か所が赤く光り（予告）、火の柱が立つ。
 //   ・ひのこ：火の玉を投げる。冷めると炭（吸いこめる）。
 // 5マドウショ（遺跡・まじょ）：目のある魔法の本。ずっと飛んでいる。
-//   ・ページ：開いて（予告）ページを扇状に飛ばす。壁や床に刺さったページは吸いこめる。
+//   ・ページ：開いて（予告）ページを扇状に飛ばす。真ん中はあいていて、動かなければ当たらない。
+//     壁や床に刺さったページは吸いこめる。
 //   ・とじおとし：閉じて（攻撃が効かない）ポムの上へ→斜めに突っこむ。床に刺さって隙。
-//   ・ほしのまほう：ゆっくりポムを追う星を3つ。
+//   ・ほしのまほう：ポムを追う星を3つ。歩くより遅く、少しで追うのをやめる。
+//   ・ページとまほうのあとは、床の近くまで下りてひと休み（隙）。
 
 import { noise, tone } from "../shared/audio";
 import { drawSprite, Pix, type Sprite, sprite } from "../shared/pixel";
@@ -415,15 +417,16 @@ class Dart extends Entity {
 
 	update(w: World): void {
 		this.t++;
-		if (this.look === "star" && this.t < 70) {
+		// 星：歩く（1.5）より遅く、少しで追うのをやめる。走ればふりきれる
+		if (this.look === "star" && this.t < 50) {
 			const p = w.player;
 			const a = Math.atan2(p.cy - this.cy, p.cx - this.cx);
 			this.vx += Math.cos(a) * 0.06;
 			this.vy += Math.sin(a) * 0.06;
 			const s = Math.hypot(this.vx, this.vy);
-			if (s > 1.7) {
-				this.vx *= 1.7 / s;
-				this.vy *= 1.7 / s;
+			if (s > 1.2) {
+				this.vx *= 1.2 / s;
+				this.vy *= 1.2 / s;
 			}
 		}
 		this.x += this.vx;
@@ -1615,7 +1618,7 @@ class Brazier extends MidBase<BrazierState> {
 
 // ───────────────── 5マドウショ ─────────────────
 
-type TomeState = "idle" | "pages" | "slam" | "magic" | "stuck";
+type TomeState = "idle" | "pages" | "slam" | "magic" | "stuck" | "rest";
 
 class Tome extends MidBase<TomeState> {
 	readonly drop: Ability = "witch";
@@ -1698,10 +1701,10 @@ class Tome extends MidBase<TomeState> {
 				const k = this.fury ? 16 : 26;
 				if (this.st === 1) sfx.page();
 				if (this.st === k || (this.fury && this.st === k + 20)) {
+					// 真ん中（ポムのいる向き）はあける
 					const a0 = Math.atan2(p.cy - this.cy, p.cx - this.cx);
-					const n = this.fury ? 5 : 4;
-					for (let i = 0; i < n; i++) {
-						const a = a0 + (i - (n - 1) / 2) * 0.26;
+					for (const off of [-0.75, -0.4, 0.4, 0.75]) {
+						const a = a0 + off;
 						this.shoot(
 							w,
 							new Arc(
@@ -1716,7 +1719,16 @@ class Tome extends MidBase<TomeState> {
 					}
 					sfx.page();
 				}
-				if (this.st > k + (this.fury ? 50 : 36)) this.go("idle");
+				if (this.st > k + (this.fury ? 50 : 36)) this.go("rest");
+				break;
+			}
+			case "rest": {
+				// 床の近くまで下りてひと休み。吸いこみや技が届く高さ
+				this.face(w);
+				const fl = floorAt(w, this.cx, this.cy);
+				const ty = fl - this.h - 4 + Math.sin(this.t * 0.08) * 2;
+				this.y += clamp((ty - this.y) * 0.12, -2, 2);
+				if (this.st > (this.fury ? 36 : 56)) this.go("idle");
 				break;
 			}
 			case "slam":
@@ -1777,7 +1789,7 @@ class Tome extends MidBase<TomeState> {
 					);
 					sfx.magic();
 				}
-				if (this.st > 110) this.go("idle");
+				if (this.st > 110) this.go("rest");
 				break;
 		}
 		this.unstick(w);
@@ -1788,6 +1800,8 @@ class Tome extends MidBase<TomeState> {
 		let pose: TomePose = Math.floor(this.t / 8) % 2 ? "open" : "flap";
 		if (this.state === "slam") pose = "closed";
 		else if (this.state === "stuck" || this.state === "dying") pose = "dizzy";
+		else if (this.state === "rest")
+			pose = Math.floor(this.t / 20) % 2 ? "open" : "flap";
 		else if (this.state === "pages" && this.st < (this.fury ? 16 : 26))
 			pose = "flap";
 		const jit =
