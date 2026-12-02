@@ -7,11 +7,11 @@
 	"type": "module",
 	"scripts": {
 		"dev": "vite",
-		"build": "tsc --noEmit && vite build",
+		"build": "tsc --noEmit && node scripts/check-cards.ts && vite build",
 		"preview": "vite preview",
-		"check": "tsc --noEmit",
-		"lint": "biome check src vite.config.ts",
-		"format": "biome check src vite.config.ts --write"
+		"check": "tsc --noEmit && node scripts/check-cards.ts",
+		"lint": "biome check src scripts vite.config.ts",
+		"format": "biome check src scripts vite.config.ts --write"
 	},
 	"pnpm": {
 		"onlyBuiltDependencies": [

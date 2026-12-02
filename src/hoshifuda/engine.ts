@@ -113,6 +113,8 @@ export interface CardDef {
 	onSpell?: Effect;
 	/** CPUの見つもりに足す値（毎ターンの効果など） */
 	aiValue?: number;
+	/** マナレシオの基準をわざと外す理由（scripts/check-cards.ts がこのカードを調べない） */
+	ratioOk?: string;
 	/** オリカの絵・大きな絵・召喚ボイス（外部URLか data: URI） */
 	art?: string;
 	bigArt?: string;
