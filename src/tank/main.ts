@@ -167,6 +167,13 @@ const duelBuild = (() => {
 	return /^\d{8}$/.test(b) ? [...b].map(Number) : null;
 })();
 const duel = duelOpp ? new Duel(duelOpp) : null;
+// ?reset を付けて開くと勝敗の数を0にもどす（記録は残す）
+if (duel && new URLSearchParams(location.search).has("reset")) {
+	duel.resetCount();
+	const u = new URL(location.href);
+	u.searchParams.delete("reset");
+	history.replaceState(null, "", u);
+}
 let duelOp: Tank | null = null;
 let duelEndAt = -1;
 const curMode = (): Mode => (duel ? "sandbox" : save.mode);
@@ -768,6 +775,9 @@ const duelRound = () => {
 	setBodyClass();
 	// 最初のドローンが出る前に強化を振りきる（出たときの速さのまま飛ぶので）
 	spendReserved();
+	// ドローン・子分は出しきった状態から始める
+	world.fillDrones(me);
+	world.fillDrones(op);
 	duel.begin(world, me, op);
 };
 

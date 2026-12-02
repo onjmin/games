@@ -5,6 +5,8 @@
 import { Shot, type Tank, type World } from "./world";
 
 const KEY = "tank.duel";
+/** 勝敗を数えはじめる時刻（記録は消さずに数だけリセットする） */
+const SINCE = "tank.duel.since";
 /** 動きの記録を残す試合の数（古いものは結果だけ残す） */
 const KEEP_SAMPLES = 40;
 /** 何フレームごとに記録するか */
@@ -59,13 +61,23 @@ export class Duel {
 
 	constructor(readonly opp: string) {}
 
+	since = localStorage.getItem(SINCE) ?? "";
+
+	private counted(win: boolean): number {
+		return this.rounds.filter(
+			(r) => r.opp === this.opp && r.win === win && r.at >= this.since,
+		).length;
+	}
 	get wins(): number {
-		return this.rounds.filter((r) => r.opp === this.opp && r.win === true)
-			.length;
+		return this.counted(true);
 	}
 	get losses(): number {
-		return this.rounds.filter((r) => r.opp === this.opp && r.win === false)
-			.length;
+		return this.counted(false);
+	}
+	/** 勝敗の数だけ0にもどす */
+	resetCount(): void {
+		this.since = new Date().toISOString();
+		localStorage.setItem(SINCE, this.since);
 	}
 
 	begin(w: World, me: Tank, op: Tank): void {

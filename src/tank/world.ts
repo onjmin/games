@@ -1389,6 +1389,17 @@ export class World {
 		if (t.turrets.length) this.stepTurrets(t, fire);
 	}
 
+	/** ドローン・子分を上限まで一度に出す（訓練場で出しきった状態から始めるため） */
+	fillDrones(t: Tank): void {
+		t.def.barrels.forEach((b, i) => {
+			const kind = b.kind ?? "bullet";
+			if ((kind !== "drone" && kind !== "minion") || b.max === undefined)
+				return;
+			while (t.ports[i] < b.max) this.fire(t, b, i);
+			t.cd[i] = 0;
+		});
+	}
+
 	/** 砲身の先の位置 */
 	muzzle(t: Tank, b: Barrel): { x: number; y: number; a: number } {
 		const a = t.angle + b.a;
