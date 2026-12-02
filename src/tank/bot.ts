@@ -1411,8 +1411,10 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 	}
 
 	// 弾をよける（見直したときに気づいた弾だけ）
-	mx += br.dodgeX * 1.1;
-	my += br.dodgeY * 1.1;
+	// レジェンドは回りこみより弾よけを優先する（遠くからの流れ弾で少しずつ削られないように）
+	const dk = br.legend ? 2.5 : 1.1;
+	mx += br.dodgeX * dk;
+	my += br.dodgeY * dk;
 
 	// 壁ぎわを避ける
 	const edge = 260;
