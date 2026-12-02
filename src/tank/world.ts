@@ -307,7 +307,7 @@ export class Shot extends Body {
  * - 4 Teams は陣地ごとに真ん中に12体、2 Teams は全部で30体を2体ずつ陣地に等間隔に置く
  * - 体力2000。当たると7ずつ、とても速い間隔で削る。やられても出なおす
  * - ブースターより速く、相手の行き先を読んで追う。範囲に入った敵の戦車だけを狙い、突撃三角は狙わない
- * 陣地そのものは敵を削らない。守るのはこのドローンだけ
+ * 陣地そのものは敵の戦車を削らない（敵の弾は消す）。戦車を追い払うのはこのドローン
  */
 export const GUARD = {
 	r: 10,
@@ -894,6 +894,13 @@ export class World {
 			for (const s of this.shapes) if (!s.dead) this.pushOut(s);
 			for (const s of this.shots) if (!s.dead && s.droneLike) this.pushOut(s);
 		}
+		// 原作：敵の弾・ドローン・罠は陣地に入ると消える（戦車は入れる。追い払うのは陣地のドローン）
+		if (this.bases.length)
+			for (const s of this.shots) {
+				if (s.dead) continue;
+				const b = this.baseAt(s.x, s.y);
+				if (b >= 0 && b !== s.owner.side) this.kill(s, null);
+			}
 		this.reap();
 		this.fillShapes();
 		for (const p of this.parts) {
