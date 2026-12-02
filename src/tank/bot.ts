@@ -18,7 +18,11 @@
 // - タックラー：全体図に出る1位をどこからでも追う
 // - 低レベルの突進者：体当たりに振り、レベルの高い戦車へ捨て身で突っこむ
 
+import { makeName, type NameOrigin } from "./names";
 import { FRICTION, VEL } from "./stats";
+
+export type { NameOrigin };
+
 import { type Barrel, TANK, TIER_LEVEL, upgradesFor } from "./tanks";
 import {
 	BULLET_LIFE,
@@ -185,6 +189,26 @@ const LEVELS: Level[] = [
 		spray: 0,
 		grow: 10,
 	},
+	// レジェンド（MASTERS の legend）。サーバーに関係なくこの腕前
+	{
+		react: 3,
+		notice: 7,
+		aimK: 0.28,
+		aimD: 0.75,
+		turn: 0.42,
+		wobble: 0.004,
+		lead: [0.99, 1.01],
+		vel: 1,
+		dodge: 1,
+		look: 70,
+		tap: 2,
+		retreat: [0.28, 0.4],
+		aggro: [0.85, 1],
+		strafe: 1,
+		lapse: 0.0005,
+		spray: 0,
+		grow: 7,
+	},
 ];
 
 /** 1台ごとのくせ */
@@ -224,7 +248,7 @@ const persona = (L: Level, master = false): Persona => {
 	const v = (x: number, k = 0.25) => x * (1 - k + Math.random() * 2 * k);
 	const pick = ([a, b]: Range2) => a + Math.random() * (b - a);
 	return {
-		react: Math.max(4, Math.round(v(L.react))),
+		react: Math.max(3, Math.round(v(L.react))),
 		notice: v(L.notice, 0.4),
 		aimK: v(L.aimK, 0.2),
 		aimD: v(L.aimD, 0.1),
@@ -579,176 +603,24 @@ export const presetStyle = new WeakMap<Tank, Style>();
 export const styleOf = (t: Tank): Style | null => brains.get(t)?.style ?? null;
 export const brainOf = (t: Tank) => brains.get(t);
 
-/** よくいるプレイヤーの名前（名前なしも多い）。どの地域にもいる名前と、その地域に多い名前に分ける */
-const NAMES = {
-	/** どこにでもいる */
-	any: [
-		"potato",
-		"kiwi",
-		"Mango",
-		"xX_Shadow_Xx",
-		"NoobMaster69",
-		"ProSniper",
-		"lagggg",
-		"square farmer",
-		"no team pls",
-		"team?",
-		"friend?",
-		"dont shoot",
-		"1v1 me",
-		"free xp",
-		"gg ez",
-		"ok",
-		"?",
-		"a",
-		"AAAAAA",
-		"imnew",
-		"lol",
-		"hi",
-		"afk",
-		"Guest4821",
-		"player",
-		"Tank",
-		"no u",
-		"Dragon",
-		"Phoenix",
-		"Ninja",
-		"NightWolf",
-		"Reaper",
-		"Viper",
-		"Ghost",
-		"Blaze",
-		"Frost",
-		"Storm",
-		"Zero",
-		"Kai",
-		"Leo",
-		"Alex",
-		"Turtle",
-		"ʟᴜɴᴀ",
-		"★Nova★",
-		"ツ",
-		"Rex",
-		"Echo",
-	],
-	/** 日本 */
-	jp: [
-		"mochi",
-		"tofu",
-		"ramen",
-		"sushi",
-		"たろう",
-		"ゆうき",
-		"けんた",
-		"jp",
-		"日本人",
-		"初心者です",
-		"にゃーん",
-		"たこやき",
-		"おにぎり",
-		"ナナシ",
-		"通りすがり",
-		"あ",
-		"ああああ",
-		"草",
-		"ｗｗｗ",
-		"エンジョイ勢",
-		"AIM神",
-		"初見",
-		"みかん",
-		"らいむ",
-		"[JP] Sora",
-		"【JP】たける",
-		"♡yuki♡",
-	],
-	/** 東南アジア・韓国・中国 */
-	asia: [
-		"[SG] Wei",
-		"[PH] jhay",
-		"[MY] Aiman",
-		"[VN] Minh",
-		"[ID] budi",
-		"wkwkwk",
-		"lah",
-		"Pinoy",
-		"아무개",
-		"ㅋㅋㅋ",
-		"고수",
-		"小明",
-		"菜鸟",
-		"哈哈哈",
-	],
-	/** アメリカ */
-	us: [
-		"Kevin",
-		"bob",
-		"my dad",
-		"bruh",
-		"Tyler",
-		"BigChungus",
-		"TTV_Jake",
-		"yeet",
-		"[US] Hawk",
-		"Texas",
-		"mom said 5 more min",
-		"school pc",
-	],
-	/** ヨーロッパ */
-	eu: [
-		"[DE] Lukas",
-		"Kartoffel",
-		"Jonas",
-		"Hans",
-		"[FR] Hugo",
-		"baguette",
-		"[PL] Kuba",
-		"kurwa",
-		"[UK] Ollie",
-		"innit",
-		"[NL] Daan",
-		"Szymon",
-		"[RU] Vanya",
-		"Иван",
-		"[TR] Emre",
-		"[ES] Pablo",
-	],
-	/** ブラジルなど南米 */
-	br: [
-		"[BR] Lucas",
-		"BR",
-		"kkkkkk",
-		"rsrsrs",
-		"Gabriel",
-		"Matheus",
-		"Brasil",
-		"sou novo",
-		"time?",
-		"amigo?",
-		"não atira",
-		"[AR] Mati",
-		"Pedrinho",
-		"jajaja",
-	],
-	/** オーストラリア・ニュージーランド */
-	au: [
-		"[AU] Jack",
-		"mate",
-		"Kangaroo",
-		"Koala",
-		"oi",
-		"Aussie",
-		"[NZ] Kiwi",
-		"Noah",
-		"Harper",
-		"Brekkie",
-		"g'day",
-	],
-};
-export type NameOrigin = keyof typeof NAMES;
 /**
- * 頭一つ抜けて強い常連（達人）。名前ごとに決まった戦車と戦い方があり、サーバーの強さより2段上の腕前で動く
+ * 頭一つ抜けて強い常連（達人）。名前ごとに決まった戦車と戦い方があり、サーバーの強さより2段上の腕前で動く。
+ * legend はさらに上のレジェンド。どのサーバーでもいちばん上の腕前で、めったに来ない
  */
-const MASTERS: Record<string, { style: Style; path: string[] }> = {
+const MASTERS: Record<
+	string,
+	{ style: Style; path: string[]; legend?: boolean }
+> = {
+	"Tw.S": {
+		style: "overlord",
+		path: ["sniper", "overseer", "overlord"],
+		legend: true,
+	},
+	"JB Colombia": {
+		style: "cannon",
+		path: ["machine", "destroyer", "annihilator"],
+		legend: true,
+	},
 	"★彡Raiden彡★": {
 		style: "cannon",
 		path: ["machine", "destroyer", "annihilator"],
@@ -760,7 +632,8 @@ const MASTERS: Record<string, { style: Style; path: string[] }> = {
 	ʀᴇᴀᴘᴇʀ: { style: "seer", path: ["sniper", "hunter", "predator"] },
 	Mirage: { style: "seer", path: ["sniper", "assassin", "stalker"] },
 };
-const STRONG = Object.keys(MASTERS);
+const STRONG = Object.keys(MASTERS).filter((n) => !MASTERS[n].legend);
+const LEGENDS = Object.keys(MASTERS).filter((n) => MASTERS[n].legend);
 /** 名前を入れずに入ってくる人の割合 */
 const UNNAMED = 0.2;
 const COLORS = [
@@ -781,25 +654,26 @@ export const botName = (
 	mix: Partial<Record<NameOrigin, number>>,
 ): string => {
 	if (Math.random() < UNNAMED) return "";
+	// レジェンドは同時に1人まで、たまにしか来ない
+	if (!LEGENDS.some((n) => used.has(n)) && Math.random() < 0.015)
+		return LEGENDS[Math.floor(Math.random() * LEGENDS.length)];
 	// 強い常連は同時に2人まで、ときどき入ってくる
-	const pros = STRONG.filter((n) => used.has(n)).length;
-	let pool = pros < 2 && Math.random() < 0.08 ? STRONG : pickOrigin(mix);
-	if (!pool.some((n) => !used.has(n))) pool = NAMES.any;
-	const free = pool.filter((n) => !used.has(n));
-	const list = free.length ? free : pool;
-	return list[Math.floor(Math.random() * list.length)];
+	const pros = STRONG.filter((n) => !used.has(n));
+	if (STRONG.length - pros.length < 2 && pros.length && Math.random() < 0.08)
+		return pros[Math.floor(Math.random() * pros.length)];
+	return makeName(pickOrigin(mix), used);
 };
-const pickOrigin = (mix: Partial<Record<NameOrigin, number>>): string[] => {
+const pickOrigin = (mix: Partial<Record<NameOrigin, number>>): NameOrigin => {
 	const all = Object.entries(mix) as [NameOrigin, number][];
 	let r = Math.random() * all.reduce((a, [, w]) => a + w, 0);
 	for (const [k, w] of all) {
-		if (r < w) return NAMES[k];
+		if (r < w) return k;
 		r -= w;
 	}
-	return NAMES.any;
+	return "any";
 };
 /** 強い常連か */
-export const isPro = (name: string): boolean => STRONG.includes(name);
+export const isPro = (name: string): boolean => name in MASTERS;
 export const botColor = (): string =>
 	COLORS[Math.floor(Math.random() * COLORS.length)];
 
@@ -1112,7 +986,7 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 					? "tackler"
 					: "normal";
 		const style: Style = m ? m.style : (presetStyle.get(t) ?? roll());
-		const L = LEVELS[m ? Math.min(4, skill + 2) : skill];
+		const L = LEVELS[m ? (m.legend ? 5 : Math.min(4, skill + 2)) : skill];
 		br = new Brain(persona(L, !!m), style, !!m, m?.path);
 		brains.set(t, br);
 		grow(t, br, true);
