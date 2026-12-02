@@ -1,5 +1,5 @@
 // プレイヤーの記録：ゴールド・持っているカード・デッキ・ランク・カードパック。localStorage に1つのJSONでのこす。
-// 画面にかかわらない計算だけを置く（パックの中身・ランクの上がり下がり・おまかせデッキ）。
+// 画面にかかわらない計算だけを置く（パックの中身・錬金石・ランクの上がり下がり・おまかせデッキ）。
 
 import { CARD_LIST, DECKS } from "./cards";
 import { type CardDef, type Cls, card, type Rarity } from "./engine";
@@ -28,6 +28,64 @@ export const RATES: Record<"normal" | "sure", Record<Rarity, number>> = {
 
 export const collectible = (): CardDef[] => CARD_LIST.filter((d) => !d.token);
 export const maxCopies = (d: CardDef): number => (d.legend ? 1 : 2);
+
+// ───────── 錬金石（分解と生成） ─────────
+
+/** 1枚分解してもらえる錬金石 */
+export const DUST: Record<Rarity, number> = { N: 5, R: 20, SR: 80, LR: 300 };
+/** 1枚生成するのに要る錬金石（分解の10倍ほどで、分解してつくりなおすと損をする） */
+export const CRAFT: Record<Rarity, number> = {
+	N: 60,
+	R: 200,
+	SR: 800,
+	LR: 3000,
+};
+/** オリカ（custom.ts の x_ で始まるカード）はいつも最大枚数持っているので、分解・生成しない */
+export const alchemyOk = (d: CardDef): boolean =>
+	!d.token && !d.id.startsWith("x_");
+/** デッキに入れられる数をこえて持っているぶん */
+export const extra = (p: Profile, id: string): number =>
+	Math.max(0, owned(p, id) - maxCopies(card(id)));
+
+/** 1枚分解する。持っている数より多く入っているデッキからはそのぶん外す */
+export const dismantle = (p: Profile, id: string): boolean => {
+	const d = card(id);
+	if (!alchemyOk(d) || owned(p, id) <= 0) return false;
+	p.coll[id] = owned(p, id) - 1;
+	if (!p.coll[id]) delete p.coll[id];
+	p.stones += DUST[d.rarity ?? "N"];
+	for (const cls of Object.keys(p.decks) as Cls[]) {
+		const deck = p.decks[cls];
+		if (!deck) continue;
+		while (deck.filter((x) => x === id).length > owned(p, id))
+			deck.splice(deck.lastIndexOf(id), 1);
+	}
+	return true;
+};
+
+/** デッキに入れられる数をこえたぶんをまとめて分解する */
+export const dismantleExtra = (
+	p: Profile,
+): { cards: number; stones: number } => {
+	const before = p.stones;
+	let cards = 0;
+	for (const d of collectible())
+		while (alchemyOk(d) && extra(p, d.id) > 0) {
+			dismantle(p, d.id);
+			cards++;
+		}
+	return { cards, stones: p.stones - before };
+};
+
+/** 1枚生成する */
+export const craft = (p: Profile, id: string): boolean => {
+	const d = card(id);
+	const cost = CRAFT[d.rarity ?? "N"];
+	if (!alchemyOk(d) || p.stones < cost) return false;
+	p.stones -= cost;
+	p.coll[id] = owned(p, id) + 1;
+	return true;
+};
 
 // ───────── ランク ─────────
 
@@ -90,6 +148,8 @@ export interface RankResult {
 export interface Profile {
 	v: 1;
 	gold: number;
+	/** 錬金石（カードを分解するとたまり、カードの生成につかう） */
+	stones: number;
 	/** パック券（ランクが上がるともらえる） */
 	tickets: number;
 	/** 持っている枚数 */
@@ -148,6 +208,7 @@ const starter = (): Record<string, number> => {
 const fresh = (): Profile => ({
 	v: 1,
 	gold: 300,
+	stones: 0,
 	tickets: 0,
 	coll: starter(),
 	decks: {},

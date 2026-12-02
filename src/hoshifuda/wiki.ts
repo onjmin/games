@@ -15,6 +15,8 @@ import {
 } from "./engine";
 import {
 	CHARGE_MAX,
+	CRAFT,
+	DUST,
 	PACK_PRICE,
 	PACK_SIZE,
 	RARITY_NAME,
@@ -96,6 +98,9 @@ const PACK = () => `
 <li>1日1回、無料で引ける。</li>
 <li>レジェンドレアがしばらく出ないと、${CHARGE_MAX}パック目で必ず出る。</li>
 </ul>
+<h3>錬金石</h3>
+<p>デッキ画面でカードをタッチすると、カードを分解して錬金石にしたり、錬金石でカードを生成したりできる。デッキに入れられる数をこえたカードは、上の錬金石のボタンからまとめて分解できる。</p>
+<p>${RARITY_ORDER.map((r) => `<b class="rt rt-${r}">${r}</b> 分解+${DUST[r]}・生成${CRAFT[r]}`).join("<br>")}</p>
 <p>レアリティ：${RARITY_ORDER.map((r) => `<b class="rt rt-${r}">${r}</b> ${RARITY_NAME[r]}`).join("　")}</p>
 <h3>ランクマッチ</h3>
 <p>勝つと星が増え、星がたまるとランクが上がる。負けると星が1つへる。${TIERS.map((t) => t.name).join("→")}の順に上がっていく。</p>

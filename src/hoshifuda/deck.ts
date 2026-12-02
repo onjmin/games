@@ -1,14 +1,22 @@
 // デッキ編成：リーダーごとに30枚。持っている枚数まで（レジェンドレアは1枚・ほかは2枚まで）入れられる。
 // 変えるたびに保存する（30枚そろっていないデッキは、対戦のときおまかせでつくりなおす）。
+// カードを分解して錬金石にしたり、錬金石でカードを生成したりもここでする。
 
 import { leaderUrl } from "./art";
 import { LEADERS } from "./cards";
 import { type CardDef, type Cls, card } from "./engine";
 import {
+	alchemyOk,
 	autoBuild,
+	CRAFT,
 	collectible,
+	craft,
 	DECK_SIZE,
+	DUST,
 	deckProblem,
+	dismantle,
+	dismantleExtra,
+	extra,
 	maxCopies,
 	owned,
 	type Profile,
@@ -78,6 +86,23 @@ export const renderDeck = (
 
 	const progress = () =>
 		`所持 ${all.filter((d) => owned(prof, d.id) > 0).length}/${all.length}種`;
+	const stoneHtml = () => `<i class="st-ic"></i><b>${prof.stones}</b>`;
+	/** 分解・生成で数がかわったカードの一覧のマスと、上の数字をかきかえる */
+	const refresh = (id: string) => {
+		const el = app.querySelector(`.dk-cell[data-id="${id}"]`);
+		if (el) {
+			el.outerHTML = cellHtml(card(id));
+			bindCell(app.querySelector(`.dk-cell[data-id="${id}"]`) as HTMLElement);
+		}
+		const t = app.querySelector(".dk-title small");
+		if (t) t.textContent = progress();
+		const st = app.querySelector("#alc");
+		if (st) st.innerHTML = stoneHtml();
+		// 持っている数より多く入っていたら、このデッキからも外す
+		while (countOf(id) > owned(prof, id)) deck.splice(deck.lastIndexOf(id), 1);
+		commit();
+		paint();
+	};
 
 	/** そのカードをデッキに入れられる上限（持っている数とルールの小さいほう） */
 	const capOf = (id: string) => Math.min(maxCopies(card(id)), owned(prof, id));
@@ -101,6 +126,7 @@ export const renderDeck = (
 			<header class="dk-top">
 				<button class="mini" id="back">◀ ホーム</button>
 				<span class="dk-title">デッキ<small>${progress()}</small></span>
+				<button class="mini alc" id="alc" aria-label="錬金石">${stoneHtml()}</button>
 				<button class="mini" id="auto">おまかせ</button>
 				<button class="mini" id="clear">空にする</button>
 			</header>
@@ -135,6 +161,7 @@ export const renderDeck = (
 		</div><div id="overlay"></div>`;
 		const q = (s: string) => app.querySelector(s) as HTMLElement;
 		q("#back").onclick = back;
+		q("#alc").onclick = alchemy;
 		q("#auto").onclick = () => {
 			deck = autoBuild(prof.coll, cls);
 			se.buff();
@@ -173,26 +200,81 @@ export const renderDeck = (
 			onlyOwned = (e.target as HTMLInputElement).checked;
 			draw();
 		};
-		for (const el of app.querySelectorAll<HTMLElement>(".dk-cell")) {
-			const id = el.dataset.id as string;
-			el.onclick = () => detail(id);
-			const plus = el.querySelector(".cell-add") as HTMLElement | null;
-			if (plus)
-				plus.onclick = (e) => {
-					e.stopPropagation();
-					const why = add(id);
-					if (why) ng(el, why);
-					else
-						el.animate([{ transform: "scale(.92)" }, { transform: "none" }], {
-							duration: 160,
-						});
-				};
-		}
+		for (const el of app.querySelectorAll<HTMLElement>(".dk-cell"))
+			bindCell(el);
 		bindSort(app, () => {
 			se.pick();
 			draw();
 		});
 		paint();
+	};
+
+	const bindCell = (el: HTMLElement) => {
+		const id = el.dataset.id as string;
+		el.onclick = () => detail(id);
+		const plus = el.querySelector(".cell-add") as HTMLElement | null;
+		if (plus)
+			plus.onclick = (e) => {
+				e.stopPropagation();
+				const why = add(id);
+				if (why) ng(el, why);
+				else
+					el.animate([{ transform: "scale(.92)" }, { transform: "none" }], {
+						duration: 160,
+					});
+			};
+	};
+
+	/** 錬金石：デッキに入れられる数をこえたカードをまとめて分解する */
+	const alchemy = () => {
+		const ov = app.querySelector("#overlay") as HTMLElement;
+		const list = collectible().filter((d) => alchemyOk(d) && extra(prof, d.id));
+		const cards = list.reduce((s, d) => s + extra(prof, d.id), 0);
+		const gain = list.reduce(
+			(s, d) => s + extra(prof, d.id) * DUST[d.rarity ?? "N"],
+			0,
+		);
+		ov.innerHTML = `<div class="modal alc-box">
+			<h3>錬金石</h3>
+			<p class="alc-have">${stoneHtml()}個</p>
+			<p class="small">カードを分解すると錬金石になる。錬金石でカードを生成できる（カードをタッチして「分解」「生成」）。</p>
+			<table class="alc-tbl"><tr><th></th><th>分解</th><th>生成</th></tr>${(
+				["N", "R", "SR", "LR"] as const
+			)
+				.map(
+					(r) =>
+						`<tr><td><b class="rt rt-${r}">${r}</b></td><td>+${DUST[r]}</td><td>${CRAFT[r]}</td></tr>`,
+				)
+				.join("")}</table>
+			${
+				cards
+					? `<p>デッキに入れられる数（レジェンドレアは1枚・ほかは2枚）をこえたカードが${cards}枚ある。</p>
+			<button class="btn go" id="alc-all">まとめて分解（+${gain}個）</button>`
+					: `<p class="small">デッキに入れられる数をこえたカードはない。</p>`
+			}
+			<button class="btn" id="alc-close">閉じる</button>
+		</div>`;
+		const close = () => {
+			ov.onclick = null;
+			ov.innerHTML = "";
+		};
+		(ov.querySelector("#alc-close") as HTMLElement).onclick = close;
+		ov.onclick = (e) => {
+			if (e.target === ov) close();
+		};
+		const go = ov.querySelector("#alc-all") as HTMLElement | null;
+		if (go)
+			go.onclick = () => {
+				const res = dismantleExtra(prof);
+				se.coin();
+				save();
+				for (const d of list) refresh(d.id);
+				alchemy();
+				(ov.querySelector(".alc-have") as HTMLElement).insertAdjacentHTML(
+					"afterend",
+					`<p class="dd-msg">${res.cards}枚を分解して、錬金石を${res.stones}個手に入れた</p>`,
+				);
+			};
 	};
 
 	/** 入れられないわけ（入れられるなら ""） */
@@ -321,9 +403,15 @@ export const renderDeck = (
 		}
 	};
 
-	/** カードの詳しい中身（タップで出す）。ここでも入れる・外す */
+	/** 分解の「もう一度押す」を待っているカード */
+	let sure = "";
+
+	/** カードの詳しい中身（タップで出す）。ここでも入れる・外す・分解・生成 */
 	const detail = (id: string, msg = "") => {
 		const d = card(id);
+		const r = d.rarity ?? "N";
+		const alc = alchemyOk(d);
+		if (sure !== id) sure = "";
 		const ov = app.querySelector("#overlay") as HTMLElement;
 		const first = !ov.querySelector(".dk-detail");
 		const n = countOf(id);
@@ -348,13 +436,48 @@ export const renderDeck = (
 				<button class="btn dd-rm" ${n ? "" : "disabled"}>− 外す</button>
 				<button class="btn go dd-add" ${cantAdd(id) ? "disabled" : ""}>＋ 入れる</button>
 			</div>
+			${
+				alc
+					? `<div class="dd-btns dd-alc">
+				<button class="btn dd-dis${sure === id ? " warn" : ""}" ${owned(prof, id) ? "" : "disabled"}>${sure === id ? "本当に分解" : "分解"}<small>${"+"}${DUST[r]}</small></button>
+				<span class="alc-have">${stoneHtml()}</span>
+				<button class="btn dd-craft" ${prof.stones < CRAFT[r] ? "disabled" : ""}>生成<small>${CRAFT[r]}</small></button>
+			</div>`
+					: ""
+			}
 			<p class="dd-close">まわりをタッチで戻る</p>
 		</div>`;
 		const root = ov.firstElementChild as HTMLElement;
 		root.onclick = (e) => {
 			if ((e.target as HTMLElement).closest(".dd-main,.dd-btns")) return;
+			sure = "";
 			ov.innerHTML = "";
 		};
+		if (alc) {
+			(root.querySelector(".dd-dis") as HTMLElement).onclick = () => {
+				// デッキに入れられる数までのカードは、もう一度押してから分解する
+				if (extra(prof, id) === 0 && sure !== id) {
+					sure = id;
+					se.pick();
+					detail(id, `デッキに使える${esc(d.name)}を分解する？`);
+					return;
+				}
+				sure = "";
+				dismantle(prof, id);
+				se.coin();
+				save();
+				refresh(id);
+				detail(id, `${esc(d.name)}を分解して、錬金石を${DUST[r]}個手に入れた`);
+			};
+			(root.querySelector(".dd-craft") as HTMLElement).onclick = () => {
+				if (!craft(prof, id)) return;
+				sure = "";
+				se.buff();
+				save();
+				refresh(id);
+				detail(id, `${esc(d.name)}を生成した`);
+			};
+		}
 		(root.querySelector(".dd-add") as HTMLElement).onclick = () => {
 			const why = add(id);
 			detail(id, why || `${esc(d.name)}を入れた`);
