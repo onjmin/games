@@ -291,6 +291,12 @@ let busy = false;
 let info = "";
 /** タップして中身を見ているユニット（uid がちがえばもういない） */
 let peek: { r: Ref; uid: number } | null = null;
+/**
+ * オート（ライバルズ エースのオートプレイにならう）：自分のターンをCPUの頭（つよい）が進める。
+ * 手札・攻撃・テンションスキル・ターン終了まで。1手ごとに見なおすので、切ったらつぎの手からは自分で動かす。
+ * 対戦をまたいでもオンのまま（自分で切るまで）。
+ */
+let auto = false;
 let cpuCls: Cls = "mg";
 /** ランクマッチか（フリー対戦なら星はうごかない） */
 let ranked = false;
@@ -616,6 +622,7 @@ const render = () => {
 		<div class="arena" style="--c0:${leaderOf(vg.p[0].cls).color};--c1:${leaderOf(vg.p[1].cls).color}"><span class="mote"></span><span class="mote"></span><span class="mote"></span><span class="mote"></span><span class="mote"></span><span class="mote"></span></div>
 		<div class="top">
 			<button class="mini" id="menu">≡</button>
+			<button class="mini auto-btn${auto ? " on" : ""}" id="auto" aria-pressed="${auto}">オート${auto ? " ON" : ""}</button>
 			<div class="cpu-hand">${cpuHand}</div>
 			<div class="turn-no">ターン${Math.max(1, Math.ceil(vg.turn / 2))}</div>
 		</div>
@@ -672,6 +679,7 @@ const bind = () => {
 	});
 	on("tension", onTension);
 	on("menu", showMenu);
+	on("auto", toggleAuto);
 	board.onpointerdown = () => {
 		if (busy && g.cur === 1 && !fx.rush) {
 			fx.setRush(true);
@@ -941,6 +949,27 @@ const afterPlayback = async (): Promise<void> => {
 	busy = false;
 	fx.setRush(false);
 	render();
+	if (auto) void autoStep();
+};
+
+const toggleAuto = () => {
+	auto = !auto;
+	if (auto) {
+		mode = { m: "idle" };
+		peek = null;
+		aimTo = null;
+	}
+	render();
+	if (auto) void autoStep();
+};
+
+/** オートの1手（打ったら afterPlayback からまた呼ばれる） */
+const autoStep = async () => {
+	const my = matchId;
+	await fx.wait(380);
+	if (!auto || my !== matchId || busy || g.cur !== 0 || g.winner !== null)
+		return;
+	await act(chooseAction(g, 2));
 };
 
 // ───────── 演出の再生 ─────────

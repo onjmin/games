@@ -3847,3 +3847,20 @@ select {
 .pk-base {
 	color: #b8bdcc;
 }
+
+/* オート */
+.auto-btn {
+	font-size: 0.72rem;
+	white-space: nowrap;
+}
+.auto-btn.on {
+	background: linear-gradient(#3aa860, #1c6a38);
+	border-color: #8dffb0;
+	box-shadow: 0 0 10px #4cff8a88;
+	animation: autoPulse 1.4s ease-in-out infinite;
+}
+@keyframes autoPulse {
+	50% {
+		box-shadow: 0 0 2px #4cff8a44;
+	}
+}
