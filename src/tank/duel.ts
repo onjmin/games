@@ -59,13 +59,23 @@ export class Duel {
 	/** 記録しなかった試合（確かめ用） */
 	test: Round[] = [];
 
-	constructor(readonly opp: string) {}
+	/** 勝敗は、相手の名前・相手の戦車・自分の戦車が同じ組の試合だけ数える */
+	constructor(
+		readonly opp: string,
+		readonly oppDef: string,
+		readonly meDef: string,
+	) {}
 
 	since = localStorage.getItem(SINCE) ?? "";
 
 	private counted(win: boolean): number {
 		return this.rounds.filter(
-			(r) => r.opp === this.opp && r.win === win && r.at >= this.since,
+			(r) =>
+				r.opp === this.opp &&
+				r.oppDef === this.oppDef &&
+				r.meDef === this.meDef &&
+				r.win === win &&
+				r.at >= this.since,
 		).length;
 	}
 	get wins(): number {

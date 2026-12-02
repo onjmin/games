@@ -171,7 +171,9 @@ const duelBuild = (() => {
 	const b = new URLSearchParams(location.search).get("build") ?? "";
 	return /^\d{8}$/.test(b) ? [...b].map(Number) : null;
 })();
-const duel = duelOpp ? new Duel(duelOpp) : null;
+const duel = duelOpp
+	? new Duel(duelOpp, duelOpTank ?? masterTank(duelOpp) ?? "overlord", duelMe)
+	: null;
 // ?reset を付けて開くと勝敗の数を0にもどす（記録は残す）
 if (duel && new URLSearchParams(location.search).has("reset")) {
 	duel.resetCount();
