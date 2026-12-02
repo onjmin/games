@@ -209,7 +209,12 @@ export const drawTankShape = (
 		c.rotate(b.a);
 		const pull = opts.recoil?.[i] ?? 0;
 		// 回転弾・ロケットの砲は、下に細長い発射台がある
-		if (b.kind === "skimmer" || b.kind === "rocket") {
+		if (
+			b.kind === "skimmer" ||
+			b.kind === "rocket" ||
+			b.kind === "glider" ||
+			b.kind === "firework"
+		) {
 			const w = r * 0.336;
 			c.beginPath();
 			c.rect(0, -w, r * 1.853 - pull * r * 0.18, w * 2);
@@ -542,11 +547,15 @@ const drawShot = (c: CanvasRenderingContext2D, s: Shot): void => {
 	else if (s.kind === "skimmer") {
 		gun(s.angle, s.r * 1.4, 42 * UNIT);
 		gun(s.angle + Math.PI, s.r * 1.4, 42 * UNIT);
-	} else if (s.kind === "rocket")
+	} else if (s.kind === "rocket" || s.kind === "firework")
 		gun(s.dir + Math.PI, s.r * 1.4, 36 * UNIT, 1.4);
+	else if (s.kind === "glider")
+		for (const k of [-1, 1])
+			gun(s.dir + Math.PI + k * ((17.5 * Math.PI) / 180), s.r * 1.4, 30 * UNIT);
 	c.fillStyle = s.hitT > 0 ? mix(col, "#fff", 0.4) : col;
 	c.strokeStyle = dark(col);
 	if (s.kind === "trap") star(c, 3, r * 1.3, r * 0.55, s.angle);
+	else if (s.kind === "firework") poly(c, 6, r * 1.1, s.angle);
 	else if (s.square) poly(c, 4, r * 1.15, s.angle + Math.PI / 4);
 	else if (s.kind === "drone" || s.kind === "swarm")
 		poly(c, 3, r * 1.25, s.angle);

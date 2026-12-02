@@ -326,6 +326,8 @@ export class Shot extends Body {
 	spin = 0;
 	/** 撃った反動で引っこむ砲身 */
 	pull = 0;
+	/** 持ち主がやられた弾。だれの味方でもなく、倒しても手柄は名無し */
+	orphan = false;
 	constructor(
 		readonly kind: ShotKind,
 		readonly owner: Tank,
@@ -1040,7 +1042,7 @@ export class World {
 			mx /= ml;
 			my /= ml;
 		}
-		const acc = n.speed * (1 - FRICTION);
+		const acc = n.speed * (def.speed ?? 1) * (1 - FRICTION);
 		t.vx = t.vx * FRICTION + mx * acc;
 		t.vy = t.vy * FRICTION + my * acc;
 		t.x += t.vx;
@@ -1058,8 +1060,13 @@ export class World {
 
 		// 向き
 		// 原作：自動回転は1秒に1ラジアン。撃つのは自動射撃だけ
-		if (t.autoSpin) t.angle += 1 / 60;
-		else t.angle = Math.atan2(t.aimY - t.y, t.aimX - t.x);
+		if (t.autoSpin) {
+			t.angle += 1 / 60;
+			// 狙う点もいっしょに回す（ドローンも回る）
+			const d = Math.hypot(t.aimX - t.x, t.aimY - t.y);
+			t.aimX = t.x + Math.cos(t.angle) * d;
+			t.aimY = t.y + Math.sin(t.angle) * d;
+		} else t.angle = Math.atan2(t.aimY - t.y, t.aimX - t.x);
 
 		// 回復：ふだんは少しずつ、30秒当たらないと一気に（1秒に最大体力の10%）
 		t.calm++;
@@ -1092,7 +1099,14 @@ export class World {
 				t.cd[i] = Math.max(t.cd[i] - 1, (b.delay ?? 0) * R);
 				return;
 			}
-			if (fire || always) {
+			// 右の砲は右クリックで撃つ（CPUはふつうに撃つときに撃つ）
+			const pull =
+				b.trigger === "right"
+					? t.repel || (t.bot && fire)
+					: b.trigger === "left"
+						? fire && !(t.repel && !t.bot && !t.firing)
+						: fire;
+			if (pull || always) {
 				t.cd[i] -= 1;
 				if (t.cd[i] <= 0) {
 					t.cd[i] += R;
@@ -1157,13 +1171,15 @@ export class World {
 			s.push = 4;
 			s.ctl = b.ctl ?? true;
 			s.life =
-				kind === "swarm" ? 88 * TICK * (b.life ?? 1) : Number.POSITIVE_INFINITY;
+				kind === "swarm"
+					? 105 * TICK * (b.life ?? 1)
+					: Number.POSITIVE_INFINITY;
 			t.drones++;
 			t.ports[i]++;
 		} else if (kind === "skimmer") {
 			// 右クリック・Shift で撃つと逆に回る
 			s.spin = ((t.repel ? -1 : 1) * 0.1) / TICK;
-		} else if (kind === "rocket") {
+		} else if (kind === "rocket" || kind === "glider" || kind === "firework") {
 			s.cd = n.reload;
 		}
 		s.vx = Math.cos(a) * v0 * VEL;
@@ -1179,8 +1195,8 @@ export class World {
 		d.r = r;
 		d.square = true;
 		d.defId = t.defId;
-		// 原作wiki：四角のドローンは体力 4(+3)、威力 11.76(+5.04)、速さはふつうのドローンの0.9倍
-		d.speed = n.bulletAcc * 0.72 * VEL;
+		// 原作wiki：四角のドローンは体力 4(+3)、威力 11.76(+5.04)、速さ0.76倍
+		d.speed = n.bulletAcc * 0.76 * VEL;
 		d.hp = d.maxHp = n.bulletHp * 2;
 		d.dmg = n.bulletDmg * 1.68;
 		d.push = 4;
@@ -1198,6 +1214,21 @@ export class World {
 	private stepTurrets(t: Tank, fire: boolean): void {
 		const n = t.n;
 		const mini = t.turrets.length > 1;
+		// 砲のない戦車（Auto 3・Auto 5・Auto Smasher）は砲台をカーソルで操れる
+		const steer = t.def.barrels.length === 0;
+		// 原作wiki：Auto 3 の砲台は左右60度まで、Auto 5 は90度まで
+		const arc = t.turrets.length === 3 ? 0.5 : 0;
+		// 原作wiki：威力は Auto 3 が0.5、Auto 5 が0.4、Auto Smasher が0.45、ほかは0.3
+		const tdmg =
+			t.turrets.length === 3
+				? 0.5
+				: t.turrets.length === 5
+					? 0.4
+					: t.def.spike
+						? 0.45
+						: 0.3;
+		// 持ち主を最近撃ってきた相手
+		const foe = t.calm < 120 && t.lastBy && !t.lastBy.dead ? t.lastBy : null;
 		t.ring += 0.01 / TICK;
 		const range = 1700 * UNIT;
 		const acc = n.bulletAcc * 1.2;
@@ -1208,11 +1239,11 @@ export class World {
 			const inArc = (x: number, y: number) => {
 				if (!mini) return true;
 				const d = Math.atan2(y - p.y, x - p.x) - p.base;
-				return Math.cos(d) > 0;
+				return Math.cos(d) > arc;
 			};
 			let ax: number | null = null;
 			let ay = 0;
-			if (mini && (fire || t.repel)) {
+			if (steer && (fire || t.repel)) {
 				const k = t.repel ? -1 : 1;
 				const x = p.x + (t.aimX - p.x) * k;
 				const y = p.y + (t.aimY - p.y) * k;
@@ -1222,20 +1253,31 @@ export class World {
 				}
 			}
 			if (ax === null) {
+				// 原作wiki：戦車を図形より先に狙う。持ち主を撃ってきた相手がいればそれを狙う
 				let best: Body | null = null;
 				let bd = range;
+				let tank = false;
 				const look = (b: Body) => {
 					if (b.dead || b.team === t.team) return;
 					if (b instanceof Tank && (b.shield > 0 || !b.seen)) return;
+					const isTank = b instanceof Tank;
+					if (tank && !isTank) return;
 					const d = Math.hypot(b.x - p.x, b.y - p.y);
-					if (d < bd && inArc(b.x, b.y) && this.clear(p.x, p.y, b.x, b.y)) {
+					if (d > range || !inArc(b.x, b.y) || !this.clear(p.x, p.y, b.x, b.y))
+						return;
+					if ((isTank && !tank) || d < bd) {
 						bd = d;
 						best = b;
+						tank = isTank;
 					}
 				};
-				for (const o of this.tanks) look(o);
-				for (const b of this.near(p.x, p.y, range))
-					if (b instanceof Shape) look(b);
+				if (foe) look(foe);
+				if (!best) {
+					for (const o of this.tanks) look(o);
+					if (!tank)
+						for (const b of this.near(p.x, p.y, range))
+							if (b instanceof Shape) look(b);
+				}
 				const tg = best as Body | null;
 				if (tg) {
 					const time = bd / avg;
@@ -1256,7 +1298,7 @@ export class World {
 			tu.cd += n.reload;
 			tu.pull = 1;
 			this.subShot(t, p.x, p.y, tu.a, TURRET.len * t.r, TURRET.w * t.r * 0.5, {
-				dmg: mini ? 0.4 : 0.3,
+				dmg: tdmg,
 				pen: 1,
 				spd: 1.2,
 			});
@@ -1402,6 +1444,8 @@ export class World {
 		s.life--;
 		if (s.kind === "skimmer") this.stepSkimmer(s);
 		else if (s.kind === "rocket") this.stepRocket(s);
+		else if (s.kind === "glider") this.stepGlider(s);
+		else if (s.kind === "firework") this.stepFirework(s);
 		if (
 			s.life <= 0 ||
 			Math.abs(s.x) > HALF + 200 ||
@@ -1417,12 +1461,13 @@ export class World {
 		s.cd -= 1;
 		if (s.cd > 0) return;
 		const o = s.owner;
-		s.cd += o.n.reload * 0.35;
+		// 原作wiki：6ティックごと、耐久0.4
+		s.cd += o.n.reload * 0.4;
 		s.pull = 1;
 		for (const a of [s.angle, s.angle + Math.PI])
 			this.subShot(o, s.x, s.y, a, s.r * 1.4, 21 * UNIT, {
 				dmg: 0.6,
-				pen: 0.3,
+				pen: 0.4,
 				spd: 1.1,
 				life: 0.25,
 			});
@@ -1434,7 +1479,8 @@ export class World {
 		s.cd -= 1;
 		if (s.cd > 0) return;
 		const o = s.owner;
-		s.cd += o.n.reload * 0.15;
+		// 原作wiki：3ティックごと
+		s.cd += o.n.reload * 0.2;
 		s.pull = 1;
 		const back = s.dir + Math.PI;
 		const b = this.subShot(o, s.x, s.y, back, s.r * 1.4, 18 * UNIT, {
@@ -1445,6 +1491,74 @@ export class World {
 			scatter: 5,
 		});
 		const kick = 3.3 * 2 * VEL;
+		s.vx -= Math.cos(b.dir) * kick;
+		s.vy -= Math.sin(b.dir) * kick;
+	}
+
+	/** Glider の弾：少ししてから後ろの2本（35度ひらく）を撃ち、その反動で進む */
+	private stepGlider(s: Shot): void {
+		s.angle = s.dir;
+		s.cd -= 1;
+		if (s.cd > 0) return;
+		const o = s.owner;
+		// 原作wiki：11ティックごと、速さ0.5・耐久0.6・威力0.6
+		s.cd += o.n.reload * (11 / 15);
+		s.pull = 1;
+		for (const k of [-1, 1]) {
+			const back = s.dir + Math.PI + k * ((17.5 * Math.PI) / 180);
+			const b = this.subShot(o, s.x, s.y, back, s.r * 1.4, 18 * UNIT, {
+				dmg: 0.6,
+				pen: 0.6,
+				spd: 0.5,
+				life: 0.3,
+			});
+			const kick = 1.5 * 2 * VEL;
+			s.vx -= Math.cos(b.dir) * kick;
+			s.vy -= Math.sin(b.dir) * kick;
+		}
+	}
+
+	/** Firework の弾：後ろの砲で進み、持ち主が右クリックすると24個に割れる */
+	private stepFirework(s: Shot): void {
+		s.angle += 0.02;
+		const o = s.owner;
+		let burst = o.repel && !o.dead;
+		// CPUは敵の戦車の近くで割る
+		if (o.bot && !burst)
+			burst = this.tanks.some(
+				(t) =>
+					!t.dead &&
+					t.team !== o.team &&
+					Math.hypot(t.x - s.x, t.y - s.y) < 220,
+			);
+		if (burst && s.age > 20) {
+			// 原作wiki：4重の輪（速さ0.2・0.4・0.6・0.8倍）に6個ずつ
+			for (let ring = 0; ring < 4; ring++)
+				for (let i = 0; i < 6; i++) {
+					const a = s.angle + ((i + ring / 2) / 6) * Math.PI * 2;
+					this.subShot(o, s.x, s.y, a, s.r * 0.5, s.r * 0.35, {
+						dmg: 0.5,
+						pen: 0.5,
+						spd: 0.2 * (ring + 1),
+						life: 0.5,
+						scatter: 0,
+					});
+				}
+			this.kill(s, null);
+			return;
+		}
+		s.cd -= 1;
+		if (s.cd > 0) return;
+		s.cd += o.n.reload * 0.3;
+		s.pull = 1;
+		const b = this.subShot(o, s.x, s.y, s.dir + Math.PI, s.r * 1.4, 18 * UNIT, {
+			dmg: 0.3,
+			pen: 0.3,
+			spd: 0.5,
+			life: 0.1,
+			scatter: 3,
+		});
+		const kick = 1.2 * 2 * VEL;
 		s.vx -= Math.cos(b.dir) * kick;
 		s.vy -= Math.sin(b.dir) * kick;
 	}
@@ -1478,7 +1592,8 @@ export class World {
 				mode = "hunt";
 			} else {
 				s.slot += 0.018;
-				const rr = o.r * 3.2;
+				// 子分は少し離れて回る（原作wiki）
+				const rr = o.r * (s.kind === "minion" ? 5 : 3.2);
 				tx = o.x + Math.cos(s.slot) * rr;
 				ty = o.y + Math.sin(s.slot) * rr;
 				mode = "orbit";
@@ -1616,9 +1731,18 @@ export class World {
 			if (aShot && bShot) {
 				if (aShot.owner !== bShot.owner) return;
 				const both = (f: (x: Shot) => boolean) => f(aShot) && f(bShot);
+				// 出たばかりの罠は、同じ持ち主の弾にも押される（原作wiki）
+				const trapBullet =
+					(aShot.kind === "trap" &&
+						aShot.age < 75 * TICK &&
+						bShot.kind === "bullet") ||
+					(bShot.kind === "trap" &&
+						bShot.age < 75 * TICK &&
+						aShot.kind === "bullet");
 				if (
 					!both((x) => x.droneLike) &&
-					!both((x) => x.kind === "trap" && x.age < 75 * TICK)
+					!both((x) => x.kind === "trap" && x.age < 75 * TICK) &&
+					!trapBullet
 				)
 					return;
 			} else if (aShot || bShot) return;
@@ -1694,9 +1818,12 @@ export class World {
 		if (a instanceof Tank && a.shield > 0) return 0;
 		let dmg = b.dmg;
 		// 陣地のドローンは、受けるときはドローンと同じ
+		// 屍術車の四角のドローンは図形と同じに受ける（原作wiki）
+		const shapeLike = a instanceof Shot && a.square;
 		if (b instanceof Tank) {
 			if (a instanceof Tank) dmg *= 1.5;
-			else if (a instanceof Shot || a instanceof Guard) dmg *= 0.25;
+			else if ((a instanceof Shot && !shapeLike) || a instanceof Guard)
+				dmg *= 0.25;
 		} else if (b instanceof Shape) {
 			if (a instanceof Shot || a instanceof Guard) dmg *= 0.25;
 		} else if (
@@ -1714,10 +1841,14 @@ export class World {
 		a.hp -= dmg;
 		if (!(a instanceof Shot && a.kind === "bullet")) a.hitT = 6;
 		if (a instanceof Shape) a.calm = 0;
-		const by = b instanceof Tank ? b : b instanceof Shot ? b.owner : null;
+		const by =
+			b instanceof Tank ? b : b instanceof Shot && !b.orphan ? b.owner : null;
 		if (by) {
 			a.lastBy = by;
 			a.lastName = "";
+		} else if (b instanceof Shot && b.orphan) {
+			a.lastBy = null;
+			a.lastName = "an unnamed tank";
 		} else if (b instanceof Guard) {
 			// 陣地のドローンに倒されたら、それまでに当てた戦車の手柄にはならない
 			a.lastBy = null;
@@ -1762,6 +1893,9 @@ export class World {
 			return;
 		}
 		if (b instanceof Shot) {
+			// 屍術車の四角のドローンを倒すと10（緑なら1000）
+			if (b.square && by && !by.dead && by.team !== b.team)
+				this.reward(by, b, 10);
 			if (b.droneLike) {
 				b.owner.drones--;
 				if (b.port >= 0 && b.owner.ports[b.port] > 0) b.owner.ports[b.port]--;
@@ -1771,8 +1905,7 @@ export class World {
 		if (b instanceof Shape) {
 			this.burst(b.x, b.y, b.color, b.type === "alpha" ? 22 : 6, b.r);
 			if (by && !by.dead) {
-				this.reward(by, b, b.xp);
-				// 屍術車：倒した四角形がドローンになる
+				// 屍術車：倒した四角形がドローンになる。そのときは経験値は入らない（原作wiki）
 				if (
 					by.def.convert &&
 					b.type === "square" &&
@@ -1782,14 +1915,21 @@ export class World {
 					d.x = b.x;
 					d.y = b.y;
 					d.angle = b.angle;
-				}
+				} else this.reward(by, b, b.xp);
 			}
 			return;
 		}
 		if (b instanceof Tank) {
 			this.burst(b.x, b.y, b.color, 14, b.r);
-			for (const s of this.shots)
-				if (s.owner === b && s.droneLike) this.kill(s, null);
+			for (const s of this.shots) {
+				if (s.owner !== b) continue;
+				if (s.droneLike) this.kill(s, null);
+				else {
+					// 残った弾・罠はだれの味方でもなくなる（原作wiki）
+					s.orphan = true;
+					s.team = s.id;
+				}
+			}
 			b.killerName = by ? by.name || "an unnamed tank" : b.lastName;
 			if (by && !by.dead && by !== b) {
 				by.kills++;

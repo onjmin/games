@@ -6,7 +6,8 @@
 /**
  * 砲から出るもの。
  * bullet：弾 / trap：罠（すぐ止まり長く残る） / drone：ドローン / swarm：寿命のある群れのドローン /
- * minion：撃ちかえす子分 / skimmer：回りながら弾をまく弾 / rocket：後ろへ撃って加速する弾
+ * minion：撃ちかえす子分 / skimmer：回りながら弾をまく弾 / rocket：後ろへ撃って加速する弾 /
+ * glider：後ろの2本の砲で加速する弾 / firework：後ろの砲で進み、右クリックで24個に割れる弾
  */
 export type ShotKind =
 	| "bullet"
@@ -15,7 +16,9 @@ export type ShotKind =
 	| "swarm"
 	| "minion"
 	| "skimmer"
-	| "rocket";
+	| "rocket"
+	| "glider"
+	| "firework";
 
 /** 砲身1本。長さ・太さ・横のずれは車体の半径を1とした大きさ。 */
 export interface Barrel {
@@ -53,6 +56,8 @@ export interface Barrel {
 	max?: number;
 	/** false：出したドローンは操れず、自分で敵を探す */
 	ctl?: boolean;
+	/** どのボタンで撃つか（Dual-Barrel 系：左の砲は左クリック、右の砲は右クリック） */
+	trigger?: "left" | "right";
 }
 
 export interface TankDef {
@@ -88,6 +93,8 @@ export interface TankDef {
 	boxy?: boolean;
 	/** 体当たり専用の車体の飾り（hex：六角形、hex2：六角形2枚、spike：トゲ） */
 	guard?: "hex" | "hex2" | "spike";
+	/** 移動の速さの倍率（原作wiki：Landmine・Spike・Auto Smasher は1.1倍） */
+	speed?: number;
 }
 
 const B = (a: number, o: Partial<Barrel> = {}): Barrel => ({
@@ -105,8 +112,13 @@ const pair = (a: number, o: Partial<Barrel> = {}): Barrel[] => [
 	B(a, { y: u(26), delay: 0.5, ...o }),
 ];
 /** 戦車を押し進める後ろの砲 */
-const thrust = (a: number, len: number, delay: number, recoil: number) =>
-	B(PI + a, { len: u(len), dmg: 0.2, life: 0.5, delay, recoil });
+const thrust = (
+	a: number,
+	len: number,
+	delay: number,
+	recoil: number,
+	dmg = 0.2,
+) => B(PI + a, { len: u(len), dmg, life: 0.5, delay, recoil });
 const HUNT: Partial<Barrel> = {
 	reload: 2.5,
 	dmg: 0.75,
@@ -126,35 +138,38 @@ const DRONE: Partial<Barrel> = {
 	spd: 0.8,
 };
 /** 自分で敵を探すドローン（Hybrid・Overtrapper） */
-const AI_DRONE: Partial<Barrel> = { ...DRONE, ctl: false, pen: 1.4, spd: 1 };
+const AI_DRONE: Partial<Barrel> = { ...DRONE, ctl: false, pen: 2, spd: 1 };
 /** 罠の砲（先に台形の発射口がつく） */
 const TRAP: Partial<Barrel> = {
 	len: u(60),
 	kind: "trap",
 	reload: 1.5,
-	pen: 2,
+	// 原作wiki：耐久1.5、威力1.2
+	pen: 1.5,
+	dmg: 1.2,
 	spd: 2,
 	size: 0.8,
 	life: 8,
 };
-/** 4本の細い砲（Gunner） */
-const GUNNER = [
-	[-32, 65, 0.5],
-	[32, 65, 0.75],
-	[-17, 85, 0],
-	[17, 85, 0.25],
-].map(([y, len, delay]) =>
-	B(0, {
-		y: u(y),
-		len: u(len),
-		w: u(25.2),
-		delay,
-		dmg: 0.5,
-		pen: 0.45,
-		spd: 1.1,
-		recoil: 0.2,
-	}),
-);
+/** 4本の細い砲（Gunner。原作wiki：耐久は Gunner 0.5、Auto Gunner 0.45） */
+const gunner = (pen: number) =>
+	[
+		[-32, 65, 0.5],
+		[32, 65, 0.75],
+		[-17, 85, 0],
+		[17, 85, 0.25],
+	].map(([y, len, delay]) =>
+		B(0, {
+			y: u(y),
+			len: u(len),
+			w: u(25.2),
+			delay,
+			dmg: 0.5,
+			pen,
+			spd: 1.1,
+			recoil: 0.2,
+		}),
+	);
 const DESTROYER: Partial<Barrel> = {
 	w: u(71.4),
 	reload: 4,
@@ -167,6 +182,19 @@ const DESTROYER: Partial<Barrel> = {
 /** 原作wiki：Stalker は約2.2秒で消える */
 const INVIS = { rate: 0.018, shoot: 0.23, move: 0.08 };
 const TRIO: Partial<Barrel> = { dmg: 0.6, pen: 0.7, recoil: 0.5 };
+
+/** 散弾（3つの組に分かれ、組ごとに速さとばらつきが違う） */
+const pellets = (
+	n: number,
+	spds: number[],
+	o: Partial<Barrel>,
+	a = 0,
+): Barrel[] =>
+	spds.flatMap((spd, g) =>
+		Array.from({ length: n }, () =>
+			B(a, { tip: 1.3, w: u(60), spd, scatter: 1.5 + g, recoil: 0.15, ...o }),
+		),
+	);
 
 export const TANKS: TankDef[] = [
 	{
@@ -194,7 +222,7 @@ export const TANKS: TankDef[] = [
 		desc: "Sees farther and fires fast bullets",
 		fov: 1 / 0.9,
 		barrels: [
-			B(0, { len: u(110), reload: 1.5, spd: 1.5, recoil: 3, scatter: 0.3 }),
+			B(0, { len: u(110), reload: 1.5, spd: 1.4, recoil: 3, scatter: 0.3 }),
 		],
 	},
 	{
@@ -266,7 +294,7 @@ export const TANKS: TankDef[] = [
 		tier: 2,
 		from: ["twin", "flank"],
 		desc: "Double cannons in front and behind",
-		barrels: [0, PI].flatMap((a) => pair(a, { dmg: 0.5 })),
+		barrels: [0, PI].flatMap((a) => pair(a, { dmg: 0.6, pen: 0.9 })),
 	},
 	{
 		id: "assassin",
@@ -315,7 +343,7 @@ export const TANKS: TankDef[] = [
 		tier: 2,
 		from: ["machine"],
 		desc: "Four thin cannons spray bullets",
-		barrels: GUNNER,
+		barrels: gunner(0.5),
 	},
 	{
 		id: "triangle",
@@ -343,7 +371,7 @@ export const TANKS: TankDef[] = [
 			[PI / 8, 95, 0.33],
 			[0, 110, 0],
 		].map(([a, len, delay]) =>
-			B(a, { len: u(len), delay, dmg: 0.55, recoil: 0.7 }),
+			B(a, { len: u(len), delay, dmg: 0.5, recoil: 0.7 }),
 		),
 	},
 	{
@@ -360,7 +388,7 @@ export const TANKS: TankDef[] = [
 						w: u(29.4),
 						delay: k / 6,
 						reload: 2,
-						dmg: 0.6,
+						dmg: 0.55,
 						recoil: 0.1,
 					}),
 				),
@@ -397,7 +425,7 @@ export const TANKS: TankDef[] = [
 		from: ["twinflank"],
 		desc: "Double cannons in three directions",
 		barrels: [0, (2 * PI) / 3, (-2 * PI) / 3].flatMap((a) =>
-			pair(a, { dmg: 0.5 }),
+			pair(a, { dmg: 0.6, pen: 0.9 }),
 		),
 	},
 	{
@@ -423,7 +451,7 @@ export const TANKS: TankDef[] = [
 				len: u(110 - 10 * i),
 				delay: i / 5,
 				dmg: 0.2,
-				spd: 1.1,
+				spd: 1.25,
 				size: 0.7,
 				scatter: 0.3,
 				life: 0.8,
@@ -459,7 +487,9 @@ export const TANKS: TankDef[] = [
 		tier: 3,
 		from: ["destroyer"],
 		desc: "Fires even bigger bullets",
-		barrels: [B(0, { ...DESTROYER, w: u(96.6), recoil: 17, abs: 0.05 })],
+		barrels: [
+			B(0, { ...DESTROYER, w: u(96.6), pen: 2.4, recoil: 17, abs: 0.05 }),
+		],
 	},
 	{
 		id: "booster",
@@ -469,10 +499,10 @@ export const TANKS: TankDef[] = [
 		desc: "Four rear cannons for a sudden charge",
 		barrels: [
 			B(0, { recoil: 0.2 }),
-			thrust(-PI / 4, 70, 0.66, 0.2),
-			thrust(PI / 4, 70, 0.66, 0.2),
-			thrust(-PI / 6, 80, 0.33, 2.5),
-			thrust(PI / 6, 80, 0.33, 2.5),
+			thrust(-PI / 4, 70, 0.66, 0.2, 0.3),
+			thrust(PI / 4, 70, 0.66, 0.2, 0.3),
+			thrust(-PI / 6, 80, 0.33, 2.5, 0.3),
+			thrust(PI / 6, 80, 0.33, 2.5, 0.3),
 		],
 	},
 	{
@@ -501,6 +531,7 @@ export const TANKS: TankDef[] = [
 					tip: 1.5,
 					kind: "swarm",
 					dmg: 0.15,
+					spd: 1.2,
 					size: 0.7,
 					ctl: k > 0,
 				}),
@@ -543,11 +574,15 @@ export const TANKS: TankDef[] = [
 		name: "Keeper",
 		tier: 3,
 		from: ["overseer", "trapper"],
-		desc: "Traps in front, two guard drones behind",
+		desc: "Traps in front, with two drones you steer and two that guard",
 		fov: 1 / 0.9,
+		drones: 4,
+		// 原作wiki：ドローンは4体（操れる2体と自分で動く2体）。体力4、速さ1倍
 		barrels: [
 			B((2 * PI) / 3, { ...AI_DRONE, max: 1 }),
 			B((-2 * PI) / 3, { ...AI_DRONE, max: 1 }),
+			B((2 * PI) / 3, { ...DRONE, pen: 2, spd: 1, max: 1 }),
+			B((-2 * PI) / 3, { ...DRONE, pen: 2, spd: 1, max: 1 }),
 			B(0, TRAP),
 		],
 	},
@@ -593,7 +628,7 @@ export const TANKS: TankDef[] = [
 		desc: "Lays traps in three directions",
 		fov: 1 / 0.9,
 		barrels: [0, (2 * PI) / 3, (-2 * PI) / 3].map((a) =>
-			B(a, { ...TRAP, life: 3.2 }),
+			B(a, { ...TRAP, dmg: 0.96, life: 3.2 }),
 		),
 	},
 	{
@@ -606,7 +641,7 @@ export const TANKS: TankDef[] = [
 		barrels: [
 			B(0, { y: -u(16), len: u(75), w: u(21), delay: 0.66, dmg: 0.5 }),
 			B(0, { y: u(16), len: u(75), w: u(21), delay: 0.33, dmg: 0.5 }),
-			B(PI, { ...TRAP, w: u(54.6), reload: 3 }),
+			B(PI, { ...TRAP, w: u(54.6), reload: 3, pen: 1.8 }),
 		],
 	},
 	{
@@ -621,8 +656,9 @@ export const TANKS: TankDef[] = [
 				...TRAP,
 				w: u(54.6),
 				reload: 3.3,
-				dmg: 1.6,
-				pen: 3.2,
+				dmg: 1.8,
+				pen: 2.25,
+				spd: 2.5,
 				size: 1.28,
 			}),
 		],
@@ -643,7 +679,11 @@ export const TANKS: TankDef[] = [
 		tier: 3,
 		from: ["destroyer"],
 		desc: "A huge cannon, with guard drones behind",
-		barrels: [B(0, DESTROYER), B(PI, { ...AI_DRONE, max: 2 })],
+		// 原作wiki：主砲の耐久2.4。ドローンは威力0.4で、Overseer よりかなり遅く出る
+		barrels: [
+			B(0, { ...DESTROYER, pen: 2.4 }),
+			B(PI, { ...AI_DRONE, dmg: 0.4, reload: 12, max: 2 }),
+		],
 	},
 	{
 		id: "skimmer",
@@ -659,9 +699,9 @@ export const TANKS: TankDef[] = [
 				kind: "skimmer",
 				reload: 4,
 				dmg: 1,
-				pen: 3,
-				spd: 0.5,
-				life: 1.3,
+				pen: 4,
+				spd: 0.55,
+				life: 5 / 3,
 				abs: 0.1,
 				recoil: 3,
 			}),
@@ -684,6 +724,7 @@ export const TANKS: TankDef[] = [
 				dmg: 1,
 				pen: 5,
 				spd: 0.3,
+				life: 4 / 3,
 				abs: 0.1,
 				recoil: 3,
 			}),
@@ -696,7 +737,7 @@ export const TANKS: TankDef[] = [
 		from: ["gunner", "auto3"],
 		desc: "Four thin cannons and a turret on top",
 		auto: 1,
-		barrels: GUNNER,
+		barrels: gunner(0.45),
 	},
 	{
 		id: "sprayer",
@@ -717,8 +758,8 @@ export const TANKS: TankDef[] = [
 		desc: "Side guns and rear thrusters",
 		barrels: [
 			B(0, { recoil: 0.2 }),
-			B(PI / 2, { len: u(80), reload: 1.5, dmg: 0.8 }),
-			B(-PI / 2, { len: u(80), reload: 1.5, dmg: 0.8 }),
+			B(PI / 2, { len: u(80), dmg: 0.6 }),
+			B(-PI / 2, { len: u(80), dmg: 0.6 }),
 			thrust(-PI / 6, 80, 0.5, 2.5),
 			thrust(PI / 6, 80, 0.5, 2.5),
 		],
@@ -735,6 +776,7 @@ export const TANKS: TankDef[] = [
 		noGun: true,
 		guard: "hex2",
 		invis: { rate: 0.003, shoot: 0, move: 0.16 },
+		speed: 1.1,
 	},
 	{
 		id: "autosmasher",
@@ -748,6 +790,7 @@ export const TANKS: TankDef[] = [
 		guard: "hex",
 		auto: 1,
 		statCap: 10,
+		speed: 1.1,
 	},
 	{
 		id: "spiker",
@@ -761,6 +804,115 @@ export const TANKS: TankDef[] = [
 		noGun: true,
 		body: 2,
 		guard: "spike",
+		speed: 1.1,
+	},
+
+	// ───────── wiki にある新しい戦車（名前はこのゲームのもの） ─────────
+	{
+		id: "autotank",
+		name: "Overwatch",
+		tier: 3,
+		from: ["basic"],
+		desc: "One cannon, with a turret on top that aims by itself",
+		auto: 1,
+		barrels: [B(0)],
+	},
+	{
+		id: "shotgun",
+		name: "Blaster",
+		tier: 2,
+		from: ["machine"],
+		desc: "Fires a burst of twelve pellets",
+		// 原作wiki：12発を3組（速さ1.1・1.0・0.9倍）。耐久0.6、威力0.5、装填60ティック
+		barrels: pellets(4, [1.1, 1, 0.9], { reload: 4, dmg: 0.5, pen: 0.6 }),
+	},
+	{
+		id: "pelletshot",
+		name: "Hailstorm",
+		tier: 3,
+		from: ["shotgun"],
+		desc: "Thirty pellets in one blast, and sees farther",
+		fov: 1 / 0.9,
+		// 原作wiki：30発を3組（速さ1.2・1.1・1.0倍）。耐久0.2、威力0.65
+		barrels: pellets(10, [1.2, 1.1, 1], {
+			reload: 4,
+			dmg: 0.65,
+			pen: 0.2,
+			recoil: 0.06,
+		}),
+	},
+	{
+		id: "dualbarrel",
+		name: "Twinblast",
+		tier: 3,
+		from: ["shotgun"],
+		desc: "Left click fires the left gun, right click the right",
+		// 原作wiki：左右それぞれ12発。耐久0.6、威力0.5、装填90ティック
+		barrels: [
+			...pellets(4, [1.1, 1, 0.9], {
+				y: -u(30),
+				w: u(50),
+				reload: 6,
+				dmg: 0.5,
+				pen: 0.6,
+				trigger: "left",
+			}),
+			...pellets(4, [1.1, 1, 0.9], {
+				y: u(30),
+				w: u(50),
+				reload: 6,
+				dmg: 0.5,
+				pen: 0.6,
+				trigger: "right",
+			}),
+		],
+	},
+	{
+		id: "glider",
+		name: "Comet",
+		tier: 3,
+		from: ["destroyer"],
+		desc: "Fires a shell pushed along by two rear guns",
+		fov: 1 / 0.9,
+		// 原作wiki：弾の速さ0.3、耐久3、威力1。後ろの2本（35度ひらく）の弾は速さ0.5・耐久0.6・威力0.6
+		barrels: [
+			B(0, {
+				len: u(80),
+				w: u(52.5),
+				tip: 1.3,
+				kind: "glider",
+				reload: 4,
+				dmg: 1,
+				pen: 3,
+				spd: 0.3,
+				life: 4 / 3,
+				abs: 0.1,
+				recoil: 3,
+			}),
+		],
+	},
+	{
+		id: "firework",
+		name: "Starburst",
+		tier: 3,
+		from: ["destroyer"],
+		desc: "A slow shell that bursts into 24 pieces on right click",
+		fov: 1 / 0.9,
+		// 原作wiki：速さ0.25、耐久4倍。右クリックで4重の輪（速さ0.2〜0.8）24個に割れる
+		barrels: [
+			B(0, {
+				len: u(80),
+				w: u(71.4),
+				kind: "firework",
+				reload: 4,
+				dmg: 1,
+				pen: 4,
+				spd: 0.25,
+				life: 2,
+				abs: 0.1,
+				recoil: 3,
+			}),
+		],
 	},
 ];
 

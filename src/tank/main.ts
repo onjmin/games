@@ -359,7 +359,7 @@ const input = () => {
 // ───────── 進行 ─────────
 
 /** Predator 系が遠くを見はじめたときの向き（押している間は固定） */
-let zoomAt: number | null = null;
+let zoomAt: { x: number; y: number } | null = null;
 
 /** 予約と自動のぶんを、ポイントがあるだけ振る */
 const spendReserved = () => {
@@ -421,10 +421,15 @@ const step = () => {
 		fy = me.y;
 		fov = me.dead ? 0.4 : 0.55 / me.fov();
 		// Predator 系：右クリック・Shift の間、向いている方へ 1500（原作の単位）先を見る
+		// 原作wiki：見ている場所は押した時点で決まり、戦車が動いても動かない
 		if (me.def.zoom && me.repel && !me.dead) {
-			if (zoomAt === null) zoomAt = me.angle;
-			fx += Math.cos(zoomAt) * 1500 * UNIT;
-			fy += Math.sin(zoomAt) * 1500 * UNIT;
+			if (zoomAt === null)
+				zoomAt = {
+					x: me.x + Math.cos(me.angle) * 1500 * UNIT,
+					y: me.y + Math.sin(me.angle) * 1500 * UNIT,
+				};
+			fx = zoomAt.x;
+			fy = zoomAt.y;
 		} else zoomAt = null;
 	} else {
 		// タイトルでは1位のCPUを映す

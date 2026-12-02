@@ -31,13 +31,13 @@ diep.io の fandom wiki に書いてあって、まだ入っていない・ち�
 
 ## 武器と弾
 
-- [ ] 自動砲台は戦車を優先し、持ち主を撃った相手を狙う
-- [ ] Overtrapper のドローンを4体（操れる2体と自分で動く2体）
-- [ ] Landmine・Spike・Auto Smasher は移動1.1倍
-- [ ] 持ち主がやられた弾・罠はだれの味方でもなくなる
-- [ ] Hybrid のドローン、Auto Smasher・Auto 3 の砲台、群れのドローン、屍術車、Skimmer、Rocketeer、罠の数字
-- [ ] 細かい数字のずれ（Sniper、Twin Flank、Penta、Streamliner、Gunner、Booster、Fighter、Annihilator など）
-- [ ] 新しい戦車：Auto Tank、Shotgun、Pellet Shot、Dual-Barrel、Glider、Firework（名前はこのゲームのものにする）
+- [x] 自動砲台は戦車を優先し、持ち主を撃った相手を狙う
+- [x] Overtrapper のドローンを4体（操れる2体と自分で動く2体）
+- [x] Landmine・Spike・Auto Smasher は移動1.1倍
+- [x] 持ち主がやられた弾・罠はだれの味方でもなくなる
+- [x] Hybrid のドローン、Auto Smasher・Auto 3 の砲台、群れのドローン、屍術車、Skimmer、Rocketeer、罠の数字
+- [x] 細かい数字のずれ（Sniper、Twin Flank、Penta、Streamliner、Gunner、Booster、Fighter、Annihilator など）
+- [x] 新しい戦車：Auto Tank、Shotgun、Pellet Shot、Dual-Barrel、Glider、Firework（名前はこのゲームのものにする）
 
 ## ボス
 

@@ -762,7 +762,9 @@ const mainBarrel = (t: Tank): Barrel | undefined =>
 			!x.kind ||
 			x.kind === "bullet" ||
 			x.kind === "skimmer" ||
-			x.kind === "rocket",
+			x.kind === "rocket" ||
+			x.kind === "glider" ||
+			x.kind === "firework",
 	) ?? t.def.barrels.find((x) => x.kind === "trap");
 
 /** 主砲の弾のだいたいの速さ（撃った直後は速く、だんだん遅くなる。1秒ぶんの平均） */
