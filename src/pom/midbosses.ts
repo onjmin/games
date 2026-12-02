@@ -995,6 +995,47 @@ abstract class MidBase<S extends string> extends BossBase<S | "dizzy"> {
 		return { wallX: wall, wallY: r.wallY };
 	}
 
+	/** 固いマスに重なっているか */
+	protected inWall(w: World, x = this.x, y = this.y): boolean {
+		const L = w.level;
+		const tx0 = Math.floor(x / T);
+		const tx1 = Math.floor((x + this.w - 1) / T);
+		const ty0 = Math.floor(y / T);
+		const ty1 = Math.floor((y + this.h - 1) / T);
+		for (let ty = ty0; ty <= ty1; ty++)
+			for (let tx = tx0; tx <= tx1; tx++) if (L.solid(tx, ty)) return true;
+		return false;
+	}
+
+	/** 天井や壁にめりこんだら、いちばん近い空きへずらす（めりこむと攻撃が当たらない） */
+	protected unstick(w: World): void {
+		if (!this.inWall(w)) return;
+		for (let d = 1; d <= T * 4; d++)
+			for (const [dx, dy] of [
+				[0, d],
+				[-d, 0],
+				[d, 0],
+				[0, -d],
+			]) {
+				if (!this.inWall(w, this.x + dx, this.y + dy)) {
+					this.x += dx;
+					this.y += dy;
+					return;
+				}
+			}
+	}
+
+	/** 真上の天井の下の端（天井がなければ -Infinity） */
+	protected ceilingAt(w: World, fromY = this.cy): number {
+		const L = w.level;
+		const tx0 = Math.floor(this.x / T);
+		const tx1 = Math.floor((this.x + this.w - 1) / T);
+		for (let ty = Math.floor(fromY / T); ty >= 0; ty--)
+			for (let tx = tx0; tx <= tx1; tx++)
+				if (L.solid(tx, ty)) return (ty + 1) * T;
+		return Number.NEGATIVE_INFINITY;
+	}
+
 	protected commonTick(w: World): boolean {
 		switch (this.state) {
 			case "roar":
@@ -1083,10 +1124,16 @@ class Mole extends MidBase<MoleState> {
 						this.vx = clamp((p.cx - this.cx) * 0.08, -2, 2);
 						if (this.st % 4 === 0) w.dust(this.cx, this.bottom);
 					} else this.vx = 0;
+					// 潜っている間も戦う場所の中、壁のない所だけ
+					const x0 = this.x;
 					this.x += this.vx;
+					const lk = w.lock;
+					if (lk) this.x = clamp(this.x, lk.x0, lk.x1 - this.w);
+					if (this.inWall(w)) this.x = x0;
 					if (this.st === chase + (this.fury ? 10 : 18)) {
 						this.under = false;
 						this.hide(false);
+						this.unstick(w);
 						this.vy = -6;
 						w.shake(10, 2);
 						sfx.dig();
@@ -1598,7 +1645,10 @@ class Tome extends MidBase<TomeState> {
 	private hover(w: World, speed = 0.03): void {
 		const p = w.player;
 		const tx = clamp(p.cx - this.dir * 50, w.camX + 30, w.camX + W - 30);
-		const ty = Math.max(w.camY + 30, p.cy - 56) + Math.sin(this.t * 0.06) * 6;
+		// 天井のある部屋では天井の下まで（めりこむと攻撃が当たらない）
+		const top = this.ceilingAt(w, p.cy) + this.h / 2 + 8;
+		const ty =
+			Math.max(w.camY + 30, p.cy - 56, top) + Math.sin(this.t * 0.06) * 6;
 		this.x += clamp((tx - this.cx) * speed, -1.6, 1.6);
 		this.y += clamp((ty - this.cy) * speed, -1.6, 1.6);
 	}
@@ -1622,6 +1672,7 @@ class Tome extends MidBase<TomeState> {
 					this.y -= 2;
 					this.go("idle");
 				}
+				this.unstick(w);
 				return;
 			case "dying":
 				this.vy = Math.min(this.vy + 0.05, 1.5);
@@ -1677,7 +1728,8 @@ class Tome extends MidBase<TomeState> {
 					// ポムの斜め上へ
 					const tx = p.cx - this.dir * 70;
 					this.x += clamp((tx - this.cx) * 0.08, -3, 3);
-					this.y += clamp((w.camY + 24 - this.y) * 0.08, -3, 3);
+					const top = Math.max(w.camY + 24, this.ceilingAt(w, p.cy) + 4);
+					this.y += clamp((top - this.y) * 0.08, -3, 3);
 					if (this.st > (this.fury ? 30 : 44)) {
 						this.phase = 1;
 						const a = Math.atan2(p.cy - this.cy, p.cx - this.cx);
@@ -1728,6 +1780,7 @@ class Tome extends MidBase<TomeState> {
 				if (this.st > 110) this.go("idle");
 				break;
 		}
+		this.unstick(w);
 	}
 
 	draw(c: CanvasRenderingContext2D): void {
