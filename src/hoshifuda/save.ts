@@ -20,13 +20,6 @@ export const PACK_PRICE = 100;
 export const CHARGE_MAX = 30;
 /** 勝ったときのゴールド */
 export const WIN_GOLD = { rank: 100, free: 50 } as const;
-/** 持てる上限をこえたカードはゴールドにかわる */
-export const DUP_GOLD: Record<Rarity, number> = {
-	N: 5,
-	R: 20,
-	SR: 80,
-	LR: 300,
-};
 /** 1枚ごとの出る確率（ふつうの枠／6枚目のレア以上確定枠） */
 export const RATES: Record<"normal" | "sure", Record<Rarity, number>> = {
 	normal: { N: 0.68, R: 0.24, SR: 0.065, LR: 0.015 },
@@ -314,8 +307,6 @@ export interface Pull {
 	rarity: Rarity;
 	/** はじめて手に入れた */
 	isNew: boolean;
-	/** 持てる上限をこえてゴールドにかわった */
-	gold: number;
 }
 
 const roll = (table: Record<Rarity, number>): Rarity => {
@@ -339,15 +330,10 @@ export const openPack = (p: Profile): Pull[] => {
 		const cands = list.filter((d) => d.rarity === rarity);
 		const d = cands[Math.floor(Math.random() * cands.length)];
 		const have = owned(p, d.id);
-		const pull: Pull = { id: d.id, rarity, isNew: have === 0, gold: 0 };
-		if (have < maxCopies(d)) {
-			p.coll[d.id] = have + 1;
-			if (have === 0 && !p.fresh.includes(d.id)) p.fresh.push(d.id);
-		} else {
-			pull.gold = DUP_GOLD[rarity];
-			p.gold += pull.gold;
-		}
-		out.push(pull);
+		// 持てる数に上限はない（デッキに入れられる数だけ maxCopies で決まる）
+		p.coll[d.id] = have + 1;
+		if (have === 0 && !p.fresh.includes(d.id)) p.fresh.push(d.id);
+		out.push({ id: d.id, rarity, isNew: have === 0 });
 	}
 	p.charge = out.some((x) => x.rarity === "LR") ? 0 : p.charge + 1;
 	p.packs++;

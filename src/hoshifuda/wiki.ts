@@ -95,7 +95,6 @@ const PACK = () => `
 <li>1パック${PACK_SIZE}枚で${PACK_PRICE}G。1枚はレア以上が入っている。</li>
 <li>1日1回、無料で引ける。</li>
 <li>レジェンドレアがしばらく出ないと、${CHARGE_MAX}パック目で必ず出る。</li>
-<li>もう入れられないぶんのカードは、ゴールドに変わる。</li>
 </ul>
 <p>レアリティ：${RARITY_ORDER.map((r) => `<b class="rt rt-${r}">${r}</b> ${RARITY_NAME[r]}`).join("　")}</p>
 <h3>ランクマッチ</h3>

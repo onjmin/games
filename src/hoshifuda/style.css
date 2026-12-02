@@ -3407,19 +3407,6 @@ select {
 	border: 1px solid #fff;
 	animation: badge 0.8s ease-in-out infinite alternate;
 }
-.oc-gold {
-	position: absolute;
-	bottom: -12px;
-	left: 50%;
-	transform: translateX(-50%);
-	z-index: 3;
-	white-space: nowrap;
-	font-size: 0.55rem;
-	padding: 0 3px;
-	border-radius: 4px;
-	color: #ffd76a;
-	background: #000c;
-}
 .op-detail {
 	position: absolute;
 	inset: 0;

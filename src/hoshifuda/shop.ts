@@ -344,7 +344,7 @@ const openSeq = async (
 				<div class="oc-aura"></div>
 				<div class="oc-in">
 					<div class="oc-back"><span class="ob-frame"></span><span class="ob-star">✦</span></div>
-					<div class="oc-front">${cardHtml(card(p.id))}${p.isNew ? `<span class="oc-new">NEW</span>` : ""}${p.gold ? `<span class="oc-gold">+${p.gold}G</span>` : ""}</div>
+					<div class="oc-front">${cardHtml(card(p.id))}${p.isNew ? `<span class="oc-new">NEW</span>` : ""}</div>
 				</div>
 			</div>`,
 			)
@@ -494,15 +494,11 @@ const doFlip = async (el: HTMLElement, p: Pull): Promise<void> => {
 		await fx.summonCutin(
 			artImg(d.id, "ca-img", true),
 			esc(d.name),
-			`★レジェンドレア　${p.isNew ? "NEW!" : `+${p.gold}G`}`,
+			`★レジェンドレア${p.isNew ? "　NEW!" : ""}`,
 			clsColor(d),
 			innerHeight / 2,
 			true,
 		);
-	}
-	if (p.gold) {
-		se.coin();
-		fx.floatText({ x: c.x, y: c.y - 20 }, `+${p.gold}G`, "gold");
 	}
 };
 
@@ -540,7 +536,6 @@ const summary = async (
 				Number(b.isNew) - Number(a.isNew) ||
 				card(a.id).cost - card(b.id).cost,
 		);
-	const gold = all.reduce((s, p) => s + p.gold, 0);
 	const n = (r: Rarity) => all.filter((p) => p.rarity === r).length;
 	count.textContent = "結果";
 	(root.querySelector("#op-skip") as HTMLElement).style.visibility = "hidden";
@@ -549,11 +544,11 @@ const summary = async (
 		<p class="sum-head">${RARITY_ORDER.slice()
 			.reverse()
 			.map((r) => `<b class="rt rt-${r}">${r}</b>×${n(r)}`)
-			.join("　")}${gold ? `　${coin}+${gold}G` : ""}</p>
+			.join("　")}</p>
 		<div class="sum-grid">${all
 			.map(
 				(p, i) =>
-					`<div class="sum-cell${p.rarity === "LR" ? " lr" : ""}" style="--d:${Math.min(i, 40) * 30}ms" data-id="${p.id}">${cardHtml(card(p.id))}${p.isNew ? `<span class="oc-new">NEW</span>` : ""}${p.gold ? `<span class="oc-gold">+${p.gold}G</span>` : ""}</div>`,
+					`<div class="sum-cell${p.rarity === "LR" ? " lr" : ""}" style="--d:${Math.min(i, 40) * 30}ms" data-id="${p.id}">${cardHtml(card(p.id))}${p.isNew ? `<span class="oc-new">NEW</span>` : ""}</div>`,
 			)
 			.join("")}</div>
 	</div>`;
