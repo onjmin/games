@@ -1990,6 +1990,37 @@ const droneMaster = (t: Tank, e: Tank, br: Brain, w: World): boolean => {
 			return true;
 		}
 	}
+	// レジェンド：子分（Factory）が本体の前で守っていたら、子分のいない横から回りこんで当てる
+	if (
+		br.legend &&
+		br.lost === 0 &&
+		gap > e.r + 110 &&
+		e.def.barrels.some((b) => b.kind === "minion")
+	) {
+		let m = 0;
+		let mx = 0;
+		let my = 0;
+		for (const s of w.shots)
+			if (s.owner === e && s.droneLike && !s.dead) {
+				m++;
+				mx += s.x;
+				my += s.y;
+			}
+		if (m && Math.hypot(mx / m - at.x, my / m - at.y) < 400) {
+			const ma = Math.atan2(my / m - at.y, mx / m - at.x);
+			const off = wrap(Math.atan2(cy - at.y, cx - at.x) - ma);
+			if (Math.abs(off) < 1.3) {
+				const a = ma + (off >= 0 ? 2.2 : -2.2);
+				aim(
+					t,
+					br,
+					at.x + Math.cos(a) * (e.r + 150),
+					at.y + Math.sin(a) * (e.r + 150),
+				);
+				return true;
+			}
+		}
+	}
 	const dx = p.x - cx;
 	const dy = p.y - cy;
 	const l = Math.hypot(dx, dy) || 1;
