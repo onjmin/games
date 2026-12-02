@@ -218,6 +218,21 @@ body.dead #hud > :not(#board) {
 #stats .panel:hover {
 	opacity: 1;
 }
+#stats .panel {
+	position: relative;
+}
+/* 残りポイント（原作どおり表の右に xN） */
+#stats .xn {
+	position: absolute;
+	left: 100%;
+	top: 4px;
+	margin-left: 8px;
+	font-size: 26px;
+	font-weight: 900;
+	color: var(--gold);
+	text-shadow: 0 2px 0 #0008;
+	pointer-events: none;
+}
 #stats .pts {
 	margin: 0 0 6px;
 	font-size: 13px;

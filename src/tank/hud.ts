@@ -122,6 +122,7 @@ export class Hud {
 			me.points > 0
 				? `${me.points} point${me.points > 1 ? "s" : ""} to spend`
 				: "Stats";
+		$("#stats .xn").textContent = me.points > 0 ? `x${me.points}` : "";
 		$("#stats .toggle").textContent =
 			me.points > 0 ? `Stats ×${me.points}` : "Stats";
 		box.querySelectorAll<HTMLElement>(".stat").forEach((row, i) => {
