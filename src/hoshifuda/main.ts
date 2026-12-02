@@ -760,7 +760,9 @@ let aimTo: fx.Pt | null = null;
 // 盤面の外をタップしても、見ているユニットの中身を閉じる
 addEventListener("click", (e) => {
 	const board = boardEl();
-	if (!peek || !board || board.contains(e.target as Node)) return;
+	const t = e.target as Node;
+	// タップで盤面が描き直されると、押した要素はもう外れている（盤面の中を押した）
+	if (!peek || !board || !t.isConnected || board.contains(t)) return;
 	peek = null;
 	render();
 });
