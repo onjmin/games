@@ -259,6 +259,7 @@ const events: WorldEvents = {
 		if (TIER_LEVEL.includes(lv) && upgradesFor(t.defId, lv).length)
 			hud.notice(`Level ${lv}! Upgrade ready`, "lv");
 	},
+	notice: (text) => hud.notice(text, "lv"),
 	hurt: (t, amount) => {
 		if (t !== me) return;
 		cam.shake = Math.min(14, cam.shake + amount * 0.5);

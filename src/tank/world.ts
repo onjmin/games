@@ -17,7 +17,13 @@ import {
 	UNIT,
 	VEL,
 } from "./stats";
-import { type Barrel, type ShotKind, TANK, type TankDef } from "./tanks";
+import {
+	type Barrel,
+	BOSSES,
+	type ShotKind,
+	TANK,
+	type TankDef,
+} from "./tanks";
 
 /** 戦場の半分の幅（中心が0） */
 export const HALF = 2600;
@@ -474,6 +480,12 @@ export class Tank extends Body {
 	alpha = 1;
 	/** チームの番号（-1 はチームなし） */
 	side = -1;
+	/** ボス */
+	boss = false;
+	/** ボスが追っている相手 */
+	prey: Body | null = null;
+	/** ボスの動く向き（1か-1） */
+	way = Math.random() < 0.5 ? 1 : -1;
 	constructor(
 		public name: string,
 		public color: string,
@@ -541,6 +553,14 @@ export class Tank extends Body {
 		this.maxHp = n.maxHp;
 		this.hp = Math.min(this.maxHp, this.maxHp * k);
 		this.dmg = n.body + 4 * (this.def.body ?? 0);
+		const bk = this.def.boss;
+		if (bk) {
+			// 原作wiki：体力3000、体当たり40
+			this.r = bk.r;
+			this.maxHp = 3000;
+			this.hp = Math.min(this.maxHp, this.maxHp * k);
+			this.dmg = 40;
+		}
 		if (this.cd.length !== this.def.barrels.length) {
 			this.cd = this.def.barrels.map(() => 0);
 			this.recoil = this.def.barrels.map(() => 0);
@@ -586,6 +606,8 @@ export interface WorldEvents {
 	levelUp?: (t: Tank, lv: number) => void;
 	shot?: (t: Tank, b: Barrel) => void;
 	hurt?: (t: Tank, amount: number) => void;
+	/** みんなへのお知らせ */
+	notice?: (text: string) => void;
 }
 
 export class World {
@@ -597,6 +619,8 @@ export class World {
 	parts: Particle[] = [];
 	player: Tank | null = null;
 	alphaWait = 0;
+	/** 次にボスが出るフレーム（原作wiki：サーバーが始まって45分後。倒されたら0〜45分後） */
+	bossAt = 45 * 60 * 60;
 	ev: WorldEvents = {};
 	readonly teams: number;
 	/** 迷路の壁（CELLS×CELLS、1が壁）。迷路でなければ null */
@@ -947,6 +971,7 @@ export class World {
 
 	step(): void {
 		this.frame++;
+		this.stepBosses();
 		for (const t of this.tanks) if (!t.dead) this.stepTank(t);
 		for (const s of this.shapes) if (!s.dead) this.stepShape(s);
 		for (const s of this.shots) if (!s.dead) this.stepShot(s);
@@ -990,6 +1015,8 @@ export class World {
 		const inRange = (t: Tank) =>
 			!t.dead &&
 			t.shield <= 0 &&
+			// 図形のボスは狙わない（原作wiki）
+			!t.def.boss?.polygon &&
 			t.team !== g.team &&
 			this.nearBase(g.side, t.x, t.y, GUARD.reach) &&
 			Math.hypot(t.x - g.ax, t.y - g.ay) < GUARD.range;
@@ -1031,6 +1058,111 @@ export class World {
 		g.y = Math.max(-lim, Math.min(lim, g.y));
 	}
 
+	// ───────── ボス ─────────
+
+	/** ボスを出し、動かす。迷路には出ない（原作wiki） */
+	private stepBosses(): void {
+		const live = this.tanks.filter((t) => t.boss && !t.dead);
+		if (!live.length && !this.walls && this.frame >= this.bossAt) {
+			this.bossAt = Number.POSITIVE_INFINITY;
+			this.spawnBoss();
+		}
+		for (const t of live) this.thinkBoss(t);
+	}
+
+	spawnBoss(id?: string): Tank {
+		const ids = BOSSES.map((b) => b.id);
+		const def = TANK[id ?? ids[Math.floor(Math.random() * ids.length)]];
+		const t = new Tank(def.name, def.boss?.color ?? "#999", false);
+		t.boss = true;
+		t.addScore(scoreFor(MAX_LEVEL));
+		t.setDef(def.id);
+		t.hp = t.maxHp;
+		const p = this.openSpot(t.r + 60, (x, y) => Math.hypot(x, y) > NEST + 400);
+		t.x = p.x;
+		t.y = p.y;
+		t.bornAt = this.frame;
+		t.shield = 0;
+		this.tanks.push(t);
+		this.ev.notice?.(`The ${def.name} has spawned!`);
+		return t;
+	}
+
+	/**
+	 * ボスの考え。Lv15以上の戦車か、手を出してきた戦車のうちいちばん近いものを、見えなくなるまで追う。
+	 * 相手がいなければ決まった道を回る。体当たりのボスと灰色のボスは、戦車がいなければ図形を狙う。
+	 */
+	private thinkBoss(t: Tank): void {
+		const bk = t.def.boss;
+		if (!bk) return;
+		const view = 1300;
+		const provoked = t.calm < 30 * 60 ? t.lastBy : null;
+		const ok = (o: Body) =>
+			!o.dead &&
+			Math.hypot(o.x - t.x, o.y - t.y) < view &&
+			(!(o instanceof Tank) ||
+				(!o.boss &&
+					o.seen &&
+					o.shield <= 0 &&
+					(o.level >= 15 || o === provoked)));
+		if (t.prey && !ok(t.prey)) t.prey = null;
+		if (!t.prey || t.prey instanceof Shape) {
+			let bd = view;
+			for (const o of this.tanks) {
+				if (o === t || !ok(o)) continue;
+				const d = Math.hypot(o.x - t.x, o.y - t.y);
+				if (d < bd) {
+					bd = d;
+					t.prey = o;
+				}
+			}
+		}
+		if (!t.prey && !bk.polygon) {
+			let bd = view;
+			for (const b of this.near(t.x, t.y, view))
+				if (b instanceof Shape && !b.dead) {
+					const d = Math.hypot(b.x - t.x, b.y - t.y);
+					if (d < bd) {
+						bd = d;
+						t.prey = b;
+					}
+				}
+		}
+		const p = t.prey;
+		let gx: number;
+		let gy: number;
+		if (p) {
+			t.aimX = p.x;
+			t.aimY = p.y;
+			t.firing = true;
+			const d = Math.hypot(p.x - t.x, p.y - t.y);
+			// 体当たりのボスはまっすぐ突っこむ。ほかはある程度まで近づく
+			const keep = bk.path === "ram" ? 0 : 380;
+			gx = d > keep ? p.x : t.x;
+			gy = d > keep ? p.y : t.y;
+		} else {
+			t.firing = false;
+			const a = Math.atan2(t.y, t.x) + t.way * 0.15;
+			const R =
+				bk.path === "nest"
+					? NEST + 260
+					: bk.path === "edge"
+						? HALF - 260
+						: Math.hypot(t.x, t.y);
+			gx = Math.cos(a) * R;
+			gy = Math.sin(a) * R;
+			t.aimX = gx;
+			t.aimY = gy;
+		}
+		t.autoSpin = !!bk.spin;
+		t.autoFire = !!bk.spin && !!p;
+		const dx = gx - t.x;
+		const dy = gy - t.y;
+		const dl = Math.hypot(dx, dy);
+		t.moveX = dl > 20 ? dx / dl : 0;
+		t.moveY = dl > 20 ? dy / dl : 0;
+	}
+
 	private stepTank(t: Tank): void {
 		const n = t.n;
 		const def = t.def;
@@ -1070,7 +1202,8 @@ export class World {
 
 		// 回復：ふだんは少しずつ、30秒当たらないと一気に（1秒に最大体力の10%）
 		t.calm++;
-		const reg = n.regen + (t.calm > 30 * 60 ? 0.1 : 0);
+		// ボスは1秒に0.1%（原作wiki）
+		const reg = (t.boss ? 0.001 : n.regen) + (t.calm > 30 * 60 ? 0.1 : 0);
 		t.hp = Math.min(t.maxHp, t.hp + (t.maxHp * reg) / 60);
 		if (t.hitT > 0) t.hitT--;
 
@@ -1262,6 +1395,13 @@ export class World {
 					if (b instanceof Tank && (b.shield > 0 || !b.seen)) return;
 					const isTank = b instanceof Tank;
 					if (tank && !isTank) return;
+					// ボスの砲台も、Lv15より下の戦車は手を出されないかぎり撃たない
+					if (
+						t.boss &&
+						b instanceof Tank &&
+						(b.boss || (b.level < 15 && b !== t.lastBy))
+					)
+						return;
 					const d = Math.hypot(b.x - p.x, b.y - p.y);
 					if (d > range || !inArc(b.x, b.y) || !this.clear(p.x, p.y, b.x, b.y))
 						return;
@@ -1651,6 +1791,14 @@ export class World {
 		const look = (b: Body) => {
 			if (b.dead || b.team === o.team) return;
 			if (b instanceof Tank && (b.shield > 0 || !b.seen)) return;
+			// ボスのドローンは Lv15 以上か手を出してきた戦車だけを襲う
+			if (
+				o.boss &&
+				b instanceof Tank &&
+				(b.boss || (b.level < 15 && b !== o.lastBy))
+			)
+				return;
+			if (o.boss && b instanceof Shape && o.def.boss?.polygon) return;
 			if (Math.hypot(b.x - o.x, b.y - o.y) > R) return;
 			const d = Math.hypot(b.x - s.x, b.y - s.y);
 			if (d < bd) {
@@ -1931,13 +2079,22 @@ export class World {
 				}
 			}
 			b.killerName = by ? by.name || "an unnamed tank" : b.lastName;
+			if (b.boss) {
+				this.ev.notice?.(
+					`The ${b.name} has been defeated by ${by ? by.name || "an unnamed tank" : b.lastName || "an unnamed tank"}!`,
+				);
+				// 次のボスは0〜45分後
+				this.bossAt = this.frame + Math.random() * 45 * 60 * 60;
+			}
 			if (by && !by.dead && by !== b) {
 				by.kills++;
-				// 原作：倒した相手のスコアがそのまま入る（Lv45になるぶんまで）
+				// 原作：倒した相手のスコアがそのまま入る（Lv45になるぶんまで）。ボスは30000
 				this.reward(
 					by,
 					b,
-					Math.max(20, Math.round(Math.min(b.score, scoreFor(MAX_LEVEL)))),
+					b.boss
+						? 30000
+						: Math.max(20, Math.round(Math.min(b.score, scoreFor(MAX_LEVEL)))),
 				);
 			}
 			this.ev.tankDied?.(b, by);

@@ -232,6 +232,12 @@ export const drawTankShape = (
 	c.strokeStyle = dark(color);
 	c.beginPath();
 	if (def.boxy) c.rect(-r * 0.9, -r * 0.9, r * 1.8, r * 1.8);
+	else if (def.tri)
+		for (let i = 0; i < 3; i++) {
+			const a = (i / 3) * Math.PI * 2;
+			if (i) c.lineTo(Math.cos(a) * r * 1.2, Math.sin(a) * r * 1.2);
+			else c.moveTo(Math.cos(a) * r * 1.2, Math.sin(a) * r * 1.2);
+		}
 	else c.arc(0, 0, r, 0, Math.PI * 2);
 	c.fill();
 	c.stroke();

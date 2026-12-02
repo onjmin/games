@@ -95,6 +95,19 @@ export interface TankDef {
 	guard?: "hex" | "hex2" | "spike";
 	/** 移動の速さの倍率（原作wiki：Landmine・Spike・Auto Smasher は1.1倍） */
 	speed?: number;
+	/** 三角の車体（ボス） */
+	tri?: boolean;
+	/** ボス */
+	boss?: {
+		/** 動き方。nest：巣のまわりを回る / edge：戦場の端を回る / ram：体当たりで追う / free：うろつく */
+		path: "nest" | "edge" | "ram" | "free";
+		/** 図形のボス（陣地のドローンに狙われない） */
+		polygon: boolean;
+		r: number;
+		color: string;
+		/** いつも回っている */
+		spin?: boolean;
+	};
 }
 
 const B = (a: number, o: Partial<Barrel> = {}): Barrel => ({
@@ -916,10 +929,108 @@ export const TANKS: TankDef[] = [
 	},
 ];
 
-export const TANK = Object.fromEntries(TANKS.map((t) => [t.id, t])) as Record<
-	string,
-	TankDef
->;
+/**
+ * ボス（原作wiki）。体力3000、体当たり40、倒すと経験値30000。動きはとても遅い（Fallen Booster だけ速い）。
+ * Lv15より下の戦車は、こちらから手を出さないかぎり狙わない。名前と見た目はこのゲームのもの。
+ */
+/** ボスのドローン：原作wikiの体力25・威力3.92・速さ16.35タイル毎秒・寿命10秒 */
+const MINI: Partial<Barrel> = {
+	len: 1.3,
+	w: 0.5,
+	tip: 1.5,
+	kind: "swarm",
+	ctl: false,
+	reload: 0.21,
+	dmg: 0.56,
+	pen: 12.5,
+	spd: 1.45,
+	size: 0.6,
+	life: 10 / 4.2,
+};
+export const BOSSES: TankDef[] = [
+	{
+		id: "boss-hive",
+		name: "Hivemind",
+		tier: 9,
+		from: [],
+		desc: "Circles the nest and releases swarms of tiny crashers",
+		tri: true,
+		speed: 0.35,
+		boss: { path: "nest", polygon: true, r: 72, color: "#ff8ad8" },
+		// 原作wiki：後ろの砲から1秒に8体、24体まで
+		barrels: [B(PI, { ...MINI, max: 24 })],
+	},
+	{
+		id: "boss-brood",
+		name: "Broodmother",
+		tier: 9,
+		from: [],
+		desc: "Roams the edge of the arena with four drone ports",
+		boxy: true,
+		speed: 0.35,
+		boss: { path: "edge", polygon: true, r: 62, color: "#ffd166", spin: true },
+		// 原作wiki：4つの砲から1秒に8体ずつ、7体ずつまで
+		barrels: [0, 1, 2, 3].map((i) =>
+			B((i * PI) / 2, { ...MINI, kind: "drone", life: undefined, max: 7 }),
+		),
+	},
+	{
+		id: "boss-bulwark",
+		name: "Bulwark",
+		tier: 9,
+		from: [],
+		desc: "Always spinning, laying traps with turrets on its corners",
+		tri: true,
+		speed: 0.3,
+		auto: 3,
+		boss: { path: "edge", polygon: true, r: 72, color: "#ff7b6b", spin: true },
+		// 原作wiki：3方向に罠（装填が速く、耐久と威力が高い）と、角に自動砲台
+		barrels: [0, (2 * PI) / 3, (-2 * PI) / 3].map((a) =>
+			B(a, { ...TRAP, reload: 1, pen: 4, dmg: 2.5, life: 3 }),
+		),
+	},
+	{
+		id: "boss-ravager",
+		name: "Ravager",
+		tier: 9,
+		from: [],
+		desc: "A fast wreck that rams with its thrusters",
+		speed: 1,
+		boss: { path: "ram", polygon: false, r: 60, color: "#9aa0a8" },
+		// 原作wiki：前の1本と後ろの4本。前は威力が低く、後ろはもっと低い。耐久は高い
+		barrels: [
+			B(0, { dmg: 0.4, pen: 3, recoil: 0.2 }),
+			thrust(-PI / 4, 70, 0.66, 0.2, 0.15),
+			thrust(PI / 4, 70, 0.66, 0.2, 0.15),
+			thrust(-PI / 6, 80, 0.33, 2.5, 0.15),
+			thrust(PI / 6, 80, 0.33, 2.5, 0.15),
+		],
+	},
+	{
+		id: "boss-overmind",
+		name: "Overmind",
+		tier: 9,
+		from: [],
+		desc: "A grey drone carrier whose drones hit hard",
+		speed: 0.35,
+		boss: { path: "free", polygon: false, r: 62, color: "#9aa0a8" },
+		// 原作wiki：4つの砲から約12秒ごとに4体、12体まで。ドローンは痛い
+		barrels: [0, 1, 2, 3].map((i) =>
+			B((i * PI) / 2, {
+				...DRONE,
+				ctl: false,
+				reload: 20,
+				dmg: 2,
+				pen: 4,
+				max: 3,
+			}),
+		),
+	},
+];
+
+export const TANK = Object.fromEntries(
+	[...TANKS, ...BOSSES].map((t) => [t.id, t]),
+) as Record<string, TankDef>;
 
 /** 進化できるレベル */
 export const TIER_LEVEL = [1, 15, 30, 45];
