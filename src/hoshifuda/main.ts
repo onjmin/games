@@ -1405,7 +1405,7 @@ const play = async (evs: Ev[]): Promise<void> => {
 			}
 			case "fortune": {
 				const m = cardText(card(e.id)).match(/占い（(.+)）/);
-				const [a, b] = m ? m[1].split(" ／ ") : ["上の効果", "下の効果"];
+				const [a, b] = m ? m[1].split(/\s*／\s*/) : ["上の効果", "下の効果"];
 				se.fortune();
 				const tick = () => se.tick();
 				document.addEventListener("fx:tick", tick);
