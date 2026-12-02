@@ -1245,6 +1245,18 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 						const ay = (t.y - sw.y) / sd;
 						mx = ax * 0.75 - ay * br.strafe * 0.65;
 						my = ay * 0.75 + ax * br.strafe * 0.65;
+						// レジェンド：逃げるうちに壁へ追いつめられないよう、中央寄りの横へ逃げ、壁が近ければ中央へ戻る
+						if (br.legend) {
+							const side = ay * t.x - ax * t.y >= 0 ? 1 : -1;
+							mx = ax * 0.75 - ay * side;
+							my = ay * 0.75 + ax * side;
+							const near = Math.max(Math.abs(t.x), Math.abs(t.y)) / w.size;
+							if (near > 0.6) {
+								const c = Math.hypot(t.x, t.y) || 1;
+								mx -= (t.x / c) * (near - 0.6) * 8;
+								my -= (t.y / c) * (near - 0.6) * 8;
+							}
+						}
 					}
 				}
 				// レジェンド：向かってくるドローンの線から、ぎりぎりで横へ外れる（ドローンは曲がるのが遅い）
