@@ -22,7 +22,9 @@ export const fmt = (n: number): string => {
 	return String(v);
 };
 
-/** 戦車のアイコン（canvas） */
+/** 1,234,567 の書き方 */
+const commas = (n: number): string => Math.floor(n).toLocaleString("en-US");
+
 /** 順位表の小さなアイコン（戦車と色ごとに作りおき） */
 const icons = new Map<string, string>();
 const iconUrl = (def: TankDef, color: string): string => {
@@ -181,10 +183,11 @@ export class Hud {
 		const b = scoreFor(Math.min(MAX_LEVEL, lv + 1));
 		const k = lv >= MAX_LEVEL ? 1 : (me.score - a) / (b - a);
 		($("#status .lv i") as HTMLElement).style.width = `${k * 100}%`;
-		$("#status .lv span").textContent = `Lv ${lv} ${me.def.name}`;
+		// 原作の下の帯：「Lvl 15 戦車名」「Score: 12,345」（帯はカンマ区切りの数字）
+		$("#status .lv span").textContent = `Lvl ${lv} ${me.def.name}`;
 		($("#status .score i") as HTMLElement).style.width =
 			`${Math.min(1, me.score / Math.max(1, top)) * 100}%`;
-		$("#status .score span").textContent = `Score ${fmt(me.score)}`;
+		$("#status .score span").textContent = `Score: ${commas(me.score)}`;
 	}
 
 	private updateBoard(w: World): void {
@@ -257,18 +260,21 @@ export class Hud {
 
 	/** やられた画面 */
 	showDeath(me: Tank, frames: number): void {
-		$("#dead .by").textContent = me.killerName
-			? `Destroyed by ${me.killerName}`
-			: "You were destroyed";
+		// 原作：「You were killed by:」の下に倒した相手の名前
+		$("#dead .by").textContent = "You were killed by:";
+		$("#dead .killer").textContent = me.killerName || "an unnamed tank";
 		const dl = $("#dead dl");
 		dl.innerHTML = "";
 		const sec = Math.floor(frames / 60);
+		const h = Math.floor(sec / 3600);
+		const m = Math.floor(sec / 60) % 60;
+		const alive = h ? `${h}h ${m}m ${sec % 60}s` : `${m}m ${sec % 60}s`;
 		const rows: [string, string][] = [
-			["Score", fmt(me.score)],
+			["Score", commas(me.score)],
 			["Level", `${levelOf(me.score)}`],
 			["Tank", me.def.name],
 			["Kills", `${me.kills}`],
-			["Time alive", `${Math.floor(sec / 60)}m ${sec % 60}s`],
+			["Time alive", alive],
 		];
 		for (const [k, v] of rows) dl.append(el("dt", "", k), el("dd", "", v));
 		const ic = $("#dead .icon");

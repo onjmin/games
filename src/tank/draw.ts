@@ -6,6 +6,7 @@ import type { Barrel, TankDef } from "./tanks";
 import {
 	CELL,
 	CELLS,
+	FADE,
 	type Guard,
 	HALF,
 	NEST,
@@ -25,7 +26,6 @@ export interface Camera {
 	w: number;
 	h: number;
 	dpr: number;
-	shake: number;
 }
 
 const BG_OUT = "#0d111b";
@@ -285,7 +285,8 @@ const hpBar = (
 	c.beginPath();
 	c.roundRect(x - w / 2 - 2, y - 2, w + 4, h + 4, 5);
 	c.fill();
-	c.fillStyle = k > 0.5 ? "#7ee081" : k > 0.25 ? "#f5c451" : "#f26d6d";
+	// 原作の体力バーは減っても色が変わらない（いつも緑）
+	c.fillStyle = "#7ee081";
 	c.beginPath();
 	c.roundRect(x - w / 2, y, Math.max(2, w * k), h, 3);
 	c.fill();
@@ -297,8 +298,6 @@ export const drawWorld = (
 	cam: Camera,
 ): void => {
 	const { dpr, zoom } = cam;
-	const sx = cam.shake ? (Math.random() - 0.5) * cam.shake : 0;
-	const sy = cam.shake ? (Math.random() - 0.5) * cam.shake : 0;
 	c.setTransform(1, 0, 0, 1, 0, 0);
 	c.fillStyle = BG_OUT;
 	c.fillRect(0, 0, c.canvas.width, c.canvas.height);
@@ -307,8 +306,8 @@ export const drawWorld = (
 		0,
 		0,
 		dpr * zoom,
-		dpr * (cam.w / 2 - cam.x * zoom + sx),
-		dpr * (cam.h / 2 - cam.y * zoom + sy),
+		dpr * (cam.w / 2 - cam.x * zoom),
+		dpr * (cam.h / 2 - cam.y * zoom),
 	);
 	const vw = cam.w / zoom / 2 + 120;
 	const vh = cam.h / zoom / 2 + 120;
@@ -382,7 +381,7 @@ export const drawWorld = (
 	}
 	// 陣地のドローン
 	for (const g of w.guards) {
-		if (g.dead && g.deadT >= 10) continue;
+		if (g.dead && g.deadT >= FADE) continue;
 		if (!vis(g.x, g.y, g.r * 1.6)) continue;
 		drawGuardDrone(c, g);
 	}
@@ -391,19 +390,6 @@ export const drawWorld = (
 		if (!vis(t.x, t.y, t.r * 4)) continue;
 		drawTank(c, t, w.frame, t === w.player);
 	}
-	// 破片
-	for (const p of w.parts) {
-		if (!vis(p.x, p.y, p.r)) continue;
-		c.globalAlpha = Math.min(1, p.life / 16);
-		c.fillStyle = p.color;
-		c.strokeStyle = dark(p.color);
-		c.lineWidth = 2;
-		c.beginPath();
-		c.arc(p.x, p.y, p.r * (0.5 + p.life / p.max), 0, Math.PI * 2);
-		c.fill();
-		c.stroke();
-	}
-	c.globalAlpha = 1;
 
 	// 体力と名前（いちばん上に）
 	for (const s of w.shapes)
@@ -558,18 +544,16 @@ const drawWalls = (
 	c.lineCap = "butt";
 };
 
-const fade = (
-	c: CanvasRenderingContext2D,
-	deadT: number,
-	n: number,
-): number => {
-	c.globalAlpha = Math.max(0, 1 - deadT / n);
-	return 1 + (deadT / n) * 0.5;
+/** 消える演出（原作：1ティックごとに不透明度が1/6へり、1.1倍に大きくなる） */
+const fade = (c: CanvasRenderingContext2D, deadT: number): number => {
+	const tk = deadT / TICK;
+	c.globalAlpha *= Math.max(0, 1 - (tk + 1) / 6);
+	return 1.1 ** tk;
 };
 
 const drawShape = (c: CanvasRenderingContext2D, s: Shape): void => {
 	const info = SHAPE_INFO[s.type];
-	let k = s.dead ? fade(c, s.deadT, 14) : 1;
+	let k = s.dead ? fade(c, s.deadT) : 1;
 	k *= s.grow < 1 ? 0.3 + 0.7 * easeOut(s.grow) : 1;
 	if (!s.dead && s.grow < 1) c.globalAlpha = s.grow;
 	const base = s.color;
@@ -592,7 +576,7 @@ const easeOut = (t: number) => 1 - (1 - t) ** 3;
 
 /** 陣地のドローン：チームの色を暗くした小さな三角 */
 const drawGuardDrone = (c: CanvasRenderingContext2D, g: Guard): void => {
-	const k = g.dead ? fade(c, g.deadT, 10) : 1;
+	const k = g.dead ? fade(c, g.deadT) : 1;
 	const col = mix(TEAM_COLORS[g.side], "#000", 0.25);
 	c.lineWidth = LINE_W * 0.85;
 	c.lineJoin = "round";
@@ -600,7 +584,7 @@ const drawGuardDrone = (c: CanvasRenderingContext2D, g: Guard): void => {
 	c.translate(g.x, g.y);
 	c.fillStyle = g.hitT > 0 ? mix(col, "#fff", 0.4) : col;
 	c.strokeStyle = dark(col);
-	poly(c, 3, g.r * 1.25 * k, g.angle);
+	poly(c, 3, g.r * k, g.angle);
 	c.fill();
 	c.stroke();
 	c.restore();
@@ -608,7 +592,7 @@ const drawGuardDrone = (c: CanvasRenderingContext2D, g: Guard): void => {
 };
 
 const drawShot = (c: CanvasRenderingContext2D, s: Shot): void => {
-	const k = s.dead ? fade(c, s.deadT, 10) : 1;
+	const k = s.dead ? fade(c, s.deadT) : 1;
 	const col = s.owner.color;
 	const r = s.r * k;
 	c.lineWidth = LINE_W * 0.85;
@@ -642,9 +626,9 @@ const drawShot = (c: CanvasRenderingContext2D, s: Shot): void => {
 	c.strokeStyle = dark(col);
 	if (s.kind === "trap") star(c, 3, r * 1.3, r * 0.55, s.angle);
 	else if (s.kind === "firework") poly(c, 6, r * 1.1, s.angle);
-	else if (s.square) poly(c, 4, r * 1.15, s.angle + Math.PI / 4);
-	else if (s.kind === "drone" || s.kind === "swarm")
-		poly(c, 3, r * 1.25, s.angle);
+	// 原作の多角形は頂点までが当たりの半径（size）
+	else if (s.square) poly(c, 4, r, s.angle + Math.PI / 4);
+	else if (s.kind === "drone" || s.kind === "swarm") poly(c, 3, r, s.angle);
 	else {
 		c.beginPath();
 		c.arc(0, 0, r, 0, Math.PI * 2);
@@ -661,7 +645,7 @@ const drawTank = (
 	frame: number,
 	self: boolean,
 ): void => {
-	const k = t.dead ? fade(c, t.deadT, 20) : 1;
+	const k = t.dead ? fade(c, t.deadT) : 1;
 	// 透明になる戦車。自分のは見失わないよう少しだけ残す
 	let alpha = t.dead ? c.globalAlpha : self ? Math.max(0.25, t.alpha) : t.alpha;
 	if (!t.dead && t.shield > 0) alpha *= 0.55 + 0.35 * Math.sin(frame * 0.4);

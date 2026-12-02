@@ -164,7 +164,6 @@ const cam: Camera = {
 	w: innerWidth,
 	h: innerHeight,
 	dpr: 1,
-	shake: 0,
 };
 /** タッチのときの狙う向き（指を離しても向きは残す） */
 let aimDir = { x: 1, y: 0 };
@@ -361,10 +360,6 @@ const events: WorldEvents = {
 	shotDown: (by, s) => {
 		if (by === me && s.kind === "minion")
 			ach.add("minions", 1, [[100, "minion100"]]);
-	},
-	hurt: (t, amount) => {
-		if (t !== me) return;
-		cam.shake = Math.min(14, cam.shake + amount * 0.5);
 	},
 };
 
@@ -623,14 +618,15 @@ const step = () => {
 			fy = top.y;
 		}
 	}
-	const k = state === "title" ? 0.02 : 0.2;
+	// 原作のカメラは戦車にぴったりついていく（遅れない・揺れない）。
+	// 遠くへ移るとき（ズーム・倒した相手）とタイトルだけゆっくり
+	const far = Math.hypot(fx - cam.x, fy - cam.y) > 60;
+	const k = state === "title" ? 0.02 : far ? 0.2 : 1;
 	cam.x += (fx - cam.x) * k;
 	cam.y += (fy - cam.y) * k;
 	// 原作の画面の式：FOV × max(幅/1920, 高さ/1080)。この戦場の1ピクセルは原作の 1/UNIT 単位
 	const want = (fov * Math.max(cam.w / 1920, cam.h / 1080)) / UNIT;
 	cam.zoom += (want - cam.zoom) * 0.08;
-	cam.shake *= 0.82;
-	if (cam.shake < 0.3) cam.shake = 0;
 
 	const top = world.tanks.reduce(
 		(a, t) => (t.dead ? a : Math.max(a, t.score)),

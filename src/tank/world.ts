@@ -236,6 +236,10 @@ export type ShapeType =
 	| "crasher"
 	| "bigcrasher";
 
+/** 消える演出のフレーム数（原作は5ティック） */
+export const FADE = Math.round(5 * TICK);
+
+/** 大きさは原作（diepcustom）の size を UNIT で直したもの：四角・三角 55/√2、五角形 75/√2、大きい五角形 200/√2、突撃三角 35/√2・55/√2 */
 export const SHAPE_INFO: Record<
 	ShapeType,
 	{
@@ -247,14 +251,14 @@ export const SHAPE_INFO: Record<
 		color: string;
 	}
 > = {
-	square: { sides: 4, r: 19, hp: 10, dmg: 8, xp: 10, color: "#ffd166" },
-	triangle: { sides: 3, r: 19, hp: 30, dmg: 8, xp: 25, color: "#ff7b6b" },
-	pentagon: { sides: 5, r: 32, hp: 100, dmg: 12, xp: 130, color: "#8f86ff" },
+	square: { sides: 4, r: 20, hp: 10, dmg: 8, xp: 10, color: "#ffd166" },
+	triangle: { sides: 3, r: 20, hp: 30, dmg: 8, xp: 25, color: "#ff7b6b" },
+	pentagon: { sides: 5, r: 28, hp: 100, dmg: 12, xp: 130, color: "#8f86ff" },
 	// 原作wiki：体力1500・経験値1500。五角形より大きく、当たると痛い
 	hexagon: { sides: 6, r: 46, hp: 1500, dmg: 16, xp: 1500, color: "#5fd8e6" },
-	alpha: { sides: 5, r: 92, hp: 3000, dmg: 20, xp: 3000, color: "#8f86ff" },
-	crasher: { sides: 3, r: 12, hp: 10, dmg: 8, xp: 15, color: "#ff8ad8" },
-	bigcrasher: { sides: 3, r: 18, hp: 30, dmg: 8, xp: 25, color: "#ff8ad8" },
+	alpha: { sides: 5, r: 74, hp: 3000, dmg: 20, xp: 3000, color: "#8f86ff" },
+	crasher: { sides: 3, r: 13, hp: 10, dmg: 8, xp: 15, color: "#ff8ad8" },
+	bigcrasher: { sides: 3, r: 20, hp: 30, dmg: 8, xp: 25, color: "#ff8ad8" },
 };
 
 /** やられた画面に出す図形の名前 */
@@ -457,17 +461,6 @@ export interface Turret {
 	on: boolean;
 }
 
-export interface Particle {
-	x: number;
-	y: number;
-	vx: number;
-	vy: number;
-	life: number;
-	max: number;
-	r: number;
-	color: string;
-}
-
 export class Tank extends Body {
 	defId = "basic";
 	score = 0;
@@ -641,7 +634,6 @@ export interface WorldEvents {
 	killed?: (by: Tank, target: Body, gain: number) => void;
 	levelUp?: (t: Tank, lv: number) => void;
 	shot?: (t: Tank, b: Barrel) => void;
-	hurt?: (t: Tank, amount: number) => void;
 	/** みんなへのお知らせ */
 	notice?: (text: string) => void;
 	/** 戦車の体が何かにぶつかった */
@@ -656,7 +648,6 @@ export class World {
 	shapes: Shape[] = [];
 	shots: Shot[] = [];
 	guards: Guard[] = [];
-	parts: Particle[] = [];
 	player: Tank | null = null;
 	alphaWait = 0;
 	/** アリーナが閉じている（だれも入れず、閉じる戦車が全員を倒す） */
@@ -1066,14 +1057,6 @@ export class World {
 			}
 		this.reap();
 		this.fillShapes();
-		for (const p of this.parts) {
-			p.x += p.vx;
-			p.y += p.vy;
-			p.vx *= 0.92;
-			p.vy *= 0.92;
-			p.life--;
-		}
-		this.parts = this.parts.filter((p) => p.life > 0);
 	}
 
 	/** 陣地のドローン：範囲に入った敵の戦車を追い、いなければ持ち場のまわりを回る */
@@ -2166,7 +2149,6 @@ export class World {
 			a.calm = 0;
 			// 透明の戦車も、当たると見えてくる（原作：1ティックに0.2）
 			if (a.def.invis) a.alpha = Math.min(1, a.alpha + 0.2);
-			this.ev.hurt?.(a, dmg);
 		}
 	}
 
@@ -2186,10 +2168,11 @@ export class World {
 		for (const t of this.tanks) if (t.dead) t.deadT++;
 		for (const s of this.shapes) if (s.dead) s.deadT++;
 		for (const s of this.shots) if (s.dead) s.deadT++;
-		this.shapes = this.shapes.filter((s) => !s.dead || s.deadT < 14);
-		this.shots = this.shots.filter((s) => !s.dead || s.deadT < 10);
+		// 原作：消えるときは5ティックかけて、薄くなりながら1ティックに1.1倍ずつ大きくなる（破片は出ない）
+		this.shapes = this.shapes.filter((s) => !s.dead || s.deadT < FADE);
+		this.shots = this.shots.filter((s) => !s.dead || s.deadT < FADE);
 		this.tanks = this.tanks.filter(
-			(t) => !t.dead || t.deadT < 20 || t === this.player,
+			(t) => !t.dead || t.deadT < FADE || t === this.player,
 		);
 	}
 
@@ -2197,10 +2180,7 @@ export class World {
 		if (b.dead) return;
 		b.dead = true;
 		b.deadT = 0;
-		if (b instanceof Guard) {
-			this.burst(b.x, b.y, TEAM_COLORS[b.side], 5, b.r);
-			return;
-		}
+		if (b instanceof Guard) return;
 		if (b instanceof Shot) {
 			if (by && by !== b.owner) this.ev.shotDown?.(by, b);
 			// 屍術車の四角のドローンを倒すと10（緑なら1000）
@@ -2213,7 +2193,6 @@ export class World {
 			return;
 		}
 		if (b instanceof Shape) {
-			this.burst(b.x, b.y, b.color, b.type === "alpha" ? 22 : 6, b.r);
 			if (by && !by.dead) {
 				// 屍術車：倒した四角形がドローンになる。そのときは経験値は入らない（原作wiki）
 				if (
@@ -2230,7 +2209,6 @@ export class World {
 			return;
 		}
 		if (b instanceof Tank) {
-			this.burst(b.x, b.y, b.color, 14, b.r);
 			for (const s of this.shots) {
 				if (s.owner !== b) continue;
 				if (s.droneLike) this.kill(s, null);
@@ -2267,22 +2245,5 @@ export class World {
 		const up = by.addScore(gain);
 		this.ev.killed?.(by, target, gain);
 		if (up > 0) this.ev.levelUp?.(by, by.level);
-	}
-
-	burst(x: number, y: number, color: string, n: number, r: number): void {
-		for (let i = 0; i < n; i++) {
-			const a = rand(0, Math.PI * 2);
-			const sp = rand(1, 4) * (r > 50 ? 2 : 1);
-			this.parts.push({
-				x: x + Math.cos(a) * r * 0.4,
-				y: y + Math.sin(a) * r * 0.4,
-				vx: Math.cos(a) * sp,
-				vy: Math.sin(a) * sp,
-				life: 22 + Math.random() * 14,
-				max: 36,
-				r: rand(3, 6) * (r > 50 ? 1.8 : 1),
-				color,
-			});
-		}
 	}
 }

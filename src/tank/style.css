@@ -712,8 +712,13 @@ body.dead #hud > :not(#board) {
 	display: flex;
 	justify-content: center;
 }
+#dead .by {
+	margin: 4px 0 0;
+	font-size: 14px;
+	color: var(--dim);
+}
 #dead h2 {
-	margin: 4px 0 10px;
+	margin: 2px 0 10px;
 	font-size: 24px;
 }
 #dead dl {
