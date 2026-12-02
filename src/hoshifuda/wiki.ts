@@ -22,7 +22,16 @@ import {
 	TIERS,
 	WIN_GOLD,
 } from "./save";
-import { cardHtml, cardText, clsColor, esc, typeName } from "./view";
+import {
+	bindSort,
+	cardHtml,
+	cardText,
+	clsColor,
+	compareCards,
+	esc,
+	sortBarHtml,
+	typeName,
+} from "./view";
 
 type Tab = "rule" | "field" | "kw" | "leader" | "cards" | "pack";
 const TABS: [Tab, string][] = [
@@ -138,7 +147,7 @@ const cardsHtml = (filter: string) => {
 		filter === "token"
 			? c.token
 			: !c.token && (filter === "all" || c.cls === filter),
-	).sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name, "ja"));
+	).sort(compareCards);
 	const btn = (v: string, label: string, color = "#9aa0b4") =>
 		`<button class="chip${v === filter ? " on" : ""}" data-f="${v}" style="--lc:${color}">${label}</button>`;
 	return `<div class="chips">
@@ -147,6 +156,7 @@ const cardsHtml = (filter: string) => {
 		${btn("neutral", "共通")}
 		${btn("token", "効果で出る")}
 	</div>
+	${sortBarHtml()}
 	<p class="count">${list.length}種</p>
 	<div class="wcards">${list.map((d) => row(d)).join("")}</div>`;
 };
@@ -196,6 +206,7 @@ export const renderWiki = (root: HTMLElement, onClose: () => void) => {
 				draw();
 			};
 		});
+		bindSort(root, draw);
 		(root.querySelector("#wclose") as HTMLElement).onclick = onClose;
 	};
 	draw();

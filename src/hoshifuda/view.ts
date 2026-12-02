@@ -110,3 +110,71 @@ export const unitPeekHtml = (d: CardDef, u: Unit, enemy: boolean): string => {
 		</div>
 	</div>`;
 };
+
+// ───────── カードのならべかえ（図鑑・デッキ。画面をまたいで同じえらび方をつかう） ─────────
+
+export type SortKey = "cost" | "rarity" | "atk" | "hp" | "name";
+const SORT_NAME: Record<SortKey, string> = {
+	cost: "MP",
+	rarity: "レア",
+	atk: "攻撃",
+	hp: "体力",
+	name: "名前",
+};
+const RAR_RANK = { N: 0, R: 1, SR: 2, LR: 3 } as const;
+export const cardSort: { key: SortKey; desc: boolean } = {
+	key: "cost",
+	desc: false,
+};
+
+const sortVal = (d: CardDef, k: SortKey): number =>
+	k === "cost"
+		? d.cost
+		: k === "rarity"
+			? RAR_RANK[d.rarity ?? "N"]
+			: k === "atk"
+				? (d.atk ?? -1)
+				: k === "hp"
+					? (d.hp ?? d.dur ?? -1)
+					: 0;
+
+/** えらんだ順でくらべる（同じならMP・レア・名前の昇順） */
+export const compareCards = (a: CardDef, b: CardDef): number => {
+	const { key, desc } = cardSort;
+	const main =
+		key === "name"
+			? a.name.localeCompare(b.name, "ja")
+			: sortVal(a, key) - sortVal(b, key);
+	return (
+		(desc ? -main : main) ||
+		a.cost - b.cost ||
+		sortVal(a, "rarity") - sortVal(b, "rarity") ||
+		a.name.localeCompare(b.name, "ja")
+	);
+};
+
+/** ならべかえのボタン（同じキーをもう一度おすと昇順・降順が入れかわる） */
+export const sortBarHtml = (): string =>
+	`<div class="sort-bar"><span>ならび</span>${(
+		Object.keys(SORT_NAME) as SortKey[]
+	)
+		.map((k) => {
+			const on = k === cardSort.key;
+			return `<button class="sb${on ? " on" : ""}" data-sort="${k}">${SORT_NAME[k]}${on ? (cardSort.desc ? " ▼" : " ▲") : ""}</button>`;
+		})
+		.join("")}</div>`;
+
+/** ならべかえのボタンをつなぐ */
+export const bindSort = (root: HTMLElement, redraw: () => void): void => {
+	for (const b of root.querySelectorAll<HTMLElement>("[data-sort]"))
+		b.onclick = () => {
+			const k = b.dataset.sort as SortKey;
+			if (k === cardSort.key) cardSort.desc = !cardSort.desc;
+			else {
+				cardSort.key = k;
+				// レア・攻撃・体力は高いほうから見たいことが多い
+				cardSort.desc = k === "rarity" || k === "atk" || k === "hp";
+			}
+			redraw();
+		};
+};

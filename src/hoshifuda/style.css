@@ -3864,3 +3864,32 @@ select {
 		box-shadow: 0 0 2px #4cff8a44;
 	}
 }
+
+/* カードのならべかえ */
+.sort-bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 3px;
+	margin: 4px 0;
+	font-size: 0.72rem;
+}
+.sort-bar > span {
+	opacity: 0.7;
+	margin-right: 2px;
+}
+.sb {
+	padding: 2px 8px;
+	border-radius: 99px;
+	border: 1px solid #ffffff33;
+	background: #2e2756;
+	font-size: 0.75rem;
+	cursor: pointer;
+}
+.sb.on {
+	background: #c87820;
+	border-color: var(--gold);
+}
+.dk-sort .sort-bar {
+	justify-content: center;
+}

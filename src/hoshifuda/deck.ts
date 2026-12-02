@@ -14,12 +14,20 @@ import {
 	type Profile,
 	playDeck,
 	RARITY_NAME,
-	RARITY_ORDER,
 	room,
 	sortCards,
 } from "./save";
 import { se } from "./sound";
-import { bigCardHtml, cardHtml, cardText, clsColor, esc } from "./view";
+import {
+	bigCardHtml,
+	bindSort,
+	cardHtml,
+	cardText,
+	clsColor,
+	compareCards,
+	esc,
+	sortBarHtml,
+} from "./view";
 
 const COSTS = ["全", "0", "1", "2", "3", "4", "5", "6", "7+"];
 
@@ -53,10 +61,7 @@ export const renderDeck = (
 			.sort(
 				(a, b) =>
 					(a.cls === "neutral" ? 1 : 0) - (b.cls === "neutral" ? 1 : 0) ||
-					a.cost - b.cost ||
-					RARITY_ORDER.indexOf(a.rarity ?? "N") -
-						RARITY_ORDER.indexOf(b.rarity ?? "N") ||
-					a.name.localeCompare(b.name, "ja"),
+					compareCards(a, b),
 			);
 
 	const load = () => {
@@ -106,6 +111,7 @@ export const renderDeck = (
 				${COSTS.map((c, i) => `<button class="cf${i === cost ? " on" : ""}" data-c="${i}">${c}</button>`).join("")}
 				<label class="own"><input type="checkbox" id="own"${onlyOwned ? " checked" : ""}>持っているものだけ</label>
 			</div>
+			<div class="dk-sort">${sortBarHtml()}</div>
 			<div class="dk-grid">${pool().map(cellHtml).join("")}</div>
 			<div class="dk-info"></div>
 			<div class="dk-list"></div>
@@ -144,6 +150,10 @@ export const renderDeck = (
 		};
 		for (const el of app.querySelectorAll<HTMLElement>(".dk-cell"))
 			el.onclick = () => add(el);
+		bindSort(app, () => {
+			se.pick();
+			draw();
+		});
 		paint();
 	};
 
