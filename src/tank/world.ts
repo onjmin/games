@@ -1848,7 +1848,7 @@ export class World {
 	 * - 撃っている間（クリック・自動射撃）：カーソルへ向かい、そのまわりに群がる
 	 * - 離す（右クリック・Shift）：カーソルから遠ざかる
 	 * - 何もしていない・自分で動くドローン：戦車の近くの敵や図形を襲う。いなければ戦車のまわりを回る
-	 * 子分（Factory）はカーソルに近づきすぎず、まわりを回りながら撃つ。
+	 * 子分（Factory）はカーソルに近づきすぎず、まわりを回りながら撃つ。離すと外を向いて外へ撃つ。
 	 */
 	private stepDrone(s: Shot): void {
 		const o = s.owner;
@@ -1885,18 +1885,21 @@ export class World {
 		let want = s.speed;
 		if (mode === "away") move = toA + Math.PI;
 		else if (mode === "orbit") want *= Math.min(1, dl / 90) * 0.5;
+		// 子分の向き。原作では離す（右クリック）とカーソルと逆を向き、外へ撃つ
+		const face = s.kind === "minion" && mode === "away" ? toA + Math.PI : toA;
 		if (s.kind === "minion" && mode !== "orbit") {
-			// 原作：カーソルとの距離が 800 より近ければ横へ回り、その 1/√7 より近ければ離れる
+			// 原作：向きへ進むが、カーソルとの距離が 800 より近ければ横へ回り、その 1/√7 より近ければ向きと逆へ動く
 			const F = 800 * UNIT;
-			if (dl < F / Math.sqrt(7)) move = toA + Math.PI;
-			else if (dl < F) move = toA + Math.PI / 2;
+			move = face;
+			if (dl < F / Math.sqrt(7)) move = face + Math.PI;
+			else if (dl < F) move = face + Math.PI / 2;
 		}
 		s.vx = s.vx * FRICTION + Math.cos(move) * want * (1 - FRICTION);
 		s.vy = s.vy * FRICTION + Math.sin(move) * want * (1 - FRICTION);
 		s.x += s.vx;
 		s.y += s.vy;
 		if (s.kind === "minion") {
-			s.angle = toA;
+			s.angle = face;
 			if (mode !== "orbit") this.minionFire(s);
 		} else if (Math.hypot(s.vx, s.vy) > 0.4) s.angle = Math.atan2(s.vy, s.vx);
 		const lim = this.size - s.r;
