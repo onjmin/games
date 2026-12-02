@@ -9,6 +9,7 @@
 		"dev": "vite",
 		"build": "tsc --noEmit && node scripts/check-cards.ts && vite build",
 		"preview": "vite preview",
+		"hoshifuda-sim": "node --experimental-transform-types --no-warnings --import ./scripts/ts-resolve.mjs scripts/hoshifuda-sim.ts",
 		"tank-train": "node --experimental-transform-types --no-warnings --import ./scripts/ts-resolve.mjs scripts/tank-train.ts",
 		"check": "tsc --noEmit && node scripts/check-cards.ts",
 		"lint": "biome check src scripts vite.config.ts",

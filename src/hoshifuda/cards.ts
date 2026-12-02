@@ -543,8 +543,8 @@ const list: CardDef[] = [
 		kin: "dragon",
 		cost: 10,
 		rarity: "LR",
-		atk: 10,
-		hp: 10,
+		atk: 9,
+		hp: 9,
 		kw: ["taunt"],
 		icon: "🌊",
 		text: "召喚時：ほかのユニット全員に3ダメージ",
@@ -588,12 +588,13 @@ const list: CardDef[] = [
 		kin: "wolf",
 		cost: 8,
 		rarity: "LR",
-		atk: 5,
-		hp: 5,
+		atk: 4,
+		hp: 4,
 		icon: "🦌",
 		text: "召喚時：空いているマスに2/2の「オオカミ」を3体まで出す",
 		play: (g, c) => {
-			for (const i of g.emptySlots(c.side).slice(0, 3)) g.summon(c.side, "t_wolf", i);
+			for (const i of g.emptySlots(c.side).slice(0, 3))
+				g.summon(c.side, "t_wolf", i);
 		},
 	},
 
@@ -605,7 +606,7 @@ const list: CardDef[] = [
 		type: "weapon",
 		cost: 2,
 		rarity: "N",
-		atk: 3,
+		atk: 2,
 		dur: 2,
 		icon: "🗡️",
 	},
@@ -650,7 +651,7 @@ const list: CardDef[] = [
 		name: "三管のつのぶえ",
 		cls: "sw",
 		type: "spell",
-		cost: 2,
+		cost: 3,
 		rarity: "R",
 		icon: "📯",
 		text: "味方ユニット全員に+1/+1",
@@ -780,7 +781,7 @@ const list: CardDef[] = [
 			if (p.weapon) {
 				p.weapon.atk += 2;
 				p.weapon.dur += 1;
-			} else p.weapon = { id: "sw_steel", atk: 3, dur: 2 };
+			} else p.weapon = { id: "sw_steel", atk: 2, dur: 2 };
 			g.ev({ k: "weapon", side: c.side, id: p.weapon.id });
 		},
 	},
@@ -916,7 +917,7 @@ const list: CardDef[] = [
 		name: "雷雲",
 		cls: "mg",
 		type: "spell",
-		cost: 3,
+		cost: 4,
 		rarity: "R",
 		icon: "⚡",
 		text: "敵ユニット全員に2ダメージ",
@@ -1001,7 +1002,7 @@ const list: CardDef[] = [
 		aiValue: 1,
 		death: (g, c) => {
 			const r = randomEnemy(g, c, true);
-			if (r) g.dmg(r, 2);
+			if (r) g.dmg(r, 1);
 		},
 	},
 	{
@@ -1141,7 +1142,7 @@ const list: CardDef[] = [
 		name: "裁きの天秤",
 		cls: "pr",
 		type: "spell",
-		cost: 4,
+		cost: 5,
 		rarity: "SR",
 		icon: "🌩️",
 		target: "enemyUnit",
@@ -1155,7 +1156,7 @@ const list: CardDef[] = [
 		name: "終わりの鐘",
 		cls: "pr",
 		type: "spell",
-		cost: 6,
+		cost: 8,
 		rarity: "SR",
 		icon: "☀️",
 		text: "すべてのユニットを倒す",
@@ -1325,8 +1326,8 @@ const list: CardDef[] = [
 		kin: "none",
 		cost: 4,
 		rarity: "SR",
-		atk: 4,
-		hp: 4,
+		atk: 3,
+		hp: 3,
 		icon: "🦘",
 		text: "召喚時：手札の特技すべてのコスト-1",
 		play: (g, c) => g.discount(c.side, 1, (d) => d.type === "spell"),
@@ -1366,11 +1367,11 @@ const list: CardDef[] = [
 		kin: "bird",
 		cost: 6,
 		rarity: "LR",
-		atk: 5,
-		hp: 5,
+		atk: 4,
+		hp: 4,
 		kw: ["haste"],
 		icon: "🪶",
-		text: "自分が特技を使うたび：ランダムな敵1体に2ダメージ",
+		text: "自分が特技を使うたび：ランダムな敵1体に1ダメージ",
 		aiValue: 2,
 		onSpell: (g, c) => {
 			const r = randomEnemy(g, c, true);
@@ -1389,11 +1390,6 @@ const list: CardDef[] = [
 		hp: 8,
 		kw: ["double"],
 		icon: "👥",
-		text: "攻撃時：敵の前列のユニット全員に1ダメージ",
-		aiValue: 1.5,
-		onAttack: (g, c) => {
-			for (const r of g.units(opp(c))) if (r.i < 3) g.dmg(r, 1);
-		},
 	},
 
 	// ───────────── 魔剣士（最大MPをふやし、重いユニットを早く出す） ─────────────
@@ -1461,11 +1457,11 @@ const list: CardDef[] = [
 		kin: "demon",
 		cost: 3,
 		rarity: "R",
-		atk: 2,
-		hp: 2,
+		atk: 3,
+		hp: 3,
 		icon: "😈",
-		text: "召喚時：最大MP+1",
-		play: (g, c) => g.rampMana(c.side, 1),
+		text: "死亡時：最大MP+1",
+		death: (g, c) => g.rampMana(c.side, 1),
 	},
 	{
 		id: "mk_ghoul",
@@ -1473,7 +1469,7 @@ const list: CardDef[] = [
 		cls: "mk",
 		type: "unit",
 		kin: "corpse",
-		cost: 3,
+		cost: 4,
 		rarity: "N",
 		atk: 3,
 		hp: 3,
@@ -1541,9 +1537,9 @@ const list: CardDef[] = [
 		atk: 4,
 		hp: 5,
 		icon: "🧻",
-		text: "死亡時：山札からランダムなユニット1体を出す",
+		text: "死亡時：山札からランダムなコスト5以下のユニット1体を出す",
 		aiValue: 2,
-		death: (g, c) => g.summonFromDeck(c.side),
+		death: (g, c) => g.summonFromDeck(c.side, (d) => d.cost <= 5),
 	},
 	{
 		id: "mk_gate",
@@ -1562,7 +1558,7 @@ const list: CardDef[] = [
 		cls: "mk",
 		type: "unit",
 		kin: "none",
-		cost: 7,
+		cost: 8,
 		rarity: "SR",
 		atk: 4,
 		hp: 5,
@@ -1578,8 +1574,8 @@ const list: CardDef[] = [
 		kin: "bone",
 		cost: 8,
 		rarity: "LR",
-		atk: 8,
-		hp: 8,
+		atk: 7,
+		hp: 7,
 		kw: ["taunt"],
 		icon: "☠️",
 		text: "死亡時：敵ユニット全員に3ダメージ",
@@ -1650,7 +1646,7 @@ const list: CardDef[] = [
 		kin: "caravan",
 		cost: 2,
 		rarity: "N",
-		atk: 2,
+		atk: 1,
 		hp: 2,
 		icon: "📦",
 		text: "召喚時：ランダムな道具を1枚手札に加える",
@@ -1677,7 +1673,7 @@ const list: CardDef[] = [
 		cost: 3,
 		rarity: "R",
 		atk: 2,
-		hp: 3,
+		hp: 2,
 		icon: "🐪",
 		text: "召喚時：ランダムな道具を2枚手札に加える",
 		play: (g, c) => giveItem(g, c, 2),
@@ -1690,7 +1686,7 @@ const list: CardDef[] = [
 		kin: "giant",
 		cost: 4,
 		rarity: "R",
-		atk: 5,
+		atk: 4,
 		hp: 5,
 		icon: "👹",
 		text: "召喚時：相手はカードを1枚引く",
@@ -1705,7 +1701,7 @@ const list: CardDef[] = [
 		cost: 4,
 		rarity: "SR",
 		atk: 3,
-		hp: 4,
+		hp: 3,
 		icon: "🐺",
 		text: "召喚時：ほかの味方ユニット全員に+1/+1",
 		play: (g, c) => {
@@ -1721,8 +1717,8 @@ const list: CardDef[] = [
 		kin: "bird",
 		cost: 5,
 		rarity: "SR",
-		atk: 5,
-		hp: 4,
+		atk: 4,
+		hp: 3,
 		kw: ["haste"],
 		icon: "🦅",
 		text: "召喚時：ほかの味方ユニット全員が速攻を得る",
@@ -1740,7 +1736,7 @@ const list: CardDef[] = [
 		cost: 6,
 		rarity: "R",
 		atk: 6,
-		hp: 7,
+		hp: 6,
 		icon: "🦛",
 		text: "召喚時：ランダムな道具を1枚手札に加える",
 		play: (g, c) => giveItem(g, c, 1),
@@ -1771,8 +1767,8 @@ const list: CardDef[] = [
 		kin: "chimera",
 		cost: 9,
 		rarity: "LR",
-		atk: 8,
-		hp: 8,
+		atk: 7,
+		hp: 7,
 		kw: ["haste"],
 		icon: "🦁",
 		text: "召喚時：ランダムな道具を3枚手札に加え、そのコストを0にする",
@@ -1913,7 +1909,7 @@ const list: CardDef[] = [
 		cls: "th",
 		type: "unit",
 		kin: "none",
-		cost: 3,
+		cost: 5,
 		rarity: "SR",
 		atk: 2,
 		hp: 3,
@@ -1986,11 +1982,8 @@ const list: CardDef[] = [
 		hp: 6,
 		kw: ["haste", "stealth"],
 		icon: "🐯",
-		text: "召喚時：相手の手札をランダムに2枚うばう",
-		play: (g, c) => {
-			g.snatch(c.side);
-			g.snatch(c.side);
-		},
+		text: "召喚時：相手の手札をランダムに1枚うばう",
+		play: (g, c) => g.snatch(c.side),
 	},
 
 	// ───────────── 占い師（占いでゆさぶる。占いつきは少し強い） ─────────────
@@ -2003,7 +1996,7 @@ const list: CardDef[] = [
 		cost: 1,
 		rarity: "N",
 		atk: 1,
-		hp: 2,
+		hp: 1,
 		icon: "🔭",
 		text: "召喚時：占い（カードを1枚引く／ランダムな敵1体に2ダメージ）",
 		play: (g, c) =>
@@ -2069,8 +2062,8 @@ const list: CardDef[] = [
 		kin: "none",
 		cost: 3,
 		rarity: "R",
-		atk: 3,
-		hp: 4,
+		atk: 2,
+		hp: 3,
 		icon: "🌙",
 		text: "自分のターン終了時：占い（ランダムな敵1体に2ダメージ／自分のリーダーを2回復）",
 		aiValue: 1.5,
@@ -2127,7 +2120,7 @@ const list: CardDef[] = [
 		cost: 5,
 		rarity: "R",
 		atk: 5,
-		hp: 6,
+		hp: 5,
 		icon: "🌍",
 		text: "召喚時：占い（+2/+2／におうだちを得る）",
 		play: (g, c) =>
