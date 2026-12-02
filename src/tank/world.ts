@@ -91,75 +91,85 @@ const makeBases = (teams: number): Base[] => {
 };
 
 /**
- * 迷路を作る。2×2区画の部屋を9×9に並べ、間を1区画の壁で仕切る。
- * 一筆書きの迷路を掘ってから、壁をいくつか抜いて回り道を作る。真ん中（巣）は広場にする。
+ * 迷路を作る（原作と同じ作り方）。
+ * 1. ランダムな区画に壁の「種」をまく
+ * 2. 種から壁がまっすぐ伸び、ときどき曲がり、ときどき枝分かれし、ときどき止まる
+ * 3. どこからも行けない閉じた場所は壁で埋める（大きな壁のかたまりができる）
+ * 原作は40×40区画に種30〜59個。ここは区画が少ないので、壁の長さと種の数を合わせている。
+ * まれに大きなかたまりで戦場の半分近くが埋まるので、そのときは作りなおす。
+ * 巣も避けないので、巣が壁でつぶれたり、入口が1つの部屋になったりする。
  */
 const makeMaze = (): Uint8Array => {
+	for (let i = 0; i < 20; i++) {
+		const g = growMaze();
+		let walls = 0;
+		for (const v of g) walls += v;
+		if (walls < g.length * 0.4) return g;
+	}
+	return growMaze();
+};
+
+const growMaze = (): Uint8Array => {
 	const n = CELLS;
 	const g = new Uint8Array(n * n);
-	const R = 9;
-	const at = (i: number) => i * 3;
-	for (let k = 0; k < R - 1; k++) {
-		const w = at(k) + 2;
-		for (let i = 0; i < n; i++) {
-			g[w * n + i] = 1;
-			g[i * n + w] = 1;
+	const TURN = 0.15;
+	const BRANCH = 0.1;
+	// 区画が少ないぶん、壁の長さも区画の数に合わせて短くする
+	const STOP = (0.15 * 40) / n;
+	// 壁が短いぶん、種は辺の長さの割合でだけ減らす
+	const k = n / 40;
+	const seeds = Math.round((30 + Math.floor(Math.random() * 30)) * k);
+	const dirs = [
+		[1, 0],
+		[0, 1],
+		[-1, 0],
+		[0, -1],
+	];
+	const walkers: [number, number, number][] = [];
+	for (let i = 0; i < seeds; i++)
+		walkers.push([
+			Math.floor(Math.random() * n),
+			Math.floor(Math.random() * n),
+			Math.floor(Math.random() * 4),
+		]);
+	while (walkers.length) {
+		let [x, y, d] = walkers.pop() as [number, number, number];
+		for (;;) {
+			g[y * n + x] = 1;
+			if (Math.random() < STOP) break;
+			if (Math.random() < BRANCH)
+				walkers.push([x, y, (d + (Math.random() < 0.5 ? 1 : 3)) % 4]);
+			if (Math.random() < TURN) d = (d + (Math.random() < 0.5 ? 1 : 3)) % 4;
+			x += dirs[d][0];
+			y += dirs[d][1];
+			if (x < 0 || y < 0 || x >= n || y >= n) break;
 		}
 	}
-	/** 部屋 (i,j) と、右（dir 0）または下（dir 1）の部屋の間の壁を抜く */
-	const open = (i: number, j: number, dir: number) => {
-		for (let k = 0; k < 2; k++) {
-			if (dir === 0) g[(at(j) + k) * n + at(i) + 2] = 0;
-			else g[(at(j) + 2) * n + at(i) + k] = 0;
+	// いちばん広い空き地だけを残し、ほかの閉じた場所は埋める
+	const region = new Int32Array(n * n).fill(-1);
+	const sizes: number[] = [];
+	for (let c = 0; c < n * n; c++) {
+		if (g[c] || region[c] >= 0) continue;
+		const id = sizes.length;
+		const q = [c];
+		region[c] = id;
+		for (let h = 0; h < q.length; h++) {
+			const x = q[h] % n;
+			const y = (q[h] - x) / n;
+			for (const [dx, dy] of dirs) {
+				const nx = x + dx;
+				const ny = y + dy;
+				if (nx < 0 || ny < 0 || nx >= n || ny >= n) continue;
+				const m = ny * n + nx;
+				if (g[m] || region[m] >= 0) continue;
+				region[m] = id;
+				q.push(m);
+			}
 		}
-	};
-	const seen = new Uint8Array(R * R);
-	const stack: [number, number][] = [[4, 4]];
-	seen[4 * R + 4] = 1;
-	while (stack.length) {
-		const [i, j] = stack[stack.length - 1];
-		const next = (
-			[
-				[1, 0],
-				[-1, 0],
-				[0, 1],
-				[0, -1],
-			] as const
-		)
-			.map(([dx, dy]) => [i + dx, j + dy, dx] as const)
-			.filter(
-				([x, y]) => x >= 0 && y >= 0 && x < R && y < R && !seen[y * R + x],
-			);
-		if (!next.length) {
-			stack.pop();
-			continue;
-		}
-		const [x, y, dx] = next[Math.floor(Math.random() * next.length)];
-		if (dx) open(Math.min(i, x), j, 0);
-		else open(i, Math.min(j, y), 1);
-		seen[y * R + x] = 1;
-		stack.push([x, y]);
+		sizes.push(q.length);
 	}
-	// 回り道
-	for (let i = 0; i < R; i++)
-		for (let j = 0; j < R; j++) {
-			if (i < R - 1 && Math.random() < 0.3) open(i, j, 0);
-			if (j < R - 1 && Math.random() < 0.3) open(i, j, 1);
-		}
-	// 4方向とも抜けた柱は半分ほど取る
-	for (let a = 0; a < R - 1; a++)
-		for (let b = 0; b < R - 1; b++) {
-			const x = at(a) + 2;
-			const y = at(b) + 2;
-			const free =
-				!g[(y - 1) * n + x] &&
-				!g[(y + 1) * n + x] &&
-				!g[y * n + x - 1] &&
-				!g[y * n + x + 1];
-			if (free && Math.random() < 0.5) g[y * n + x] = 0;
-		}
-	// 真ん中の広場
-	for (let y = 9; y <= 16; y++) for (let x = 9; x <= 16; x++) g[y * n + x] = 0;
+	const main = sizes.indexOf(Math.max(...sizes));
+	for (let c = 0; c < n * n; c++) if (!g[c] && region[c] !== main) g[c] = 1;
 	return g;
 };
 
@@ -832,6 +842,7 @@ export class World {
 				const d = Math.sqrt(Math.random()) * NEST * 0.9;
 				x = Math.cos(a) * d;
 				y = Math.sin(a) * d;
+				if (this.hitsWall(x, y, r)) continue;
 			} else {
 				const p = this.openSpot(
 					r + 20,
@@ -873,7 +884,11 @@ export class World {
 		}
 		// 大きい五角形は1つだけ。倒されたらしばらくして出る
 		if (this.alphaWait > 0) this.alphaWait--;
-		else if (!this.shapes.some((s) => s.type === "alpha" && !s.dead)) {
+		else if (
+			!this.shapes.some((s) => s.type === "alpha" && !s.dead) &&
+			// 迷路で巣の真ん中が壁なら出ない
+			!this.hitsWall(0, 0, SHAPE_INFO.alpha.r)
+		) {
 			const s = new Shape("alpha", true);
 			s.grow = instant ? 1 : 0;
 			this.shapes.push(s);
