@@ -1028,8 +1028,33 @@ export const BOSSES: TankDef[] = [
 	},
 ];
 
+/**
+ * アリーナを閉じる戦車（原作の Arena Closer）。倒せず、巨大な弾は Destroyer の約2.33倍の威力。
+ * 迷路の壁も通りぬける
+ */
+export const CLOSER: TankDef = {
+	id: "closer",
+	name: "Arena Sweeper",
+	tier: 9,
+	from: [],
+	desc: "Closes the arena",
+	speed: 1.8,
+	fov: 2,
+	barrels: [
+		B(0, {
+			w: u(96.6),
+			len: 1.6,
+			reload: 2,
+			dmg: 7,
+			pen: 200,
+			spd: 1.1,
+			recoil: 0,
+		}),
+	],
+};
+
 export const TANK = Object.fromEntries(
-	[...TANKS, ...BOSSES].map((t) => [t.id, t]),
+	[...TANKS, ...BOSSES, CLOSER].map((t) => [t.id, t]),
 ) as Record<string, TankDef>;
 
 /** 進化できるレベル */

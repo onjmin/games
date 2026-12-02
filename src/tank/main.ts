@@ -107,6 +107,8 @@ let world = new World(save.mode);
 let state: "title" | "play" | "dead" = "title";
 let me: Tank | null = null;
 let respawnAt: number[] = [];
+/** アリーナが閉じきってからのフレーム */
+let closedT = 0;
 /** やられたら、次はだいたい半分のレベルから始まる */
 let respawnLv = 1;
 /** M+数字：押した順に上限まで自動で振る。U+数字：1回ぶん予約 */
@@ -234,7 +236,8 @@ const events: WorldEvents = {
 		if (t === me) {
 			state = "dead";
 			ctl.active = false;
-			respawnLv = respawnLevel(t.level);
+			// 迷路でアリーナを閉じる戦車に倒されたら Lv1 から（原作wiki）
+			respawnLv = by?.closer && world.walls ? 1 : respawnLevel(t.level);
 			$("#again").textContent =
 				respawnLv > 1 ? `Play again (Lv ${respawnLv})` : "Play again";
 			if (t.score > save.best) {
@@ -404,7 +407,18 @@ const step = () => {
 	// CPUがやられたら、少ししてから新しいCPUが入ってくる
 	const alive = world.tanks.filter((t) => t.bot && !t.dead).length;
 	if (alive > botCount() && world.frame % 120 === 0) leaveBot();
-	if (alive + respawnAt.length < botCount())
+	// アリーナが閉じたらだれも入れない。全員倒されたら新しいアリーナにする
+	if (world.closed && state !== "play") {
+		closedT++;
+		if (closedT > 180) {
+			closedT = 0;
+			const keep = respawnLv;
+			newWorld();
+			respawnLv = keep;
+			hud.notice("A new arena has opened", "lv");
+		}
+	} else closedT = 0;
+	if (!world.closing && alive + respawnAt.length < botCount())
 		respawnAt.push(world.frame + 200 + Math.random() * 300);
 	respawnAt = respawnAt.filter((f) => {
 		if (world.frame < f) return true;
@@ -507,6 +521,13 @@ const start = () => {
 	save.name = name === "Player" ? "" : name;
 	store();
 	closePicks();
+	// 閉じているアリーナには入れないので、新しいアリーナへ
+	if (world.closing) {
+		const keep = respawnLv;
+		me = null;
+		newWorld();
+		respawnLv = keep;
+	}
 	if (me) world.tanks = world.tanks.filter((t) => t !== me);
 	me = new Tank(name, ME_COLOR, false);
 	joinTeam(me);

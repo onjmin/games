@@ -45,8 +45,8 @@ diep.io の fandom wiki に書いてあって、まだ入っていない・ち�
 
 ## モード
 
-- [ ] 2 Teams Maze・4 Teams Maze
-- [ ] 終わり（閉じる人が出てきて全員を倒す）
+- [x] 2 Teams Maze・4 Teams Maze
+- [x] 終わり（閉じる人が出てきて全員を倒す。FFA の合計スコアの基準は wiki にないので75万にした）
 - [ ] Domination、Tag、Mothership、Breakout、Capture the Flag、Battle Royale、Sandbox
 - [ ] モードごとの経験値の倍率
 

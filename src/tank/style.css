@@ -551,12 +551,12 @@ body.dead #hud > :not(#board) {
 	border-color: var(--me);
 }
 .mode-tabs {
-	display: flex;
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
 	gap: 6px;
 	margin: 12px 0;
 }
 .mode-tabs button {
-	flex: 1;
 	padding: 7px 0;
 	border-radius: 10px;
 	border: 2px solid #ffffff1c;

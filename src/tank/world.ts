@@ -20,6 +20,7 @@ import {
 import {
 	type Barrel,
 	BOSSES,
+	CLOSER,
 	type ShotKind,
 	TANK,
 	type TankDef,
@@ -48,12 +49,20 @@ export const isDroneKind = (k: ShotKind): boolean =>
 /** 自動砲台：大きさ・砲身・弾（原作の AutoTurret） */
 const TURRET = { r: 0.5, len: 1.1, w: 0.588 };
 
-export type Mode = "ffa" | "maze" | "teams2" | "teams4";
-export const MODES: { id: Mode; name: string; teams: number }[] = [
+export type Mode = "ffa" | "maze" | "teams2" | "teams4" | "maze2" | "maze4";
+export const MODES: {
+	id: Mode;
+	name: string;
+	teams: number;
+	maze?: boolean;
+}[] = [
 	{ id: "ffa", name: "FFA", teams: 0 },
-	{ id: "maze", name: "Maze", teams: 0 },
+	{ id: "maze", name: "Maze", teams: 0, maze: true },
 	{ id: "teams2", name: "2 Teams", teams: 2 },
 	{ id: "teams4", name: "4 Teams", teams: 4 },
+	// 原作wiki：チーム戦の陣地と陣地のドローンに、迷路の壁を足したもの。ボスは出ない
+	{ id: "maze2", name: "2 Teams Maze", teams: 2, maze: true },
+	{ id: "maze4", name: "4 Teams Maze", teams: 4, maze: true },
 ];
 export const TEAM_COLORS = ["#4f9ef8", "#f0606a", "#4cc98a", "#b27cf2"];
 export const TEAM_NAMES = ["Blue", "Red", "Green", "Purple"];
@@ -105,14 +114,25 @@ const makeBases = (teams: number): Base[] => {
  * まれに大きなかたまりで戦場の半分近くが埋まるので、そのときは作りなおす。
  * 巣も避けないので、巣が壁でつぶれたり、入口が1つの部屋になったりする。
  */
-const makeMaze = (): Uint8Array => {
+const makeMaze = (bases: Base[] = []): Uint8Array => {
 	for (let i = 0; i < 20; i++) {
 		const g = growMaze();
+		clearBases(g, bases);
 		let walls = 0;
 		for (const v of g) walls += v;
 		if (walls < g.length * 0.4) return g;
 	}
-	return growMaze();
+	const g = growMaze();
+	clearBases(g, bases);
+	return g;
+};
+
+/** 陣地とそのまわり1区画には壁を置かない */
+const clearBases = (g: Uint8Array, bases: Base[]): void => {
+	for (const b of bases)
+		for (let y = cellOf(b.y0) - 1; y <= cellOf(b.y1) + 1; y++)
+			for (let x = cellOf(b.x0) - 1; x <= cellOf(b.x1) + 1; x++)
+				if (x >= 0 && y >= 0 && x < CELLS && y < CELLS) g[y * CELLS + x] = 0;
 };
 
 const growMaze = (): Uint8Array => {
@@ -482,6 +502,8 @@ export class Tank extends Body {
 	side = -1;
 	/** ボス */
 	boss = false;
+	/** アリーナを閉じる戦車（倒せない） */
+	closer = false;
 	/** ボスが追っている相手 */
 	prey: Body | null = null;
 	/** ボスの動く向き（1か-1） */
@@ -619,6 +641,10 @@ export class World {
 	parts: Particle[] = [];
 	player: Tank | null = null;
 	alphaWait = 0;
+	/** アリーナが閉じている（だれも入れず、閉じる戦車が全員を倒す） */
+	closing = false;
+	/** チーム戦で1つのチームが順位表を占めているフレーム数 */
+	holdT = 0;
 	/** 次にボスが出るフレーム（原作wiki：サーバーが始まって45分後。倒されたら0〜45分後） */
 	bossAt = 45 * 60 * 60;
 	ev: WorldEvents = {};
@@ -631,9 +657,10 @@ export class World {
 	private flows = new Map<number, Int16Array>();
 
 	constructor(readonly mode: Mode = "ffa") {
-		this.teams = MODES.find((m) => m.id === mode)?.teams ?? 0;
-		this.walls = mode === "maze" ? makeMaze() : null;
+		const m = MODES.find((o) => o.id === mode);
+		this.teams = m?.teams ?? 0;
 		this.bases = makeBases(this.teams);
+		this.walls = m?.maze ? makeMaze(this.bases) : null;
 		this.guards = makeGuards(this.bases);
 		// はじめから図形を並べておく
 		for (let i = 0; i < 400; i++) this.fillShapes(true);
@@ -972,15 +999,20 @@ export class World {
 	step(): void {
 		this.frame++;
 		this.stepBosses();
+		this.checkClose();
+		for (const t of this.tanks) if (t.closer && !t.dead) this.thinkCloser(t);
 		for (const t of this.tanks) if (!t.dead) this.stepTank(t);
 		for (const s of this.shapes) if (!s.dead) this.stepShape(s);
 		for (const s of this.shots) if (!s.dead) this.stepShot(s);
 		for (const g of this.guards) this.stepGuard(g);
 		this.collide();
 		if (this.walls) {
-			for (const t of this.tanks) if (!t.dead) this.pushOut(t);
+			for (const t of this.tanks) if (!t.dead && !t.closer) this.pushOut(t);
 			// 原作：突撃三角は迷路の壁を通りぬける
 			for (const s of this.shapes) if (!s.dead && !s.crasher) this.pushOut(s);
+			// 原作：陣地のドローンも迷路の壁に当たると消える
+			for (const g of this.guards)
+				if (!g.dead && this.hitsWall(g.x, g.y, g.r)) this.kill(g, null);
 			// 原作：ドローン・群れ・子分は迷路の壁に当たると消える
 			for (const s of this.shots)
 				if (!s.dead && s.droneLike && this.hitsWall(s.x, s.y, s.r))
@@ -991,7 +1023,7 @@ export class World {
 			for (const s of this.shots) {
 				if (s.dead) continue;
 				const b = this.baseAt(s.x, s.y);
-				if (b >= 0 && b !== s.owner.side) this.kill(s, null);
+				if (b >= 0 && b !== s.owner.side && !s.owner.closer) this.kill(s, null);
 			}
 		this.reap();
 		this.fillShapes();
@@ -1015,8 +1047,9 @@ export class World {
 		const inRange = (t: Tank) =>
 			!t.dead &&
 			t.shield <= 0 &&
-			// 図形のボスは狙わない（原作wiki）
+			// 図形のボスと閉じる戦車は狙わない（原作wiki）
 			!t.def.boss?.polygon &&
+			!t.closer &&
 			t.team !== g.team &&
 			this.nearBase(g.side, t.x, t.y, GUARD.reach) &&
 			Math.hypot(t.x - g.ax, t.y - g.ay) < GUARD.range;
@@ -1056,6 +1089,89 @@ export class World {
 		const lim = HALF - g.r;
 		g.x = Math.max(-lim, Math.min(lim, g.x));
 		g.y = Math.max(-lim, Math.min(lim, g.y));
+	}
+
+	// ───────── アリーナの終わり ─────────
+
+	/**
+	 * アリーナが閉じるか調べる（原作wiki）。
+	 * 迷路はサーバーが始まって5時間。チーム戦は1つのチームが順位表をしばらく占めたら。
+	 * FFA は全員のスコアの合計が大きくなったら（原作でもはっきりしない。ここでは75万）。
+	 */
+	private checkClose(): void {
+		if (this.closing) return;
+		const alive = this.tanks.filter((t) => !t.dead && !t.boss && !t.closer);
+		let close = false;
+		if (this.walls && this.frame >= 5 * 60 * 60 * 60) close = true;
+		else if (this.teams) {
+			const top = [...alive].sort((a, b) => b.score - a.score).slice(0, 10);
+			const one = top.length >= 4 && top.every((t) => t.side === top[0].side);
+			this.holdT = one ? this.holdT + 1 : 0;
+			if (this.holdT > 60 * 60) close = true;
+		} else if (!this.walls) {
+			const sum = alive.reduce((a, t) => a + t.score, 0);
+			if (sum >= 750000) close = true;
+		}
+		if (close) this.closeArena();
+	}
+
+	/** アリーナを閉じる：お知らせを出し、閉じる戦車を端から出す（16体まで） */
+	closeArena(): void {
+		if (this.closing) return;
+		this.closing = true;
+		this.ev.notice?.("Arena closed: No players can join");
+		const alive = this.tanks.filter((t) => !t.dead && !t.closer).length;
+		const n = Math.min(16, Math.max(4, Math.ceil(alive / 2)));
+		for (let i = 0; i < n; i++) {
+			const t = new Tank(CLOSER.name, "#ffe066", false);
+			t.closer = true;
+			t.addScore(scoreFor(MAX_LEVEL));
+			t.setDef(CLOSER.id);
+			t.hp = t.maxHp;
+			t.shield = 0;
+			const a = (i / n) * Math.PI * 2;
+			const R = HALF * 1.35;
+			t.x = Math.max(-HALF, Math.min(HALF, Math.cos(a) * R));
+			t.y = Math.max(-HALF, Math.min(HALF, Math.sin(a) * R));
+			t.bornAt = this.frame;
+			this.tanks.push(t);
+		}
+	}
+
+	/** 閉じる戦車が残っている戦車をすべて倒したか */
+	get closed(): boolean {
+		return (
+			this.closing && this.tanks.every((t) => t.dead || t.closer || t.boss)
+		);
+	}
+
+	/** 閉じる戦車：いちばん近い戦車を追って撃つ。いなければ回る */
+	private thinkCloser(t: Tank): void {
+		let best: Tank | null = null;
+		let bd = Number.POSITIVE_INFINITY;
+		for (const o of this.tanks) {
+			if (o.dead || o.closer) continue;
+			const d = Math.hypot(o.x - t.x, o.y - t.y);
+			if (d < bd) {
+				bd = d;
+				best = o;
+			}
+		}
+		if (!best) {
+			t.firing = false;
+			t.autoSpin = true;
+			t.moveX = t.moveY = 0;
+			return;
+		}
+		t.autoSpin = false;
+		t.aimX = best.x;
+		t.aimY = best.y;
+		t.firing = bd < 900;
+		const dx = best.x - t.x;
+		const dy = best.y - t.y;
+		const dl = Math.hypot(dx, dy) || 1;
+		t.moveX = dx / dl;
+		t.moveY = dy / dl;
 	}
 
 	// ───────── ボス ─────────
@@ -1179,8 +1295,8 @@ export class World {
 		t.vy = t.vy * FRICTION + my * acc;
 		t.x += t.vx;
 		t.y += t.vy;
-		// 壁
-		const lim = HALF - t.r;
+		// 壁（閉じる戦車は外から入ってくる）
+		const lim = HALF - t.r + (t.closer ? 800 : 0);
 		if (Math.abs(t.x) > lim) {
 			t.x = Math.sign(t.x) * lim;
 			t.vx = 0;
@@ -1590,7 +1706,7 @@ export class World {
 			s.life <= 0 ||
 			Math.abs(s.x) > HALF + 200 ||
 			Math.abs(s.y) > HALF + 200 ||
-			this.hitsWall(s.x, s.y, s.r * 0.6)
+			(!s.owner.closer && this.hitsWall(s.x, s.y, s.r * 0.6))
 		)
 			this.kill(s, null);
 	}
@@ -1963,7 +2079,7 @@ export class World {
 	 */
 	private damage(a: Body, b: Body): number {
 		// 出たばかりの無敵の戦車は受けないが、体当たりのダメージは与える（原作wiki）
-		if (a instanceof Tank && a.shield > 0) return 0;
+		if (a instanceof Tank && (a.shield > 0 || a.closer)) return 0;
 		let dmg = b.dmg;
 		// 陣地のドローンは、受けるときはドローンと同じ
 		// 屍術車の四角のドローンは図形と同じに受ける（原作wiki）
