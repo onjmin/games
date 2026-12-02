@@ -1379,6 +1379,16 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 						mx = dx;
 						my = dy;
 					}
+					// Factory：よけるときも相手の本体へは寄らない（足の速い相手に詰められて、ドローンに削られる）
+					const dot = mx * ux + my * uy;
+					if (
+						dot > 0 &&
+						d < 900 &&
+						t.def.barrels.some((b) => b.kind === "minion")
+					) {
+						mx -= ux * dot * 1.5;
+						my -= uy * dot * 1.5;
+					}
 				}
 				if (t.def.drones)
 					fire =

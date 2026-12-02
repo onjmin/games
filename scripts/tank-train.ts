@@ -254,6 +254,9 @@ const CHECKS: [string, string, () => Script, string][] = [
 	// 遠くから一方的にドローンを当てる人（訓練場で多かった勝ち方）
 	["overlord", "chase1400+dodge", () => chase(1400, true), "αηιmαl"],
 	["overlord", "chase1400+dodge", () => chase(1400, true), "Selfkiller"],
+	// 足で詰めて、近くからドローンを当てる人
+	["overlord", "chase300", () => chase(300), "αηιmαl"],
+	["overlord", "chase300", () => chase(300), "Selfkiller"],
 	["overlord", "chase600", () => chase(600), "Potatoboi"],
 	["penta", "gunner600", () => gunner(600), "Potatoboi"],
 	["hybrid", "gunner600", () => gunner(600), "lagbreaker"],
