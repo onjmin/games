@@ -10,6 +10,7 @@ import {
 	botThink,
 	brainOf,
 	isPro,
+	masterTank,
 	type NameOrigin,
 	presetStyle,
 	quirkOf,
@@ -19,6 +20,7 @@ import {
 } from "./bot";
 import { Control } from "./control";
 import { type Camera, drawMinimap, drawWorld } from "./draw";
+import { Duel } from "./duel";
 import { fmt, Hud, tankIcon } from "./hud";
 import { respawnLevel, STATS, scoreFor, UNIT } from "./stats";
 import { TANK, TANKS, TIER_LEVEL, upgradesFor } from "./tanks";
@@ -144,7 +146,22 @@ const rams = new WeakMap<object, number>();
 /** こま数が低い時間 */
 let slowT = 0;
 
-let world = new World(save.mode);
+/**
+ * 訓練場（?duel=名前）：レジェンドと Lv45 で1対1をくり返し、記録を残す（duel.ts）。
+ * 名前を省くと Tw.S（Overlord）。自分は Overlord で、強化はふだん M で振る順を最初から入れておく
+ */
+const duelOpp = (() => {
+	const q = new URLSearchParams(location.search);
+	if (!q.has("duel")) return null;
+	const n = q.get("duel") || "Tw.S";
+	return masterTank(n) ? n : "Tw.S";
+})();
+const duel = duelOpp ? new Duel(duelOpp) : null;
+let duelOp: Tank | null = null;
+let duelEndAt = -1;
+const curMode = (): Mode => (duel ? "sandbox" : save.mode);
+
+let world = new World(curMode());
 const roomKey = () => `${save.mode}/${serverOf().name}`;
 /** いまの戦場の部屋（モードとサーバー） */
 let room = roomKey();
@@ -218,7 +235,7 @@ const driftPops = () => {
 };
 /** Sandbox は自分だけ（原作wiki：ほかの人はリンクで入る） */
 const botCount = () =>
-	save.mode === "sandbox" ? 0 : (pops.get(serverOf().name) ?? serverOf().bots);
+	curMode() === "sandbox" ? 0 : (pops.get(serverOf().name) ?? serverOf().bots);
 
 let renderServers: (() => void) | null = null;
 
@@ -389,7 +406,7 @@ const newWorld = () => {
 		if (t.bot && t.name) away.set(t.name, { room, until });
 	room = roomKey();
 	respawnLv = 1;
-	world = new World(save.mode);
+	world = new World(curMode());
 	populate();
 };
 populate();
@@ -576,11 +593,12 @@ const step = () => {
 	spendReserved();
 	checkAch();
 
+	if (duel) duelStep();
 	// 地域の人数は10秒ごとに少し変わる
-	if (world.frame % 600 === 0) driftPops();
+	else if (world.frame % 600 === 0) driftPops();
 	// CPUがやられたら、少ししてから新しいCPUが入ってくる
 	const alive = world.tanks.filter((t) => t.bot && !t.dead).length;
-	if (alive > botCount() && world.frame % 120 === 0) leaveBot();
+	if (!duel && alive > botCount() && world.frame % 120 === 0) leaveBot();
 	// アリーナが閉じたらだれも入れない。全員倒されたら新しいアリーナにする
 	if (world.closed && state !== "play") {
 		closedT++;
@@ -593,6 +611,7 @@ const step = () => {
 		}
 	} else closedT = 0;
 	if (
+		!duel &&
 		!world.closing &&
 		world.mode !== "royale" &&
 		alive + respawnAt.length < botCount()
@@ -655,8 +674,9 @@ const step = () => {
 	);
 	hud.update(world, state === "play" ? me : null, top);
 	const modes = $("#modes");
-	const txt =
-		me && state === "play"
+	const txt = duel
+		? `vs ${duelOpp} · ${duel.wins}W ${duel.losses}L`
+		: me && state === "play"
 			? [me.autoFire && "Auto Fire", me.autoSpin && "Auto Spin"]
 					.filter(Boolean)
 					.join(" · ")
@@ -693,6 +713,60 @@ const draw = () => {
 	drawWorld(ctx, world, cam);
 	drawSticks();
 	drawMinimap(mctx, world, mini.width / cam.dpr, cam.dpr);
+};
+
+// ───────── 訓練場 ─────────
+
+/** 1回ぶんを始める。毎回新しい戦場で、両方 Lv45・満タンから */
+const duelRound = () => {
+	if (!duel || !duelOpp) return;
+	world = new World("sandbox");
+	world.ev = events;
+	world.size = 1400;
+	respawnAt = [];
+	const name = save.name || "Player";
+	me = new Tank(name, ME_COLOR, false);
+	me.addScore(scoreFor(45));
+	me.setDef("overlord");
+	me.hp = me.maxHp;
+	world.player = me;
+	world.spawnTank(me);
+	const op = new Tank(duelOpp, botColor(), true);
+	skills.set(op, 2);
+	op.addScore(scoreFor(45));
+	op.setDef(masterTank(duelOpp) ?? "overlord");
+	op.hp = op.maxHp;
+	world.spawnTank(op);
+	// 左右に分かれて始める
+	const side = Math.random() < 0.5 ? 1 : -1;
+	me.x = -600 * side;
+	op.x = 600 * side;
+	me.y = op.y = 0;
+	duelOp = op;
+	duelEndAt = -1;
+	cam.x = me.x;
+	cam.y = me.y;
+	state = "play";
+	ctl.active = true;
+	hud.hideDeath();
+	$("#title").classList.remove("show");
+	setBodyClass();
+	duel.begin(world, me, op);
+};
+
+const duelStep = () => {
+	if (!duel || !me || !duelOp) return;
+	if (duelEndAt < 0) {
+		duel.step(world, me, duelOp);
+		if (me.dead || duelOp.dead) {
+			const r = duel.end(world, me, duelOp);
+			hud.notice(
+				`${r.win ? "You win" : r.win === false ? "You lose" : "Draw"} · ${duel.wins}W ${duel.losses}L`,
+				r.win ? "kill" : "lv",
+			);
+			duelEndAt = world.frame + 50;
+		}
+	} else if (world.frame >= duelEndAt) duelRound();
 };
 
 // ───────── 画面の切りかえ ─────────
@@ -885,9 +959,15 @@ addEventListener("pointerdown", (e) => {
 	}
 });
 
-showTitle();
+if (duel) {
+	// ふだん M で振る順（体力回復・弾の速さ・貫通・威力・移動）
+	autoStats = [0, 3, 4, 5, 7];
+	duelRound();
+} else showTitle();
 setBodyClass();
 startLoop(step, draw);
+// 訓練場の記録（読むとき・消すとき）
+if (duel) Object.assign(window, { duel });
 
 // 開発中の確かめ用
 if (import.meta.env.DEV)

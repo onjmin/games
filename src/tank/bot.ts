@@ -775,6 +775,9 @@ const pickOrigin = (mix: Partial<Record<NameOrigin, number>>): NameOrigin => {
 	}
 	return "any";
 };
+/** 達人の得意な戦車（達人でなければ null） */
+export const masterTank = (name: string): string | null =>
+	MASTERS[name]?.path.at(-1) ?? null;
 /** 強い常連か */
 export const isPro = (name: string): boolean => name in MASTERS;
 export const botColor = (): string =>
