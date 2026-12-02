@@ -203,6 +203,21 @@ export const drawTankShape = (
 	c.lineJoin = "round";
 	c.lineWidth = lw;
 	if (def.guard) drawGuard(c, def, r, opts.frame ?? 0);
+	// Auto 3・Auto 5 の小さい砲台は車体の下（原作は showsAboveParent を外している）
+	const n = def.auto ?? 0;
+	if (n > 1)
+		for (let i = 0; i < n; i++) {
+			const t = opts.turrets?.[i];
+			const base = (opts.ring ?? 0) + (i / n) * Math.PI * 2;
+			drawTurret(
+				c,
+				Math.cos(base) * r * 0.8,
+				Math.sin(base) * r * 0.8,
+				r,
+				t?.a ?? base,
+				t?.pull ?? 0,
+			);
+		}
 	c.save();
 	c.rotate(angle);
 	def.barrels.forEach((b, i) => {
@@ -251,23 +266,10 @@ export const drawTankShape = (
 	c.fill();
 	c.restore();
 	c.restore();
-	// 自動砲台（向きは車体と別に動く）
-	const n = def.auto ?? 0;
-	for (let i = 0; i < n; i++) {
-		const t = opts.turrets?.[i];
-		if (n === 1) {
-			drawTurret(c, 0, 0, r, t?.a ?? angle, t?.pull ?? 0);
-			continue;
-		}
-		const base = (opts.ring ?? 0) + (i / n) * Math.PI * 2;
-		drawTurret(
-			c,
-			Math.cos(base) * r * 0.8,
-			Math.sin(base) * r * 0.8,
-			r,
-			t?.a ?? base,
-			t?.pull ?? 0,
-		);
+	// 真ん中の大きい自動砲台は車体の上（原作の AutoTurretAddon は showsAboveParent）
+	if (def.auto === 1) {
+		const t = opts.turrets?.[0];
+		drawTurret(c, 0, 0, r, t?.a ?? angle, t?.pull ?? 0);
 	}
 	c.restore();
 };
