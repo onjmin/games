@@ -647,6 +647,8 @@ class Brain {
 	clawT = 0;
 	/** レジェンド */
 	legend = false;
+	/** 群れで突っこんでいる残りフレーム */
+	diveT = 0;
 	/** 見えている敵の数 */
 	enemies = 0;
 	/** 近くの敵のドローンの群れ（中心・数・持ち主） */
@@ -1205,7 +1207,13 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 				// ドローン使いの達人は本体を遠くに置く。ドローンが半分を切ったら下がって補う
 				if (br.style === "overlord" && t.def.drones)
 					pref =
-						t.drones < t.maxDrones() * 0.5 ? 950 : e.def.drones ? 560 : 700;
+						t.drones < t.maxDrones() * 0.5
+							? 950
+							: e.def.drones
+								? 560
+								: br.legend
+									? Math.min(1300, Math.max(700, range(e) + 150))
+									: 700;
 				const radial = clamp((d - pref) / 160, -1, 1);
 				mx = ux * radial - uy * br.strafe * P.strafe;
 				my = uy * radial + ux * br.strafe * P.strafe;
@@ -1915,6 +1923,12 @@ const droneMaster = (t: Tank, e: Tank, br: Brain, w: World): boolean => {
 		Math.min(25, Math.hypot(now.x - cx, now.y - cy) / Math.max(0.5, sp)) *
 		br.p.lead;
 	const p = { x: now.x + br.vx * T, y: now.y + br.vy * T };
+	// レジェンド：弾を撃つ相手には、群れをそろえてから一気に当てる
+	if (br.legend && br.lost === 0) {
+		const g = mainBarrel(e);
+		if (!e.def.drones && g && g.kind !== "trap")
+			return strike(t, br, n, cx, cy, at, ux, uy);
+	}
 	br.clawT--;
 	if (br.clawT < -70 && close >= Math.max(3, n * 0.6) && Math.random() < 0.08)
 		br.clawT = 9;
@@ -1986,6 +2000,37 @@ const droneDodge = (t: Tank, w: World, br: Brain): [number, number] => {
 	}
 	const l = Math.hypot(ox, oy);
 	return l > 0.05 ? [ox / l, oy / l] : [0, 0];
+};
+
+/**
+ * 弾を撃つ相手への攻め方（droneMaster から）。弾幕は少しずつ送ったドローンを落としきるので、
+ * 群れがそろうまで本体の後ろに隠し、そろったら全部でまっすぐ突っこみ、引き返さずに当てきる
+ */
+const strike = (
+	t: Tank,
+	br: Brain,
+	n: number,
+	cx: number,
+	cy: number,
+	at: { x: number; y: number },
+	ux: number,
+	uy: number,
+): boolean => {
+	if (br.diveT > 0 && n > 0) {
+		// 少し奥を狙って通り抜けさせる
+		br.diveT--;
+		const l = Math.hypot(at.x - cx, at.y - cy) || 1;
+		aim(t, br, at.x + ((at.x - cx) / l) * 80, at.y + ((at.y - cy) / l) * 80);
+		return true;
+	}
+	if (n >= t.maxDrones() - 1) {
+		br.diveT = 300;
+		aim(t, br, at.x, at.y);
+		return true;
+	}
+	br.diveT = 0;
+	aim(t, br, t.x - ux * 130, t.y - uy * 130);
+	return true;
 };
 
 /** その相手と戦うことにする（見えている相手） */
