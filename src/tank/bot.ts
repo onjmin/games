@@ -730,6 +730,10 @@ class Brain {
 	asked = new Map<Tank, number>();
 	/** 砲身を振る・回す相手を見つけた（しはじめに1回だけ合図とみなす） */
 	spinSeen = new Set<Tank>();
+	/** 相手ごとに、最後に回し返した時刻 */
+	answered = new Map<Tank, number>();
+	/** 自分の合図が終わった時刻 */
+	waveEnd = -9999;
 	/** 回し返すまでの残りフレーム */
 	replyT = 0;
 	/** 撃たずに砲身を振るか回す残りフレーム（合図とその返事） */
@@ -1799,7 +1803,10 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 			t.aimY = t.y + Math.sin(a) * 150;
 		}
 	}
-	if (br.waveT <= 0) br.waveOn = false;
+	if (br.waveT <= 0 && br.waveOn) {
+		br.waveOn = false;
+		br.waveEnd = br.clock;
+	}
 };
 
 /** 敵のドローンの群れの強さ（数が多いほど持ち主の強さに近い） */
@@ -2322,6 +2329,7 @@ const chat = (
 	for (const [e, f] of br.asked)
 		if (e.dead || br.clock - f > 600) br.asked.delete(e);
 	for (const e of br.spinSeen) if (e.dead || !e.waving) br.spinSeen.delete(e);
+	for (const e of br.answered.keys()) if (e.dead) br.answered.delete(e);
 
 	const busy =
 		br.mode === "fight" ||
@@ -2344,13 +2352,17 @@ const chat = (
 			continue;
 		}
 		// 自分が回しているあいだは、ほかの回しに乗らない（回し合いが広がらないように）
+		// 合図し終えてすぐと、同じ相手にもう返したときは乗らない。
+		// 返事の動きもほかの人からは合図に見えるので、これがないと味方どうしで回し合いが終わらない
 		if (busy || br.waveT > 0 || br.replyT > 0) continue;
+		if (br.clock - br.waveEnd < 900) continue;
+		if (br.clock - (br.answered.get(e) ?? -9999) < 2400) continue;
 		const mate = e.team === t.team;
 		if (mate) {
 			const p =
 				Q === "friendly" || Q === "escort" ? 0.9 : Q === "afk" ? 0.3 : 0.65;
 			if (Math.random() < p) {
-				waveBack(br);
+				waveBack(br, e);
 				if (Math.random() < (Q === "escort" || Q === "friendly" ? 0.8 : 0.35)) {
 					br.pal = e;
 					br.palUntil = br.clock + 600 + Math.random() * 1200;
@@ -2367,10 +2379,10 @@ const chat = (
 		const r = Math.random();
 		const until = br.clock + 1800 + Math.random() * 1800;
 		if (r < ok) {
-			waveBack(br);
+			waveBack(br, e);
 			br.peace.set(e, { until, fake: false });
 		} else if (r < ok + (1 - ok) * liar) {
-			waveBack(br);
+			waveBack(br, e);
 			br.peace.set(e, { until, fake: true });
 		}
 	}
@@ -2397,8 +2409,9 @@ const chat = (
 	br.waveT = 70 + Math.random() * 40;
 };
 /** 少し間をおいて回し返す */
-const waveBack = (br: Brain): void => {
+const waveBack = (br: Brain, e: Tank): void => {
 	if (br.replyT > 0 || br.waveT > 0) return;
+	br.answered.set(e, br.clock);
 	br.replyT = Math.round(15 + Math.random() * 30);
 };
 
