@@ -632,7 +632,7 @@ export const TUNE = {
 	 */
 	gunR: 250,
 	/** 入り乱れる戦場：逃げだす相手の強さ（自分との比）。scripts/tank-ffa.ts で選ぶ */
-	fear: 1.2,
+	fear: 1.0,
 	/** 入り乱れる戦場：戦いをやめて回復を待つ体力 */
 	rest: 0.7,
 	/** 入り乱れる戦場：この強さ（自分との比）より上の敵が2人いたら離れる */
@@ -640,7 +640,7 @@ export const TUNE = {
 	/** 入り乱れる戦場：相手より体力の割合がこれだけ少なくなったら引く */
 	trade: 0.15,
 	/** 入り乱れる戦場：体力の多い相手で、この強さ（自分との比）より上には自分から挑まない */
-	even: 0.8,
+	even: 0.5,
 	/** 入り乱れる戦場：この体力を切ったら、図形も集めずに隠れて回復を待つ */
 	hide: 0.5,
 	/**
@@ -648,6 +648,12 @@ export const TUNE = {
 	 * 撃ち合いの流れ弾や横からの弾で本体が削られる
 	 */
 	crowdGun: 950,
+	/** 弾よけ：行きたい向きから外れる損（大きいほど、よけるより行きたい向きを選ぶ） */
+	weaveOff: 0.6,
+	/**
+	 * 入り乱れる戦場：追ってくる1人に撃ち返す、相手の体力の割合の余裕（相手が自分＋これ未満なら）。0で撃ち返さない
+	 */
+	turn: 0.3,
 };
 export type Tune = typeof TUNE;
 /** CPUごとに数字を変えるとき（tank-train） */
@@ -798,6 +804,8 @@ export const presetStyle = new WeakMap<Tank, Style>();
 /** 確かめ用：そのCPUの戦い方 */
 export const styleOf = (t: Tank): Style | null => brains.get(t)?.style ?? null;
 export const brainOf = (t: Tank) => brains.get(t);
+/** 確かめ用：そのCPUの強化を、はじめて考える前に決めておく */
+export const presetBuild = new WeakMap<Tank, number[]>();
 /** 確かめ用：そのCPUの個性を、はじめて考える前に決めておく */
 export const presetQuirk = new WeakMap<Tank, Quirk>();
 /** 確かめ用：そのCPUの個性 */
@@ -815,6 +823,11 @@ const MASTERS: Record<
 		legend?: boolean;
 		/** 訓練場（1対1）での強化。入り乱れる戦場では、逃げ足と体力を残したいつもの強化にする */
 		build?: number[];
+		/**
+		 * 入り乱れる戦場での強化（省くといつもの強化）。ドローン使いは本体に体力と体当たりを振る。
+		 * 体力0だと、遠くからの流れ弾や近づいた敵のドローンで本体がすぐ落ちる（tank-ffa で比べた）
+		 */
+		crowdBuild?: number[];
 	}
 > = {
 	// レジェンドは、その戦車の FFA の世界記録を持つ人の名前（WRA の記録表。Web Archive の2022年1月の写しより）
@@ -822,11 +835,13 @@ const MASTERS: Record<
 		style: "overlord",
 		path: ["sniper", "overseer", "overlord"],
 		legend: true,
+		crowdBuild: [0, 5, 5, 7, 7, 5, 3, 1],
 	},
 	Selfkiller: {
 		style: "overlord",
 		path: ["sniper", "overseer", "factory"],
 		legend: true,
+		crowdBuild: [0, 5, 5, 7, 7, 5, 3, 1],
 	},
 	Potatoboi: {
 		style: "normal",
@@ -1173,7 +1188,7 @@ const screenHalf = (t: Tank): [number, number] => {
  * だいたい読めるので、そのぶん広く見せる。クリックできるのは人と同じ画面の中まで
  */
 const LEGEND_VIEW = 1.6;
-const onScreen = (t: Tank, x: number, y: number): boolean => {
+export const onScreen = (t: Tank, x: number, y: number): boolean => {
 	const [hw, hh] = screenHalf(t);
 	return (
 		Math.abs(x - t.x) <= hw * LEGEND_VIEW &&
@@ -1262,7 +1277,8 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 		const q: Quirk = m ? "none" : (presetQuirk.get(t) ?? rollQuirk());
 		const p = persona(L, !!m);
 		tweak(p, q);
-		const build = w.mode === "sandbox" ? m?.build : undefined;
+		const build =
+			presetBuild.get(t) ?? (w.mode === "sandbox" ? m?.build : m?.crowdBuild);
 		br = new Brain(p, style, !!m, m?.path, build, !!m || skill === 2);
 		br.quirk = q;
 		br.legend = !!m?.legend;
@@ -1663,7 +1679,8 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 					: w.openSpot(
 							60,
 							(x, y) =>
-								(Math.hypot(x, y) > NEST + 300 || t.level >= 30) &&
+								(Math.hypot(x, y) > NEST + (br.legend ? 900 : 300) ||
+									(t.level >= 30 && !br.legend)) &&
 								(!w.teams || Math.hypot(x, y) < w.size * 0.85),
 						);
 				br.wander.x = p.x;
@@ -1691,6 +1708,26 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 			const T = gd / mainSpeed(t);
 			const err = aim(t, br, g.x + g.vx * T, g.y + g.vy * T);
 			fire = err < 0.3;
+		}
+	}
+	// レジェンド：追ってくる突撃三角は、ぶつかる前に撃ち落とす（ドローンはカーソルの先へ向かう）。
+	// 巣から出てどこまでも追ってくるので、放っておくと何度も体当たりされる
+	if (br.legend && !ram) {
+		let c: Shape | null = null;
+		let cd = br.mode === "fight" ? 260 : 480;
+		for (const b of w.near(t.x, t.y, cd))
+			if (b instanceof Shape && b.crasher && !b.dead && b.chase === t) {
+				const d = Math.hypot(b.x - t.x, b.y - t.y);
+				if (d < cd) {
+					cd = d;
+					c = b;
+				}
+			}
+		if (c && (t.def.drones || (shooter && (!big || cd < 140)))) {
+			[br.aimA, br.aimV, br.aimR] = aim0;
+			const T = t.def.drones ? 0 : cd / mainSpeed(t);
+			const err = aim(t, br, c.x + c.vx * T, c.y + c.vy * T);
+			fire = !!t.def.drones || err < 0.3;
 		}
 	}
 	// 図形集めの間は、敵のドローンの群れから離れる
@@ -1746,19 +1783,19 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 
 	// 弱いうちは巣（突撃三角）に近づかない
 	const dc = Math.hypot(t.x, t.y);
-	// レジェンドは、体力が減っているときも巣に入らない（突撃三角に囲まれて落ちる）
+	// レジェンドは巣に寄らない（突撃三角に見つかると、どこまでも追われて削られる）
 	if (
 		w.rules.nest &&
-		(t.level < 28 || (br.legend && hpk < 0.6)) &&
-		dc < NEST + 320
+		(t.level < 28 || br.legend) &&
+		dc < NEST + (br.legend ? 700 : 320)
 	) {
 		const k = (NEST + 320 - dc) / 200;
 		mx += (t.x / (dc || 1)) * k;
 		my += (t.y / (dc || 1)) * k;
 	}
 	// 突撃三角からは離れる（体当たり車以外）
-	if (!ram && dc < NEST + 400)
-		for (const b of w.near(t.x, t.y, 200))
+	if (!ram && (dc < NEST + 400 || br.legend))
+		for (const b of w.near(t.x, t.y, br.legend ? 260 : 200))
 			if (b instanceof Shape && b.crasher && !b.dead) {
 				const d = Math.hypot(b.x - t.x, b.y - t.y) || 1;
 				mx -= ((b.x - t.x) / d) * 0.6;
@@ -1771,6 +1808,9 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 		my += ay;
 	}
 
+	// レジェンド：飛んでくる弾を読み、8方向のどれに動けばいちばん当たらないかを先まで試して選ぶ
+	if (br.legend && !ram && br.lapseT <= 0)
+		[mx, my] = weave(t, w, mx, my, br.tune.weaveOff);
 	[t.moveX, t.moveY] = press(br, mx, my);
 	t.firing = fire;
 	t.autoFire = false;
@@ -1875,6 +1915,76 @@ const shapeAvoid = (
 		}
 	}
 	return [ox, oy];
+};
+
+/** 弾よけで先まで試すフレーム数と、試す間隔 */
+const WEAVE_T = 36;
+const WEAVE_STEP = 3;
+const DIRS = [...Array(8)].map((_, i) => [
+	Math.cos((i * Math.PI) / 4),
+	Math.sin((i * Math.PI) / 4),
+]);
+
+/**
+ * 8方向と止まる、の9通りについて、その向きへキーを押しつづけたら弾にどれだけ当たるかを試算し、
+ * 当たりがいちばん少なく、行きたい向き（mx,my）に近いものを選ぶ。弾がなければ行きたい向きのまま
+ */
+const weave = (
+	t: Tank,
+	w: World,
+	mx: number,
+	my: number,
+	offK: number,
+): [number, number] => {
+	const shots: Shot[] = [];
+	for (const b of w.near(t.x, t.y, 650))
+		if (b instanceof Shot && !b.dead && b.team !== t.team && b.dmg > 0)
+			shots.push(b);
+	if (!shots.length) return [mx, my];
+	const acc = t.n.speed * (t.def.speed ?? 1) * (1 - FRICTION);
+	const S = w.size - t.r;
+	const ml = Math.hypot(mx, my);
+	const cost = (dx: number, dy: number): number => {
+		let x = t.x;
+		let y = t.y;
+		let vx = t.vx;
+		let vy = t.vy;
+		let c = 0;
+		const hit = new Set<Shot>();
+		for (let k = 1; k <= WEAVE_T; k++) {
+			vx = vx * FRICTION + dx * acc;
+			vy = vy * FRICTION + dy * acc;
+			x = clamp(x + vx, -S, S);
+			y = clamp(y + vy, -S, S);
+			if (k % WEAVE_STEP) continue;
+			for (const b of shots) {
+				if (hit.has(b)) continue;
+				const bx = b.x + b.vx * k;
+				const by = b.y + b.vy * k;
+				const R = t.r + b.r + 4;
+				if ((bx - x) ** 2 + (by - y) ** 2 < R * R) {
+					hit.add(b);
+					// 早く当たるものほど重い（先のものは、あとで向きを変えればよけられる）
+					c += b.dmg * (1.3 - k / WEAVE_T);
+				}
+			}
+		}
+		return c;
+	};
+	const base = cost(ml > 0.01 ? mx / ml : 0, ml > 0.01 ? my / ml : 0);
+	if (base <= 0) return [mx, my];
+	let best: [number, number] = [mx, my];
+	let bc = base;
+	for (const [dx, dy] of [...DIRS, [0, 0]]) {
+		// 行きたい向きから外れるほど、少しだけ損とする
+		const off = ml > 0.01 ? (1 - (dx * mx + dy * my) / ml) * offK : 0;
+		const c = cost(dx, dy) + off;
+		if (c < bc) {
+			bc = c;
+			best = [dx, dy];
+		}
+	}
+	return best;
 };
 
 /** 近くの迷路の壁から離れる向き */
@@ -2072,13 +2182,26 @@ const perceive = (t: Tank, w: World, br: Brain, view: number): void => {
 		hpk < 0.8 &&
 		hpk < cur0.hp / cur0.maxHp - br.tune.trade &&
 		bite(cur0) > me * 0.6;
+	// レジェンド：追ってくるのが1人だけで、撃ってきているなら、背を向けずに撃ち返す
+	// （逃げても足は同じで、背中を撃たれつづける。1対1なら弾よけで勝てる）
+	const foe1 = br.threats[0];
+	const chased =
+		brawl &&
+		br.tune.turn > 0 &&
+		br.threats.length === 1 &&
+		!sw &&
+		!outclassed &&
+		!mob &&
+		foe1 === shooter &&
+		foe1.hp / foe1.maxHp < hpk + br.tune.turn;
 	if (
-		((scared || still) && !duel) ||
-		outclassed ||
-		mob ||
-		rest ||
-		losing ||
-		(hide && vis.length > 0)
+		!chased &&
+		(((scared || still) && !duel) ||
+			outclassed ||
+			mob ||
+			rest ||
+			losing ||
+			(hide && vis.length > 0))
 	) {
 		br.mode = "flee";
 		br.target = null;
@@ -2212,6 +2335,10 @@ const perceive = (t: Tank, w: World, br: Brain, view: number): void => {
 	}
 	// レジェンドのドローン使いは、体力が減っていても、ずっと弱い相手ならドローンで離れて倒す
 	const safeHit = brawl && !!t.def.drones && !!best && bite(best) < me * 0.7;
+	if (chased) {
+		engage(br, foe1);
+		return;
+	}
 	if (best && (hpk > P.retreat + 0.1 || safeHit)) {
 		// 図形集めの途中なら、近いか撃たれたとき・根に持っている相手だけ相手をする
 		// レジェンドは見えた相手にすぐ向かう
@@ -2262,7 +2389,13 @@ const perceive = (t: Tank, w: World, br: Brain, view: number): void => {
 		return;
 	}
 	if (!br.shape || br.shape.dead || Math.random() < 0.3)
-		br.shape = pickShape(t, w, view, A ? { ...A, r: br.leash } : null);
+		br.shape = pickShape(
+			t,
+			w,
+			view,
+			A ? { ...A, r: br.leash } : null,
+			br.legend,
+		);
 	// 歩き回るのが好きな人は、近くの図形しか拾わない
 	if (
 		Q === "explorer" &&
@@ -2492,13 +2625,15 @@ const pickShape = (
 	w: World,
 	view: number,
 	area: { x: number; y: number; r: number } | null,
+	/** 巣の図形は集めない（レジェンド） */
+	noNest = false,
 ): Shape | null => {
 	let best: Shape | null = null;
 	let bs = 0;
 	const lowHp = t.hp / t.maxHp < 0.5;
 	for (const b of w.near(t.x, t.y, view * 0.8)) {
 		if (!(b instanceof Shape) || b.dead || b.crasher) continue;
-		if (b.nest && (t.level < 28 || lowHp)) continue;
+		if (b.nest && (t.level < 28 || lowHp || noNest)) continue;
 		if (area && Math.hypot(b.x - area.x, b.y - area.y) > area.r) continue;
 		if (b.type === "alpha" && (t.level < 38 || t.def.noGun)) continue;
 		// 低いレベルでは五角形・六角形は硬すぎて、ぶつかると死ぬ

@@ -2,19 +2,28 @@
 //   pnpm tank-ffa [名前|all] [回数] [分] [モード]
 // 名前を all にするとレジェンド全員。モードは ffa（省いたとき）・teams2・teams4・maze。CPU は Singapore（60体・腕前 0.15/0.45/0.4）と同じ。
 // レジェンドは LV（環境変数。省くと45）で入る。ゲームでも達人は Lv20〜45 で入ってくる。
-// アリーナが閉じたら、そこで打ち切る。TRACE=1 でレジェンドの様子を出す。
+// アリーナが閉じるか、GOAL に届いたら打ち切る。TRACE=1 でレジェンドの様子を出す。
 
 import {
 	botColor,
 	botName,
 	botThink,
 	brainOf,
+	onScreen,
+	presetBuild,
 	presetTune,
 	type Skill,
 	TUNE,
 } from "../src/tank/bot";
 import { scoreFor } from "../src/tank/stats";
-import { type Mode, Tank, World } from "../src/tank/world";
+import {
+	type Body,
+	type Mode,
+	Shape,
+	Shot,
+	Tank,
+	World,
+} from "../src/tank/world";
 
 const LEGENDS = ["αηιmαl", "Selfkiller", "Potatoboi", "lagbreaker", "JASON"];
 const BOTS = 60;
@@ -104,6 +113,9 @@ export const run = (name: string, minutes: number, mode: Mode): Result => {
 		if (v !== undefined) tune[k] = +v;
 	}
 	presetTune.set(me, tune);
+	// BUILD=00777777 のように8けたで強化を決められる
+	if (process.env.BUILD)
+		presetBuild.set(me, [...process.env.BUILD].map(Number));
 	me.addScore(scoreFor(+(process.env.LV ?? 45)));
 	me.hp = me.maxHp;
 	w.spawnTank(me);
@@ -115,6 +127,35 @@ export const run = (name: string, minutes: number, mode: Mode): Result => {
 			if (t !== me && t.level >= 45) lives.push((w.frame - t.bornAt) / 3600);
 			if (t === me)
 				killer = by ? `${by.name || "?"}(${by.defId} Lv${by.level})` : "?";
+		},
+		hurt: (a, b, dmg) => {
+			if (a !== me || !DMG) return;
+			const by = b instanceof Tank ? b : b instanceof Shot ? b.owner : null;
+			const what =
+				b instanceof Shape
+					? b.crasher
+						? "突撃三角"
+						: "図形"
+					: b instanceof Tank
+						? "体当たり"
+						: b instanceof Shot
+							? b.kind
+							: "陣地";
+			const seen = by
+				? onScreen(me, by.x, by.y)
+					? "見える"
+					: "見えない"
+				: "-";
+			const br = brainOf(me);
+			const who = !by
+				? "-"
+				: by === br?.target
+					? "相手"
+					: br?.threats.includes(by)
+						? "近くの敵"
+						: "ほか";
+			const k = `${what}	${seen}	${who}	${br?.mode}	${me.hp / me.maxHp < 0.5 ? "深手" : "元気"}`;
+			hurtSum.set(k, (hurtSum.get(k) ?? 0) + dmg / me.maxHp);
 		},
 	};
 	const end = minutes * 60 * 60;
@@ -171,6 +212,14 @@ export const run = (name: string, minutes: number, mode: Mode): Result => {
 	};
 };
 
+/** 打ち切るスコア（GOAL。省くと 5m） */
+const GOAL = +(process.env.GOAL ?? 5e6);
+/** DMG=1 のとき、レジェンドが何から削られたかをまとめて出す（最大体力を1として） */
+const DMG = !!process.env.DMG;
+const hurtSum = new Map<string, number>();
+/** 1.02m・929k のように */
+const km = (v: number): string =>
+	v >= 1e6 ? `${(v / 1e6).toFixed(2)}m` : `${Math.round(v / 1000)}k`;
 /** TRACE=1 のとき、レジェンドの様子を0.5秒ごとに出す */
 const TRACE = !!process.env.TRACE;
 /** LAST=1 のとき、やられる前の8秒だけ出す */
@@ -201,12 +250,18 @@ for (const name of names) {
 		const r = run(name, minutes, mode);
 		rs.push(r);
 		console.log(
-			`${name} #${i}: ${Math.round(r.score).toLocaleString()} 点 ${r.min.toFixed(1)}分 ${r.why} 倒した${r.kills} ${r.killer} (${((Date.now() - t0) / 1000).toFixed(0)}s)`,
+			`${name} #${i}: ${km(r.score)} ${r.min.toFixed(1)}分 ${r.why} 倒した${r.kills} ${r.killer} (${((Date.now() - t0) / 1000).toFixed(0)}s)`,
 		);
 	}
 	const avg = rs.reduce((a, r) => a + r.score, 0) / n;
 	const min = rs.reduce((a, r) => a + r.min, 0) / n;
 	console.log(
-		`${name} 平均 ${Math.round(avg).toLocaleString()} 点 ${min.toFixed(1)}分 1m ${rs.filter((r) => r.why === "1m").length}/${n}`,
+		`${name} 平均 ${km(avg)} ${min.toFixed(1)}分 最高 ${km(Math.max(...rs.map((r) => r.score)))} 届いた ${rs.filter((r) => r.why === "goal").length}/${n}`,
 	);
+}
+if (DMG) {
+	const all = [...hurtSum].sort((a, b) => b[1] - a[1]);
+	const sum = all.reduce((a, [, v]) => a + v, 0);
+	for (const [k, v] of all.slice(0, 25))
+		console.log(`${((100 * v) / sum).toFixed(1)}%	${k}`);
 }

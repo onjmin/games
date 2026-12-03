@@ -673,6 +673,8 @@ export interface WorldEvents {
 	rammed?: (t: Tank, target: Body) => void;
 	/** 弾・ドローン・子分が倒された */
 	shotDown?: (by: Tank, s: Shot) => void;
+	/** 何かがダメージを受けた（確かめ用） */
+	hurt?: (a: Body, b: Body, dmg: number) => void;
 }
 
 export class World {
@@ -1154,8 +1156,9 @@ export class World {
 
 	/**
 	 * アリーナが閉じるか調べる（原作wiki）。
-	 * 迷路はサーバーが始まって5時間。チーム戦は1つのチームが順位表をしばらく占めたら。
-	 * FFA は全員のスコアの合計が大きくなったら（原作でもはっきりしない。1人で100万に届くよう、ここでは500万）。
+	 * 迷路はサーバーが始まって5時間。チーム戦は1つのチームが順位表を長く占めたら。
+	 * FFA は全員のスコアの合計が大きくなったら。どちらも数字は原作でもはっきりしないので、
+	 * 原作の記録（FFA 6.16m、2 Teams 8.23m）が出せるくらい長く続くように、合計12m・10分にした。
 	 */
 	private checkClose(): void {
 		if (this.closing || this.rules.ownClose) return;
@@ -1166,10 +1169,10 @@ export class World {
 			const top = [...alive].sort((a, b) => b.score - a.score).slice(0, 10);
 			const one = top.length >= 4 && top.every((t) => t.side === top[0].side);
 			this.holdT = one ? this.holdT + 1 : 0;
-			if (this.holdT > 60 * 60) close = true;
+			if (this.holdT > 10 * 60 * 60) close = true;
 		} else if (!this.walls) {
 			const sum = alive.reduce((a, t) => a + t.score, 0);
-			if (sum >= 5000000) close = true;
+			if (sum >= 12e6) close = true;
 		}
 		if (close) this.closeArena();
 	}
@@ -2185,6 +2188,7 @@ export class World {
 	/** a が b から dmg のダメージを受ける */
 	private hurt(a: Body, b: Body, dmg: number): void {
 		a.hp -= dmg;
+		this.ev.hurt?.(a, b, dmg);
 		if (!(a instanceof Shot && a.kind === "bullet")) a.hitT = 6;
 		if (a instanceof Shape) a.calm = 0;
 		const by =
