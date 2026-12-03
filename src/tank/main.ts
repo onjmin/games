@@ -535,6 +535,13 @@ newWorld();
 hud.onStat = (i) => {
 	if (me && !me.dead) me.addStat(i);
 };
+/** 右クリック：その強化の予約と自動をやめる */
+hud.onUnstat = (i) => {
+	queued = queued.filter((x) => x !== i);
+	autoStats = autoStats.filter((x) => x !== i);
+	hud.auto = autoStats;
+	hud.queued = queued;
+};
 hud.onEvolve = (id) => {
 	if (!me || me.dead) return;
 	me.setDef(id);
@@ -593,7 +600,11 @@ const cheat = (h: string) => {
 const input = () => {
 	const hits = ctl.takeHits();
 	for (const h of hits) {
-		if (h === "KeyM" || h === "KeyU") used[h] = false;
+		// すばやく押して離すと、次に見るときにはもう離れているので、押したことをここで覚える
+		if (h === "KeyM" || h === "KeyU") {
+			used[h] = false;
+			held[h] = true;
+		}
 		if (state !== "play" || !me) continue;
 		if (h === "KeyE") toggleAuto("fire");
 		if (h === "KeyC") toggleAuto("spin");
@@ -603,7 +614,10 @@ const input = () => {
 		const i = Number(m[1]) - 1;
 		if (ctl.down("KeyM")) {
 			used.KeyM = true;
-			if (!autoStats.includes(i)) autoStats.push(i);
+			// もう一度押すとやめる
+			autoStats = autoStats.includes(i)
+				? autoStats.filter((x) => x !== i)
+				: [...autoStats, i];
 		} else if (ctl.down("KeyU")) {
 			used.KeyU = true;
 			queued.push(i);

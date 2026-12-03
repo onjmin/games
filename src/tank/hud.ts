@@ -72,6 +72,7 @@ export class Hud {
 	auto: number[] = [];
 	queued: number[] = [];
 	onStat: (i: number) => void = () => {};
+	onUnstat: (i: number) => void = () => {};
 	onEvolve: (id: string) => void = () => {};
 	onSkip: () => void = () => {};
 
@@ -90,8 +91,10 @@ export class Hud {
 			);
 			row.addEventListener("pointerdown", (e) => {
 				e.stopPropagation();
-				this.onStat(i);
+				if (e.button === 2) this.onUnstat(i);
+				else this.onStat(i);
 			});
+			row.addEventListener("contextmenu", (e) => e.preventDefault());
 			rows.appendChild(row);
 		});
 		$("#stats .toggle").addEventListener("click", () =>

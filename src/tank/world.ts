@@ -600,8 +600,10 @@ export class Tank extends Body {
 		this.defId = id;
 		this.cd = this.def.barrels.map(() => 0);
 		this.recoil = this.def.barrels.map(() => 0);
-		// 体当たり専用になったら、砲の強化は戻す
-		if (this.def.noGun) for (let i = 3; i <= 6; i++) this.stats[i] = 0;
+		// 新しい戦車の上限を超えた強化は戻して、振りなおせるポイントにする
+		// （体当たり専用になれば砲の強化は0。Shuffle で上限10の戦車から7の戦車へ移ったときも）
+		for (let i = 0; i < this.stats.length; i++)
+			this.stats[i] = Math.min(this.stats[i], this.statMax(i));
 		this.ports = this.def.barrels.map(() => 0);
 		this.turrets = [];
 		this.alpha = 1;
