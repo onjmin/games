@@ -19,6 +19,16 @@
 // - 低レベルの突進者：体当たりに振り、レベルの高い戦車へ捨て身で突っこむ
 
 import { makeName, type NameOrigin } from "./names";
+import {
+	allied,
+	betray,
+	camperOf,
+	matesOf,
+	type Role,
+	roleOf,
+	squadOf,
+	traitorOf,
+} from "./squad";
 import { FRICTION, UNIT, VEL } from "./stats";
 
 export type { NameOrigin };
@@ -752,6 +762,10 @@ class Brain {
 	palUntil = 0;
 	palAnchor = false;
 	saidAt = -9999;
+	/** 組の仲間に、会ったときの合図をした */
+	greeted = new Set<Tank>();
+	/** いたい場所は組の仲間のそば */
+	squadAnchor = false;
 	constructor(
 		readonly p: Persona,
 		public style: Style,
@@ -1159,12 +1173,16 @@ const aim = (t: Tank, br: Brain, x: number, y: number): number => {
 	return Math.abs(wrap(want - br.aimA));
 };
 
+/** 味方（同じチームか組）の弾 */
+const friendly = (t: Tank, b: Shot): boolean =>
+	b.team === t.team || (!b.orphan && allied(t, b.owner));
+
 /** いちばん近い敵のドローン（r より遠ければ null） */
 const nearDrone = (t: Tank, w: World, r: number): Shot | null => {
 	let best: Shot | null = null;
 	let bd = r;
 	for (const b of w.near(t.x, t.y, r)) {
-		if (!(b instanceof Shot) || b.dead || !b.droneLike || b.team === t.team)
+		if (!(b instanceof Shot) || b.dead || !b.droneLike || friendly(t, b))
 			continue;
 		const d = Math.hypot(b.x - t.x, b.y - t.y);
 		if (d < bd) {
@@ -1272,14 +1290,38 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 				: Math.random() < 0.08
 					? "tackler"
 					: "normal";
-		const style: Style = m ? m.style : (presetStyle.get(t) ?? roll());
+		// 組の人は、役目で戦車と戦い方が決まる
+		const sq = squadOf(t);
+		const role = sq?.m.role;
+		const style: Style = m
+			? m.style
+			: role === "drone"
+				? "overlord"
+				: role === "cannon"
+					? "cannon"
+					: role && role !== "mob"
+						? "normal"
+						: (presetStyle.get(t) ?? roll());
 		const L = LEVELS[m ? (m.legend ? 5 : Math.min(4, skill + 2)) : skill];
-		const q: Quirk = m ? "none" : (presetQuirk.get(t) ?? rollQuirk());
+		const q: Quirk = m
+			? "none"
+			: sq?.m.camper
+				? "camper"
+				: role && role !== "mob"
+					? "none"
+					: (presetQuirk.get(t) ?? rollQuirk());
 		const p = persona(L, !!m);
 		tweak(p, q);
 		const build =
 			presetBuild.get(t) ?? (w.mode === "sandbox" ? m?.build : m?.crowdBuild);
-		br = new Brain(p, style, !!m, m?.path, build, !!m || skill === 2);
+		br = new Brain(
+			p,
+			style,
+			!!m,
+			m?.path ?? sq?.m.path ?? undefined,
+			build,
+			!!m || skill === 2,
+		);
 		br.quirk = q;
 		br.legend = !!m?.legend;
 		br.sharp = !!m || skill === 2;
@@ -1607,6 +1649,16 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 				ax += Math.sign(ax || -t.x || 1) * (ey - 0.65) * 3;
 			}
 		}
+		// 組：元気な仲間のほうへ逃げる（仲間が追ってくる相手を撃つ）
+		const ok = matesOf(t).filter((m) => brains.get(m)?.mode !== "flee");
+		if (ok.length) {
+			const c = centerOf(ok);
+			const cl = Math.hypot(c.x - t.x, c.y - t.y) || 1;
+			if (cl > 150) {
+				ax += ((c.x - t.x) / cl) * 0.8;
+				ay += ((c.y - t.y) / cl) * 0.8;
+			}
+		}
 		[mx, my] = toward(t, w, br, t.x + ax * 500, t.y + ay * 500);
 		const o = br.threats[0] ?? (sw ? { x: sw.x, y: sw.y } : null);
 		if (thrust) {
@@ -1693,6 +1745,12 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 		}
 	}
 
+	// 組：役目ごとの立ち位置
+	const mates = matesOf(t);
+	const role = roleOf(t);
+	if (mates.length && br.mode !== "flee")
+		[mx, my] = formation(t, w, br, mates, role, mx, my);
+
 	// 敵のドローンが迫ったら撃ち落とす（戦っている相手が近いときは、すぐそばのものだけ）
 	const g = br.guard;
 	const gd = g ? Math.hypot(g.x - t.x, g.y - t.y) : 0;
@@ -1708,6 +1766,19 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 			const T = gd / mainSpeed(t);
 			const err = aim(t, br, g.x + g.vx * T, g.y + g.vy * T);
 			fire = err < 0.3;
+		}
+	}
+	// 組の弾幕：Overlord の仲間に迫る敵のドローンを撃ち落とす
+	if (role === "front" && shooter && !(g && !g.dead && gd < 300)) {
+		const dm = mates.find((m) => roleOf(m) === "drone");
+		const dr = dm ? nearDrone(dm, w, 320) : null;
+		if (dr) {
+			const dd = Math.hypot(dr.x - t.x, dr.y - t.y);
+			if (dd < range(t) * 0.8) {
+				[br.aimA, br.aimV, br.aimR] = aim0;
+				const T = dd / mainSpeed(t);
+				fire = aim(t, br, dr.x + dr.vx * T, dr.y + dr.vy * T) < 0.3;
+			}
 		}
 	}
 	// レジェンド：追ってくる突撃三角は、ぶつかる前に撃ち落とす（ドローンはカーソルの先へ向かう）。
@@ -1811,6 +1882,31 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 	// レジェンド：飛んでくる弾を読み、8方向のどれに動けばいちばん当たらないかを先まで試して選ぶ
 	if (br.legend && !ram && br.lapseT <= 0)
 		[mx, my] = weave(t, w, mx, my, br.tune.weaveOff);
+	// FFA・迷路の組：仲間とぶつかると体当たりのダメージを受け合うので、近づきすぎたら強く離れる
+	if (!w.teams)
+		for (const m of mates) {
+			const d = Math.hypot(m.x - t.x, m.y - t.y) || 1;
+			const R = t.r + m.r + 90;
+			if (d > R) continue;
+			const k = ((R - d) / 90) * 3;
+			mx -= ((m.x - t.x) / d) * k;
+			my -= ((m.y - t.y) / d) * k;
+		}
+	// FFA・迷路の組：仲間が射線にいたら撃たず、横へずれる
+	if (fire && !w.teams && mates.length && !t.def.drones) {
+		const far =
+			br.mode === "fight" && e && !e.dead
+				? Math.hypot(e.x - t.x, e.y - t.y)
+				: 1000;
+		const m = lineBlocked(t, br, mates, far);
+		if (m) {
+			fire = false;
+			const d = Math.hypot(m.x - t.x, m.y - t.y) || 1;
+			const side = br.strafe;
+			mx += (-(m.y - t.y) / d) * side * 0.8;
+			my += ((m.x - t.x) / d) * side * 0.8;
+		}
+	}
 	[t.moveX, t.moveY] = press(br, mx, my);
 	t.firing = fire;
 	t.autoFire = false;
@@ -1823,6 +1919,25 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 		((br.partyT > 0 && br.mode !== "fight") ||
 			(P.spin && br.mode === "farm" && !br.enemies));
 	t.autoFire = t.autoSpin;
+	// おんJ軍の守護神：自分の陣地の中で、敵がいなければオートスピンとオート射撃で守る
+	if (
+		camperOf(t) &&
+		!t.def.noGun &&
+		br.mode === "farm" &&
+		calm &&
+		w.baseAt(t.x, t.y) === t.side
+	) {
+		t.autoSpin = true;
+		t.autoFire = true;
+	}
+	// 組の仲間に会ったら、砲身を回してあいさつする
+	if (br.waveT <= 0 && br.mode === "farm" && calm)
+		for (const m of mates)
+			if (!br.greeted.has(m) && Math.hypot(m.x - t.x, m.y - t.y) < 450) {
+				br.greeted.add(m);
+				br.waveT = 40 + Math.random() * 30;
+				break;
+			}
 	// 合図：撃たずに砲身を左右に振るか、くるくる回してみせる（戦いになったらやめる）
 	if (br.waveT > 0) {
 		const foe = br.swarm || br.threats.some((e) => !br.peace.has(e));
@@ -2033,7 +2148,7 @@ const perceive = (t: Tank, w: World, br: Brain, view: number): void => {
 	for (const e of w.tanks) {
 		if (e === t || e.dead) continue;
 		const d = Math.hypot(e.x - t.x, e.y - t.y);
-		if (e.team === t.team) {
+		if (allied(t, e)) {
 			if (d < 600) help += power(e);
 			continue;
 		}
@@ -2079,7 +2194,7 @@ const perceive = (t: Tank, w: World, br: Brain, view: number): void => {
 	let guard: Shot | null = null;
 	let gd = 300;
 	for (const b of w.near(t.x, t.y, 560)) {
-		if (!(b instanceof Shot) || b.dead || !b.droneLike || b.team === t.team)
+		if (!(b instanceof Shot) || b.dead || !b.droneLike || friendly(t, b))
 			continue;
 		dn++;
 		sx += b.x;
@@ -2111,6 +2226,24 @@ const perceive = (t: Tank, w: World, br: Brain, view: number): void => {
 		if (e.dead || f < br.clock) br.grudge.delete(e);
 	chat(t, w, br, vis, shooter);
 
+	// 裏切り（FFA・迷路）：弱った仲間がそばにいたら、横取りして倒す
+	const tr = traitorOf(t);
+	if (tr && t.side < 0 && hpk > 0.5) {
+		const v = tr.live.find(
+			(o) => o !== t && o.shield <= 0 && dist(o) < 450 && o.hp / o.maxHp < 0.3,
+		);
+		if (v) {
+			betray(t);
+			br.grudge.set(v, br.clock + 3000);
+			for (const o of tr.live) {
+				const ob = brains.get(o);
+				if (ob && o !== t) ob.grudge.set(t, ob.clock + 3600);
+			}
+			engage(br, v);
+			return;
+		}
+	}
+
 	// 低レベルの突進者：自分よりずっと高いレベルの戦車へ、逃げずに突っこむ
 	if (br.style === "rammer") {
 		let big: Tank | null = null;
@@ -2130,7 +2263,13 @@ const perceive = (t: Tank, w: World, br: Brain, view: number): void => {
 	// 逃げる：体力が少ない、または近くの敵がまとめて強い（味方がいれば心強い）。
 	// 突進者は逃げない。タックラーは強い相手を承知で突っこむので、体力が減るまで逃げない
 	const ram = br.plan.dist === 0;
-	const side = me + help * 0.6;
+	// 組の仲間は、少し離れていても助けに来る
+	const mates = matesOf(t);
+	for (const m of mates) {
+		const d = dist(m);
+		if (d >= 600 && d < 1000) help += power(m) * 0.7;
+	}
+	const side = me + help * (mates.length ? 0.85 : 0.6);
 	const danger = br.style !== "rammer" && (br.threats.length > 0 || !!sw);
 	const scared =
 		danger &&
@@ -2306,6 +2445,8 @@ const perceive = (t: Tank, w: World, br: Brain, view: number): void => {
 			(steal ? -1 : crowd(w, t, e) * 0.9) +
 			noise(t.id, e.id) * 0.8;
 		if (e === shooter) s -= 1.2;
+		// 裏切り者（チーム戦）：もとの組を狙う
+		if (tr && t.side >= 0 && tr.live.includes(e)) s -= 1.5;
 		// 弱い者いじめは、レベルの低い相手ほど選ぶ
 		if (Q === "bully") s += (Math.min(2, ratio) - 0.7) * 2.5;
 		if (e === cur) s -= 1;
@@ -2338,6 +2479,20 @@ const perceive = (t: Tank, w: World, br: Brain, view: number): void => {
 	if (chased) {
 		engage(br, foe1);
 		return;
+	}
+	// 組：仲間を撃っている相手・仲間が戦っている相手に、みんなで向かう（撃たれているときはその相手が先）
+	if (
+		mates.length &&
+		hpk > Math.max(0.5, P.retreat + 0.1) &&
+		!(shooter && vis.includes(shooter))
+	) {
+		const call = squadCall(t, br, mates, me);
+		// 見えている相手か、すぐそばの相手だけ。低いレベルの人は自分の近くの相手だけ（スレ：Lv30までは戦うな、戦うならLv15以上の仲間と）
+		const cd = call ? dist(call) : 0;
+		if (call && (t.level >= 15 ? vis.includes(call) || cd < 700 : cd < 450)) {
+			focus(br, call, vis);
+			return;
+		}
 	}
 	if (best && (hpk > P.retreat + 0.1 || safeHit)) {
 		// 図形集めの途中なら、近いか撃たれたとき・根に持っている相手だけ相手をする
@@ -2617,6 +2772,29 @@ const place = (t: Tank, w: World, br: Brain, vis: Tank[]): void => {
 		br.leash = 340;
 		br.palAnchor = true;
 	}
+	// 組：先頭の人（いちばん先に入った人）についていく。おんJ軍はみんなの真ん中に集まる
+	const mates = matesOf(t);
+	const sq = squadOf(t);
+	if (mates.length && sq && Q !== "camper") {
+		const lead = sq.squad.live.find((o) => o.side === t.side);
+		if (sq.m.role === "mob") {
+			// 離れすぎたら集まる（「一回集まろうや」）。集まったら近くでばらけて図形を集める
+			const c = centerOf(mates);
+			const far = Math.hypot(c.x - t.x, c.y - t.y);
+			if (far > 1300 || (br.anchor && br.squadAnchor && far > 500)) {
+				br.anchor = c;
+				br.leash = 450;
+			} else br.anchor = null;
+		} else if (lead && lead !== t) {
+			br.anchor = { x: lead.x, y: lead.y };
+			br.leash = sq.m.role === "drone" ? 300 : 380;
+		} else br.anchor = null;
+		br.palAnchor = false;
+		br.squadAnchor = true;
+	} else if (br.squadAnchor) {
+		br.squadAnchor = false;
+		br.anchor = null;
+	}
 };
 
 /** 集める図形：点数が高く近いもの */
@@ -2882,6 +3060,182 @@ const strike = (
 };
 
 /** その相手と戦うことにする（見えている相手） */
+/**
+ * 組でねらう相手。仲間を撃っている相手（Overlord と弱った仲間を守るのが先）、なければ仲間が戦っている相手。
+ * 遠すぎる相手と、組でかかっても勝てない相手は選ばない
+ */
+const squadCall = (
+	t: Tank,
+	br: Brain,
+	mates: Tank[],
+	me: number,
+): Tank | null => {
+	let best: Tank | null = null;
+	let bs = Number.POSITIVE_INFINITY;
+	let all = me;
+	for (const m of mates)
+		if (Math.hypot(m.x - t.x, m.y - t.y) < 1200) all += power(m);
+	const mob = roleOf(t) === "mob";
+	const ffa = t.side < 0 && !mob;
+	for (const m of mates) {
+		const mb = brains.get(m);
+		if (!mb || Math.hypot(m.x - t.x, m.y - t.y) > 1400) continue;
+		const by = mb.clock - mb.hitAt < 120 ? m.lastBy : null;
+		// FFA・迷路はまわりがみな敵なので、仲間を撃ってきた相手にだけ向かう（攻めに乗ると横から撃たれる）
+		const cands: [Tank | null, number][] = [
+			[by, 0],
+			[mb.mode === "fight" && !ffa ? mb.target : null, 0.6],
+		];
+		for (const [e, k] of cands) {
+			if (!e || e.dead || e.shield > 0 || allied(t, e)) continue;
+			const d = Math.hypot(e.x - t.x, e.y - t.y);
+			if (d > 950) continue;
+			if (power(e) > all * (mob ? 1.4 : 1.1)) continue;
+			let s = d / 600 + k + (e.hp / e.maxHp) * 0.5;
+			if (k === 0 && roleOf(m) === "drone") s -= 0.8;
+			if (k === 0 && m.hp / m.maxHp < 0.5) s -= 0.4;
+			if (e === br.target) s -= 0.3;
+			if (s < bs) {
+				bs = s;
+				best = e;
+			}
+		}
+	}
+	return best;
+};
+
+/** 組の相手に向かう。見えていなくても、仲間から聞いた場所へ行く */
+const focus = (br: Brain, e: Tank, vis: Tank[]): void => {
+	if (vis.includes(e)) {
+		engage(br, e);
+		return;
+	}
+	if (br.target !== e) {
+		br.vx = 0;
+		br.vy = 0;
+	}
+	br.mode = "fight";
+	br.target = e;
+	br.lost = Math.max(br.lost, 1);
+	br.seen = { x: e.x, y: e.y, f: br.clock };
+};
+
+/** 組の真ん中（仲間だけ） */
+const centerOf = (mates: Tank[]): { x: number; y: number } => {
+	let x = 0;
+	let y = 0;
+	for (const m of mates) {
+		x += m.x;
+		y += m.y;
+	}
+	return { x: x / mates.length, y: y / mates.length };
+};
+
+/**
+ * 組の立ち位置。役目ごとに、戦っている相手に対してどこにいるか。
+ * - drone：前の仲間の後ろ。front：ドローン使いと相手の間
+ * - ram：前の仲間が引きつけている相手の背中。cut：相手の逃げ道（チーム戦は相手の陣地の側）
+ * - みんな：近すぎる仲間からは離れ（同じ弾に当たらない・射線をふさがない）、離れすぎたら寄る
+ */
+const formation = (
+	t: Tank,
+	w: World,
+	br: Brain,
+	mates: Tank[],
+	role: Role | null,
+	mx: number,
+	my: number,
+): [number, number] => {
+	const near = (o: { x: number; y: number }) =>
+		Math.hypot(o.x - t.x, o.y - t.y);
+	const pull = (gx: number, gy: number, k: number): void => {
+		const d = Math.hypot(gx - t.x, gy - t.y);
+		if (d < 40) return;
+		const [ux, uy] = toward(t, w, br, gx, gy);
+		const f = Math.min(1, d / 300) * k;
+		mx += ux * f;
+		my += uy * f;
+	};
+	for (const m of mates) {
+		const d = near(m) || 1;
+		const R = t.r + m.r + 110;
+		if (d < R) {
+			const k = ((R - d) / 110) * 0.9;
+			mx -= ((m.x - t.x) / d) * k;
+			my -= ((m.y - t.y) / d) * k;
+		}
+	}
+	const e = br.mode === "fight" ? br.target : null;
+	if (!e || e.dead) return [mx, my];
+	const c = centerOf(mates);
+	if (near(c) > 750) pull(c.x, c.y, 0.6);
+	const front = mates.find((m) => {
+		const r = roleOf(m);
+		return (r === "front" || r === "ram") && near(m) < 1500;
+	});
+	const drone = mates.find((m) => roleOf(m) === "drone" && near(m) < 1500);
+	const unit = (a: { x: number; y: number }, b: { x: number; y: number }) => {
+		const l = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+		return [(b.x - a.x) / l, (b.y - a.y) / l];
+	};
+	if (role === "drone" && front) {
+		const [ux, uy] = unit(front, e);
+		// FFA・迷路では寄せない。まわりがみな敵なので、自分の間合いを守るほうが長く生きる（tank-squad で比べた）
+		if (w.teams) pull(front.x - ux * 260, front.y - uy * 260, 0.5);
+	} else if (role === "front" && drone) {
+		const [ux, uy] = unit(drone, e);
+		// 相手が自分の射程より遠いときは、相手へ寄るのを優先する
+		if (Math.hypot(e.x - drone.x, e.y - drone.y) > 360)
+			pull(drone.x + ux * 320, drone.y + uy * 320, 0.5);
+	} else if ((role === "ram" || role === "cut") && near(e) > 200) {
+		// 相手の向こう側。チーム戦の Booster は相手の陣地の側（逃げ道をふさぐ）
+		const home = w.bases.find((b) => b.side === e.side);
+		const [ux, uy] =
+			role === "cut" && home
+				? unit(e, { x: (home.x0 + home.x1) / 2, y: (home.y0 + home.y1) / 2 })
+				: unit(c, e);
+		const gx = e.x + ux * (role === "cut" ? 230 : 110);
+		const gy = e.y + uy * (role === "cut" ? 230 : 110);
+		const [vx, vy] = toward(t, w, br, gx, gy);
+		mx = mx * 0.35 + vx * 0.8;
+		my = my * 0.35 + vy * 0.8;
+	} else if (role === "cannon" && front) {
+		// 前の仲間とは別の向きから撃つ（相手が両方を見られないように）
+		const [ux, uy] = unit(e, front);
+		const side = ux * (t.y - e.y) - uy * (t.x - e.x) >= 0 ? 1 : -1;
+		const d = near(e);
+		pull(
+			e.x + (ux * 0.3 - uy * side) * d,
+			e.y + (uy * 0.3 + ux * side) * d,
+			0.5,
+		);
+	}
+	return [mx, my];
+};
+
+/**
+ * FFA・迷路：前向きの砲身の先、相手より手前に組の仲間がいたら撃たない（仲間にも弾が当たる）。
+ * 横や後ろの砲（Penta・Octo）まで気にすると、並んだ仲間がほとんど撃てなくなる（tank-squad で比べた）
+ */
+const lineBlocked = (
+	t: Tank,
+	br: Brain,
+	mates: Tank[],
+	far: number,
+): Tank | null => {
+	for (const m of mates) {
+		const d = Math.hypot(m.x - t.x, m.y - t.y);
+		if (d > Math.min(far, 1000)) continue;
+		const a = Math.atan2(m.y - t.y, m.x - t.x);
+		const half = Math.atan((m.r + 30) / d) + 0.08;
+		for (const b of t.def.barrels) {
+			if ((b.kind && b.kind !== "bullet") || Math.abs(b.a) > 0.35) continue;
+			if (Math.abs(wrap(a - br.aimA - b.a)) < half) return m;
+		}
+	}
+	return null;
+};
+
 const engage = (br: Brain, e: Tank): void => {
 	if (e !== br.target) {
 		br.vx = e.vx * 0.5;

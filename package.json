@@ -11,6 +11,7 @@
 		"preview": "vite preview",
 		"hoshifuda-sim": "node --experimental-transform-types --no-warnings --import ./scripts/ts-resolve.mjs scripts/hoshifuda-sim.ts",
 		"tank-ffa": "node --experimental-transform-types --no-warnings --import ./scripts/ts-resolve.mjs scripts/tank-ffa.ts",
+		"tank-squad": "node --experimental-transform-types --no-warnings --import ./scripts/ts-resolve.mjs scripts/tank-squad.ts",
 		"tank-train": "node --experimental-transform-types --no-warnings --import ./scripts/ts-resolve.mjs scripts/tank-train.ts",
 		"check": "tsc --noEmit && node scripts/check-cards.ts",
 		"lint": "biome check src scripts vite.config.ts",

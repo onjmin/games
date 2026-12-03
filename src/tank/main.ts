@@ -22,6 +22,7 @@ import { Control } from "./control";
 import { type Camera, drawMinimap, drawWorld } from "./draw";
 import { Duel } from "./duel";
 import { fmt, Hud, tankIcon } from "./hud";
+import { bindSquad, squadPick } from "./squad";
 import { respawnLevel, STATS, scoreFor, UNIT } from "./stats";
 import { TANK, TANKS, TIER_LEVEL, upgradesFor } from "./tanks";
 import {
@@ -301,9 +302,26 @@ const addBot = (start: boolean, name?: string, level?: number): Tank => {
 	for (const [n, a] of away)
 		if (a.until < now) away.delete(n);
 		else if (a.room !== room) used.add(n);
-	const t = new Tank(name ?? botName(used, serverOf().names), botColor(), true);
-	skills.set(t, rollSkill());
+	// 組で入ってくる人（チーミング）。やられた組の人は同じ名前で戻ってくる
+	const sq =
+		name === undefined
+			? squadPick(world, used, (serverOf().names.jp ?? 0) >= 1)
+			: null;
+	const t = new Tank(
+		sq ? sq.name : (name ?? botName(used, serverOf().names)),
+		botColor(),
+		true,
+	);
+	skills.set(t, sq ? sq.skill : rollSkill());
 	joinTeam(t);
+	if (sq) {
+		if (sq.side !== null && world.teams) {
+			t.setSide(sq.side);
+			t.color = TEAM_COLORS[sq.side];
+		}
+		bindSquad(t, sq);
+		if (sq.level !== null && level === undefined) level = sq.level;
+	}
 	// はじめは長く続いているサーバーのように、Lv45 で止まったCPUが順位表を埋めている。
 	// 達人は育つのが速いので、得意の戦車に近いレベルで入ってくる
 	const lv =
