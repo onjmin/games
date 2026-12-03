@@ -686,6 +686,11 @@ class Brain {
 	clawT = 0;
 	/** レジェンド */
 	legend = false;
+	/**
+	 * レジェンドの立ち回り（ドローンのよけ方・攻め方・間合い）を使う。レジェンドと達人と、
+	 * いちばん上の腕前（skill 2）のCPU。見える広さとカーソルの制限はレジェンドだけ
+	 */
+	sharp = false;
 	/** 群れで突っこんでいる残りフレーム */
 	diveT = 0;
 	/** 見えている敵の数 */
@@ -703,10 +708,11 @@ class Brain {
 	mapSeen = { x: 0, y: 0, f: -999 };
 	constructor(
 		readonly p: Persona,
-		readonly style: Style,
+		public style: Style,
 		readonly master: boolean,
 		path?: string[],
 		build?: number[],
+		sharp = false,
 	) {
 		// 型によって育て方を決める（達人は決まった戦車）
 		const key = path?.join();
@@ -731,6 +737,12 @@ class Brain {
 			}
 		}
 		if (build) this.plan = { ...this.plan, build };
+		// うまいCPUは、ドローン使いと巨砲を達人と同じ立ち回りで使う
+		const last = this.plan.path.at(-1) ?? "";
+		if (sharp && style === "normal") {
+			if (last === "overlord" || last === "factory") this.style = "overlord";
+			if (last === "annihilator" || last === "hybrid") this.style = "cannon";
+		}
 		// 先に上げる順に、1段ずつ順番に積む
 		this.seq = [];
 		for (let lv = 1; lv <= 10; lv++)
@@ -1196,9 +1208,10 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 		const q: Quirk = m ? "none" : (presetQuirk.get(t) ?? rollQuirk());
 		const p = persona(L, !!m);
 		tweak(p, q);
-		br = new Brain(p, style, !!m, m?.path, m?.build);
+		br = new Brain(p, style, !!m, m?.path, m?.build, !!m || skill === 2);
 		br.quirk = q;
 		br.legend = !!m?.legend;
+		br.sharp = !!m || skill === 2;
 		br.tune = presetTune.get(t) ?? TUNE;
 		brains.set(t, br);
 		grow(t, br, true);
@@ -1309,7 +1322,7 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 				pref *= 0.85 + 0.3 * (1 - hpk);
 				if (big) {
 					// 巨砲：撃てるときは、よけきれない間合いまで詰める。装填中は下がって待つ
-					const sd = sureDist(t, e, big, br.legend ? LEGEND_SLACK : 1);
+					const sd = sureDist(t, e, big, br.sharp ? LEGEND_SLACK : 1);
 					pref = ready
 						? Math.max(t.r + e.r + 110, sd * 0.9)
 						: Math.max(pref, sd + 280);
@@ -1320,21 +1333,21 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 						t.drones < t.maxDrones() * 0.5
 							? 950
 							: e.def.drones
-								? br.legend
+								? br.sharp
 									? br.tune.vsDrone
 									: 560
-								: br.legend
+								: br.sharp
 									? br.tune.vsGun
 									: 700;
 				// レジェンド：子分（Factory）は近くで撃たれると一気に削られるので、遠くに置く
 				const minions =
-					br.legend && e.def.barrels.some((b) => b.kind === "minion");
+					br.sharp && e.def.barrels.some((b) => b.kind === "minion");
 				if (minions && br.style === "overlord" && t.def.drones)
 					pref = br.tune.prefMinion;
 				// レジェンドのFactory：子分は遅いので、本体は遠くに置いて子分だけで攻め、
 				// 相手のドローンが来たら早めに逃げる（本体を直接ねらわれると弱い）
 				const factory =
-					br.legend &&
+					br.sharp &&
 					!!e.def.drones &&
 					t.def.barrels.some((b) => b.kind === "minion");
 				if (factory && br.style === "overlord") pref = br.tune.facPref;
@@ -1342,7 +1355,7 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 				mx = ux * radial - uy * br.strafe * P.strafe;
 				my = uy * radial + ux * br.strafe * P.strafe;
 				// レジェンド：壁や角に追いつめられないよう、相手のまわりを中央寄りの向きへ回る
-				if (br.legend && t.def.drones && !e.def.drones) {
+				if (br.sharp && t.def.drones && !e.def.drones) {
 					const S = w.size;
 					const near = Math.max(Math.abs(t.x), Math.abs(t.y)) / S;
 					// 中央へ向かう側へ回る
@@ -1364,7 +1377,7 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 						? br.tune.kiteMinion
 						: factory
 							? br.tune.facKite
-							: br.legend
+							: br.sharp
 								? br.tune.kite
 								: 380;
 					// レジェンドのFactory：迫る群れから真後ろへは逃げず、群れの進む線から真横へ外れる。
@@ -1399,7 +1412,7 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 						mx = ax * 0.75 - ay * br.strafe * 0.65;
 						my = ay * 0.75 + ax * br.strafe * 0.65;
 						// レジェンド：逃げるうちに壁へ追いつめられないよう、中央寄りの横へ逃げ、壁が近ければ中央へ戻る
-						if (br.legend) {
+						if (br.sharp) {
 							const side = ay * t.x - ax * t.y >= 0 ? 1 : -1;
 							mx = ax * 0.75 - ay * side;
 							my = ay * 0.75 + ax * side;
@@ -1414,7 +1427,7 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 					}
 				}
 				// レジェンド：向かってくるドローンの線から、ぎりぎりで横へ外れる（ドローンは曲がるのが遅い）
-				if (br.legend) {
+				if (br.sharp) {
 					const [dx, dy] = droneDodge(t, w, br);
 					if (dx || dy) {
 						mx = dx;
@@ -1441,7 +1454,7 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 					// レジェンド：ドローン使いには、近づいたドローンを先に撃ち落とす。
 					// 巨砲は一発を本体に使う（ドローンは2機ほどしか落とせず、すぐ補われる）
 					const dr =
-						br.legend && e.def.drones && br.tune.gunR > 0 && !big
+						br.sharp && e.def.drones && br.tune.gunR > 0 && !big
 							? nearDrone(t, w, br.tune.gunR)
 							: null;
 					if (dr) {
@@ -1452,13 +1465,13 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 						// 温存した一発は、よけきれないとき・詰められたとき・弱った相手にだけ撃つ。
 						// それまでは狙いを少しずらしておき（フェイント）、撃つ直前に向ける
 						const slack =
-							(e.hp / e.maxHp < 0.4 ? 1.5 : 1) * (br.legend ? LEGEND_SLACK : 1);
+							(e.hp / e.maxHp < 0.4 ? 1.5 : 1) * (br.sharp ? LEGEND_SLACK : 1);
 						// レジェンド：ドローン使いには、狙いが合えばすぐ本体へ撃つ。待つ間もドローンに削られ続けるうえ、
 						// 本体は弾をよけないことが多く、2発ほどで倒せる
 						const go =
 							d < t.r + e.r + 150 ||
 							sureShot(t, e, big, d, slack) ||
-							(br.legend && !!e.def.drones);
+							(br.sharp && !!e.def.drones);
 						const a =
 							Math.atan2(p.y - t.y, p.x - t.x) + (go ? 0 : 0.45 * br.strafe);
 						const err = aim(
@@ -1608,7 +1621,7 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 
 	// 弾をよける（見直したときに気づいた弾だけ）
 	// レジェンドは回りこみより弾よけを優先する（遠くからの流れ弾で少しずつ削られないように）
-	const dk = br.legend ? br.tune.dodgeK : 1.1;
+	const dk = br.sharp ? br.tune.dodgeK : 1.1;
 	mx += br.dodgeX * dk;
 	my += br.dodgeY * dk;
 
@@ -1821,7 +1834,7 @@ const perceive = (t: Tank, w: World, br: Brain, view: number): void => {
 					(t.level < 12 && near > side * 1.1 * (FEAR[Q] ?? 1)))));
 	const still = danger && br.mode === "flee" && hpk < P.retreat + 0.2;
 	// レジェンドは1対1なら逃げない（子分やドローンの数におびえて引くと、攻めが止まって削られる）
-	const duel = br.legend && br.threats.length <= 1;
+	const duel = br.sharp && br.threats.length <= 1;
 	if ((scared || still) && !duel) {
 		br.mode = "flee";
 		br.target = null;
@@ -2142,7 +2155,7 @@ const droneMaster = (t: Tank, e: Tank, br: Brain, w: World): boolean => {
 		br.p.lead;
 	const p = { x: now.x + br.vx * T, y: now.y + br.vy * T };
 	// レジェンド：弾を撃つ相手には、群れをそろえてから一気に当てる
-	if (br.legend && br.lost === 0) {
+	if (br.sharp && br.lost === 0) {
 		const g = mainBarrel(e);
 		if (!e.def.drones && g && g.kind !== "trap")
 			return strike(t, br, n, cx, cy, at, ux, uy);
@@ -2175,7 +2188,7 @@ const droneMaster = (t: Tank, e: Tank, br: Brain, w: World): boolean => {
 	}
 	// レジェンド：子分（Factory）が本体の前で守っていたら、子分のいない横から回りこんで当てる
 	if (
-		br.legend &&
+		br.sharp &&
 		br.lost === 0 &&
 		gap > e.r + 110 &&
 		e.def.barrels.some((b) => b.kind === "minion")
