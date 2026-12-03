@@ -22,6 +22,7 @@ import { Control } from "./control";
 import { type Camera, drawMinimap, drawWorld } from "./draw";
 import { Duel } from "./duel";
 import { fmt, Hud, tankIcon } from "./hud";
+import { record } from "./record";
 import { bindSquad, squadPick } from "./squad";
 import { respawnLevel, STATS, scoreFor, UNIT } from "./stats";
 import { TANK, TANKS, TIER_LEVEL, upgradesFor } from "./tanks";
@@ -790,6 +791,7 @@ const step = () => {
 	world.step();
 	spendReserved();
 	checkAch();
+	record(world, me);
 
 	if (duel) duelStep();
 	// 地域の人数は10秒ごとに少し変わる

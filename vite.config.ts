@@ -2,6 +2,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { defineConfig } from "vite";
 import { localFile } from "./vite-local-file";
+import { record } from "./vite-record";
 
 /**
  * ソフトは src/<id>/ に置く。index.html と meta.ts があるフォルダを1本のソフトとしてビルドに入れる
@@ -18,8 +19,8 @@ export default defineConfig({
 	root: SRC,
 	base: process.env.GITHUB_PAGES ? "/games/" : "/",
 	publicDir: join(import.meta.dirname, "public"),
-	// 開発サーバーだけ：オリカの絵・音声をPCのファイルのパスで読む
-	plugins: [localFile()],
+	// 開発サーバーだけ：オリカの絵・音声をPCのファイルのパスで読む。戦車の訓練記録を recordings/ に書く
+	plugins: [localFile(), record()],
 	// NO_HMR=1 で自動リロードを止める（テストプレイ中に、ほかの編集でページが読み直されないように）
 	server: process.env.NO_HMR ? { hmr: false, watch: null } : undefined,
 	build: {

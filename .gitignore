@@ -160,3 +160,6 @@ vite.config.ts.timestamp-*
 
 # ビルドの 出力（GitHub Actions が 作る）
 build/
+
+# 戦車ゲームの訓練記録（/tank/?record）
+recordings/

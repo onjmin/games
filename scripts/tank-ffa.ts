@@ -12,6 +12,7 @@ import {
 	onScreen,
 	presetBuild,
 	presetTune,
+	styleOf,
 	type Skill,
 	TUNE,
 } from "../src/tank/bot";
@@ -126,7 +127,9 @@ export const run = (name: string, minutes: number, mode: Mode): Result => {
 		tankDied: (t, by) => {
 			if (t !== me && t.level >= 45) lives.push((w.frame - t.bornAt) / 3600);
 			if (t === me)
-				killer = by ? `${by.name || "?"}(${by.defId} Lv${by.level})` : "?";
+				killer = by
+					? `${by.name || "?"}(${by.defId} Lv${by.level} ${styleOf(by) ?? "-"}${me && w.tanks.filter((o) => !o.dead && !o.npc).every((o) => o.score <= me.score) ? " 自分が1位" : ""})`
+					: "?";
 		},
 		hurt: (a, b, dmg) => {
 			if (a !== me || !DMG) return;
