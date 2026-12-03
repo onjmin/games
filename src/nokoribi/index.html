@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta
+			name="viewport"
+			content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+		/>
+		<meta name="theme-color" content="#101820" />
+		<meta name="description" content="Gather, craft, build a camp and keep your fire alive through the cold night." />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link
+			href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap"
+			rel="stylesheet"
+		/>
+		<title>Nokoribi</title>
+	</head>
+	<body class="title">
+		<canvas id="view"></canvas>
+		<div id="hud">
+			<div id="top">
+				<div id="clock"><b></b><i><u></u></i></div>
+				<p id="tip"></p>
+				<div id="feed"></div>
+			</div>
+			<div id="craft">
+				<button class="toggle" type="button">Craft</button>
+				<ul></ul>
+			</div>
+			<div id="board"><h3>Leaderboard</h3><ol></ol></div>
+			<div id="bars">
+				<div class="bar hp"><i></i><span>Health</span></div>
+				<div class="bar food"><i></i><span>Food</span></div>
+				<div class="bar warm"><i></i><span>Warmth</span></div>
+			</div>
+			<div id="hotbar"></div>
+			<canvas id="mini"></canvas>
+		</div>
+
+		<div id="title" class="screen show">
+			<div class="card">
+				<h1><span class="ember"></span>Nokoribi</h1>
+				<p class="lead">Gather, craft, build a camp — and keep your fire alive through the cold night.</p>
+				<label class="name"><input id="name" maxlength="12" placeholder="Your name" autocomplete="off" aria-label="Name" /></label>
+				<button id="start" class="go" type="button">Play</button>
+				<div class="srv">
+					<div class="pick" id="pick-server"><button type="button"></button><ul></ul></div>
+				</div>
+				<p class="best"></p>
+				<div class="howto pc">
+					<p><b>WASD</b> move · <b>Mouse</b> aim · <b>Click</b> use the item in hand</p>
+					<p><b>1–0</b> / <b>Wheel</b> pick an item · <b>Q</b> drop · <b>E</b> eat</p>
+					<p>Click a recipe on the left to craft it.</p>
+				</div>
+				<div class="howto sp">
+					<p>Left thumb moves, right thumb aims and uses the item</p>
+					<p>Tap an item to hold it, tap again to use it</p>
+				</div>
+				<a class="back" href="../">← All games</a>
+			</div>
+		</div>
+
+		<div id="dead" class="screen">
+			<div class="card">
+				<p class="by">You died</p>
+				<h2 class="cause">Froze in the cold</h2>
+				<dl></dl>
+				<button id="again" class="go" type="button">Play again</button>
+				<button id="to-title" class="sub" type="button">Menu</button>
+			</div>
+		</div>
+		<script type="module" src="./main.ts"></script>
+	</body>
+</html>

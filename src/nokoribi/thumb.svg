@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" width="320" height="180">
+	<title>Nokoribi</title>
+	<defs>
+		<radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+			<stop offset="0" stop-color="#ffb04a" stop-opacity="0.75" />
+			<stop offset="0.55" stop-color="#ff8a3c" stop-opacity="0.25" />
+			<stop offset="1" stop-color="#ff8a3c" stop-opacity="0" />
+		</radialGradient>
+	</defs>
+	<rect width="320" height="180" fill="#1b2a33" />
+	<rect y="0" width="320" height="46" fill="#3c4d59" />
+	<circle cx="160" cy="104" r="120" fill="url(#glow)" />
+	<g stroke="#22302a" stroke-width="3" stroke-linejoin="round">
+		<!-- 壁 -->
+		<rect x="206" y="52" width="34" height="34" rx="6" fill="#b98652" />
+		<rect x="240" y="52" width="34" height="34" rx="6" fill="#b98652" />
+		<rect x="240" y="86" width="34" height="34" rx="6" fill="#a3acb8" />
+		<!-- 岩 -->
+		<polygon points="34,132 46,108 72,104 88,124 76,146 44,148" fill="#a3aab2" />
+		<!-- 焚き火 -->
+		<g fill="#8e948a">
+			<circle cx="146" cy="104" r="6" /><circle cx="174" cy="104" r="6" />
+			<circle cx="160" cy="90" r="6" /><circle cx="160" cy="118" r="6" />
+			<circle cx="150" cy="94" r="6" /><circle cx="170" cy="94" r="6" />
+			<circle cx="150" cy="114" r="6" /><circle cx="170" cy="114" r="6" />
+		</g>
+		<circle cx="160" cy="104" r="11" fill="#ff7a2c" stroke="none" />
+		<circle cx="160" cy="104" r="7" fill="#ffc24a" stroke="none" />
+		<circle cx="160" cy="104" r="3" fill="#fff3c0" stroke="none" />
+		<!-- 自分 -->
+		<g transform="translate(112 128) rotate(-30)">
+			<rect x="-25" y="-11" width="12" height="22" rx="5" fill="#6b5a48" />
+			<circle cx="13" cy="-17" r="7" fill="#f6cd80" />
+			<line x1="14" y1="17" x2="46" y2="6" stroke-width="8" stroke-linecap="round" />
+			<line x1="14" y1="17" x2="46" y2="6" stroke="#9a6b3f" stroke-width="4" stroke-linecap="round" />
+			<polygon points="38,2 50,-10 54,4 46,10" fill="#a3acb8" />
+			<circle cx="14" cy="17" r="7" fill="#f6cd80" />
+			<circle r="20" fill="#f2b84b" />
+			<circle cx="9" cy="-6" r="2.4" fill="#22302a" stroke="none" />
+			<circle cx="9" cy="6" r="2.4" fill="#22302a" stroke="none" />
+		</g>
+		<!-- おおかみ -->
+		<g transform="translate(42 60) rotate(25)">
+			<ellipse cx="-4" cy="0" rx="19" ry="13" fill="#4f5661" />
+			<polygon points="8,-11 13,-18 17,-9 29,0 17,9 13,18 8,11" fill="#626a76" />
+			<circle cx="16" cy="-5" r="2.4" fill="#ffe066" stroke="none" />
+			<circle cx="16" cy="5" r="2.4" fill="#ffe066" stroke="none" />
+		</g>
+		<!-- 木 -->
+		<circle cx="282" cy="150" r="30" fill="#3d7a3a" />
+		<circle cx="262" cy="166" r="24" fill="#3d7a3a" />
+		<circle cx="300" cy="170" r="24" fill="#4a8540" />
+	</g>
+	<rect width="320" height="180" fill="#06102a" opacity="0.18" />
+</svg>
