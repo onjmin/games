@@ -214,6 +214,74 @@ export const chase =
 		move(w, me, op, at, dist, dodge);
 	};
 
+/**
+ * 離して押しこむ人（訓練場の人の勝ち方）。間合い1300で、相手は画面の外にいることが多い。
+ * 撃つ操作で自分の前にドローンを集め、そろったら離す（右クリック）。
+ * 離す間は、カーソルを群れの back だけ後ろ（相手と反対側）に置き、群れを相手の方へ押し出す。
+ * 群れが相手を通り過ぎたら、また集める。相手が画面の中にいれば普通に狙う。
+ * 人はミニマップや読みで画面の外の相手の位置も分かっているので、相手の位置はいつも分かることにする
+ */
+export const pusher =
+	(back: number): Script =>
+	(w, me, op, at) => {
+		const st = pushState.get(me) ?? { push: false, since: 0 };
+		pushState.set(me, st);
+		at.x = op.x;
+		at.y = op.y;
+		at.vx = op.vx;
+		at.vy = op.vy;
+		move(w, me, op, at, 1300, 2);
+		const sw = swarmOf(w, me);
+		let cx = me.x;
+		let cy = me.y;
+		if (sw.length) {
+			cx = sw.reduce((a, s) => a + s.x, 0) / sw.length;
+			cy = sw.reduce((a, s) => a + s.y, 0) / sw.length;
+		}
+		const d = Math.hypot(at.x - me.x, at.y - me.y) || 1;
+		const ux = (at.x - me.x) / d;
+		const uy = (at.y - me.y) / d;
+		const [hw, hh] = half(me);
+		const off =
+			Math.abs(at.x - me.x) > hw * 0.9 || Math.abs(at.y - me.y) > hh * 0.9;
+		st.since++;
+		if (!st.push) {
+			me.repel = false;
+			me.autoFire = true;
+			if (!off) {
+				me.aimX = at.x + at.vx * 15;
+				me.aimY = at.y + at.vy * 15;
+				return;
+			}
+			const g = Math.min(600, d);
+			me.aimX = me.x + ux * g;
+			me.aimY = me.y + uy * g;
+			const spread = sw.length
+				? sw.reduce((a, s) => a + Math.hypot(s.x - cx, s.y - cy), 0) / sw.length
+				: 999;
+			if (
+				st.since > 30 &&
+				spread < 220 &&
+				Math.hypot(cx - me.aimX, cy - me.aimY) < 250
+			) {
+				st.push = true;
+				st.since = 0;
+			}
+			return;
+		}
+		me.repel = true;
+		const ex = at.x - cx;
+		const ey = at.y - cy;
+		const e = Math.hypot(ex, ey) || 1;
+		me.aimX = cx - (ex / e) * back;
+		me.aimY = cy - (ey / e) * back;
+		if (st.since > 130 || (cx - at.x) * ux + (cy - at.y) * uy > 120) {
+			st.push = false;
+			st.since = 0;
+		}
+	};
+const pushState = new WeakMap<Tank, { push: boolean; since: number }>();
+
 /** 弾の戦車：いちばん近い相手のドローンを撃ち落とし、なければ本体を撃つ（反応は少し遅れる） */
 export const gunner = (dist: number, dodge = true): Script => {
 	const buf: [number, number][] = [];
@@ -275,6 +343,10 @@ const CHECKS: [string, string, () => Script, string][] = [
 	// 足で詰めて、近くからドローンを当てる人
 	["overlord", "chase300", () => chase(300), "αηιmαl"],
 	["overlord", "chase300", () => chase(300), "Selfkiller"],
+	// 離して画面の外の相手へ押しこむ人（訓練場の人とほぼ同じ勝ち率・与えるダメージになる）
+	["overlord", "離す500", () => pusher(500), "Selfkiller"],
+	["overlord", "離す800", () => pusher(800), "Selfkiller"],
+	["overlord", "離す500", () => pusher(500), "αηιmαl"],
 	["overlord", "chase600", () => chase(600), "Potatoboi"],
 	["penta", "gunner600", () => gunner(600), "Potatoboi"],
 	["hybrid", "gunner600", () => gunner(600), "lagbreaker"],
