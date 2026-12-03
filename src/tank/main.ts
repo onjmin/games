@@ -849,9 +849,14 @@ const start = () => {
 		newWorld();
 		respawnLv = keep;
 	}
+	// 同じアリーナでやり直すときは前と同じチームに戻る
+	const prevSide = me && world.tanks.includes(me) ? me.side : -1;
 	if (me) world.tanks = world.tanks.filter((t) => t !== me);
 	me = new Tank(name, ME_COLOR, false);
-	joinTeam(me);
+	if (world.teams && prevSide >= 0 && prevSide < world.teams) {
+		me.setSide(prevSide);
+		me.color = TEAM_COLORS[prevSide];
+	} else joinTeam(me);
 	autoStats = [];
 	queued = [];
 	if (respawnLv > 1) {
