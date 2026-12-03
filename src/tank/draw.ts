@@ -722,16 +722,7 @@ export const drawMinimap = (
 			c.arc(m(s.x), m(s.y), 2.5, 0, Math.PI * 2);
 			c.fill();
 		}
-	// 1位
-	const top = w.tanks
-		.filter((t) => !t.dead)
-		.sort((a, b) => b.score - a.score)[0];
-	if (top && top !== w.player) {
-		c.fillStyle = "#ffd166";
-		c.beginPath();
-		c.arc(m(top.x), m(top.y), 2.5, 0, Math.PI * 2);
-		c.fill();
-	}
+	// 1位は画面の矢印で向きだけ示す。全体図に点を出すと居場所まで分かってしまう
 	const p = w.player;
 	if (p && !p.dead) {
 		c.save();

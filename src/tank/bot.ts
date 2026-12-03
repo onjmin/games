@@ -15,7 +15,7 @@
 //
 // 戦い方の型（Style）
 // - 達人（名前の決まった常連）：巨砲使い・ドローン使い・読みの達人
-// - タックラー：全体図に出る1位をどこからでも追う
+// - タックラー：矢印の向きを頼りに1位をどこからでも追う
 // - 低レベルの突進者：体当たりに振り、レベルの高い戦車へ捨て身で突っこむ
 
 import { makeName, type NameOrigin } from "./names";
@@ -43,7 +43,7 @@ import {
  * - cannon：巨砲使い。装填のすんだ一発を温存し、よけきれない間合いまで詰めてから撃つ。装填中は下がる
  * - overlord：ドローン使い。群れの位置から先読みして通り抜けるように当て、はさみうちにし、近い相手には盾にする
  * - seer：読みの達人。見えなくなった相手の位置を、動きと飛んでくる弾からさかのぼって読み、画面の外へ撃ちこむ
- * - tackler：1位を狙う。全体図に出る1位の位置へどこからでも向かい、体当たりする
+ * - tackler：1位を狙う。矢印の向きを頼りにどこからでも向かい、体当たりする
  * - rammer：低レベルの突進者。体当たりに振り、自分よりずっと高いレベルの戦車へ逃げずに突っこむ
  */
 export type Style =
@@ -742,8 +742,6 @@ class Brain {
 	palUntil = 0;
 	palAnchor = false;
 	saidAt = -9999;
-	/** 全体図で前に見た1位の位置（速さを読むため） */
-	mapSeen = { x: 0, y: 0, f: -999 };
 	constructor(
 		readonly p: Persona,
 		public style: Style,
@@ -1081,7 +1079,7 @@ const sureDist = (t: Tank, e: Tank, b: Barrel, slack = 1): number => {
 	return d;
 };
 
-/** 全体図に出る1位（自分か味方なら null） */
+/** 矢印で向きが分かる1位（自分か味方なら null） */
 const leaderOf = (t: Tank, w: World): Tank | null => {
 	let best: Tank | null = null;
 	for (const o of w.tanks)
@@ -1350,7 +1348,7 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 				mx = (-(p.x - t.x) / (dd || 1)) * clamp((700 - dd) / 200, -1, 1);
 				my = (-(p.y - t.y) / (dd || 1)) * clamp((700 - dd) / 200, -1, 1);
 			} else {
-				// 見失った：最後に見た場所（タックラーは全体図の1位の点）へ行ってみる
+				// 見失った：最後に見た場所（タックラーは1位の向きの少し先）へ行ってみる
 				[mx, my] = toward(t, w, br, p.x, p.y);
 				aim(t, br, p.x, p.y);
 				fire = (P.spray || thrust) && !t.def.noGun && !big;
@@ -2080,22 +2078,18 @@ const perceive = (t: Tank, w: World, br: Brain, view: number): void => {
 		return;
 	}
 
-	// タックラー：全体図に出る1位を、どこからでも追う（見えている相手に撃たれたらそちらが先）
+	// タックラー：矢印の向きを頼りに1位を、どこからでも追う（見えている相手に撃たれたらそちらが先）
 	if (br.style === "tackler" && t.level >= 20 && hpk > P.retreat + 0.15) {
 		const L = leaderOf(t, w);
 		const busy = shooter && shooter !== L && vis.includes(shooter);
 		if (L && L.shield <= 0 && !busy) {
 			if (vis.includes(L)) engage(br, L);
 			else {
-				// 全体図の点は少しずれて見える。速さは前に見た点との差から
-				const x = L.x + noise(br.clock, t.id) * 80;
-				const y = L.y + noise(t.id, br.clock) * 80;
-				const dt = br.clock - br.mapSeen.f;
-				if (dt > 0 && dt < 60) {
-					br.vx += ((x - br.mapSeen.x) / dt - br.vx) * 0.3;
-					br.vy += ((y - br.mapSeen.y) / dt - br.vy) * 0.3;
-				}
-				br.mapSeen = { x, y, f: br.clock };
+				// 分かるのは矢印の向きだけ。その向きへ少し先まで進んでみる
+				const a =
+					Math.atan2(L.y - t.y, L.x - t.x) + noise(br.clock, t.id) * 0.15;
+				const x = t.x + Math.cos(a) * 600;
+				const y = t.y + Math.sin(a) * 600;
 				br.mode = "fight";
 				br.target = L;
 				br.lost = 1;
