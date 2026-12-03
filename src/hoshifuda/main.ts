@@ -1663,7 +1663,7 @@ const coinToss = async () => {
 	});
 	(ov.querySelector(".coin-text") as HTMLElement).innerHTML = first
 		? "あなたが <b>先攻</b>！"
-		: "あなたは <b>後攻</b>（手札+1・テンション2から）";
+		: "あなたは <b>後攻</b>（手札+2・テンション2から）";
 	await fx.wait(1300);
 	ov.innerHTML = "";
 };
