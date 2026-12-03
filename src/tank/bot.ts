@@ -706,6 +706,24 @@ class Brain {
 	kills = 0;
 	/** 倒したあと喜んで回る残りフレーム */
 	partyT = 0;
+	/** 休戦している相手と、終わる時刻。fake は近づいたら不意打ちするつもり */
+	peace = new Map<Tank, { until: number; fake: boolean }>();
+	/** 相手ごとに、もう返した合図の番号 */
+	heard = new Map<Tank, number>();
+	/** 自分から合図した相手と時刻 */
+	asked = new Map<Tank, number>();
+	/** 回っている人を見つけた（回りはじめに1回だけ合図とみなす） */
+	spinSeen = new Set<Tank>();
+	/** 返事を出すまでの残りフレームと記号 */
+	replyT = 0;
+	reply = "";
+	/** 撃たずにその場で回る残りフレーム（合図の返事） */
+	waveT = 0;
+	/** 仲よくなった味方についていく。離れる時刻 */
+	pal: Tank | null = null;
+	palUntil = 0;
+	palAnchor = false;
+	saidAt = -9999;
 	/** 全体図で前に見た1位の位置（速さを読むため） */
 	mapSeen = { x: 0, y: 0, f: -999 };
 	constructor(
@@ -1242,6 +1260,12 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 		if (P.party) br.partyT = 50 + Math.random() * 70;
 	}
 	if (br.partyT > 0) br.partyT--;
+	if (br.replyT > 0 && --br.replyT === 0) {
+		t.say(br.reply);
+		if (br.reply === "♥" && br.mode !== "fight")
+			br.waveT = 50 + Math.random() * 40;
+	}
+	if (br.waveT > 0) br.waveT--;
 
 	if (t.hp < br.lastHp - 0.5) {
 		br.hitAt = br.clock;
@@ -1689,6 +1713,16 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 		((br.partyT > 0 && br.mode !== "fight") ||
 			(P.spin && br.mode === "farm" && !br.enemies));
 	t.autoFire = t.autoSpin;
+	// 合図の返事：撃たずにその場で回ってみせる（戦いになったらやめる）
+	if (br.waveT > 0) {
+		const foe = br.swarm || br.threats.some((e) => !br.peace.has(e));
+		if (br.mode === "fight" || foe) br.waveT = 0;
+		else {
+			t.autoSpin = true;
+			t.autoFire = false;
+			t.firing = false;
+		}
+	}
 };
 
 /** 敵のドローンの群れの強さ（数が多いほど持ち主の強さに近い） */
@@ -1815,6 +1849,7 @@ const perceive = (t: Tank, w: World, br: Brain, view: number): void => {
 	if (shooter) br.grudge.set(shooter, br.clock + 300 + P.grudge * 1500);
 	for (const [e, f] of br.grudge)
 		if (e.dead || f < br.clock) br.grudge.delete(e);
+	chat(t, w, br, vis, shooter);
 
 	// 低レベルの突進者：自分よりずっと高いレベルの戦車へ、逃げずに突っこむ
 	if (br.style === "rammer") {
@@ -1915,6 +1950,12 @@ const perceive = (t: Tank, w: World, br: Brain, view: number): void => {
 		const ratio = power(e) / me;
 		const mad = (br.grudge.get(e) ?? 0) > br.clock;
 		if (meek && !mad && e !== shooter) continue;
+		// 休戦中の相手は撃たない。だますつもりなら、近づくか弱ったところを襲う
+		const pc = br.peace.get(e);
+		if (pc && e !== shooter) {
+			if (!pc.fake || (d > 380 && e.hp / e.maxHp > 0.4)) continue;
+			br.peace.delete(e);
+		}
 		if (outside(e) && e !== shooter) continue;
 		// ドローン使いの達人は強い相手にも挑む。根に持っている相手には少し無理をする
 		const brave =
@@ -2012,6 +2053,167 @@ const perceive = (t: Tank, w: World, br: Brain, view: number): void => {
 		br.shape = null;
 };
 
+/** 合図に乗る強さ（敵どうしで休戦するか） */
+const TRUST: Partial<Record<Quirk, number>> = {
+	friendly: 0.85,
+	passive: 0.7,
+	coward: 0.6,
+	farmer: 0.5,
+	explorer: 0.5,
+	afk: 0.4,
+	camper: 0.35,
+	escort: 0.3,
+	grudger: 0.25,
+	nester: 0.2,
+	longshot: 0.2,
+	spammer: 0.15,
+	vulture: 0.1,
+	rusher: 0.1,
+	berserker: 0.05,
+	bully: 0.05,
+};
+/** 合図に乗ったふりをして、あとで不意打ちする強さ */
+const LIAR: Partial<Record<Quirk, number>> = {
+	friendly: 0,
+	passive: 0.02,
+	coward: 0.05,
+	bully: 0.5,
+	vulture: 0.5,
+	rusher: 0.25,
+	berserker: 0.2,
+	grudger: 0.15,
+};
+
+/**
+ * 合図のやりとり。戦っている最中・撃たれた直後・ほかの敵がそばにいるときはかまわない
+ * （合図で動きが止まって弱くならないように）。味方には返しやすく、敵とは性格しだいで
+ * 休戦する。だますつもりの人もいる。休戦中に撃たれたら強く根に持つ
+ */
+const chat = (
+	t: Tank,
+	w: World,
+	br: Brain,
+	vis: Tank[],
+	shooter: Tank | null,
+): void => {
+	const P = br.p;
+	const Q = br.quirk;
+	if (shooter && br.peace.has(shooter)) {
+		br.peace.delete(shooter);
+		br.grudge.set(shooter, br.clock + 1200 + P.grudge * 1800);
+		say(br, "!");
+	}
+	for (const [e, p] of br.peace)
+		if (e.dead || p.until < br.clock) br.peace.delete(e);
+	for (const [e, f] of br.asked)
+		if (e.dead || br.clock - f > 600) br.asked.delete(e);
+	for (const e of br.heard.keys()) if (e.dead) br.heard.delete(e);
+	for (const e of br.spinSeen) if (e.dead || !e.autoSpin) br.spinSeen.delete(e);
+
+	const busy =
+		br.mode === "fight" ||
+		br.mode === "flee" ||
+		br.clock - br.hitAt < 300 ||
+		br.afkT > 0;
+	const near = (e: Tank) => Math.hypot(e.x - t.x, e.y - t.y);
+	for (const e of w.tanks) {
+		if (e === t || e.dead || e.npc || near(e) > 600) continue;
+		// 人が撃たずに回っていたら、合図とみなす
+		const ask = e.emoteT > 0 && e.emoteAsk && br.heard.get(e) !== e.emoteN;
+		let spin = false;
+		if (
+			!e.bot &&
+			e.autoSpin &&
+			!e.firing &&
+			!e.autoFire &&
+			!br.spinSeen.has(e)
+		) {
+			br.spinSeen.add(e);
+			spin = true;
+		}
+		// 自分の合図に返事が来た
+		const back =
+			e.emoteT > 0 &&
+			!e.emoteAsk &&
+			e.emote === "♥" &&
+			br.asked.has(e) &&
+			br.heard.get(e) !== e.emoteN;
+		if (e.emoteT > 0) br.heard.set(e, e.emoteN);
+		if (back) {
+			br.asked.delete(e);
+			if (e.team !== t.team && !busy)
+				br.peace.set(e, {
+					until: br.clock + 1800 + Math.random() * 1800,
+					fake: false,
+				});
+			continue;
+		}
+		if (!ask && !spin) continue;
+		if (busy) continue;
+		const mate = e.team === t.team;
+		if (mate) {
+			const p =
+				Q === "friendly" || Q === "escort" ? 0.9 : Q === "afk" ? 0.3 : 0.65;
+			if (Math.random() < p) {
+				say(br, "♥");
+				if (Math.random() < (Q === "escort" || Q === "friendly" ? 0.8 : 0.35)) {
+					br.pal = e;
+					br.palUntil = br.clock + 600 + Math.random() * 1200;
+				}
+			} else if (Math.random() < 0.3) say(br, "…");
+			continue;
+		}
+		const mad = (br.grudge.get(e) ?? 0) > br.clock;
+		// 達人は相手にしない。根に持っている相手には怒る
+		if (mad || br.master) {
+			if (Math.random() < 0.4) say(br, mad ? "!" : "…");
+			continue;
+		}
+		// ほかの敵がそばにいたら、それどころではない
+		if (vis.some((o) => o !== e && !br.peace.has(o) && near(o) < 700)) continue;
+		const asked = br.asked.has(e);
+		let ok = TRUST[Q] ?? 0.25;
+		if (asked) ok = Math.max(ok, 0.85);
+		if (spin) ok *= 0.6;
+		const liar = LIAR[Q] ?? 0.1;
+		const r = Math.random();
+		const until = br.clock + 1800 + Math.random() * 1800;
+		if (r < ok) {
+			say(br, "♥");
+			br.peace.set(e, { until, fake: false });
+		} else if (r < ok + (1 - ok) * liar) {
+			say(br, "♥");
+			br.peace.set(e, { until, fake: true });
+		} else if (Math.random() < 0.4) say(br, "…");
+	}
+
+	// 自分から合図する：ひまなとき、近くの気になる相手に
+	if (busy || br.mode !== "farm" || br.master || br.clock - br.saidAt < 1800)
+		return;
+	const k =
+		Q === "friendly" ? 0.04 : Q === "passive" || Q === "escort" ? 0.015 : 0.003;
+	if (Math.random() > k * (P.react / 10)) return;
+	let pick: Tank | null = null;
+	for (const e of w.tanks) {
+		if (e === t || e.dead || e.npc || e.shield > 0 || near(e) > 500) continue;
+		if (br.grudge.has(e) || br.peace.has(e)) continue;
+		if (e.team !== t.team && vis.some((o) => o !== e && near(o) < 700))
+			continue;
+		pick = e;
+		break;
+	}
+	if (!pick) return;
+	br.saidAt = br.clock;
+	br.asked.set(pick, br.clock);
+	t.say("♥", true);
+};
+/** 少し間をおいて返事をする */
+const say = (br: Brain, s: string): void => {
+	if (br.replyT > 0) return;
+	br.reply = s;
+	br.replyT = Math.round(15 + Math.random() * 30);
+};
+
 /** (A) から r の中で、壁と敵の陣地を避けた場所。なければ A そのもの */
 const spotNear = (
 	t: Tank,
@@ -2069,6 +2271,17 @@ const place = (t: Tank, w: World, br: Brain, vis: Tank[]): void => {
 		const f = vis.find((e) => !br.grudge.has(e) && e.shield <= 0);
 		br.anchor = f ? { x: f.x, y: f.y } : null;
 		br.leash = 300;
+	}
+	// 合図で仲よくなった味方には、しばらくついていく
+	const pal = br.pal;
+	if (pal && (pal.dead || br.palUntil < br.clock)) {
+		br.pal = null;
+		if (br.palAnchor) br.anchor = null;
+		br.palAnchor = false;
+	} else if (pal && (!br.anchor || br.palAnchor || Q === "escort")) {
+		br.anchor = { x: pal.x, y: pal.y };
+		br.leash = 340;
+		br.palAnchor = true;
 	}
 };
 

@@ -483,6 +483,12 @@ export class Tank extends Body {
 	repel = false;
 	autoFire = false;
 	autoSpin = false;
+	/** 頭の上に出している合図の記号と残りフレーム。ask は相手に返事を求める合図 */
+	emote = "";
+	emoteT = 0;
+	emoteAsk = false;
+	/** 合図を出した回数（CPUが同じ合図に何度も返さないため） */
+	emoteN = 0;
 	/** 出てきたときの無敵 */
 	shield = SHIELD;
 	/** 最後にダメージを受けてからのフレーム */
@@ -526,6 +532,13 @@ export class Tank extends Body {
 
 	get def(): TankDef {
 		return TANK[this.defId];
+	}
+	/** 合図を出す */
+	say(s: string, ask = false): void {
+		this.emote = s;
+		this.emoteT = 100;
+		this.emoteAsk = ask;
+		this.emoteN++;
 	}
 	/** 人でない戦車（ボス・閉じる戦車） */
 	get npc(): boolean {
@@ -1339,6 +1352,7 @@ export class World {
 			t.aimY = t.y + Math.sin(t.angle) * d;
 		} else t.angle = Math.atan2(t.aimY - t.y, t.aimX - t.x);
 
+		if (t.emoteT > 0) t.emoteT--;
 		// 回復：ふだんは少しずつ、30秒当たらないと一気に（1秒に最大体力の10%）
 		t.calm++;
 		// ボスは1秒に0.1%（原作wiki）

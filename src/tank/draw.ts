@@ -294,6 +294,34 @@ const hpBar = (
 	c.fill();
 };
 
+/** 頭の上の合図（ふきだし）。出はじめにふくらみ、終わりぎわに消える */
+const bubble = (c: CanvasRenderingContext2D, t: Tank) => {
+	const k = Math.min(1, (100 - t.emoteT) / 8, t.emoteT / 15);
+	const x = t.x + t.r * 0.9;
+	const y = t.y - t.r * (t.def.spike ? 1.5 : 1.2) - 46;
+	const r = 17 * (0.6 + 0.4 * k);
+	const a = c.globalAlpha;
+	c.globalAlpha = a * k;
+	c.fillStyle = "#fff";
+	c.strokeStyle = "#0b0e16";
+	c.lineWidth = 3;
+	c.beginPath();
+	c.arc(x, y, r, 0, Math.PI * 2);
+	c.moveTo(x - r * 0.5, y + r * 0.8);
+	c.lineTo(x - r * 0.9, y + r * 1.5);
+	c.lineTo(x - r * 0.05, y + r * 0.95);
+	c.stroke();
+	c.fill();
+	c.fillStyle =
+		t.emote === "!" ? "#e5484d" : t.emote === "♥" ? "#e05a8a" : "#333";
+	c.font = `bold ${Math.round(r * 1.2)}px system-ui, sans-serif`;
+	c.textAlign = "center";
+	c.textBaseline = "middle";
+	c.fillText(t.emote, x, y + 1);
+	c.textBaseline = "alphabetic";
+	c.globalAlpha = a;
+};
+
 export const drawWorld = (
 	c: CanvasRenderingContext2D,
 	w: World,
@@ -428,6 +456,7 @@ export const drawWorld = (
 				c.fillText(t.name, t.x, sy - 16);
 			}
 		}
+		if (t.emoteT > 0) bubble(c, t);
 		c.globalAlpha = 1;
 	}
 	drawOverlay(c, w, cam);
