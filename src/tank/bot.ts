@@ -609,9 +609,11 @@ export const TUNE = {
 	kite: 380,
 	/** ドローン使い：敵がドローン使いのときの間合い */
 	vsDrone: 560,
-	/** ドローン使い：弾を撃つ敵への間合い（敵の射程にこれを足す。上限は prefMax） */
-	prefAdd: 150,
-	prefMax: 1300,
+	/**
+	 * ドローン使い：弾を撃つ敵への間合い。遠くから送るとドローンが着く前に撃ち落とされ、
+	 * 本体も流れ弾で少しずつ削られて、長い試合で負ける
+	 */
+	vsGun: 500,
 	/** Overlord：敵が Factory のときの間合いと、子分から逃げはじめる距離 */
 	prefMinion: 1000,
 	kiteMinion: 800,
@@ -623,8 +625,11 @@ export const TUNE = {
 	wallPush: 8,
 	/** そろえたドローンで突っこみ続けるフレーム数 */
 	dive: 300,
-	/** 弾の戦車：敵のドローンがこの距離に入ったら、本体より先に撃ち落とす（0で撃たない） */
-	gunR: 450,
+	/**
+	 * 弾の戦車：敵のドローンがこの距離に入ったら、本体より先に撃ち落とす（0で撃たない）。
+	 * 遠くのドローンまで撃つと本体へ撃つ間がなくなる（子分はすぐ補われる）
+	 */
+	gunR: 250,
 };
 export type Tune = typeof TUNE;
 /** CPUごとに数字を変えるとき（tank-train） */
@@ -701,6 +706,7 @@ class Brain {
 		readonly style: Style,
 		readonly master: boolean,
 		path?: string[],
+		build?: number[],
 	) {
 		// 型によって育て方を決める（達人は決まった戦車）
 		const key = path?.join();
@@ -724,6 +730,7 @@ class Brain {
 				break;
 			}
 		}
+		if (build) this.plan = { ...this.plan, build };
 		// 先に上げる順に、1段ずつ順番に積む
 		this.seq = [];
 		for (let lv = 1; lv <= 10; lv++)
@@ -750,7 +757,7 @@ export const quirkOf = (t: Tank): Quirk | null => brains.get(t)?.quirk ?? null;
  */
 const MASTERS: Record<
 	string,
-	{ style: Style; path: string[]; legend?: boolean }
+	{ style: Style; path: string[]; legend?: boolean; build?: number[] }
 > = {
 	// レジェンドは、その戦車の FFA の世界記録を持つ人の名前（WRA の記録表。Web Archive の2022年1月の写しより）
 	αηιmαl: {
@@ -768,15 +775,19 @@ const MASTERS: Record<
 		path: ["twin", "triple", "penta"],
 		legend: true,
 	},
+	// 大砲のレジェンドは体当たりの強さと弾の速さに振る。ドローンが当たっても早く消せて、
+	// 遠くの相手にも弾が届くまでの間によけられにくい（tank-train で比べて選んだ）
 	lagbreaker: {
 		style: "cannon",
 		path: ["machine", "destroyer", "hybrid"],
 		legend: true,
+		build: [0, 0, 7, 7, 7, 5, 7, 0],
 	},
 	JASON: {
 		style: "cannon",
 		path: ["machine", "destroyer", "annihilator"],
 		legend: true,
+		build: [0, 2, 5, 7, 7, 5, 7, 0],
 	},
 	"★彡Raiden彡★": {
 		style: "cannon",
@@ -1185,7 +1196,7 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 		const q: Quirk = m ? "none" : (presetQuirk.get(t) ?? rollQuirk());
 		const p = persona(L, !!m);
 		tweak(p, q);
-		br = new Brain(p, style, !!m, m?.path);
+		br = new Brain(p, style, !!m, m?.path, m?.build);
 		br.quirk = q;
 		br.legend = !!m?.legend;
 		br.tune = presetTune.get(t) ?? TUNE;
@@ -1313,10 +1324,7 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 									? br.tune.vsDrone
 									: 560
 								: br.legend
-									? Math.min(
-											br.tune.prefMax,
-											Math.max(700, range(e) + br.tune.prefAdd),
-										)
+									? br.tune.vsGun
 									: 700;
 				// レジェンド：子分（Factory）は近くで撃たれると一気に削られるので、遠くに置く
 				const minions =
@@ -1430,9 +1438,10 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 							: droneAttack(t, e, br, w);
 				else {
 					const p = br.master ? predict(t, br) : guess(t, br, mainSpeed(t));
-					// レジェンド：ドローン使いには、近づいたドローンを先に撃ち落とす
+					// レジェンド：ドローン使いには、近づいたドローンを先に撃ち落とす。
+					// 巨砲は一発を本体に使う（ドローンは2機ほどしか落とせず、すぐ補われる）
 					const dr =
-						br.legend && e.def.drones && br.tune.gunR > 0
+						br.legend && e.def.drones && br.tune.gunR > 0 && !big
 							? nearDrone(t, w, br.tune.gunR)
 							: null;
 					if (dr) {
@@ -1444,7 +1453,12 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 						// それまでは狙いを少しずらしておき（フェイント）、撃つ直前に向ける
 						const slack =
 							(e.hp / e.maxHp < 0.4 ? 1.5 : 1) * (br.legend ? LEGEND_SLACK : 1);
-						const go = d < t.r + e.r + 150 || sureShot(t, e, big, d, slack);
+						// レジェンド：ドローン使いには、狙いが合えばすぐ本体へ撃つ。待つ間もドローンに削られ続けるうえ、
+						// 本体は弾をよけないことが多く、2発ほどで倒せる
+						const go =
+							d < t.r + e.r + 150 ||
+							sureShot(t, e, big, d, slack) ||
+							(br.legend && !!e.def.drones);
 						const a =
 							Math.atan2(p.y - t.y, p.x - t.x) + (go ? 0 : 0.45 * br.strafe);
 						const err = aim(
