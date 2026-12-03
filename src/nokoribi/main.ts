@@ -14,7 +14,7 @@ import {
 } from "./draw";
 import { ITEMS, type ItemId, levelNeed, RECIPES } from "./items";
 import { Room, SERVERS } from "./room";
-import { CYCLE, DAY, SLOTS, Surv, TOXIC, type World } from "./world";
+import { CYCLE, DAY, HOT, Surv, TOXIC, type World } from "./world";
 
 const ME_COLOR = "#c9853c";
 const SAVE_KEY = "games:nokoribi:save";
@@ -103,6 +103,7 @@ const CAUSE: Record<string, string> = {
 	radiation: "Radiation sickness",
 	wolf: "Torn apart by feral dogs",
 	boar: "Gored by a boar",
+	husk: "Dragged down by a husk",
 	spikes: "Fell on a spike trap",
 	player: "Killed",
 };
@@ -187,6 +188,17 @@ const sfx = (name: string, x: number, y: number) => {
 		case "break":
 			noise({ dur: 0.25, freq: 350, to: 120, q: 1, vol: 0.3 * v });
 			break;
+		case "reload":
+			tone({ freq: 300, to: 220, dur: 0.05, type: "square", vol: 0.08 * v });
+			noise({ dur: 0.04, freq: 2200, q: 3, vol: 0.12 * v });
+			break;
+		case "loaded":
+			noise({ dur: 0.03, freq: 3200, q: 4, vol: 0.18 * v });
+			tone({ freq: 520, dur: 0.04, type: "square", vol: 0.08 * v, at: 0.05 });
+			break;
+		case "empty":
+			tone({ freq: 1400, dur: 0.02, type: "square", vol: 0.08 });
+			break;
 		case "tick":
 			noise({ dur: 0.012, freq: 5000, q: 4, vol: 0.2 });
 			break;
@@ -207,13 +219,14 @@ const resize = () => {
 };
 addEventListener("resize", resize);
 
-const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "="];
 const hotbar = $("#hotbar");
+const bagEl = $("#bag");
+const bagGrid = bagEl.querySelector(".grid") as HTMLElement;
 const hotName = document.createElement("div");
 hotName.id = "hotbar-name";
 $("#hud").appendChild(hotName);
 const slots: HTMLButtonElement[] = [];
-for (let i = 0; i < SLOTS; i++) {
+for (let i = 0; i < HOT; i++) {
 	const b = document.createElement("button");
 	b.type = "button";
 	b.addEventListener("click", () => {
@@ -225,30 +238,80 @@ for (let i = 0; i < SLOTS; i++) {
 	hotbar.appendChild(b);
 	slots.push(b);
 }
+const bagBtn = document.createElement("button");
+bagBtn.type = "button";
+bagBtn.className = "bag-btn";
+bagBtn.addEventListener("click", () => {
+	toggleBag();
+	bagBtn.blur();
+});
+hotbar.appendChild(bagBtn);
+const toggleBag = (open = !bagEl.classList.contains("open")) => {
+	bagEl.classList.toggle("open", open);
+	hotSig = "";
+};
+/** 袋の中身：押すと、手もとの選んでいる枠と入れかえる */
+const bagSlots: HTMLButtonElement[] = [];
+const bagSlot = (i: number): HTMLButtonElement => {
+	if (bagSlots[i]) return bagSlots[i];
+	const b = document.createElement("button");
+	b.type = "button";
+	b.addEventListener("click", () => {
+		if (!me || state !== "play") return;
+		const j = HOT + i;
+		if (j >= me.inv.length) return;
+		[me.inv[me.sel], me.inv[j]] = [me.inv[j], me.inv[me.sel]];
+		me.reloadT = 0;
+		b.blur();
+	});
+	bagGrid.appendChild(b);
+	bagSlots[i] = b;
+	return b;
+};
+const fillSlot = (b: HTMLButtonElement, s: Surv["inv"][number], key = "") => {
+	b.innerHTML = key ? `<span class="k">${key}</span>` : "";
+	if (!s) return;
+	const img = document.createElement("img");
+	img.src = itemIcon(s.id);
+	img.alt = ITEMS[s.id].name;
+	b.appendChild(img);
+	const g = ITEMS[s.id].gun;
+	if (ITEMS[s.id].stack > 1 || g) {
+		const n = document.createElement("span");
+		n.className = "n";
+		n.textContent = g ? `${s.mag ?? 0}/${g.mag}` : String(s.n);
+		b.appendChild(n);
+	}
+};
 const invSig = (t: Surv) =>
-	t.inv.map((s) => (s ? `${s.id}${s.n}` : "")).join(",");
+	t.inv.map((s) => (s ? `${s.id}${s.n}.${s.mag ?? ""}` : "")).join(",");
 let hotSig = "";
 const renderHotbar = () => {
 	if (!me) return;
-	const sig = `${me.sel}|${invSig(me)}`;
+	const open = bagEl.classList.contains("open");
+	const sig = `${me.sel}|${me.reloadT > 0}|${open}|${invSig(me)}`;
 	if (sig === hotSig) return;
 	hotSig = sig;
-	me.inv.forEach((s, i) => {
+	// 背負い袋
+	const extra = me.inv.length - HOT;
+	bagBtn.textContent = extra
+		? `Bag ${me.inv.slice(HOT).filter((s) => s).length}/${extra}`
+		: "Bag";
+	bagBtn.classList.toggle("on", open);
+	bagBtn.classList.toggle("none", !extra);
+	bagEl.classList.toggle("none", !extra);
+	for (let i = 0; i < Math.max(extra, bagSlots.length); i++) {
+		const b = bagSlot(i);
+		b.hidden = i >= extra;
+		if (i < extra) fillSlot(b, me.inv[HOT + i]);
+	}
+	for (let i = 0; i < HOT; i++) {
 		const b = slots[i];
-		b.className = i === me?.sel ? "on" : "";
-		b.innerHTML = `<span class="k">${KEYS[i]}</span>`;
-		if (!s) return;
-		const img = document.createElement("img");
-		img.src = itemIcon(s.id);
-		img.alt = ITEMS[s.id].name;
-		b.appendChild(img);
-		if (ITEMS[s.id].stack > 1) {
-			const n = document.createElement("span");
-			n.className = "n";
-			n.textContent = String(s.n);
-			b.appendChild(n);
-		}
-	});
+		const s = me.inv[i];
+		b.className = i === me.sel ? "on" : "";
+		fillSlot(b, s, String(i + 1));
+		if (!s) continue;
+	}
 	const h = me.held;
 	const d = h ? ITEMS[h] : null;
 	const hint = !d
@@ -258,8 +321,10 @@ const renderHotbar = () => {
 			: d.place
 				? "click to place"
 				: d.gun
-					? `click to fire · ${me.count(d.gun.ammo)} ${ITEMS[d.gun.ammo].name.toLowerCase()}`
-					: d.heal || d.wear || d.cure
+					? me.reloadT > 0
+						? "reloading…"
+						: `${me.inv[me.sel]?.mag ?? 0}/${d.gun.mag} · ${me.count(d.gun.ammo)} ${ITEMS[d.gun.ammo].name.toLowerCase()} left${ctl.touch ? "" : " · R reload"}`
+					: d.heal || d.wear || d.cure || d.pack
 						? "click to use"
 						: "";
 	hotName.textContent = d ? d.name + (hint ? ` — ${hint}` : "") : "";
@@ -472,6 +537,7 @@ const start = () => {
 	me.score = 0;
 	me.kills = 0;
 	me.sel = 0;
+	toggleBag(false);
 	world.spawn(me);
 	cam.x = me.x;
 	cam.y = me.y;
@@ -578,7 +644,7 @@ view.addEventListener(
 	"wheel",
 	(e) => {
 		if (!me || state !== "play") return;
-		me.sel = (me.sel + (e.deltaY > 0 ? 1 : SLOTS - 1)) % SLOTS;
+		me.sel = (me.sel + (e.deltaY > 0 ? 1 : HOT - 1)) % HOT;
 	},
 	{ passive: true },
 );
@@ -594,11 +660,12 @@ const CODES = [
 	"Digit6",
 	"Digit7",
 	"Digit8",
-	"Digit9",
-	"Digit0",
-	"Minus",
-	"Equal",
 ];
+
+// Tab で袋を開く（ブラウザのフォーカス移動はさせない）
+addEventListener("keydown", (e) => {
+	if (state === "play" && e.code === "Tab") e.preventDefault();
+});
 
 const input = () => {
 	const t = me;
@@ -614,9 +681,14 @@ const input = () => {
 		const i = CODES.indexOf(h);
 		if (i >= 0) t.sel = i;
 		else if (h === "KeyQ") world.drop(t);
+		else if (h === "KeyR") t.wantReload = true;
+		else if (h === "Tab") toggleBag();
+		else if (h === "KeyC") craftEl.classList.toggle("hide");
 		else if (h === "KeyE") {
-			const f = (["steak", "can", "berry", "meat"] as const).find((id) =>
-				t.count(id),
+			// そばに袋があれば拾う。なければ食べる
+			if (world.pickUp(t)) continue;
+			const f = (["steak", "can", "berry", "meat"] as const).find(
+				(id) => t.slotOf(id) >= 0 && t.slotOf(id) < HOT,
 			);
 			if (f) {
 				t.sel = t.slotOf(f);
@@ -624,6 +696,7 @@ const input = () => {
 			}
 		}
 	}
+	t.autoPick = ctl.touch;
 	[t.mx, t.my] = ctl.moveVec();
 	const aim = ctl.aimVec();
 	if (ctl.touch) {
@@ -636,7 +709,8 @@ const input = () => {
 		t.run = ctl.down("ShiftLeft", "ShiftRight");
 	}
 	t.use = ctl.firing() || tapUse;
-	tapUse = false;
+	// 持ちかえ中や振ったあとのクリックは、使えるようになるまで覚えておく
+	if (t.cd === 0 && t.equipT === 0) tapUse = false;
 };
 
 const step = () => {

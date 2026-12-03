@@ -333,6 +333,84 @@ body.dead #hud * {
 	font-size: 9px;
 	color: var(--dim);
 }
+#hotbar .bag-btn {
+	width: auto;
+	padding: 0 10px;
+	margin-left: 6px;
+	font-size: 12px;
+	font-weight: 800;
+	color: var(--dim);
+}
+#hotbar .bag-btn.none {
+	opacity: 0.45;
+}
+#bag {
+	position: absolute;
+	left: 50%;
+	bottom: 84px;
+	transform: translateX(-50%);
+	display: none;
+	padding: 8px 10px 10px;
+	border-radius: 12px;
+	background: var(--panel);
+	border: 1px solid var(--line);
+	pointer-events: auto;
+	text-align: center;
+}
+#bag.open {
+	display: block;
+}
+#bag b {
+	display: block;
+	font-size: 13px;
+}
+#bag span {
+	display: block;
+	font-size: 11px;
+	color: var(--dim);
+	margin-bottom: 6px;
+}
+#bag.none .grid::after {
+	content: "No backpack — craft one at a workbench";
+	font-size: 12px;
+	color: var(--dim);
+}
+#bag.none > span {
+	display: none;
+}
+#bag .grid {
+	display: flex;
+	gap: 4px;
+	justify-content: center;
+}
+#bag .grid button {
+	position: relative;
+	width: 46px;
+	height: 46px;
+	padding: 0;
+	border-radius: 10px;
+	border: 2px solid var(--line);
+	background: #0004;
+}
+#bag .grid img {
+	width: 36px;
+	height: 36px;
+	display: block;
+	margin: 3px auto;
+}
+#bag .grid .n {
+	position: absolute;
+	right: 3px;
+	bottom: 0;
+	font-size: 11px;
+	font-weight: 800;
+	text-shadow: 0 1px 2px #000;
+}
+#craft.hide ul,
+#craft.hide #level,
+#craft.hide #queue {
+	display: none;
+}
 #hotbar-name {
 	position: absolute;
 	left: 50%;

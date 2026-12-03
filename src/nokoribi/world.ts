@@ -20,9 +20,14 @@ export const SNAP = 64;
 export const DAY = 60 * 60 * 4;
 export const NIGHT = 60 * 60 * 2;
 export const CYCLE = DAY + NIGHT;
-export const SLOTS = 12;
+/** 持ちものの枠（手もとの列）。背負い袋で PACK_SLOTS だけ増える */
+export const HOT = 8;
+export const PACK_SLOTS = 6;
+export const SLOTS = HOT + PACK_SLOTS;
 export const SPEED = 3.2;
 export const RUN = 1.45;
+/** 道路の幅 */
+export const ROAD_W = 110;
 /** 焚き火があたたかい距離 */
 export const WARM_R = 190;
 
@@ -104,7 +109,8 @@ export interface Ruin {
 	seed: number;
 }
 
-export type AnimalKind = "rabbit" | "boar" | "wolf";
+/** husk：夜だけ汚染地帯から出てくる、なれの果て */
+export type AnimalKind = "rabbit" | "boar" | "wolf" | "husk";
 
 export interface Animal {
 	type: "animal";
@@ -124,6 +130,8 @@ export interface Animal {
 	hurtT: number;
 	dead: boolean;
 	id: number;
+	/** 群れの番号（0は群れない） */
+	pack: number;
 }
 
 const ANIMALS: Record<
@@ -133,11 +141,14 @@ const ANIMALS: Record<
 	rabbit: { r: 12, hp: 18, speed: 3.7, dmg: 0, score: 10 },
 	boar: { r: 20, hp: 70, speed: 3.0, dmg: 12, score: 30 },
 	wolf: { r: 17, hp: 55, speed: 3.5, dmg: 10, score: 50 },
+	husk: { r: 19, hp: 140, speed: 2.3, dmg: 16, score: 80 },
 };
 
 export interface Stack {
 	id: ItemId;
 	n: number;
+	/** 銃のマガジンに残っている弾 */
+	mag?: number;
 }
 
 export interface Shot {
@@ -180,9 +191,16 @@ export class Surv {
 	warm = 100;
 	rad = 0;
 	stam = 100;
-	inv: (Stack | null)[] = new Array(SLOTS).fill(null);
+	/** 長さが今の枠の数（背負い袋で増える） */
+	inv: (Stack | null)[] = new Array(HOT).fill(null);
 	sel = 0;
 	coat = false;
+	pack = false;
+	/** 装填の残りフレーム */
+	reloadT = 0;
+	/** 持ちかえてから使えるようになるまでのフレーム */
+	equipT = 0;
+	private lastSel = 0;
 	/** 振っている残りフレーム（絵のため） */
 	swing = 0;
 	cd = 0;
@@ -210,6 +228,10 @@ export class Surv {
 	my = 0;
 	use = false;
 	run = false;
+	/** 装填したい（1フレームだけ） */
+	wantReload = false;
+	/** 落ちている袋に触れたら拾う（CPUとスマホ） */
+	autoPick = false;
 
 	constructor(
 		public name: string,
@@ -253,8 +275,8 @@ export class Surv {
 		return true;
 	}
 
-	/** 入った数を返す */
-	add(id: ItemId, n: number): number {
+	/** 入った数を返す。mag は銃のマガジンの残り */
+	add(id: ItemId, n: number, mag?: number): number {
 		const max = ITEMS[id].stack;
 		let left = n;
 		for (const s of this.inv)
@@ -264,10 +286,12 @@ export class Surv {
 				left -= k;
 				if (!left) return n;
 			}
-		for (let i = 0; i < SLOTS && left; i++)
+		for (let i = 0; i < this.inv.length && left; i++)
 			if (!this.inv[i]) {
 				const k = Math.min(left, max);
-				this.inv[i] = { id, n: k };
+				this.inv[i] = ITEMS[id].gun
+					? { id, n: k, mag: mag ?? 0 }
+					: { id, n: k };
 				left -= k;
 			}
 		return n - left;
@@ -275,7 +299,7 @@ export class Surv {
 
 	take(id: ItemId, n: number): void {
 		let left = n;
-		for (let i = SLOTS - 1; i >= 0 && left; i--) {
+		for (let i = this.inv.length - 1; i >= 0 && left; i--) {
 			const s = this.inv[i];
 			if (s?.id !== id) continue;
 			const k = Math.min(left, s.n);
@@ -292,6 +316,22 @@ export class Surv {
 	tool(): Tool {
 		const h = this.held;
 		return (h && ITEMS[h].tool) || HAND;
+	}
+
+	/** 持ちかえたか見る（持ちかえたら少し待つ・装填は取り消し） */
+	checkSwap(): void {
+		if (this.sel === this.lastSel) return;
+		this.lastSel = this.sel;
+		const g = this.held && ITEMS[this.held].gun;
+		this.equipT = g ? 22 : 8;
+		this.reloadT = 0;
+	}
+
+	/** 背負い袋を下ろして、枠をもとに戻す（死んだとき） */
+	resetBag(): void {
+		this.inv = new Array(HOT).fill(null);
+		this.pack = false;
+		this.sel = Math.min(this.sel, HOT - 1);
 	}
 }
 
@@ -406,6 +446,8 @@ export class World {
 	builds: Build[] = [];
 	readonly buildGrid = new Grid<Build>();
 	readonly ruins: Ruin[] = [];
+	/** 道路（折れ線。たてかよこの線だけ） */
+	readonly roads: { x: number; y: number }[][] = [];
 	/** 箱が出る場所。壊されると、しばらくしてまた出る */
 	private crates: { x: number; y: number; b: Build | null; at: number }[] = [];
 	survs: Surv[] = [];
@@ -430,132 +472,313 @@ export class World {
 					vnoise(px / 240, py / 240, seed + 3) * 0.35;
 				const m = vnoise(px / 800 + 50, py / 800 + 50, seed + 7);
 				const tx = vnoise(px / 600 + 90, py / 600 + 90, seed + 11);
+				// まん中ほど汚染がひどい
+				const mid = 1 - Math.hypot(px, py) / HALF;
 				let b = PLAIN;
-				if (py + (e - 0.5) * 1400 < -1700) b = ASH;
-				else if (tx > 0.66) b = TOXIC;
+				if (py + (e - 0.5) * 1400 < -1900) b = ASH;
+				else if (tx * 0.6 + mid * 0.75 > 0.78) b = TOXIC;
 				else if (e > 0.6) b = ROCK;
 				else if (m > 0.5) b = WOODS;
 				this.biome[cy * CELLS + cx] = b;
-				for (const [kind, p] of DENSITY[b]) {
-					if (Math.random() >= p) continue;
-					const def = NODES[kind];
-					const x = px + (Math.random() - 0.5) * (CELL - 10);
-					const y = py + (Math.random() - 0.5) * (CELL - 10);
-					if (Math.abs(x) > HALF - 40 || Math.abs(y) > HALF - 40) continue;
-					if (
-						this.nodeGrid
-							.near(x, y, 90)
-							.some((o) => Math.hypot(o.x - x, o.y - y) < o.r + def.r + 46)
-					)
-						continue;
-					const n: Node = {
-						type: "node",
-						kind,
-						x,
-						y,
-						r: def.r,
-						stock: def.max,
-						regenT: 0,
-						shake: 0,
-						seed: Math.random(),
-					};
-					this.nodes.push(n);
-					this.nodeGrid.add(n);
-				}
 			}
+		this.makeRoads();
 		this.makeRuins();
+		this.makeNodes();
 	}
 
-	/** 廃墟の建物と、外に落ちている箱 */
+	/** まん中からの近さ（0＝ふち、1＝まん中）。まん中ほど危なくて、いいものが出る */
+	mid(x: number, y: number): number {
+		return Math.max(0, 1 - Math.hypot(x, y) / HALF);
+	}
+
+	/** 道路：たてよこに折れながら、端から端までのびる */
+	private makeRoads(): void {
+		const R = (lo: number, hi: number) => lo + Math.random() * (hi - lo);
+		const road = (horiz: boolean, at: number) => {
+			const pts: { x: number; y: number }[] = [];
+			let u = -HALF;
+			let v = snap(at);
+			pts.push(horiz ? { x: u, y: v } : { x: v, y: u });
+			while (u < HALF) {
+				u = Math.min(HALF, snap(u + R(700, 1500)));
+				pts.push(horiz ? { x: u, y: v } : { x: v, y: u });
+				if (u >= HALF) break;
+				const nv = snap(
+					Math.max(-HALF + 500, Math.min(HALF - 500, v + R(-700, 700))),
+				);
+				if (Math.abs(nv - v) < 200) continue;
+				v = nv;
+				pts.push(horiz ? { x: u, y: v } : { x: v, y: u });
+			}
+			this.roads.push(pts);
+		};
+		road(true, R(-1500, -600));
+		road(true, R(600, 1500));
+		road(false, R(-1500, -500));
+		road(false, R(500, 1500));
+		if (Math.random() < 0.6) road(Math.random() < 0.5, R(-200, 200));
+	}
+
+	/** 道路からの近さ。pad だけ広く見る */
+	onRoad(x: number, y: number, pad = 0): boolean {
+		const half = ROAD_W / 2 + pad;
+		for (const r of this.roads)
+			for (let i = 1; i < r.length; i++) {
+				const a = r[i - 1];
+				const b = r[i];
+				if (
+					x > Math.min(a.x, b.x) - half &&
+					x < Math.max(a.x, b.x) + half &&
+					y > Math.min(a.y, b.y) - half &&
+					y < Math.max(a.y, b.y) + half
+				)
+					return true;
+			}
+		return false;
+	}
+
+	/** 道路の上の場所を、いくつかランダムに */
+	private roadSegs(): {
+		a: { x: number; y: number };
+		b: { x: number; y: number };
+	}[] {
+		const out: {
+			a: { x: number; y: number };
+			b: { x: number; y: number };
+		}[] = [];
+		for (const r of this.roads)
+			for (let i = 1; i < r.length; i++) {
+				const a = r[i - 1];
+				const b = r[i];
+				if (Math.hypot(b.x - a.x, b.y - a.y) > 700) out.push({ a, b });
+			}
+		return out;
+	}
+
+	/** 資源は、同じものがかたまって生える */
+	private makeNodes(): void {
+		const CLUSTER: Record<NodeKind, [number, number, number]> = {
+			// [少ない数, 多い数, 広がり]
+			tree: [3, 8, 190],
+			pine: [3, 7, 170],
+			rock: [2, 4, 130],
+			ore: [1, 3, 110],
+			sulfur: [2, 3, 110],
+			bush: [2, 4, 120],
+			reed: [3, 6, 100],
+		};
+		const put = (kind: NodeKind, x: number, y: number, gap = 26): boolean => {
+			const def = NODES[kind];
+			if (Math.abs(x) > HALF - 40 || Math.abs(y) > HALF - 40) return false;
+			if (this.ruinAt(x, y, 50) || this.onRoad(x, y, def.r)) return false;
+			if (
+				this.nodeGrid
+					.near(x, y, 90)
+					.some((o) => Math.hypot(o.x - x, o.y - y) < o.r + def.r + gap)
+			)
+				return false;
+			this.tmpB.length = 0;
+			if (
+				this.buildGrid
+					.near(x, y, 90, this.tmpB)
+					.some((o) => Math.hypot(o.x - x, o.y - y) < o.r + def.r + 10)
+			)
+				return false;
+			const n: Node = {
+				type: "node",
+				kind,
+				x,
+				y,
+				r: def.r,
+				stock: def.max,
+				regenT: 0,
+				shake: 0,
+				seed: Math.random(),
+			};
+			this.nodes.push(n);
+			this.nodeGrid.add(n);
+			return true;
+		};
+		for (let cy = 0; cy < CELLS; cy++)
+			for (let cx = 0; cx < CELLS; cx++) {
+				const px = cx * CELL - HALF + CELL / 2;
+				const py = cy * CELL - HALF + CELL / 2;
+				const b = this.biome[cy * CELLS + cx];
+				for (const [kind, p] of DENSITY[b]) {
+					const [lo, hi, spread] = CLUSTER[kind];
+					if (Math.random() >= p / ((lo + hi) / 2)) continue;
+					const k = lo + Math.floor(Math.random() * (hi - lo + 1));
+					for (let j = 0, got = 0; j < k * 4 && got < k; j++) {
+						const a = Math.random() * 6.2832;
+						const d = Math.sqrt(Math.random()) * spread;
+						if (put(kind, px + Math.cos(a) * d, py + Math.sin(a) * d)) got++;
+					}
+				}
+			}
+		// 道ばたの車の残骸（くず鉄）
+		for (const { a, b } of this.roadSegs()) {
+			const len = Math.hypot(b.x - a.x, b.y - a.y);
+			for (let u = 200; u < len - 200; u += 350 + Math.random() * 400) {
+				const k = u / len;
+				const side = Math.random() < 0.5 ? -1 : 1;
+				const off = ROAD_W / 2 + 45;
+				const x = a.x + (b.x - a.x) * k + (a.y === b.y ? 0 : side * off);
+				const y = a.y + (b.y - a.y) * k + (a.y === b.y ? side * off : 0);
+				put("ore", x, y, 10);
+			}
+		}
+	}
+
+	/** 廃墟を1つ建てる。face の向きの壁に、かならず入口をあける */
+	private addRuin(
+		x0: number,
+		y0: number,
+		cw: number,
+		ch: number,
+		face: [number, number] | null,
+	): boolean {
+		const x1 = x0 + cw * SNAP;
+		const y1 = y0 + ch * SNAP;
+		if (Math.abs(x0) > HALF - 150 || Math.abs(x1) > HALF - 150) return false;
+		if (Math.abs(y0) > HALF - 150 || Math.abs(y1) > HALF - 150) return false;
+		if (
+			this.ruins.some(
+				(r) =>
+					x0 < r.x1 + 70 && x1 > r.x0 - 70 && y0 < r.y1 + 70 && y1 > r.y0 - 70,
+			)
+		)
+			return false;
+		for (let x = x0 + 10; x < x1; x += 40)
+			for (let y = y0 + 10; y < y1; y += 40)
+				if (this.onRoad(x, y, 10)) return false;
+		const ruin: Ruin = { x0, y0, x1, y1, doors: [], seed: Math.random() };
+		const edge: { x: number; y: number; ox: number; oy: number }[] = [];
+		for (let cx = 0; cx < cw; cx++)
+			for (let cy = 0; cy < ch; cy++) {
+				const side =
+					cy === 0
+						? [0, -1]
+						: cy === ch - 1
+							? [0, 1]
+							: cx === 0
+								? [-1, 0]
+								: cx === cw - 1
+									? [1, 0]
+									: null;
+				if (!side) continue;
+				const corner =
+					(cx === 0 || cx === cw - 1) && (cy === 0 || cy === ch - 1);
+				edge.push({
+					x: x0 + cx * SNAP + SNAP / 2,
+					y: y0 + cy * SNAP + SNAP / 2,
+					ox: corner ? 0 : side[0],
+					oy: corner ? 0 : side[1],
+				});
+			}
+		const open = edge.filter((e) => e.ox || e.oy);
+		const front = face
+			? open.filter((e) => e.ox === face[0] && e.oy === face[1])
+			: [];
+		const pick = (list: typeof open) => {
+			const d = list[Math.floor(Math.random() * list.length)];
+			if (!d || ruin.doors.some((o) => Math.hypot(o.x - d.x, o.y - d.y) < 100))
+				return;
+			ruin.doors.push({
+				x: d.x,
+				y: d.y,
+				ox: d.x + d.ox * 62,
+				oy: d.y + d.oy * 62,
+			});
+		};
+		if (front.length) pick(front);
+		if (!ruin.doors.length || Math.random() < 0.4) pick(open);
+		for (const e of edge) {
+			if (ruin.doors.some((d) => d.x === e.x && d.y === e.y)) continue;
+			const b = this.place("swall", e.x, e.y, null);
+			b.ruin = true;
+			b.hp = b.max = 2500;
+		}
+		// まん中に近いほど、箱が多い
+		const mid = this.mid((x0 + x1) / 2, (y0 + y1) / 2);
+		const nc = 1 + Math.floor(Math.random() * (1.6 + mid * 3));
+		for (let k = 0; k < nc; k++) {
+			const x =
+				x0 + (1 + Math.floor(Math.random() * (cw - 2))) * SNAP + SNAP / 2;
+			const y =
+				y0 + (1 + Math.floor(Math.random() * (ch - 2))) * SNAP + SNAP / 2;
+			if (this.crates.some((c) => c.x === x && c.y === y)) continue;
+			if (ruin.doors.some((d) => Math.hypot(d.x - x, d.y - y) < 70)) continue;
+			this.crates.push({ x, y, b: this.place("crate", x, y, null), at: 0 });
+		}
+		this.ruins.push(ruin);
+		return true;
+	}
+
+	/** 町：道路ぞいに廃墟が並ぶ。ほかに、ぽつんと建つ廃墟と、外の箱 */
 	private makeRuins(): void {
-		for (let i = 0; i < 600 && this.ruins.length < 26; i++) {
+		const segs = this.roadSegs();
+		let towns = 0;
+		for (let i = 0; i < 60 && towns < 7 && segs.length; i++) {
+			const { a, b } = segs[Math.floor(Math.random() * segs.length)];
+			const horiz = a.y === b.y;
+			const len = Math.hypot(b.x - a.x, b.y - a.y);
+			const k = 0.2 + Math.random() * 0.6;
+			const cx = a.x + (b.x - a.x) * k;
+			const cy = a.y + (b.y - a.y) * k;
+			if (
+				this.ruins.some(
+					(r) =>
+						Math.hypot((r.x0 + r.x1) / 2 - cx, (r.y0 + r.y1) / 2 - cy) < 900,
+				)
+			)
+				continue;
+			if (this.biomeAt(cx, cy) === ASH) continue;
+			const n = 3 + Math.floor(Math.random() * 3);
+			let made = 0;
+			for (const side of [-1, 1])
+				for (let j = 0; j < n; j++) {
+					const cw = 3 + Math.floor(Math.random() * 3);
+					const ch = 3 + Math.floor(Math.random() * 2);
+					const along = (j - (n - 1) / 2) * 400 + (Math.random() - 0.5) * 60;
+					if (Math.abs(along) > len / 2) continue;
+					const gap = ROAD_W / 2 + 30 + Math.random() * 40;
+					let x0: number;
+					let y0: number;
+					if (horiz) {
+						x0 = snap(cx + along) - SNAP / 2 - Math.floor(cw / 2) * SNAP;
+						y0 =
+							side < 0
+								? snap(cy - gap - ch * SNAP) - SNAP / 2
+								: snap(cy + gap) - SNAP / 2 + SNAP;
+					} else {
+						y0 = snap(cy + along) - SNAP / 2 - Math.floor(ch / 2) * SNAP;
+						x0 =
+							side < 0
+								? snap(cx - gap - cw * SNAP) - SNAP / 2
+								: snap(cx + gap) - SNAP / 2 + SNAP;
+					}
+					const face: [number, number] = horiz ? [0, -side] : [-side, 0];
+					if (this.addRuin(x0, y0, cw, ch, face)) made++;
+				}
+			if (made) towns++;
+		}
+		for (let i = 0; i < 300 && this.ruins.length < 46; i++) {
 			const cw = 4 + Math.floor(Math.random() * 3);
 			const ch = 3 + Math.floor(Math.random() * 3);
 			const x0 =
 				Math.floor(((Math.random() * 2 - 1) * (HALF - 500)) / SNAP) * SNAP;
 			const y0 =
 				Math.floor(((Math.random() * 2 - 1) * (HALF - 500)) / SNAP) * SNAP;
-			const x1 = x0 + cw * SNAP;
-			const y1 = y0 + ch * SNAP;
-			if (this.biomeAt((x0 + x1) / 2, (y0 + y1) / 2) === ASH) continue;
-			if (
-				this.ruins.some(
-					(r) =>
-						x0 < r.x1 + 260 &&
-						x1 > r.x0 - 260 &&
-						y0 < r.y1 + 260 &&
-						y1 > r.y0 - 260,
-				)
-			)
+			if (this.biomeAt(x0, y0) === ASH) continue;
+			if (this.ruins.some((r) => Math.hypot(r.x0 - x0, r.y0 - y0) < 700))
 				continue;
-			// 敷地の資源をどける
-			const gone = this.nodes.filter(
-				(n) => n.x > x0 - 60 && n.x < x1 + 60 && n.y > y0 - 60 && n.y < y1 + 60,
-			);
-			for (const n of gone) this.nodeGrid.remove(n);
-			if (gone.length) this.nodes = this.nodes.filter((n) => !gone.includes(n));
-			const ruin: Ruin = { x0, y0, x1, y1, doors: [], seed: Math.random() };
-			// まわりの壁。入口を1〜2か所あける
-			const edge: { x: number; y: number; ox: number; oy: number }[] = [];
-			for (let cx = 0; cx < cw; cx++)
-				for (let cy = 0; cy < ch; cy++) {
-					const side =
-						cy === 0
-							? [0, -1]
-							: cy === ch - 1
-								? [0, 1]
-								: cx === 0
-									? [-1, 0]
-									: cx === cw - 1
-										? [1, 0]
-										: null;
-					if (!side) continue;
-					const corner =
-						(cx === 0 || cx === cw - 1) && (cy === 0 || cy === ch - 1);
-					edge.push({
-						x: x0 + cx * SNAP + SNAP / 2,
-						y: y0 + cy * SNAP + SNAP / 2,
-						ox: corner ? 0 : side[0],
-						oy: corner ? 0 : side[1],
-					});
-				}
-			const open = edge.filter((e) => e.ox || e.oy);
-			const nd = 1 + Math.floor(Math.random() * 2);
-			for (let k = 0; k < nd; k++) {
-				const d = open[Math.floor(Math.random() * open.length)];
-				if (ruin.doors.some((o) => Math.hypot(o.x - d.x, o.y - d.y) < 100))
-					continue;
-				ruin.doors.push({
-					x: d.x,
-					y: d.y,
-					ox: d.x + d.ox * 62,
-					oy: d.y + d.oy * 62,
-				});
-			}
-			for (const e of edge) {
-				if (ruin.doors.some((d) => d.x === e.x && d.y === e.y)) continue;
-				const b = this.place("swall", e.x, e.y, null);
-				b.ruin = true;
-				b.hp = b.max = 2500;
-			}
-			const nc = 1 + Math.floor(Math.random() * 3);
-			for (let k = 0; k < nc; k++) {
-				const x =
-					x0 + (1 + Math.floor(Math.random() * (cw - 2))) * SNAP + SNAP / 2;
-				const y =
-					y0 + (1 + Math.floor(Math.random() * (ch - 2))) * SNAP + SNAP / 2;
-				if (this.crates.some((c) => c.x === x && c.y === y)) continue;
-				// 入口のすぐ内側はあけておく
-				if (ruin.doors.some((d) => Math.hypot(d.x - x, d.y - y) < 70)) continue;
-				this.crates.push({ x, y, b: this.place("crate", x, y, null), at: 0 });
-			}
-			this.ruins.push(ruin);
+			this.addRuin(x0, y0, cw, ch, null);
 		}
 		// 外に落ちている箱（汚染地帯に多い）
-		for (let i = 0; i < 400 && this.crates.length < 95; i++) {
+		for (let i = 0; i < 400 && this.crates.length < 130; i++) {
 			const x = snap((Math.random() * 2 - 1) * (HALF - 200));
 			const y = snap((Math.random() * 2 - 1) * (HALF - 200));
-			if (this.biomeAt(x, y) !== TOXIC && Math.random() < 0.8) continue;
+			if (this.biomeAt(x, y) !== TOXIC && Math.random() < 0.85) continue;
 			if (this.ruinAt(x, y, 80) || !this.canPlace("crate", x, y)) continue;
 			this.crates.push({ x, y, b: this.place("crate", x, y, null), at: 0 });
 		}
@@ -791,8 +1014,10 @@ export class World {
 		t.cause = cause;
 		const items = t.inv.filter((s): s is Stack => !!s);
 		if (t.coat) items.push({ id: "coat", n: 1 });
-		t.inv = new Array(SLOTS).fill(null);
+		if (t.pack) items.push({ id: "pack", n: 1 });
+		t.resetBag();
 		t.coat = false;
+		t.reloadT = 0;
 		t.queue = [];
 		this.dropBag(t.x, t.y, items);
 		const killer =
@@ -810,6 +1035,17 @@ export class World {
 		if (by && a.kind !== "rabbit") {
 			a.target = by;
 			a.angryT = 600;
+			// 群れの仲間もいっしょに怒る
+			if (a.pack)
+				for (const o of this.animals)
+					if (
+						o.pack === a.pack &&
+						!o.dead &&
+						Math.hypot(o.x - a.x, o.y - a.y) < 600
+					) {
+						o.target = by;
+						o.angryT = 600;
+					}
 		}
 		if (a.hp > 0) return;
 		a.dead = true;
@@ -822,10 +1058,15 @@ export class World {
 							["meat", 3],
 							["hide", 1],
 						]
-					: [
-							["meat", 2],
-							["hide", 2],
-						];
+					: a.kind === "husk"
+						? [
+								["ore", 3],
+								["fiber", 2],
+							]
+						: [
+								["meat", 2],
+								["hide", 2],
+							];
 		const left: Stack[] = [];
 		for (const [id, n] of loot) {
 			const got = by.add(id, n);
@@ -844,7 +1085,7 @@ export class World {
 		if (by) this.ev.sfx?.("break", b.x, b.y);
 		if (b.kind !== "crate") return;
 		// 箱の中身
-		const rich = this.biomeAt(b.x, b.y) === TOXIC || !!this.ruinAt(b.x, b.y);
+		const rich = this.biomeAt(b.x, b.y) === TOXIC || this.mid(b.x, b.y) > 0.45;
 		const items: Stack[] = [];
 		const total = LOOT.reduce((a, l) => a + l[3], 0);
 		for (let k = rich ? 3 : 2; k > 0; k--) {
@@ -866,6 +1107,60 @@ export class World {
 	removeBuild(b: Build): void {
 		b.dead = true;
 		this.buildGrid.remove(b);
+	}
+
+	/** 手の銃に弾をこめはじめる。こめられないときは false */
+	reload(t: Surv): boolean {
+		const st = t.inv[t.sel];
+		const g = st && ITEMS[st.id].gun;
+		if (!st || !g || t.dead || t.reloadT > 0 || t.equipT > 0) return false;
+		if ((st.mag ?? 0) >= g.mag || !t.count(g.ammo)) return false;
+		t.reloadT = g.reload;
+		this.ev.sfx?.("reload", t.x, t.y);
+		return true;
+	}
+
+	/** 装填が終わった */
+	private loaded(t: Surv): void {
+		const st = t.inv[t.sel];
+		const g = st && ITEMS[st.id].gun;
+		if (!st || !g) return;
+		const n = Math.min(g.mag - (st.mag ?? 0), t.count(g.ammo));
+		t.take(g.ammo, n);
+		st.mag = (st.mag ?? 0) + n;
+		this.ev.sfx?.("loaded", t.x, t.y);
+	}
+
+	/** 手の届く、いちばん近い袋 */
+	bagNear(t: Surv, d = 70): Bag | null {
+		let best: Bag | null = null;
+		let bd = d;
+		for (const g of this.bags) {
+			const k = Math.hypot(g.x - t.x, g.y - t.y);
+			if (k < bd && g.items.length) {
+				bd = k;
+				best = g;
+			}
+		}
+		return best;
+	}
+
+	/** 袋の中身を拾う。何か拾えたら true */
+	pickUp(t: Surv, g: Bag | null = this.bagNear(t)): boolean {
+		if (!g || t.dead) return false;
+		let any = false;
+		for (const it of g.items) {
+			// 銃は弾の残りもいっしょに
+			const got = t.add(it.id, it.n, it.mag);
+			if (!got) continue;
+			any = true;
+			it.n -= got;
+			this.say(t, g.x, g.y - 20, `+${got} ${ITEMS[it.id].name}`);
+		}
+		g.items = g.items.filter((it) => it.n > 0);
+		if (any && t === this.me) this.ev.sfx?.("place", g.x, g.y);
+		else if (!any) this.say(t, g.x, g.y - 20, "Bag is full", "#ffb0a0");
+		return any;
 	}
 
 	/** 手のものを使う */
@@ -897,6 +1192,16 @@ export class World {
 				this.ev.sfx?.("eat", t.x, t.y);
 				return;
 			}
+			if (def.pack) {
+				if (t.pack) return;
+				t.pack = true;
+				t.take(st.id, 1);
+				for (let i = 0; i < PACK_SLOTS; i++) t.inv.push(null);
+				t.cd = 20;
+				this.say(t, t.x, t.y - 40, `+${PACK_SLOTS} slots`, "#ffe9a8");
+				this.ev.sfx?.("craft", t.x, t.y);
+				return;
+			}
 			if (def.wear) {
 				if (t.coat) return;
 				t.coat = true;
@@ -920,20 +1225,27 @@ export class World {
 			}
 			if (def.gun) {
 				const g = def.gun;
-				if (!t.count(g.ammo)) {
-					this.say(
-						t,
-						t.x,
-						t.y - 40,
-						`No ${ITEMS[g.ammo].name.toLowerCase()}`,
-						"#ffb0a0",
-					);
-					t.cd = 30;
+				if (t.reloadT > 0) return;
+				if (!st.mag) {
+					if (!this.reload(t)) {
+						this.say(
+							t,
+							t.x,
+							t.y - 40,
+							`No ${ITEMS[g.ammo].name.toLowerCase()}`,
+							"#ffb0a0",
+						);
+						this.ev.sfx?.("empty", t.x, t.y);
+						t.cd = 30;
+					}
 					return;
 				}
-				t.take(g.ammo, 1);
+				st.mag--;
 				t.cd = g.cd;
 				t.swing = 6;
+				// 反動：少し後ろへ押される
+				t.vx -= Math.cos(t.ang) * g.kick;
+				t.vy -= Math.sin(t.ang) * g.kick;
 				const bullet = g.ammo === "ammo";
 				for (let i = 0; i < g.pellets; i++) {
 					const a = t.ang + (Math.random() - 0.5) * 2 * g.spread;
@@ -954,6 +1266,8 @@ export class World {
 					t.x,
 					t.y,
 				);
+				// 撃ちきったら、そのまま装填に入る
+				if (!st.mag) this.reload(t);
 				return;
 			}
 		}
@@ -1117,8 +1431,9 @@ export class World {
 			sp *= RUN;
 			t.stam = Math.max(0, t.stam - 0.45);
 		} else if (!t.run || l < 0.3) t.stam = Math.min(100, t.stam + 0.22);
-		t.vx += (mx * sp - t.vx) * 0.22;
-		t.vy += (my * sp - t.vy) * 0.22;
+		// すぐ動いてすぐ止まる（すべらない）
+		t.vx += (mx * sp - t.vx) * 0.5;
+		t.vy += (my * sp - t.vy) * 0.5;
 		t.x += t.vx;
 		t.y += t.vy;
 		this.collide(t, t);
@@ -1160,11 +1475,16 @@ export class World {
 			}
 		}
 
+		t.checkSwap();
+		if (t.equipT > 0) t.equipT--;
+		if (t.wantReload) this.reload(t);
+		t.wantReload = false;
+		if (t.reloadT > 0 && --t.reloadT === 0) this.loaded(t);
 		if (t.cd > 0) t.cd--;
 		if (t.swing > 0) t.swing--;
 		if (t.safe > 0) t.safe--;
 		if (t.hurtT > 0) t.hurtT--;
-		if (t.use && t.cd === 0 && !t.dead) {
+		if (t.use && t.cd === 0 && t.equipT === 0 && !t.dead) {
 			t.safe = 0;
 			this.act(t);
 		}
@@ -1181,8 +1501,35 @@ export class World {
 		if ((this.frame + a.id * 7) % 15 === 0) {
 			// 考える
 			if (a.target && (a.target.dead || a.target.gone)) a.target = null;
-			if (a.kind === "wolf") {
+			if (a.kind === "husk") {
+				// 火もこわがらず、近い人へゆっくり向かってくる
+				if (!a.target || Math.hypot(a.target.x - a.x, a.target.y - a.y) > 800) {
+					a.target = null;
+					let bd = 420;
+					for (const s of this.survs) {
+						if (s.dead || s.safe > 0) continue;
+						const d = Math.hypot(s.x - a.x, s.y - a.y);
+						if (d < bd) {
+							bd = d;
+							a.target = s;
+						}
+					}
+				}
+			} else if (a.kind === "wolf") {
 				const range = 280 + this.dark() * 140;
+				// 仲間が追っている人を追う
+				if (!a.target && a.pack)
+					for (const o of this.animals)
+						if (
+							o !== a &&
+							o.pack === a.pack &&
+							o.target &&
+							!o.dead &&
+							Math.hypot(o.x - a.x, o.y - a.y) < 700
+						) {
+							a.target = o.target;
+							break;
+						}
 				if (!a.target) {
 					let bd = range;
 					for (const s of this.survs) {
@@ -1207,11 +1554,20 @@ export class World {
 					if (!s.dead && Math.hypot(s.x - a.x, s.y - a.y) < 190) a.target = s;
 			}
 			if (Math.random() < 0.06 || Math.hypot(a.wx - a.x, a.wy - a.y) < 20) {
-				a.wx = a.x + (Math.random() - 0.5) * 500;
-				a.wy = a.y + (Math.random() - 0.5) * 500;
+				// 群れは先頭のまわりを歩く
+				const lead = a.pack
+					? this.animals.find((o) => o.pack === a.pack && !o.dead)
+					: null;
+				const ox = lead && lead !== a ? lead.x : a.x;
+				const oy = lead && lead !== a ? lead.y : a.y;
+				const r = lead && lead !== a ? 160 : 500;
+				a.wx = ox + (Math.random() - 0.5) * r;
+				a.wy = oy + (Math.random() - 0.5) * r;
 			}
 		}
 		const g = a.target;
+		// 野犬は夜に速く、強くなる
+		const nightK = a.kind === "wolf" ? this.dark() : 0;
 		if (g) {
 			if (a.kind === "rabbit") {
 				tx = a.x * 2 - g.x;
@@ -1220,10 +1576,10 @@ export class World {
 			} else {
 				tx = g.x;
 				ty = g.y;
-				sp = def.speed;
+				sp = def.speed * (1 + nightK * 0.15);
 				if (a.cd === 0 && Math.hypot(g.x - a.x, g.y - a.y) < a.r + g.r + 8) {
-					a.cd = 50;
-					this.hurt(g, def.dmg, null, a.kind);
+					a.cd = a.kind === "husk" ? 70 : 50;
+					this.hurt(g, def.dmg * (1 + nightK * 0.5), null, a.kind);
 					if (g === this.me) this.ev.sfx?.("bite", g.x, g.y);
 				}
 			}
@@ -1237,6 +1593,8 @@ export class World {
 				sp = def.speed;
 			}
 		}
+		// なれの果ては日に当たると崩れていく
+		if (a.kind === "husk" && this.dark() < 0.3) this.hitAnimal(a, 0.5, null);
 		const dx = tx - a.x;
 		const dy = ty - a.y;
 		const d = Math.hypot(dx, dy);
@@ -1253,43 +1611,73 @@ export class World {
 		this.collide(a, null);
 	}
 
+	private newAnimal(kind: AnimalKind, x: number, y: number, pack = 0): void {
+		const def = ANIMALS[kind];
+		this.animals.push({
+			type: "animal",
+			kind,
+			x,
+			y,
+			vx: 0,
+			vy: 0,
+			ang: Math.random() * 6.28,
+			r: def.r,
+			hp: def.hp,
+			cd: 0,
+			target: null,
+			angryT: 0,
+			wx: x,
+			wy: y,
+			hurtT: 0,
+			dead: false,
+			id: this.nextId++,
+			pack,
+		});
+	}
+
 	private spawnAnimals(): void {
-		const n = { rabbit: 0, boar: 0, wolf: 0 };
+		const n = { rabbit: 0, boar: 0, wolf: 0, husk: 0 };
 		for (const a of this.animals) n[a.kind]++;
 		const night = this.night;
-		const cap = { rabbit: 40, boar: 22, wolf: night ? 34 : 14 };
-		for (const kind of ["rabbit", "boar", "wolf"] as const) {
+		const cap = {
+			rabbit: 36,
+			boar: 18,
+			wolf: night ? 36 : 14,
+			husk: night ? 16 : 0,
+		};
+		for (const kind of ["rabbit", "boar", "wolf", "husk"] as const) {
 			if (n[kind] >= cap[kind]) continue;
 			const x = (Math.random() * 2 - 1) * (HALF - 100);
 			const y = (Math.random() * 2 - 1) * (HALF - 100);
 			const b = this.biomeAt(x, y);
-			if (kind !== "wolf" && b !== PLAIN && b !== WOODS) continue;
-			// 野犬は昼は汚染地帯と灰の原に、夜はどこにでも出る
+			// うさぎは野原、いのししは林、野犬は昼は汚染地帯と灰の原・夜はどこでも
+			if (kind === "rabbit" && b !== PLAIN && b !== WOODS) continue;
+			if (
+				kind === "boar" &&
+				b !== WOODS &&
+				!(b === PLAIN && Math.random() < 0.3)
+			)
+				continue;
 			if (kind === "wolf" && !night && b !== ASH && b !== TOXIC) continue;
+			if (kind === "husk" && b !== TOXIC && this.mid(x, y) < 0.4) continue;
 			if (!this.free(x, y, 24) || this.ruinAt(x, y, 30)) continue;
 			if (this.survs.some((s) => Math.hypot(s.x - x, s.y - y) < 800)) continue;
-			const def = ANIMALS[kind];
-			this.animals.push({
-				type: "animal",
-				kind,
-				x,
-				y,
-				vx: 0,
-				vy: 0,
-				ang: Math.random() * 6.28,
-				r: def.r,
-				hp: def.hp,
-				cd: 0,
-				target: null,
-				angryT: 0,
-				wx: x,
-				wy: y,
-				hurtT: 0,
-				dead: false,
-				id: this.nextId++,
-			});
+			const size =
+				kind === "wolf"
+					? 3 + Math.floor(Math.random() * 2)
+					: kind === "rabbit"
+						? 1 + Math.floor(Math.random() * 3)
+						: kind === "husk"
+							? 1 + Math.floor(Math.random() * 2)
+							: 1;
+			const pack = kind === "wolf" ? this.nextId++ : 0;
+			for (let i = 0; i < size; i++) {
+				const px = x + (Math.random() - 0.5) * 120;
+				const py = y + (Math.random() - 0.5) * 120;
+				if (this.free(px, py, 20)) this.newAnimal(kind, px, py, pack);
+			}
 		}
-		// 朝になったら、よぶんな野犬は人目のないところで消えていく
+		// 朝になったら、よぶんな野犬は人目のないところで群れごと消えていく
 		if (!night && n.wolf > cap.wolf) {
 			const a = this.animals.find(
 				(o) =>
@@ -1297,7 +1685,10 @@ export class World {
 					!o.target &&
 					!this.survs.some((s) => Math.hypot(s.x - o.x, s.y - o.y) < 800),
 			);
-			if (a) a.dead = true;
+			if (a)
+				for (const o of this.animals)
+					if (o === a || (a.pack && o.pack === a.pack && !o.target))
+						o.dead = true;
 		}
 	}
 
@@ -1433,18 +1824,13 @@ export class World {
 		// 落ちている袋
 		for (const g of this.bags) {
 			g.life--;
-			for (const s of this.survs) {
-				if (s.dead || Math.hypot(s.x - g.x, s.y - g.y) > 34) continue;
-				for (const it of g.items) {
-					const got = s.add(it.id, it.n);
-					it.n -= got;
-					if (got) {
-						this.say(s, g.x, g.y - 20, `+${got} ${ITEMS[it.id].name}`);
-						if (s === this.me) this.ev.sfx?.("place", g.x, g.y);
-					}
+			// 人は E で拾う。CPUとスマホは触れたら拾う
+			if (f % 10 === 0)
+				for (const s of this.survs) {
+					if (s.dead || (!s.bot && !s.autoPick)) continue;
+					if (Math.hypot(s.x - g.x, s.y - g.y) > 34) continue;
+					if (s.inv.some((o) => !o)) this.pickUp(s, g);
 				}
-				g.items = g.items.filter((it) => it.n > 0);
-			}
 			if (!g.items.length) g.life = 0;
 		}
 		this.bags = this.bags.filter((g) => g.life > 0);

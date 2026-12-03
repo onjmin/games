@@ -43,6 +43,7 @@ export type ItemId =
 	| "shotgun"
 	| "rifle"
 	| "coat"
+	| "pack"
 	| PlaceKind;
 
 export interface Tool {
@@ -68,6 +69,12 @@ export interface Gun {
 	/** 弾が飛ぶフレーム */
 	life: number;
 	ammo: ItemId;
+	/** マガジンに入る数 */
+	mag: number;
+	/** 装填にかかるフレーム */
+	reload: number;
+	/** 撃ったときに後ろへ押される強さ */
+	kick: number;
 }
 
 export interface ItemDef {
@@ -84,6 +91,8 @@ export interface ItemDef {
 	cure?: number;
 	place?: PlaceKind;
 	wear?: boolean;
+	/** 背負うと持ちものの枠が増える */
+	pack?: boolean;
 }
 
 export const HAND: Tool = {
@@ -152,6 +161,9 @@ export const ITEMS: Record<ItemId, ItemDef> = {
 			pellets: 1,
 			life: 46,
 			ammo: "arrow",
+			mag: 1,
+			reload: 34,
+			kick: 0,
 		},
 	},
 	iaxe: {
@@ -184,6 +196,9 @@ export const ITEMS: Record<ItemId, ItemDef> = {
 			pellets: 1,
 			life: 22,
 			ammo: "ammo",
+			mag: 8,
+			reload: 75,
+			kick: 0.8,
 		},
 	},
 	shotgun: {
@@ -198,6 +213,9 @@ export const ITEMS: Record<ItemId, ItemDef> = {
 			pellets: 6,
 			life: 13,
 			ammo: "ammo",
+			mag: 2,
+			reload: 100,
+			kick: 3,
 		},
 	},
 	rifle: {
@@ -212,9 +230,13 @@ export const ITEMS: Record<ItemId, ItemDef> = {
 			pellets: 1,
 			life: 26,
 			ammo: "ammo",
+			mag: 5,
+			reload: 140,
+			kick: 1.8,
 		},
 	},
 	coat: { name: "Padded Jacket", stack: 1, color: "#6f7a5a", wear: true },
+	pack: { name: "Backpack", stack: 1, color: "#6b6248", pack: true },
 	fire: { name: "Campfire", stack: 10, color: "#ff9a3c", place: "fire" },
 	bench: { name: "Workbench", stack: 5, color: "#a67c52", place: "bench" },
 	furnace: { name: "Smelter", stack: 5, color: "#7d8794", place: "furnace" },
@@ -263,6 +285,7 @@ export const RECIPES: Recipe[] = [
 	rc("door", 1, { wood: 20 }, "bench", 10, 3, 0),
 	rc("bed", 1, { wood: 20, fiber: 10, hide: 2 }, "bench", 60, 6, 1),
 	rc("coat", 1, { hide: 4, fiber: 8 }, "bench", 60, 6, 1),
+	rc("pack", 1, { hide: 3, fiber: 12 }, "bench", 60, 6, 1),
 	rc("spike", 1, { wood: 20, stone: 10 }, "bench", 12, 3, 1),
 	rc("bow", 1, { wood: 25, fiber: 8 }, "bench", 50, 5, 1),
 	rc("arrow", 5, { wood: 5, stone: 3 }, "bench", 5, 2, 0),
@@ -316,6 +339,7 @@ export const LOOT: [ItemId, number, number, number][] = [
 	["powder", 2, 5, 2],
 	["iron", 2, 4, 2],
 	["pistol", 1, 1, 0.3],
+	["pack", 1, 1, 0.4],
 ];
 
 /** レベルL になるのに要るスコア */

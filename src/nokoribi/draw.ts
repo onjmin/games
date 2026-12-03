@@ -9,6 +9,7 @@ import {
 	HALF,
 	NODES,
 	type Node,
+	ROAD_W,
 	type Ruin,
 	SNAP,
 	type Surv,
@@ -328,6 +329,17 @@ export const drawItem = (c: C2, id: ItemId, s: number): void => {
 			c.fillStyle = "#c9443c";
 			c.fillRect(-s * 0.05, -s * 0.16, s * 0.1, s * 0.32);
 			c.fillRect(-s * 0.16, -s * 0.05, s * 0.32, s * 0.1);
+			break;
+		case "pack":
+			c.beginPath();
+			c.roundRect(-s * 0.3, -s * 0.34, s * 0.6, s * 0.7, s * 0.14);
+			fillLine(c, col, s);
+			c.beginPath();
+			c.roundRect(-s * 0.2, s * 0.02, s * 0.4, s * 0.24, s * 0.06);
+			fillLine(c, shade(col, -0.2), s);
+			c.beginPath();
+			c.roundRect(-s * 0.3, -s * 0.34, s * 0.6, s * 0.2, s * 0.1);
+			fillLine(c, shade(col, 0.15), s);
 			break;
 		case "coat":
 			poly(
@@ -845,6 +857,30 @@ const drawAnimal = (c: C2, a: Animal, dark: number) => {
 		c.fill();
 		circle(c, 20, 5, 2);
 		c.fill();
+	} else if (a.kind === "husk") {
+		// なれの果て：前かがみで腕をのばした人影
+		const sway = Math.sin(a.id + a.x * 0.05) * 3;
+		c.fillStyle = col ?? "#7c8a5c";
+		for (const sy of [-1, 1]) {
+			c.beginPath();
+			c.ellipse(16, sy * (12 + sway * sy * 0.3), 9, 4, sy * 0.25, 0, 6.2832);
+			c.fill();
+			c.stroke();
+		}
+		c.beginPath();
+		c.ellipse(-2, 0, 15, 19, 0, 0, 6.2832);
+		c.fillStyle = col ?? "#5d6848";
+		c.fill();
+		c.stroke();
+		circle(c, 6, 0, 10);
+		c.fillStyle = col ?? "#94a070";
+		c.fill();
+		c.stroke();
+		c.fillStyle = "#d8ff6a";
+		circle(c, 11, -4, 2);
+		c.fill();
+		circle(c, 11, 4, 2);
+		c.fill();
 	} else {
 		// 野犬
 		c.beginPath();
@@ -890,10 +926,11 @@ const drawSurv = (c: C2, t: Surv, f: number, me: Surv | null) => {
 	const gun = !!def?.gun && held !== "bow";
 	const sw = t.swing > 0 && !gun ? Math.sin((t.swing / 12) * Math.PI) : 0;
 	const kick = t.swing > 0 && gun ? t.swing : 0;
-	// 背負い袋
+	// 背中：背負い袋か、丸めた寝ござ
 	c.beginPath();
-	c.roundRect(-26, -12, 13, 24, 5);
-	c.fillStyle = "#5a5448";
+	if (t.pack) c.roundRect(-30, -15, 17, 30, 6);
+	else c.roundRect(-24, -10, 9, 20, 4);
+	c.fillStyle = t.pack ? "#6b6248" : "#8a7d62";
 	c.fill();
 	c.stroke();
 	if (gun && held) {
@@ -975,7 +1012,81 @@ const drawSurv = (c: C2, t: Surv, f: number, me: Surv | null) => {
 	c.fillStyle = t === me ? "#ffe9a8" : "#fff";
 	c.fillText(t.name, 0, -t.r - 12);
 	if (t.hp < 100 && t !== me) bar(c, 0, t.r + 8, 36, t.hp / 100, "#9ad06a");
+	// 装填中：まわりに輪がたまっていく
+	const g = held && ITEMS[held].gun;
+	if (t.reloadT > 0 && g) {
+		const k = 1 - t.reloadT / g.reload;
+		c.lineCap = "round";
+		c.lineWidth = 4;
+		c.strokeStyle = "#00000070";
+		c.beginPath();
+		c.arc(0, 0, t.r + 14, 0, 6.2832);
+		c.stroke();
+		c.strokeStyle = "#ffe9a8";
+		c.beginPath();
+		c.arc(0, 0, t.r + 14, -Math.PI / 2, -Math.PI / 2 + k * 6.2832);
+		c.stroke();
+	}
 	c.restore();
+};
+
+/** 道路：ひび割れたアスファルトと、消えかけた白線 */
+const drawRoads = (
+	c: C2,
+	w: World,
+	x0: number,
+	y0: number,
+	x1: number,
+	y1: number,
+) => {
+	const h = ROAD_W / 2;
+	for (const r of w.roads)
+		for (let i = 1; i < r.length; i++) {
+			const a = r[i - 1];
+			const b = r[i];
+			const rx0 = Math.min(a.x, b.x) - h;
+			const ry0 = Math.min(a.y, b.y) - h;
+			const rx1 = Math.max(a.x, b.x) + h;
+			const ry1 = Math.max(a.y, b.y) + h;
+			if (rx1 < x0 || rx0 > x1 || ry1 < y0 || ry0 > y1) continue;
+			c.fillStyle = "#5a5852";
+			c.fillRect(rx0, ry0, rx1 - rx0, ry1 - ry0);
+		}
+	c.strokeStyle = "#d8d2b866";
+	c.lineWidth = 4;
+	c.setLineDash([36, 44]);
+	for (const r of w.roads) {
+		c.beginPath();
+		c.moveTo(r[0].x, r[0].y);
+		for (const p of r) c.lineTo(p.x, p.y);
+		c.stroke();
+	}
+	c.setLineDash([]);
+	// ひび
+	c.strokeStyle = "#3e3d3a";
+	c.lineWidth = 2;
+	for (const r of w.roads)
+		for (let i = 1; i < r.length; i++) {
+			const a = r[i - 1];
+			const b = r[i];
+			const len = Math.hypot(b.x - a.x, b.y - a.y);
+			for (let u = 60; u < len; u += 170) {
+				const k = u / len;
+				const x = a.x + (b.x - a.x) * k;
+				const y = a.y + (b.y - a.y) * k;
+				if (x < x0 - 60 || x > x1 + 60 || y < y0 - 60 || y > y1 + 60) continue;
+				const q = ((x * 31 + y * 17) % 97) / 97;
+				const off = (q - 0.5) * ROAD_W * 0.7;
+				const px = a.y === b.y ? x : x + off;
+				const py = a.y === b.y ? y + off : y;
+				c.beginPath();
+				c.moveTo(px - 14, py - 6 * q);
+				c.lineTo(px - 2, py + 5);
+				c.lineTo(px + 12 * q, py - 4);
+				c.lineTo(px + 18, py + 3 * q);
+				c.stroke();
+			}
+		}
 };
 
 // ───────── 全体 ─────────
@@ -1048,6 +1159,7 @@ export const drawWorld = (
 	c.strokeStyle = "#262420";
 	c.lineWidth = 8;
 	c.strokeRect(-HALF, -HALF, HALF * 2, HALF * 2);
+	drawRoads(c, w, x0, y0, x1, y1);
 
 	const ruins = w.ruins.filter(
 		(r) => r.x1 > x0 - 20 && r.x0 < x1 + 20 && r.y1 > y0 - 20 && r.y0 < y1 + 20,
@@ -1079,6 +1191,15 @@ export const drawWorld = (
 		c.fillStyle = "#5f5a44";
 		c.fill();
 		c.stroke();
+		if (me && !me.dead && !me.autoPick && w.bagNear(me) === g) {
+			c.font = "800 13px 'M PLUS Rounded 1c', system-ui, sans-serif";
+			c.textAlign = "center";
+			c.lineWidth = 3.5;
+			c.strokeStyle = "#000000b0";
+			c.strokeText("E  pick up", 0, -22);
+			c.fillStyle = "#ffe9a8";
+			c.fillText("E  pick up", 0, -22);
+		}
 		c.restore();
 	}
 	if (ghost) {
@@ -1229,9 +1350,17 @@ export const drawMinimap = (c: C2, w: World, me: Surv | null): void => {
 				m.fillStyle = GROUND[w.biome[y * CELLS + x]];
 				m.fillRect(x * 2, y * 2, 2, 2);
 			}
+		const k = (CELLS * 2) / (HALF * 2);
+		// 道路
+		m.strokeStyle = "#55534e";
+		m.lineWidth = Math.max(2, ROAD_W * k);
+		for (const r of w.roads) {
+			m.beginPath();
+			for (const p of r) m.lineTo((p.x + HALF) * k, (p.y + HALF) * k);
+			m.stroke();
+		}
 		// 廃墟
 		m.fillStyle = "#3e4246";
-		const k = (CELLS * 2) / (HALF * 2);
 		for (const r of w.ruins)
 			m.fillRect(
 				(r.x0 + HALF) * k,

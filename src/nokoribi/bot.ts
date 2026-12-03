@@ -19,6 +19,7 @@ import {
 	type Build,
 	type Node,
 	type NodeKind,
+	PACK_SLOTS,
 	type Surv,
 	snap,
 	type Target,
@@ -175,7 +176,7 @@ const gunSlot = (t: Surv): number => {
 	let bv = 0;
 	t.inv.forEach((s, i) => {
 		const g = s && ITEMS[s.id].gun;
-		if (!g || !t.count(g.ammo)) return;
+		if (!g || !(s.mag || t.count(g.ammo))) return;
 		const v = power(s.id);
 		if (v > bv) {
 			bv = v;
@@ -426,17 +427,6 @@ const progress = (w: World, t: Surv, b: Brain): Act => {
 		ids.some((i) => t.count(i) + t.pending(i) > 0);
 	if (b.bench?.dead) b.bench = null;
 	if (b.furnace?.dead) b.furnace = null;
-	const free = t.inv.filter((s) => !s).length;
-	if (free < 2) {
-		// いらなくなったものを捨てる
-		if (t.count("iaxe") && t.count("axe")) t.take("axe", 1);
-		else if (t.count("ipick") && t.count("pick")) t.take("pick", 1);
-		else if (t.count("sword") && t.count("spear")) t.take("spear", 1);
-		else if (gunSlot(t) >= 0 && t.count("bow")) t.take("bow", 1);
-		else if (t.count("meat") && !findFire(w, t, 600)) t.take("meat", 99);
-		else if (t.count("berry") && t.count("can")) t.take("berry", 99);
-		else if (t.count("sulfur") && b.skill < 2) t.take("sulfur", 99);
-	}
 	const go = (id: ItemId): Act => make(w, t, b, R(id)) ?? { k: "stay" };
 	const home = b.home ?? t;
 	/** 手にある建てものを拠点に置く */
@@ -482,6 +472,7 @@ const progress = (w: World, t: Surv, b: Brain): Act => {
 		return go("bed");
 	}
 	if (!t.coat && !t.count("coat")) return go("coat");
+	if (!t.pack && !t.count("pack") && b.skill > 0) return go("pack");
 	const wantWalls = b.skill === 2 ? 8 : 4;
 	if (b.walls < wantWalls) {
 		if (t.count("wall")) {
@@ -514,8 +505,39 @@ const progress = (w: World, t: Surv, b: Brain): Act => {
 	return idle(w, t, b);
 };
 
+/** 持ちものがいっぱいなら、いらないものから捨てる */
+const tidy = (w: World, t: Surv, b: Brain): void => {
+	if (t.inv.filter((s) => !s).length >= 2) return;
+	const gun = gunSlot(t) >= 0 || t.count("pistol") > 0;
+	const drop: [ItemId, boolean][] = [
+		["axe", t.count("iaxe") > 0],
+		["pick", t.count("ipick") > 0],
+		["spear", t.count("sword") > 0],
+		["bow", gun],
+		["meat", !findFire(w, t, 600)],
+		["berry", t.count("can") > 0],
+		["sulfur", b.skill < 2 || !b.furnace],
+		["powder", !gun && b.skill < 2],
+		["ammo", !gun],
+		["parts", b.skill < 1 || !b.bench],
+		["pills", t.count("pills") > 3 || t.rad < 10],
+		["ore", !b.furnace],
+		["iron", !b.bench],
+		["hide", t.coat && t.pack],
+		["fiber", true],
+		["stone", t.count("stone") > 40],
+		["arrow", !t.count("bow")],
+	];
+	for (const [id, ok] of drop)
+		if (ok && t.count(id)) {
+			t.take(id, 999);
+			return;
+		}
+};
+
 const decide = (w: World, t: Surv, b: Brain): Act => {
 	const f = w.frame;
+	tidy(w, t, b);
 	// 逃げている途中は逃げきる
 	if (b.act.k === "flee" && f < b.act.until) return b.act;
 	// 長くたどりつけないものはあきらめる
@@ -597,6 +619,7 @@ const decide = (w: World, t: Surv, b: Brain): Act => {
 		if (id && useItem(t, b, id)) return b.act;
 	}
 	if (t.count("coat") && !t.coat && useItem(t, b, "coat")) return b.act;
+	if (t.count("pack") && !t.pack && useItem(t, b, "pack")) return b.act;
 	if (t.count("meat") && !t.pending("steak") && w.nearBuild(t.x, t.y, "fire"))
 		w.craft(t, R("steak"));
 
@@ -697,6 +720,11 @@ const route = (
 };
 
 export const botThink = (w: World, t: Surv, b: Brain): void => {
+	think(w, t, b);
+	topUp(t);
+};
+
+const think = (w: World, t: Surv, b: Brain): void => {
 	t.use = false;
 	t.run = false;
 	t.mx = t.my = 0;
@@ -742,7 +770,8 @@ export const botThink = (w: World, t: Surv, b: Brain): void => {
 		t.ang = Math.atan2(g.y - t.y, g.x - t.x) + (living ? b.aim : 0);
 		const h = t.held;
 		const gun = h && living ? ITEMS[h].gun : undefined;
-		const armed = gun && t.count(gun.ammo) > 0;
+		const armed =
+			gun && ((t.inv[t.sel]?.mag ?? 0) > 0 || t.count(gun.ammo) > 0);
 		const reach = armed
 			? Math.min(360, gun.speed * gun.life * 0.6)
 			: t.tool().reach - 8;
@@ -789,6 +818,13 @@ export const botThink = (w: World, t: Surv, b: Brain): void => {
 	if (a.k !== "use") t.ang = ang;
 };
 
+/** 撃っていないあいだに、手の銃に弾をこめておく */
+const topUp = (t: Surv): void => {
+	const st = t.inv[t.sel];
+	const g = st && ITEMS[st.id].gun;
+	if (g && !t.use && (st.mag ?? 0) < g.mag) t.wantReload = true;
+};
+
 /** 長く続いているサーバーらしく、育ったCPUに道具と拠点を持たせる（lv は0〜1） */
 export const seedBot = (w: World, t: Surv, b: Brain, lv: number): void => {
 	t.score = Math.floor(lv * lv * 4000 + Math.random() * 100);
@@ -814,7 +850,9 @@ export const seedBot = (w: World, t: Surv, b: Brain, lv: number): void => {
 	t.add("spear", 1);
 	t.add("stone", 10 + Math.floor(Math.random() * 20));
 	if (lv < 0.55 || b.skill === 0 || !b.home) return;
-	know("bed", "coat", "wall");
+	know("bed", "coat", "wall", "pack");
+	t.pack = true;
+	for (let i = 0; i < PACK_SLOTS; i++) t.inv.push(null);
 	botPlace(w, t, "bed", b.home.x, b.home.y);
 	t.add("bandage", 2);
 	t.coat = true;
@@ -830,7 +868,7 @@ export const seedBot = (w: World, t: Surv, b: Brain, lv: number): void => {
 	t.take("spear", 1);
 	if (lv < 0.88) return;
 	know("pistol");
-	t.add("pistol", 1);
+	t.add("pistol", 1, 8);
 	t.add("ammo", 18);
 	if (b.skill < 2) return;
 	know("iaxe", "powder");
