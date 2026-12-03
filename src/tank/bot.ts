@@ -993,10 +993,16 @@ const sureShot = (
 	return side < hit * slack;
 };
 
+/**
+ * レジェンドの巨砲は、よけきれない距離の2.5倍の遠さから撃つ。
+ * 弾の戦車は600〜900の間合いを保つので、よけきれない距離まで待つと一発も撃てずに削られる
+ */
+const LEGEND_SLACK = 2.5;
+
 /** 巨砲がよけきれない、いちばん遠い距離 */
-const sureDist = (t: Tank, e: Tank, b: Barrel): number => {
+const sureDist = (t: Tank, e: Tank, b: Barrel, slack = 1): number => {
 	let d = t.r + e.r + 60;
-	while (d < 1400 && sureShot(t, e, b, d + 20)) d += 20;
+	while (d < 1400 && sureShot(t, e, b, d + 20, slack)) d += 20;
 	return d;
 };
 
@@ -1292,7 +1298,7 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 				pref *= 0.85 + 0.3 * (1 - hpk);
 				if (big) {
 					// 巨砲：撃てるときは、よけきれない間合いまで詰める。装填中は下がって待つ
-					const sd = sureDist(t, e, big);
+					const sd = sureDist(t, e, big, br.legend ? LEGEND_SLACK : 1);
 					pref = ready
 						? Math.max(t.r + e.r + 110, sd * 0.9)
 						: Math.max(pref, sd + 280);
@@ -1436,7 +1442,8 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 					} else if (big && ready) {
 						// 温存した一発は、よけきれないとき・詰められたとき・弱った相手にだけ撃つ。
 						// それまでは狙いを少しずらしておき（フェイント）、撃つ直前に向ける
-						const slack = e.hp / e.maxHp < 0.4 ? 1.5 : 1;
+						const slack =
+							(e.hp / e.maxHp < 0.4 ? 1.5 : 1) * (br.legend ? LEGEND_SLACK : 1);
 						const go = d < t.r + e.r + 150 || sureShot(t, e, big, d, slack);
 						const a =
 							Math.atan2(p.y - t.y, p.x - t.x) + (go ? 0 : 0.45 * br.strafe);
