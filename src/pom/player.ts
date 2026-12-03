@@ -1608,7 +1608,7 @@ export class Player {
 				if (got.length) {
 					this.vy = -4.4;
 					this.endAct();
-					se.cutter();
+					se.slash();
 				}
 				break;
 			}
@@ -2025,7 +2025,7 @@ export class Player {
 			this.smashFront(w, "stone", 9);
 			if (this.onGround && this.roll % 8 === 0) {
 				w.dust(this.cx - this.dir * 5, this.bottom);
-				se.gallop();
+				se.roll();
 			}
 		} else this.vx *= this.onGround ? 0.7 : 0.96;
 		this.rollAng += this.vx / 6;
@@ -2062,7 +2062,7 @@ export class Player {
 		w.add(this.boomerang);
 		this.throwT = 12;
 		if (opt.big) se.slashBig();
-		se.cutter();
+		else se.cutter();
 	}
 
 	/** おの投げ（戻ってくるまで次は投げられない） */

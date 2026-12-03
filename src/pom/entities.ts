@@ -2523,7 +2523,7 @@ export class Boomerang extends Entity {
 		} else this.vy *= 0.96;
 		this.x += this.vx;
 		this.y += this.vy;
-		if (this.t % 8 === 0) se.cutter();
+		if (this.t % 12 === 6 && w.onScreen(this)) se.cutterSpin();
 		// 大きいブーメランは相手が入れ替わればまた切る
 		if (this.big && this.t % 16 === 0) this.hitOnce.clear();
 		strike(w, this, this.big ? 3 : 2, this.hitOnce);

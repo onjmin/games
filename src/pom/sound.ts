@@ -86,15 +86,15 @@ const LOUD: Record<string, Loud> = {
 	VaBXqn: [-8, 0.1, 0], // 命中
 	J9caUS: [-9, -0.5, 0], // 破裂
 	CiuSo7: [-7.7, -4.1, 0], // [マリオRPG]回復
+	s098YP: [-20.1, -0.4, 0], // [Minecraft]石2
 	HDbV5i: [-22.3, -13.3, 0], // fire
-	DjRPXS: [-3.1, 1.9, 0], // ビーム斬撃音
+	BQhjMK: [-9, 0, 0], // 空振り
 	"8x4RbZ": [-18.1, -4.5, 0], // 東方 グレイズ音
 	jArwmv: [-7.8, 2.7, 0], // マリオ3-ﾎﾟｺｯ
 	rlDCFo: [-17, -10.6, 0], // [マリオRPG]いいもの
 	jVZwZE: [-11.6, 0, 10], // [ツクール]場所移動
 	"7zYdm0": [-3.3, 1.8, 10], // [ツクール]モンスター3
 	XD1bxE: [-16.3, -12, 0], // ズシン
-	BQhjMK: [-9, 0, 0], // 空振り
 	"3xdWAT": [-12.6, -7.8, 0], // [ﾄﾞﾗｸｴ3]会心の一撃
 	C9sS47: [-16.8, -9.6, 0], // ドルアーガ/miss
 	"3Y1WDA": [-12.4, -3.9, 0], // tada
@@ -112,7 +112,6 @@ const LOUD: Record<string, Loud> = {
 	QSRAPG: [-21.8, -13.3, 0], // ice storm
 	NBsz1M: [-15.4, -0.9, 50], // [マリオRPG]甲羅キック
 	R7Ve5N: [-12.3, 0.6, 0], // [Minecraft]ガラス1
-	s098YP: [-20.1, -0.4, 0], // [Minecraft]石2
 	YQ0ESD: [-17.6, -0.6, 0], // [Minecraft]落下(大)
 	URALPB: [-5, 0.5, 0], // 魔界村-鎧装着
 	M7xnmE: [-11.8, -1.9, 0], // [マリオRPG]ハンマー
@@ -211,14 +210,29 @@ export const se = {
 		jingle(["e5", "g5", "c6"], 0.07, { type: "triangle", vol: 0.25 }),
 	),
 	land: def("PUMNHM", "move", () => noise({ dur: 0.06, freq: 300, vol: 0.1 })),
+	/** 石になって転がる（ごろごろ） */
+	roll: def(
+		"s098YP",
+		"move",
+		() => noise({ dur: 0.08, freq: 400, to: 200, q: 1, vol: 0.12 }),
+		{ gap: 0.2 },
+	),
 	fire: def(
 		"HDbV5i",
 		"loop",
 		() => noise({ dur: 0.2, freq: 500, to: 260, q: 0.7, vol: 0.18 }),
 		{ gap: 0.3 },
 	),
-	cutter: def("DjRPXS", "battle", () =>
-		tone({ freq: 1400, to: 700, dur: 0.15, type: "triangle", vol: 0.18 }),
+	/** ブーメランを投げる（短く空を切る音） */
+	cutter: def("BQhjMK", "field", () =>
+		noise({ dur: 0.1, freq: 1800, to: 3200, q: 1.4, vol: 0.12 }),
+	),
+	/** ブーメランが飛んでいる間の回る音（小さく、間をあける） */
+	cutterSpin: def(
+		"Cz7Sg7",
+		"loop",
+		() => noise({ dur: 0.06, freq: 1600, to: 2400, q: 2, vol: 0.05 }),
+		{ gap: 0.2 },
 	),
 	spark: def("8x4RbZ", "loop", () => {
 		noise({ dur: 0.08, freq: 4000, q: 3, vol: 0.1 });
