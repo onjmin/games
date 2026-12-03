@@ -39,40 +39,47 @@ const ME_COLOR = "#4fd8b8";
 const SAVE_KEY = "games:tank:save";
 /**
  * サーバー（地域）。地域ごとにCPUの数と腕前の割合（Casual・Skilled・Expert）、
- * どこの人が多いか（names）が違う。近い地域の人ほど多い。画面には地域の名前と人数（自分を入れた数）を出し、腕前は見せない
+ * どこの人が多いか（names）が違う。近い地域の人ほど多い。画面には地域の名前と人数（自分を入れた数）を出し、腕前は見せない。
+ * bots は夕方ごろの人数。じっさいの人数はその地域の時刻（tz）で増えたり減ったりする（crowd）
  */
 const SERVERS: {
 	name: string;
+	tz: string;
 	bots: number;
 	skill: [number, number, number];
 	names: Partial<Record<NameOrigin, number>>;
 }[] = [
 	{
 		name: "Singapore",
+		tz: "Asia/Singapore",
 		bots: 60,
 		skill: [0.15, 0.45, 0.4],
 		names: { any: 3, jp: 3, asia: 3, au: 0.5, us: 0.3 },
 	},
 	{
 		name: "Atlanta",
+		tz: "America/New_York",
 		bots: 80,
 		skill: [0.4, 0.4, 0.2],
 		names: { any: 4, us: 5, br: 0.8, eu: 0.5, jp: 0.2 },
 	},
 	{
 		name: "Frankfurt",
+		tz: "Europe/Berlin",
 		bots: 35,
 		skill: [0.05, 0.3, 0.65],
 		names: { any: 4, eu: 5, us: 0.5, br: 0.2 },
 	},
 	{
 		name: "São Paulo",
+		tz: "America/Sao_Paulo",
 		bots: 45,
 		skill: [0.7, 0.25, 0.05],
 		names: { any: 3, br: 6, us: 0.6, eu: 0.2 },
 	},
 	{
 		name: "Sydney",
+		tz: "Australia/Sydney",
 		bots: 20,
 		skill: [0.8, 0.2, 0],
 		names: { any: 4, au: 5, asia: 1, jp: 0.5 },
@@ -237,24 +244,63 @@ addEventListener("resize", resize);
 resize();
 
 /**
- * 地域ごとのいまのCPUの数。設定の数を中心に、半分から1.5倍のあいだをゆっくり上下する。
+ * 現地の時刻ごとの人の多さ（夕方の人数を1とする）。0時から1時間ずつ。
+ * 夜がいちばん多く、明け方はほとんどいない。朝から昼は学校や仕事で少なめ
+ */
+const CROWD = [
+	0.85, 0.65, 0.45, 0.3, 0.22, 0.2, 0.25, 0.35, 0.45, 0.5, 0.55, 0.6, 0.7, 0.7,
+	0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.3, 1.2, 1.05,
+];
+/** 現地の時刻（0〜24の小数）と、休みの日か */
+const localTime = (tz: string, now = new Date()) => {
+	const p = Object.fromEntries(
+		new Intl.DateTimeFormat("en-US", {
+			timeZone: tz,
+			hour: "numeric",
+			minute: "numeric",
+			weekday: "short",
+			hourCycle: "h23",
+		})
+			.formatToParts(now)
+			.map((v) => [v.type, v.value]),
+	);
+	return {
+		h: (Number(p.hour) % 24) + Number(p.minute) / 60,
+		off: p.weekday === "Sat" || p.weekday === "Sun",
+	};
+};
+/** その地域のいまの人の多さ。休みの日は昼も多い */
+const crowd = (tz: string) => {
+	const { h, off } = localTime(tz);
+	const i = Math.floor(h);
+	const c = CROWD[i] + (CROWD[(i + 1) % 24] - CROWD[i]) * (h - i);
+	return off && h >= 9 && h < 18 ? c * 1.35 : c;
+};
+/** その地域のいまの人数のめやす */
+const popAim = (v: (typeof SERVERS)[number]) =>
+	Math.max(2, Math.round(v.bots * crowd(v.tz)));
+
+/**
+ * 地域ごとのいまのCPUの数。めやす（popAim）を中心に、8割から1.2倍のあいだをゆっくり上下する。
  * 減るときは、遠くにいるCPUが抜けていく
  */
 const pops = new Map(
 	SERVERS.map((v) => [
 		v.name,
-		Math.max(1, Math.round(v.bots * (0.75 + Math.random() * 0.5))),
+		Math.max(1, Math.round(popAim(v) * (0.9 + Math.random() * 0.2))),
 	]),
 );
 const driftPops = () => {
 	for (const v of SERVERS) {
-		const p = pops.get(v.name) ?? v.bots;
-		const lo = Math.max(1, Math.round(v.bots * 0.5));
-		const hi = Math.max(lo + 1, Math.round(v.bots * 1.5));
-		// 設定の数から離れるほど、戻る向きに動きやすい
-		const up = 0.5 + ((v.bots - p) / v.bots) * 0.6;
+		const aim = popAim(v);
+		const p = pops.get(v.name) ?? aim;
+		const lo = Math.max(1, Math.round(aim * 0.8));
+		const hi = Math.max(lo + 1, Math.round(aim * 1.2));
+		// めやすから離れるほど、戻る向きに動きやすい
+		const up = 0.5 + ((aim - p) / aim) * 0.6;
 		const n = p + (Math.random() < up ? 1 : -1);
-		pops.set(v.name, Math.max(lo, Math.min(hi, n)));
+		// 時刻が進んでめやすが大きく動いたときは、1つずつ寄せていく
+		pops.set(v.name, n < lo ? p + 1 : n > hi ? p - 1 : n);
 	}
 	renderServers?.();
 };
