@@ -1,10 +1,21 @@
-// モードごとのきまり（原作wiki）。Battle Royale と Sandbox。
+// モードごとのきまり。Shuffle（このゲームのオリジナル）と Sandbox（原作wiki）。
 // 戦場（world.ts）が毎フレーム呼ぶ。
 
 import { MAX_LEVEL } from "./stats";
+import { TANK, TANKS, TIER_LEVEL } from "./tanks";
 import { HALF, type Mode, type Tank, type World } from "./world";
 
-const MIN = 60 * 60;
+/** Shuffle：戦車が入れ替わる間かく */
+export const SHUFFLE_EVERY = 30 * 60;
+/** Shuffle：次の戦車を前もって見せる長さ */
+const SHUFFLE_WARN = 5 * 60;
+
+/** レベルで選べるいちばん上の段 */
+const topTier = (level: number): number => {
+	let k = 0;
+	for (let i = 0; i < TIER_LEVEL.length; i++) if (level >= TIER_LEVEL[i]) k = i;
+	return k;
+};
 
 export class Rules {
 	readonly mode: Mode;
@@ -12,12 +23,8 @@ export class Rules {
 	xpMul = 1;
 	/** 何もしなくても1フレームに入るスコア */
 	passive = 0;
-	/** 勝負がついた */
-	over = false;
-	/** 戦場が縮みはじめるフレーム */
-	shrinkAt = Number.POSITIVE_INFINITY;
-	/** 縮む下限 */
-	minSize = HALF;
+	/** Shuffle：次に入れ替わる戦車 */
+	readonly next = new Map<Tank, string>();
 
 	constructor(readonly w: World) {
 		this.mode = w.mode;
@@ -25,12 +32,11 @@ export class Rules {
 
 	/** 戦場を作ったときに1回 */
 	setup(): void {
-		if (this.mode === "royale") {
-			// 原作wiki（Survival）：経験値3倍、何もしなくても経験値が入る。戦場の広さは人数で決まり、だんだん縮む
-			this.xpMul = 3;
-			this.passive = 0.6;
-			this.shrinkAt = 2 * MIN;
-			this.minSize = 700;
+		if (this.mode === "shuffle") {
+			// 30秒ごとに全員の戦車が、レベルで選べるいちばん上の段のどれかに入れ替わる。
+			// 上の段へ早く届くよう経験値2倍で、何もしなくても少し入る
+			this.xpMul = 2;
+			this.passive = 0.3;
 		} else if (this.mode === "sandbox") {
 			// 原作wiki：巣より小さい戦場（約50×50タイル）。1人ふえると20×20タイル広がる
 			this.w.size = ((50 + 20) * 23) / 2;
@@ -50,7 +56,7 @@ export class Rules {
 
 	/** 決まったときだけアリーナが閉じるモード */
 	get ownClose(): boolean {
-		return this.mode === "royale" || this.mode === "sandbox";
+		return this.mode === "sandbox";
 	}
 
 	step(): void {
@@ -58,11 +64,10 @@ export class Rules {
 		if (this.passive)
 			for (const t of w.tanks)
 				if (!t.dead && !t.npc && t.level < MAX_LEVEL) w.giveXp(t, this.passive);
-		if (this.mode === "royale") this.stepRoyale();
-		this.shrink();
+		if (this.mode === "shuffle") this.stepShuffle();
 	}
 
-	/** 動いたあと：縮んだ戦場の外の図形は消える */
+	/** 動いたあと：狭い戦場（Sandbox）の外の図形は消える */
 	after(): void {
 		const w = this.w;
 		if (w.size < HALF)
@@ -71,44 +76,52 @@ export class Rules {
 					w.kill(s, null);
 	}
 
-	private shrink(): void {
+	/** 次の入れ替わりまでのフレーム */
+	get shuffleIn(): number {
+		return SHUFFLE_EVERY - (this.w.frame % SHUFFLE_EVERY);
+	}
+
+	/** その戦車の次の戦車を決める（同じ段のほかの戦車。段1より下なら入れ替わらない） */
+	private pick(t: Tank): string | null {
+		const tier = topTier(t.level);
+		if (tier < 1) return null;
+		const c = TANKS.filter((d) => d.tier === tier && d.id !== t.defId);
+		return c.length ? c[Math.floor(Math.random() * c.length)].id : null;
+	}
+
+	private stepShuffle(): void {
 		const w = this.w;
-		if (w.closing || w.frame < this.shrinkAt || w.size <= this.minSize) return;
-		if ((w.frame - this.shrinkAt) % 750 !== 0) return;
-		w.size = Math.max(this.minSize, w.size * 0.95);
-		w.ev.notice?.("The arena is shrinking!");
-	}
-
-	private win(text: string): void {
-		if (this.w.closing || this.over) return;
-		this.over = true;
-		this.w.ev.notice?.(text);
-		this.w.closeArena();
-	}
-
-	private alive(): Tank[] {
-		return this.w.tanks.filter((t) => !t.dead && !t.npc);
-	}
-
-	private stepRoyale(): void {
-		const w = this.w;
-		if (w.frame === 2) {
-			// 人数で戦場の広さを決め、外にいる戦車は中へ
-			w.size = Math.min(HALF, 700 + 380 * Math.sqrt(this.alive().length));
-			for (const t of w.tanks)
-				if (!t.dead && (Math.abs(t.x) > w.size || Math.abs(t.y) > w.size))
-					w.spawnTank(t);
+		const left = this.shuffleIn;
+		if (left === SHUFFLE_WARN) {
+			this.next.clear();
+			for (const t of w.tanks) {
+				if (t.dead || t.npc) continue;
+				const id = this.pick(t);
+				if (id) this.next.set(t, id);
+			}
+			w.ev.notice?.("Shuffle in 5 seconds!");
 		}
-		if (w.frame < 120 || w.frame % 30) return;
-		const live = this.alive();
-		if (live.length === 1)
-			this.win(`${live[0].name || "An unnamed tank"} has won!`);
-		else if (!live.length) this.win("Nobody survived");
+		if (left !== SHUFFLE_EVERY || w.frame < 60) return;
+		for (const t of w.tanks) {
+			if (t.dead || t.npc) continue;
+			// 予告のあとで段が上がっていたら、上がった段から選びなおす
+			let id = this.next.get(t) ?? null;
+			if (!id || TANK[id].tier !== topTier(t.level)) id = this.pick(t);
+			if (!id) continue;
+			// 前の戦車のドローンは、進化したときと同じく消える（world.ts の stepShot）
+			t.setDef(id);
+			t.skipLv = 0;
+			if (t === w.player) w.ev.notice?.(`Shuffle! You're now ${TANK[id].name}`);
+		}
+		this.next.clear();
 	}
 
 	/** 画面の左上に出す、モードの状況 */
 	status(): string {
-		if (this.mode === "royale") return `${this.alive().length} players left`;
-		return "";
+		if (this.mode !== "shuffle") return "";
+		const sec = Math.ceil(this.shuffleIn / 60);
+		const me = this.w.player;
+		const id = me && !me.dead ? this.next.get(me) : undefined;
+		return id ? `Shuffle in ${sec} → ${TANK[id].name}` : `Shuffle in ${sec}s`;
 	}
 }

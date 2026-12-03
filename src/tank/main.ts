@@ -338,14 +338,8 @@ const events: WorldEvents = {
 			ctl.active = false;
 			// 迷路でアリーナを閉じる戦車に倒されたら Lv1 から（原作wiki）
 			respawnLv = by?.closer && world.walls ? 1 : respawnLevel(t.level);
-			// Battle Royale はやられたら戻れない（次の試合へ）
-			if (world.mode === "royale") respawnLv = 1;
 			$("#again").textContent =
-				world.mode === "royale"
-					? "Next match"
-					: respawnLv > 1
-						? `Play again (Lv ${respawnLv})`
-						: "Play again";
+				respawnLv > 1 ? `Play again (Lv ${respawnLv})` : "Play again";
 			if (t.score > save.best) {
 				save.best = Math.floor(t.score);
 				save.bestTank = t.defId;
@@ -427,11 +421,7 @@ const thinkBots = () => {
 
 /** やられたCPUのかわりに、少ししてから新しいCPUを入れる */
 const refill = (alive: number) => {
-	if (
-		!world.closing &&
-		world.mode !== "royale" &&
-		alive + respawnAt.length < botCount()
-	)
+	if (!world.closing && alive + respawnAt.length < botCount())
 		respawnAt.push(world.frame + 200 + Math.random() * 300);
 	respawnAt = respawnAt.filter((f) => {
 		if (world.frame < f) return true;
@@ -442,7 +432,7 @@ const refill = (alive: number) => {
 
 /**
  * 戦いがしばらく進んだところから入れるよう、CPUだけで先に進めておく。
- * チーム戦が閉じる（1チームが60秒占める）より短くする。Battle Royale は試合なので頭から
+ * チーム戦が閉じる（1チームが60秒占める）より短くする
  */
 const WARM = 20 * 60;
 
@@ -535,7 +525,7 @@ const newWorld = (keepLv = false, then?: () => void) => {
 		for (let i = 0; i < botCount(); i++) addBot(true);
 		world.ev = {};
 	});
-	building.left = building.world.mode === "royale" || !botCount() ? 0 : WARM;
+	building.left = !botCount() ? 0 : WARM;
 	if (building.left <= 0) return finishBuild();
 	setLoading(true);
 	if (!was) buildCh.port2.postMessage(0);
@@ -914,8 +904,8 @@ const start = () => {
 		if (!t.includes(start) && !t.includes(enter)) t.push(start);
 		return;
 	}
-	// 閉じているアリーナには入れないので、新しいアリーナへ。Battle Royale は毎回新しい試合
-	if (world.closing || world.mode === "royale") {
+	// 閉じているアリーナには入れないので、新しいアリーナへ
+	if (world.closing) {
 		me = null;
 		newWorld(true, enter);
 	} else enter();

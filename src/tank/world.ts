@@ -57,7 +57,7 @@ export const isDroneKind = (k: ShotKind): boolean =>
 const TURRET = { r: 0.5, len: 1.1, w: 0.588 };
 
 /** 原作の常設モード（日替わりのモードは入れない） */
-export type Mode = "ffa" | "teams2" | "teams4" | "maze" | "royale" | "sandbox";
+export type Mode = "ffa" | "teams2" | "teams4" | "maze" | "shuffle" | "sandbox";
 export const MODES: {
 	id: Mode;
 	name: string;
@@ -68,8 +68,8 @@ export const MODES: {
 	{ id: "teams2", name: "2 Teams", teams: 2 },
 	{ id: "teams4", name: "4 Teams", teams: 4 },
 	{ id: "maze", name: "Maze", teams: 0, maze: true },
-	// 原作wiki：やられたら戻れない。最後の1人の勝ち
-	{ id: "royale", name: "Battle Royale", teams: 0 },
+	// このゲームのオリジナル：30秒ごとに全員の戦車が入れ替わる（modes.ts）
+	{ id: "shuffle", name: "Shuffle", teams: 0 },
 	// 原作wiki：小さな戦場で、レベルや戦車を自由に変えられる
 	{ id: "sandbox", name: "Sandbox", teams: 0 },
 ];
@@ -690,7 +690,7 @@ export class World {
 	/** 次にボスが出るフレーム（原作wiki：サーバーが始まって45分後。倒されたら0〜45分後） */
 	bossAt = 45 * 60 * 60;
 	ev: WorldEvents = {};
-	/** 戦場の半分の広さ（Sandbox・Breakout は狭く、Tag・Battle Royale は縮む） */
+	/** 戦場の半分の広さ（Sandbox は狭い） */
 	size = HALF;
 	/** モードごとのきまり */
 	readonly rules: Rules;
@@ -717,7 +717,7 @@ export class World {
 
 	// ───────── 壁と陣地 ─────────
 
-	/** 何かを倒したのでなく入る経験値（Battle Royale） */
+	/** 何かを倒したのでなく入る経験値（Shuffle） */
 	giveXp(t: Tank, v: number): void {
 		const up = t.addScore(v);
 		if (up > 0) this.ev.levelUp?.(t, t.level);
