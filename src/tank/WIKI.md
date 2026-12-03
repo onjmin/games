@@ -46,7 +46,7 @@ diep.io の fandom wiki に書いてあって、まだ入っていない・ち�
 ## モード
 
 - [x] 常設のモード（FFA・2 Teams・4 Teams・Maze・Battle Royale・Sandbox）
-- [x] 終わり（閉じる人が出てきて全員を倒す。FFA の合計スコアの基準は wiki にないので75万にした）
+- [x] 終わり（閉じる人が出てきて全員を倒す。FFA の合計スコアの基準は wiki にないので500万にした）
 - [x] モードごとの経験値の倍率（Battle Royale は3倍で、何もしなくても入る）
 
 原作とちがうところ：Battle Royale は人がそろうまで待たずにすぐ始まる。

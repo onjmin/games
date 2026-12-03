@@ -1,0 +1,212 @@
+// CPUが入り乱れる FFA に、レジェンドを1人入れて、やられるまでにスコアがどこまで伸びるかを調べる。
+//   pnpm tank-ffa [名前|all] [回数] [分] [モード]
+// 名前を all にするとレジェンド全員。モードは ffa（省いたとき）・teams2・teams4・maze。CPU は Singapore（60体・腕前 0.15/0.45/0.4）と同じ。
+// レジェンドは LV（環境変数。省くと45）で入る。ゲームでも達人は Lv20〜45 で入ってくる。
+// アリーナが閉じたら、そこで打ち切る。TRACE=1 でレジェンドの様子を出す。
+
+import {
+	botColor,
+	botName,
+	botThink,
+	brainOf,
+	presetTune,
+	type Skill,
+	TUNE,
+} from "../src/tank/bot";
+import { scoreFor } from "../src/tank/stats";
+import { type Mode, Tank, World } from "../src/tank/world";
+
+const LEGENDS = ["αηιmαl", "Selfkiller", "Potatoboi", "lagbreaker", "JASON"];
+const BOTS = 60;
+const MIX = [0.15, 0.45, 0.4];
+
+const seeded = (seed: number): void => {
+	let a = seed >>> 0;
+	Math.random = () => {
+		a = (a + 0x6d2b79f5) >>> 0;
+		let t = a;
+		t = Math.imul(t ^ (t >>> 15), t | 1);
+		t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+		return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+	};
+};
+
+const roll = (): Skill => {
+	const r = Math.random();
+	return r < MIX[0] ? 0 : r < MIX[0] + MIX[1] ? 1 : 2;
+};
+
+interface Result {
+	score: number;
+	min: number;
+	why: string;
+	kills: number;
+	killer: string;
+}
+
+export const run = (name: string, minutes: number, mode: Mode): Result => {
+	const w = new World(mode);
+	const join = (t: Tank) => {
+		if (!w.teams) return;
+		const n = new Array(w.teams).fill(0);
+		for (const o of w.tanks) if (!o.dead && o.side >= 0) n[o.side]++;
+		const s = n.indexOf(Math.min(...n));
+		t.setSide(s);
+	};
+	const skills = new WeakMap<Tank, Skill>();
+	const add = (start: boolean): Tank => {
+		const used = new Set(w.tanks.filter((t) => !t.dead).map((t) => t.name));
+		// 確かめるレジェンドとかぶらないよう、ほかのレジェンドは入れない
+		let n = botName(used, { any: 3, jp: 3, asia: 3 });
+		while (LEGENDS.includes(n)) n = botName(used, { any: 3 });
+		const t = new Tank(n, botColor(), true);
+		skills.set(t, roll());
+		join(t);
+		const lv =
+			start && Math.random() < 0.4
+				? 45
+				: start
+					? 1 + Math.floor(44 * Math.random() ** 1.2)
+					: 1 + Math.floor(16 * Math.random() ** 2);
+		t.addScore(scoreFor(lv));
+		t.hp = t.maxHp;
+		w.spawnTank(t);
+		return t;
+	};
+	let respawnAt: number[] = [];
+	const refill = () => {
+		const alive = w.tanks.filter((t) => t.bot && !t.dead && t !== me).length;
+		if (!w.closing && alive + respawnAt.length < BOTS)
+			respawnAt.push(w.frame + 200 + Math.random() * 300);
+		respawnAt = respawnAt.filter((f) => {
+			if (w.frame < f) return true;
+			add(false);
+			return false;
+		});
+	};
+	const think = () => {
+		for (const t of w.tanks)
+			if (t.bot && !t.dead) botThink(t, w, t === me ? 2 : (skills.get(t) ?? 1));
+	};
+	let me: Tank | null = null;
+	for (let i = 0; i < BOTS; i++) add(true);
+	for (let i = 0; i < 20 * 60; i++) {
+		think();
+		w.step();
+		refill();
+	}
+	me = new Tank(name, "#888", true);
+	join(me);
+	// T_数字の名前（環境変数。例：T_fear=1.2）でレジェンドの数字（bot.ts の TUNE）を試せる
+	const tune = { ...TUNE };
+	for (const k of Object.keys(tune) as (keyof typeof TUNE)[]) {
+		const v = process.env[`T_${k}`];
+		if (v !== undefined) tune[k] = +v;
+	}
+	presetTune.set(me, tune);
+	me.addScore(scoreFor(+(process.env.LV ?? 45)));
+	me.hp = me.maxHp;
+	w.spawnTank(me);
+	let killer = "";
+	const ring: string[] = [];
+	const lives: number[] = [];
+	w.ev = {
+		tankDied: (t, by) => {
+			if (t !== me && t.level >= 45) lives.push((w.frame - t.bornAt) / 3600);
+			if (t === me)
+				killer = by ? `${by.name || "?"}(${by.defId} Lv${by.level})` : "?";
+		},
+	};
+	const end = minutes * 60 * 60;
+	for (let f = 0; f < end; f++) {
+		think();
+		w.step();
+		refill();
+		if (TRACE && f % 30 === 0) trace(w, me);
+		if (LAST && f % 30 === 0) {
+			ring.push(line(w, me));
+			if (ring.length > 16) ring.shift();
+		}
+		if (LAST && me.dead) console.log(ring.join("\n"));
+		if (process.env.LIVES && f === end - 1) {
+			const top = Math.max(
+				...w.tanks.filter((o) => !o.dead).map((o) => o.score),
+			);
+			lives.sort((a, b) => a - b);
+			console.log(
+				`Lv45でやられたCPU ${lives.length}体 生きた時間の中央 ${lives[lives.length >> 1]?.toFixed(1)}分 いまの1位 ${Math.round(top)}`,
+			);
+		}
+		if (me.dead)
+			return {
+				score: me.score,
+				min: f / 3600,
+				why: "dead",
+				kills: me.kills,
+				killer,
+			};
+		if (w.closing)
+			return {
+				score: me.score,
+				min: f / 3600,
+				why: "closed",
+				kills: me.kills,
+				killer,
+			};
+		if (me.score >= 1e6)
+			return {
+				score: me.score,
+				min: f / 3600,
+				why: "1m",
+				kills: me.kills,
+				killer,
+			};
+	}
+	return {
+		score: me.score,
+		min: minutes,
+		why: "time",
+		kills: me.kills,
+		killer,
+	};
+};
+
+/** TRACE=1 のとき、レジェンドの様子を0.5秒ごとに出す */
+const TRACE = !!process.env.TRACE;
+/** LAST=1 のとき、やられる前の8秒だけ出す */
+const LAST = !!process.env.LAST;
+const trace = (w: World, me: Tank): void => console.log(line(w, me));
+const line = (w: World, me: Tank): string => {
+	const br = brainOf(me);
+	const e = br?.target;
+	const foes = w.tanks
+		.filter((o) => !o.dead && o !== me && o.team !== me.team)
+		.map((o) => ({ o, d: Math.hypot(o.x - me.x, o.y - me.y) }))
+		.sort((a, b) => a.d - b.d)
+		.slice(0, 3)
+		.map(({ o, d }) => `${o.defId}${o.level}@${Math.round(d)}`);
+	return `${(w.frame / 60).toFixed(1)}s (${Math.round(me.x)},${Math.round(me.y)}) Lv${me.level} ${me.defId} hp${Math.round((100 * me.hp) / me.maxHp)}% ${br?.mode} ${e ? `${e.defId}${e.level}` : "-"} 脅威${br?.threats.length} 近く ${foes.join(" ")} 撃たれ ${me.lastBy ? `${me.lastBy.defId}${me.lastBy.level}@${Math.round(Math.hypot(me.lastBy.x - me.x, me.lastBy.y - me.y))}` : "-"}`;
+};
+
+const [arg, nArg, mArg, modeArg] = process.argv.slice(2);
+const mode = (modeArg ?? "ffa") as Mode;
+const names = arg && arg !== "all" ? [arg] : LEGENDS;
+const n = +(nArg ?? 4);
+const minutes = +(mArg ?? 60);
+for (const name of names) {
+	const rs: Result[] = [];
+	for (let i = 0; i < n; i++) {
+		seeded(1000 + i * 7919);
+		const t0 = Date.now();
+		const r = run(name, minutes, mode);
+		rs.push(r);
+		console.log(
+			`${name} #${i}: ${Math.round(r.score).toLocaleString()} 点 ${r.min.toFixed(1)}分 ${r.why} 倒した${r.kills} ${r.killer} (${((Date.now() - t0) / 1000).toFixed(0)}s)`,
+		);
+	}
+	const avg = rs.reduce((a, r) => a + r.score, 0) / n;
+	const min = rs.reduce((a, r) => a + r.min, 0) / n;
+	console.log(
+		`${name} 平均 ${Math.round(avg).toLocaleString()} 点 ${min.toFixed(1)}分 1m ${rs.filter((r) => r.why === "1m").length}/${n}`,
+	);
+}

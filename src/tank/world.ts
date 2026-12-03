@@ -1151,7 +1151,7 @@ export class World {
 	/**
 	 * アリーナが閉じるか調べる（原作wiki）。
 	 * 迷路はサーバーが始まって5時間。チーム戦は1つのチームが順位表をしばらく占めたら。
-	 * FFA は全員のスコアの合計が大きくなったら（原作でもはっきりしない。ここでは75万）。
+	 * FFA は全員のスコアの合計が大きくなったら（原作でもはっきりしない。1人で100万に届くよう、ここでは500万）。
 	 */
 	private checkClose(): void {
 		if (this.closing || this.rules.ownClose) return;
@@ -1165,7 +1165,7 @@ export class World {
 			if (this.holdT > 60 * 60) close = true;
 		} else if (!this.walls) {
 			const sum = alive.reduce((a, t) => a + t.score, 0);
-			if (sum >= 750000) close = true;
+			if (sum >= 5000000) close = true;
 		}
 		if (close) this.closeArena();
 	}
