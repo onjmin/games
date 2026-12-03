@@ -1,0 +1,17 @@
+{
+	"version": "0.0.1",
+	"configurations": [
+		{
+			"name": "dev",
+			"runtimeExecutable": "pnpm",
+			"runtimeArgs": ["dev", "--port", "5180", "--strictPort"],
+			"port": 5180
+		},
+		{
+			"name": "dev-pom",
+			"runtimeExecutable": "pnpm",
+			"runtimeArgs": ["dev", "--port", "5183", "--strictPort"],
+			"port": 5183
+		}
+	]
+}
