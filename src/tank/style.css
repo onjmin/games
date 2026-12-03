@@ -919,3 +919,35 @@ body.drone #b-repel {
 	font-size: 12px;
 	color: var(--dim);
 }
+
+/* 戦場を作っているあいだ：画面は動かしたまま、Play を待ちの見た目にする */
+body.loading #start {
+	filter: saturate(0.4) brightness(0.85);
+	animation: connecting 1s ease-in-out infinite alternate;
+}
+body.loading #start::after {
+	content: "";
+	display: inline-block;
+	width: 1.2em;
+	text-align: left;
+	animation: dots 1.2s steps(4) infinite;
+}
+@keyframes connecting {
+	to {
+		filter: saturate(0.7) brightness(1);
+	}
+}
+@keyframes dots {
+	0% {
+		content: "";
+	}
+	25% {
+		content: ".";
+	}
+	50% {
+		content: "..";
+	}
+	75% {
+		content: "...";
+	}
+}

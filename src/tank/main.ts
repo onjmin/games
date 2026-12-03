@@ -445,33 +445,102 @@ const refill = (alive: number) => {
  * チーム戦が閉じる（1チームが60秒占める）より短くする。Battle Royale は試合なので頭から
  */
 const WARM = 20 * 60;
-const warmUp = () => {
-	if (world.mode === "royale" || !botCount()) return;
-	world.ev = {};
-	for (let i = 0; i < WARM; i++) {
-		thinkBots();
-		world.step();
-		refill(world.tanks.filter((t) => t.bot && !t.dead).length);
+
+/**
+ * 作っている途中の戦場。まとめて進めると画面が止まるので、
+ * いまの戦場を動かしたまま、毎フレーム少しずつCPUだけで進める
+ */
+let building: {
+	world: World;
+	respawnAt: number[];
+	left: number;
+	keepLv: boolean;
+	after: (() => void)[];
+} | null = null;
+
+/** 作りかけの戦場を、いまの戦場のかわりにして f を呼ぶ */
+const inBuilding = (f: () => void) => {
+	const b = building;
+	if (!b) return;
+	const w0 = world;
+	const r0 = respawnAt;
+	world = b.world;
+	respawnAt = b.respawnAt;
+	try {
+		f();
+	} finally {
+		b.respawnAt = respawnAt;
+		world = w0;
+		respawnAt = r0;
 	}
 };
 
-const populate = () => {
-	respawnAt = [];
-	for (let i = 0; i < botCount(); i++) addBot(true);
-	warmUp();
-	world.ev = events;
+const setLoading = (on: boolean) => {
+	document.body.classList.toggle("loading", on);
+	$("#start").textContent = on ? "Connecting" : "Play";
 };
-/** モードやサーバーを変えたら戦場を作り直す */
-const newWorld = () => {
+
+const finishBuild = () => {
+	const b = building;
+	if (!b) return;
+	building = null;
+	world = b.world;
+	respawnAt = b.respawnAt;
+	world.ev = events;
+	if (!b.keepLv) respawnLv = 1;
+	setLoading(false);
+	for (const f of b.after) f();
+};
+
+/**
+ * 作りかけの戦場を8msずつ進めては、ほかの処理（描画）に順番をゆずる。
+ * setTimeout は続けて呼ぶと4ms待たされるので MessageChannel でつなぐ
+ */
+const buildCh = new MessageChannel();
+const buildStep = () => {
+	if (!building) return;
+	const end = performance.now() + 8;
+	inBuilding(() => {
+		const b = building as NonNullable<typeof building>;
+		while (b.left > 0 && performance.now() < end) {
+			thinkBots();
+			world.step();
+			refill(world.tanks.filter((t) => t.bot && !t.dead).length);
+			b.left--;
+		}
+	});
+	if (building.left <= 0) finishBuild();
+	else buildCh.port2.postMessage(0);
+};
+buildCh.port1.onmessage = buildStep;
+
+/**
+ * モードやサーバーを変えたら戦場を作り直す。できあがったら then を呼ぶ。
+ * keepLv なら、やられたあとのレベル（respawnLv）をそのまま持ちこす
+ */
+const newWorld = (keepLv = false, then?: () => void) => {
 	const until = Date.now() + AWAY_MS;
 	for (const t of world.tanks)
 		if (t.bot && t.name) away.set(t.name, { room, until });
 	room = roomKey();
-	respawnLv = 1;
-	world = new World(curMode());
-	populate();
+	const was = building;
+	building = {
+		world: new World(curMode()),
+		respawnAt: [],
+		left: 0,
+		keepLv,
+		after: [...(was?.after ?? []), ...(then ? [then] : [])],
+	};
+	inBuilding(() => {
+		for (let i = 0; i < botCount(); i++) addBot(true);
+		world.ev = {};
+	});
+	building.left = building.world.mode === "royale" || !botCount() ? 0 : WARM;
+	if (building.left <= 0) return finishBuild();
+	setLoading(true);
+	if (!was) buildCh.port2.postMessage(0);
 };
-populate();
+newWorld();
 
 hud.onStat = (i) => {
 	if (me && !me.dead) me.addStat(i);
@@ -663,12 +732,9 @@ const step = () => {
 	// アリーナが閉じたらだれも入れない。全員倒されたら新しいアリーナにする
 	if (world.closed && state !== "play") {
 		closedT++;
-		if (closedT > 180) {
+		if (closedT > 180 && !building) {
 			closedT = 0;
-			const keep = respawnLv;
-			newWorld();
-			respawnLv = keep;
-			hud.notice("A new arena has opened", "lv");
+			newWorld(true, () => hud.notice("A new arena has opened", "lv"));
 		}
 	} else closedT = 0;
 	if (!duel) refill(alive);
@@ -842,13 +908,22 @@ const start = () => {
 	save.name = name === "Player" ? "" : name;
 	store();
 	closePicks();
+	// 戦場を作っているあいだは、できてから入る
+	if (building) {
+		const t = building.after;
+		if (!t.includes(start) && !t.includes(enter)) t.push(start);
+		return;
+	}
 	// 閉じているアリーナには入れないので、新しいアリーナへ。Battle Royale は毎回新しい試合
 	if (world.closing || world.mode === "royale") {
-		const keep = respawnLv;
 		me = null;
-		newWorld();
-		respawnLv = keep;
-	}
+		newWorld(true, enter);
+	} else enter();
+};
+
+/** いまの戦場に入る */
+const enter = () => {
+	const name = save.name || "Player";
 	// 同じアリーナでやり直すときは前と同じチームに戻る
 	const prevSide = me && world.tanks.includes(me) ? me.side : -1;
 	if (me) world.tanks = world.tanks.filter((t) => t !== me);
