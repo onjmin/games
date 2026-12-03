@@ -29,8 +29,12 @@ import {
 
 /** 戦場の半分の幅（中心が0）。原作（diepcustom）の FFA・チーム戦は 22300 四方 */
 export const HALF = Math.round(11150 * UNIT);
-/** 迷路の戦場の半分の幅。迷路の区画はこの広さで決まる */
-export const MAZE_HALF = 2600;
+/** 迷路の区画の大きさ（原作は 635）。戦場は CELLS×CELLS の区画に分かれる */
+export const CELL = Math.round(635 * UNIT);
+/** 迷路の区画の数（原作は40×40） */
+export const CELLS = 40;
+/** 迷路の戦場の半分の幅 */
+export const MAZE_HALF = (CELL * CELLS) / 2;
 /** 真ん中の巣（大きい五角形と突撃三角が出る） */
 export const NEST = 640;
 /** ダメージを与える回数（1秒あたり） */
@@ -72,9 +76,6 @@ export const MODES: {
 export const TEAM_COLORS = ["#4f9ef8", "#f0606a", "#4cc98a", "#b27cf2"];
 export const TEAM_NAMES = ["Blue", "Red", "Green", "Purple"];
 
-/** 迷路の区画の大きさ。戦場は CELLS×CELLS の区画に分かれる */
-export const CELL = 200;
-export const CELLS = (MAZE_HALF * 2) / CELL;
 const cellOf = (v: number) => Math.floor((v + MAZE_HALF) / CELL);
 
 /** チームの陣地（入ってきた敵は陣地のドローンが追い払う） */
@@ -113,85 +114,94 @@ const makeBases = (mode: Mode): Base[] => {
 };
 
 /**
- * 迷路を作る（原作と同じ作り方）。
- * 1. ランダムな区画に壁の「種」をまく
- * 2. 種から壁がまっすぐ伸び、ときどき曲がり、ときどき枝分かれし、ときどき止まる
- * 3. どこからも行けない閉じた場所は壁で埋める（大きな壁のかたまりができる）
- * 原作は40×40区画に種30〜59個。ここは区画が少ないので、壁の長さと種の数を合わせている。
- * まれに大きなかたまりで戦場の半分近くが埋まるので、そのときは作りなおす。
+ * 迷路を作る（原作 diepcustom の MazeGenerator と同じ作り方・同じ数字）。
+ * 1. 30〜59個の壁の「種」を、たがいに4区画以上離し、端を避けてまく
+ * 2. 種から壁がまっすぐ伸び、2割で枝分かれ、そうでなければ2割で曲がり、2割で止まる
+ * 3. ぽつんと1区画の壁を少し足す
+ * 4. 左上の角から行けない閉じた場所は壁で埋める（大きな壁のかたまりができる）
  * 巣も避けないので、巣が壁でつぶれたり、入口が1つの部屋になったりする。
  */
 const makeMaze = (): Uint8Array => {
-	for (let i = 0; i < 20; i++) {
-		const g = growMaze();
-		let walls = 0;
-		for (const v of g) walls += v;
-		if (walls < g.length * 0.4) return g;
-	}
-	return growMaze();
-};
-
-const growMaze = (): Uint8Array => {
 	const n = CELLS;
 	const g = new Uint8Array(n * n);
-	const TURN = 0.15;
-	const BRANCH = 0.1;
-	// 区画が少ないぶん、壁の長さも区画の数に合わせて短くする
-	const STOP = (0.15 * 40) / n;
-	// 壁が短いぶん、種は辺の長さの割合でだけ減らす
-	const k = n / 40;
-	const seeds = Math.round((30 + Math.floor(Math.random() * 30)) * k);
+	const BASE = 45;
+	const VAR = 30;
+	const TURN = 0.2;
+	const BRANCH = 0.2;
+	const STOP = 0.2;
+	const inside = (x: number, y: number) =>
+		x > 0 && y > 0 && x < n - 1 && y < n - 1;
 	const dirs = [
-		[1, 0],
-		[0, 1],
 		[-1, 0],
+		[1, 0],
 		[0, -1],
+		[0, 1],
 	];
-	const walkers: [number, number, number][] = [];
-	for (let i = 0; i < seeds; i++)
-		walkers.push([
-			Math.floor(Math.random() * n),
-			Math.floor(Math.random() * n),
-			Math.floor(Math.random() * 4),
-		]);
-	while (walkers.length) {
-		let [x, y, d] = walkers.pop() as [number, number, number];
-		for (;;) {
-			g[y * n + x] = 1;
-			if (Math.random() < STOP) break;
-			if (Math.random() < BRANCH)
-				walkers.push([x, y, (d + (Math.random() < 0.5 ? 1 : 3)) % 4]);
-			if (Math.random() < TURN) d = (d + (Math.random() < 0.5 ? 1 : 3)) % 4;
-			x += dirs[d][0];
-			y += dirs[d][1];
-			if (x < 0 || y < 0 || x >= n || y >= n) break;
+	/** いまの向きと直角の向き（2つのどちらか） */
+	const side = (d: number[]) => {
+		const c = dirs.filter((a) => a[0] !== d[0] && a[1] !== d[1]);
+		return c[Math.floor(Math.random() * 2)];
+	};
+	const seeds: { x: number; y: number }[] = [];
+	const count = BASE + Math.floor((Math.random() - 0.5) * VAR);
+	for (let i = 0; i < 10000 && seeds.length < count; i++) {
+		const x = Math.floor(Math.random() * n - 1);
+		const y = Math.floor(Math.random() * n - 1);
+		if (seeds.some((a) => Math.abs(x - a.x) <= 3 && Math.abs(y - a.y) <= 3))
+			continue;
+		if (!inside(x, y)) continue;
+		seeds.push({ x, y });
+		g[y * n + x] = 1;
+	}
+	// 伸びる途中で枝分かれした種も、あとで同じように伸びる
+	for (let k = 0; k < seeds.length; k++) {
+		const sd = seeds[k];
+		let d = dirs[Math.floor(Math.random() * 4)];
+		let r = 1;
+		while (r >= STOP) {
+			r = Math.random();
+			sd.x += d[0];
+			sd.y += d[1];
+			if (!inside(sd.x, sd.y)) break;
+			g[sd.y * n + sd.x] = 1;
+			if (Math.random() <= BRANCH) {
+				if (seeds.length > BASE + VAR) continue;
+				const b = side(d);
+				seeds.push({ x: sd.x + b[0], y: sd.y + b[1] });
+			} else if (Math.random() <= TURN) d = side(d);
 		}
 	}
-	// いちばん広い空き地だけを残し、ほかの閉じた場所は埋める
-	const region = new Int32Array(n * n).fill(-1);
-	const sizes: number[] = [];
-	for (let c = 0; c < n * n; c++) {
-		if (g[c] || region[c] >= 0) continue;
-		const id = sizes.length;
-		const q = [c];
-		region[c] = id;
-		for (let h = 0; h < q.length; h++) {
-			const x = q[h] % n;
-			const y = (q[h] - x) / n;
-			for (const [dx, dy] of dirs) {
-				const nx = x + dx;
-				const ny = y + dy;
-				if (nx < 0 || ny < 0 || nx >= n || ny >= n) continue;
-				const m = ny * n + nx;
-				if (g[m] || region[m] >= 0) continue;
-				region[m] = id;
-				q.push(m);
-			}
-		}
-		sizes.push(q.length);
+	for (let i = 0; i < 10; i++) {
+		const x = Math.floor(Math.random() * n - 1);
+		const y = Math.floor(Math.random() * n - 1);
+		if (!inside(x, y)) continue;
+		let near = false;
+		for (let yy = y - 3; yy <= y + 3 && !near; yy++)
+			for (let xx = x - 3; xx <= x + 3; xx++)
+				if (xx >= 0 && yy >= 0 && xx < n && yy < n && g[yy * n + xx]) {
+					near = true;
+					break;
+				}
+		if (!near) g[y * n + x] = 1;
 	}
-	const main = sizes.indexOf(Math.max(...sizes));
-	for (let c = 0; c < n * n; c++) if (!g[c] && region[c] !== main) g[c] = 1;
+	// 左上の角から行ける場所だけを残し、ほかの閉じた場所は埋める
+	const open = new Uint8Array(n * n);
+	open[0] = 1;
+	const q = [0];
+	for (let h = 0; h < q.length; h++) {
+		const x = q[h] % n;
+		const y = (q[h] - x) / n;
+		for (const [dx, dy] of dirs) {
+			const nx = x + dx;
+			const ny = y + dy;
+			if (nx < 0 || ny < 0 || nx >= n || ny >= n) continue;
+			const m = ny * n + nx;
+			if (g[m] || open[m]) continue;
+			open[m] = 1;
+			q.push(m);
+		}
+	}
+	for (let c = 0; c < n * n; c++) if (!open[c]) g[c] = 1;
 	return g;
 };
 
@@ -698,7 +708,7 @@ export class World {
 		this.rules = new Rules(this);
 		this.rules.setup();
 		// はじめから図形を並べておく
-		for (let i = 0; i < 1200; i++) this.fillShapes(true);
+		for (let i = 0; i < 1500; i++) this.fillShapes(true);
 	}
 
 	// ───────── 壁と陣地 ─────────
@@ -990,8 +1000,8 @@ export class World {
 	 * 場所に当たるのが3%なので、倒した突撃三角はほかの図形が倒されるうちに少しずつ戻る。
 	 */
 	private fillShapes(instant = false): void {
-		// 迷路は狭いうえ壁もあるので、広い戦場の約4分の1。狭い戦場も少なめ（Sandbox は1人12.5個）
-		const k = this.walls ? 0.26 : this.rules.shapeK();
+		// 迷路は原作も1300個。狭い戦場は少なめ（Sandbox は1人12.5個）
+		const k = this.walls ? 1.3 : this.rules.shapeK();
 		const nestOk = this.rules.nest;
 		let crashers = 0;
 		for (const s of this.shapes) if (!s.dead && s.crasher) crashers++;
