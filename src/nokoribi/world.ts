@@ -1,4 +1,4 @@
-// 世界：地形・資源・建てもの・動物・人。画面や入力は知らない（node でも動く）。
+// 世界：地形・資源・廃墟・建てもの・動物・人。画面や入力は知らない（node でも動く）。
 
 import {
 	BUILDS,
@@ -7,6 +7,8 @@ import {
 	HAND,
 	ITEMS,
 	type ItemId,
+	LOOT,
+	levelOf,
 	type Recipe,
 	type Tool,
 } from "./items";
@@ -19,17 +21,27 @@ export const DAY = 60 * 60 * 4;
 export const NIGHT = 60 * 60 * 2;
 export const CYCLE = DAY + NIGHT;
 export const SLOTS = 12;
-export const SPEED = 3.4;
+export const SPEED = 3.2;
+export const RUN = 1.45;
 /** 焚き火があたたかい距離 */
 export const WARM_R = 190;
 
-export const MEADOW = 0;
-export const FOREST = 1;
+export const PLAIN = 0;
+export const WOODS = 1;
 export const ROCK = 2;
-export const MARSH = 3;
-export const SNOW = 4;
+/** 汚染地帯：放射線がたまる。残骸と硫黄が多い */
+export const TOXIC = 3;
+/** 灰の原：昼でも寒い */
+export const ASH = 4;
 
-export type NodeKind = "tree" | "pine" | "rock" | "ore" | "bush" | "reed";
+export type NodeKind =
+	| "tree"
+	| "pine"
+	| "rock"
+	| "ore"
+	| "sulfur"
+	| "bush"
+	| "reed";
 
 interface NodeDef {
 	r: number;
@@ -41,12 +53,13 @@ interface NodeDef {
 }
 
 export const NODES: Record<NodeKind, NodeDef> = {
-	tree: { r: 22, max: 30, solid: true, regen: 300, gives: "wood" },
-	pine: { r: 22, max: 30, solid: true, regen: 300, gives: "wood" },
+	tree: { r: 20, max: 30, solid: true, regen: 300, gives: "wood" },
+	pine: { r: 20, max: 30, solid: true, regen: 300, gives: "wood" },
 	rock: { r: 32, max: 30, solid: true, regen: 400, gives: "stone" },
-	ore: { r: 28, max: 12, solid: true, regen: 1200, gives: "ore" },
+	ore: { r: 34, max: 14, solid: true, regen: 1000, gives: "ore" },
+	sulfur: { r: 26, max: 10, solid: true, regen: 1200, gives: "sulfur" },
 	bush: { r: 22, max: 6, solid: false, regen: 900, gives: "berry" },
-	reed: { r: 20, max: 8, solid: false, regen: 600, gives: "fiber" },
+	reed: { r: 20, max: 6, solid: false, regen: 700, gives: "fiber" },
 };
 
 export interface Node {
@@ -70,11 +83,25 @@ export interface Build {
 	y: number;
 	r: number;
 	hp: number;
+	max: number;
 	owner: Surv | null;
 	/** 焚き火の残りフレーム */
 	fuel: number;
 	hurtT: number;
 	dead: boolean;
+	/** 廃墟の壁 */
+	ruin: boolean;
+}
+
+/** 廃墟の建物。屋根があり、中にいないと中は見えない */
+export interface Ruin {
+	x0: number;
+	y0: number;
+	x1: number;
+	y1: number;
+	/** 壁の切れ目（入口）と、その外の点 */
+	doors: { x: number; y: number; ox: number; oy: number }[];
+	seed: number;
 }
 
 export type AnimalKind = "rabbit" | "boar" | "wolf";
@@ -105,7 +132,7 @@ const ANIMALS: Record<
 > = {
 	rabbit: { r: 12, hp: 18, speed: 3.7, dmg: 0, score: 10 },
 	boar: { r: 20, hp: 70, speed: 3.0, dmg: 12, score: 30 },
-	wolf: { r: 17, hp: 55, speed: 3.25, dmg: 10, score: 50 },
+	wolf: { r: 17, hp: 55, speed: 3.5, dmg: 10, score: 50 },
 };
 
 export interface Stack {
@@ -113,13 +140,16 @@ export interface Stack {
 	n: number;
 }
 
-export interface Arrow {
+export interface Shot {
 	x: number;
 	y: number;
 	vx: number;
 	vy: number;
 	life: number;
+	dmg: number;
 	owner: Surv;
+	/** 弾（矢でない） */
+	bullet: boolean;
 }
 
 export interface Bag {
@@ -148,6 +178,8 @@ export class Surv {
 	hp = 100;
 	food = 100;
 	warm = 100;
+	rad = 0;
+	stam = 100;
 	inv: (Stack | null)[] = new Array(SLOTS).fill(null);
 	sel = 0;
 	coat = false;
@@ -168,10 +200,16 @@ export class Surv {
 	gone = false;
 	bornAt = 0;
 	cause = "";
+	/** 作っている途中のもの（先頭から順に） */
+	queue: { r: Recipe; left: number }[] = [];
+	/** 覚えたレシピ */
+	known = new Set<ItemId>();
+	spent = 0;
 	// 入力
 	mx = 0;
 	my = 0;
 	use = false;
+	run = false;
 
 	constructor(
 		public name: string,
@@ -183,9 +221,29 @@ export class Surv {
 		return this.inv[this.sel]?.id ?? null;
 	}
 
+	get level(): number {
+		return levelOf(this.score);
+	}
+
+	/** まだ使っていないポイント */
+	get points(): number {
+		return this.level - 1 - this.spent;
+	}
+
+	knows(r: Recipe): boolean {
+		return r.sp === 0 || this.known.has(r.id);
+	}
+
 	count(id: ItemId): number {
 		let n = 0;
 		for (const s of this.inv) if (s?.id === id) n += s.n;
+		return n;
+	}
+
+	/** 作っている途中の数 */
+	pending(id: ItemId): number {
+		let n = 0;
+		for (const q of this.queue) if (q.r.id === id) n += q.r.n;
 		return n;
 	}
 
@@ -306,46 +364,53 @@ export interface WorldEvents {
 	death?: (t: Surv, by: Surv | null, cause: string) => void;
 }
 
-/** 生きものがいる場所ごとの、資源の出やすさ（1区画あたり） */
+/** 場所ごとの、資源の出やすさ（1区画あたり） */
 const DENSITY: [NodeKind, number][][] = [
 	[
-		["tree", 0.06],
-		["bush", 0.07],
+		["tree", 0.05],
+		["bush", 0.06],
 		["rock", 0.03],
-		["reed", 0.015],
+		["reed", 0.03],
+		["ore", 0.012],
 	],
 	[
-		["tree", 0.3],
+		["tree", 0.26],
 		["bush", 0.04],
 		["rock", 0.02],
+		["reed", 0.02],
 	],
 	[
 		["rock", 0.2],
-		["ore", 0.06],
+		["ore", 0.03],
+		["sulfur", 0.03],
 		["tree", 0.03],
 	],
 	[
-		["reed", 0.22],
-		["tree", 0.05],
-		["bush", 0.03],
+		["ore", 0.1],
+		["sulfur", 0.06],
+		["reed", 0.06],
+		["tree", 0.04],
 	],
 	[
 		["pine", 0.1],
 		["rock", 0.07],
-		["ore", 0.07],
+		["ore", 0.05],
 	],
 ];
 
 export class World {
 	frame = 0;
 	readonly biome = new Uint8Array(CELLS * CELLS);
-	readonly nodes: Node[] = [];
+	nodes: Node[] = [];
 	readonly nodeGrid = new Grid<Node>();
 	builds: Build[] = [];
 	readonly buildGrid = new Grid<Build>();
+	readonly ruins: Ruin[] = [];
+	/** 箱が出る場所。壊されると、しばらくしてまた出る */
+	private crates: { x: number; y: number; b: Build | null; at: number }[] = [];
 	survs: Surv[] = [];
 	animals: Animal[] = [];
-	arrows: Arrow[] = [];
+	shots: Shot[] = [];
 	bags: Bag[] = [];
 	fx: Fx[] = [];
 	ev: WorldEvents = {};
@@ -364,11 +429,12 @@ export class World {
 					vnoise(px / 700, py / 700, seed) * 0.65 +
 					vnoise(px / 240, py / 240, seed + 3) * 0.35;
 				const m = vnoise(px / 800 + 50, py / 800 + 50, seed + 7);
-				let b = MEADOW;
-				if (py + (e - 0.5) * 1400 < -1500) b = SNOW;
+				const tx = vnoise(px / 600 + 90, py / 600 + 90, seed + 11);
+				let b = PLAIN;
+				if (py + (e - 0.5) * 1400 < -1700) b = ASH;
+				else if (tx > 0.66) b = TOXIC;
 				else if (e > 0.6) b = ROCK;
-				else if (m > 0.6 && e < 0.5) b = MARSH;
-				else if (m > 0.45) b = FOREST;
+				else if (m > 0.5) b = WOODS;
 				this.biome[cy * CELLS + cx] = b;
 				for (const [kind, p] of DENSITY[b]) {
 					if (Math.random() >= p) continue;
@@ -397,6 +463,110 @@ export class World {
 					this.nodeGrid.add(n);
 				}
 			}
+		this.makeRuins();
+	}
+
+	/** 廃墟の建物と、外に落ちている箱 */
+	private makeRuins(): void {
+		for (let i = 0; i < 600 && this.ruins.length < 26; i++) {
+			const cw = 4 + Math.floor(Math.random() * 3);
+			const ch = 3 + Math.floor(Math.random() * 3);
+			const x0 =
+				Math.floor(((Math.random() * 2 - 1) * (HALF - 500)) / SNAP) * SNAP;
+			const y0 =
+				Math.floor(((Math.random() * 2 - 1) * (HALF - 500)) / SNAP) * SNAP;
+			const x1 = x0 + cw * SNAP;
+			const y1 = y0 + ch * SNAP;
+			if (this.biomeAt((x0 + x1) / 2, (y0 + y1) / 2) === ASH) continue;
+			if (
+				this.ruins.some(
+					(r) =>
+						x0 < r.x1 + 260 &&
+						x1 > r.x0 - 260 &&
+						y0 < r.y1 + 260 &&
+						y1 > r.y0 - 260,
+				)
+			)
+				continue;
+			// 敷地の資源をどける
+			const gone = this.nodes.filter(
+				(n) => n.x > x0 - 60 && n.x < x1 + 60 && n.y > y0 - 60 && n.y < y1 + 60,
+			);
+			for (const n of gone) this.nodeGrid.remove(n);
+			if (gone.length) this.nodes = this.nodes.filter((n) => !gone.includes(n));
+			const ruin: Ruin = { x0, y0, x1, y1, doors: [], seed: Math.random() };
+			// まわりの壁。入口を1〜2か所あける
+			const edge: { x: number; y: number; ox: number; oy: number }[] = [];
+			for (let cx = 0; cx < cw; cx++)
+				for (let cy = 0; cy < ch; cy++) {
+					const side =
+						cy === 0
+							? [0, -1]
+							: cy === ch - 1
+								? [0, 1]
+								: cx === 0
+									? [-1, 0]
+									: cx === cw - 1
+										? [1, 0]
+										: null;
+					if (!side) continue;
+					const corner =
+						(cx === 0 || cx === cw - 1) && (cy === 0 || cy === ch - 1);
+					edge.push({
+						x: x0 + cx * SNAP + SNAP / 2,
+						y: y0 + cy * SNAP + SNAP / 2,
+						ox: corner ? 0 : side[0],
+						oy: corner ? 0 : side[1],
+					});
+				}
+			const open = edge.filter((e) => e.ox || e.oy);
+			const nd = 1 + Math.floor(Math.random() * 2);
+			for (let k = 0; k < nd; k++) {
+				const d = open[Math.floor(Math.random() * open.length)];
+				if (ruin.doors.some((o) => Math.hypot(o.x - d.x, o.y - d.y) < 100))
+					continue;
+				ruin.doors.push({
+					x: d.x,
+					y: d.y,
+					ox: d.x + d.ox * 62,
+					oy: d.y + d.oy * 62,
+				});
+			}
+			for (const e of edge) {
+				if (ruin.doors.some((d) => d.x === e.x && d.y === e.y)) continue;
+				const b = this.place("swall", e.x, e.y, null);
+				b.ruin = true;
+				b.hp = b.max = 2500;
+			}
+			const nc = 1 + Math.floor(Math.random() * 3);
+			for (let k = 0; k < nc; k++) {
+				const x =
+					x0 + (1 + Math.floor(Math.random() * (cw - 2))) * SNAP + SNAP / 2;
+				const y =
+					y0 + (1 + Math.floor(Math.random() * (ch - 2))) * SNAP + SNAP / 2;
+				if (this.crates.some((c) => c.x === x && c.y === y)) continue;
+				// 入口のすぐ内側はあけておく
+				if (ruin.doors.some((d) => Math.hypot(d.x - x, d.y - y) < 70)) continue;
+				this.crates.push({ x, y, b: this.place("crate", x, y, null), at: 0 });
+			}
+			this.ruins.push(ruin);
+		}
+		// 外に落ちている箱（汚染地帯に多い）
+		for (let i = 0; i < 400 && this.crates.length < 95; i++) {
+			const x = snap((Math.random() * 2 - 1) * (HALF - 200));
+			const y = snap((Math.random() * 2 - 1) * (HALF - 200));
+			if (this.biomeAt(x, y) !== TOXIC && Math.random() < 0.8) continue;
+			if (this.ruinAt(x, y, 80) || !this.canPlace("crate", x, y)) continue;
+			this.crates.push({ x, y, b: this.place("crate", x, y, null), at: 0 });
+		}
+	}
+
+	/** その点がある廃墟（壁の列もふくむ） */
+	ruinAt(x: number, y: number, pad = 0): Ruin | null {
+		for (const r of this.ruins)
+			if (x > r.x0 - pad && x < r.x1 + pad && y > r.y0 - pad && y < r.y1 + pad)
+				return r;
+		return null;
 	}
 
 	biomeAt(x: number, y: number): number {
@@ -441,16 +611,30 @@ export class World {
 	}
 
 	canCraft(t: Surv, r: Recipe): boolean {
-		return t.has(r.cost) && (!r.near || !!this.nearBuild(t.x, t.y, r.near));
+		return (
+			t.knows(r) &&
+			t.queue.length < 5 &&
+			t.has(r.cost) &&
+			(!r.near || !!this.nearBuild(t.x, t.y, r.near))
+		);
 	}
 
+	/** 材料を払って、作りはじめる。できあがるまで少しかかる */
 	craft(t: Surv, r: Recipe): boolean {
 		if (t.dead || !this.canCraft(t, r)) return false;
 		for (const k in r.cost) t.take(k as ItemId, r.cost[k as ItemId] ?? 0);
-		const got = t.add(r.id, r.n);
-		if (got < r.n) this.dropBag(t.x, t.y, [{ id: r.id, n: r.n - got }]);
-		t.score += r.score;
-		this.ev.sfx?.("craft", t.x, t.y);
+		t.queue.push({ r, left: r.time });
+		if (t === this.me) this.ev.sfx?.("place", t.x, t.y);
+		return true;
+	}
+
+	/** ポイントを使ってレシピを覚える */
+	learn(t: Surv, r: Recipe): boolean {
+		if (t.knows(r)) return true;
+		if (t.points < r.sp) return false;
+		t.spent += r.sp;
+		t.known.add(r.id);
+		if (t === this.me) this.ev.sfx?.("craft", t.x, t.y);
 		return true;
 	}
 
@@ -499,10 +683,12 @@ export class World {
 			y,
 			r: def.r,
 			hp: def.hp,
+			max: def.hp,
 			owner,
 			fuel: kind === "fire" ? 60 * 60 * 4 : 0,
 			hurtT: 0,
 			dead: false,
+			ruin: false,
 		};
 		this.builds.push(b);
 		this.buildGrid.add(b);
@@ -516,7 +702,7 @@ export class World {
 		);
 	}
 
-	/** 世界に出す（寝床があればそこ、なければ雪のないどこか） */
+	/** 世界に出す（寝床があればそこ、なければ安全などこか） */
 	spawn(t: Surv, far?: Surv | null): void {
 		const bed = this.bedOf(t);
 		let x = 0;
@@ -525,10 +711,12 @@ export class World {
 			x = bed.x;
 			y = bed.y;
 		} else
-			for (let i = 0; i < 200; i++) {
+			for (let i = 0; i < 300; i++) {
 				x = (Math.random() * 2 - 1) * (HALF - 200);
 				y = (Math.random() * 2 - 1) * (HALF - 200);
-				if (this.biomeAt(x, y) === SNOW || !this.free(x, y, 30)) continue;
+				const b = this.biomeAt(x, y);
+				if (b === ASH || b === TOXIC || !this.free(x, y, 30)) continue;
+				if (this.ruinAt(x, y, 40)) continue;
 				if (far && Math.hypot(far.x - x, far.y - y) < 900) continue;
 				if (
 					this.animals.some(
@@ -544,12 +732,17 @@ export class World {
 		t.hp = 100;
 		t.food = 100;
 		t.warm = 100;
+		t.rad = 0;
+		t.stam = 100;
 		t.dead = false;
 		t.deadT = 0;
 		t.safe = 240;
 		t.cd = 0;
 		t.swing = 0;
 		t.hitBy = null;
+		t.queue = [];
+		t.known = new Set();
+		t.spent = 0;
 		t.bornAt = this.frame;
 		if (!this.survs.includes(t)) this.survs.push(t);
 	}
@@ -578,10 +771,10 @@ export class World {
 	}
 
 	hurt(t: Surv, dmg: number, by: Surv | null, cause: string): void {
-		if (t.dead || (t.safe > 0 && cause !== "cold" && cause !== "hunger"))
-			return;
-		const d =
-			t.coat && cause !== "cold" && cause !== "hunger" ? dmg * 0.7 : dmg;
+		const inner =
+			cause === "cold" || cause === "hunger" || cause === "radiation";
+		if (t.dead || (t.safe > 0 && !inner)) return;
+		const d = t.coat && !inner ? dmg * 0.7 : dmg;
 		t.hp -= d;
 		if (d >= 1) {
 			t.hurtT = 8;
@@ -600,6 +793,7 @@ export class World {
 		if (t.coat) items.push({ id: "coat", n: 1 });
 		t.inv = new Array(SLOTS).fill(null);
 		t.coat = false;
+		t.queue = [];
 		this.dropBag(t.x, t.y, items);
 		const killer =
 			by ?? (t.hitBy && this.frame - t.hitAt < 600 ? t.hitBy : null);
@@ -648,6 +842,25 @@ export class World {
 		if (b.hp > 0) return;
 		this.removeBuild(b);
 		if (by) this.ev.sfx?.("break", b.x, b.y);
+		if (b.kind !== "crate") return;
+		// 箱の中身
+		const rich = this.biomeAt(b.x, b.y) === TOXIC || !!this.ruinAt(b.x, b.y);
+		const items: Stack[] = [];
+		const total = LOOT.reduce((a, l) => a + l[3], 0);
+		for (let k = rich ? 3 : 2; k > 0; k--) {
+			let r = Math.random() * total;
+			for (const [id, lo, hi, w] of LOOT) {
+				r -= w;
+				if (r > 0) continue;
+				const n = lo + Math.floor(Math.random() * (hi - lo + 1));
+				const same = items.find((s) => s.id === id);
+				if (same && ITEMS[id].stack > 1) same.n += n;
+				else if (!same) items.push({ id, n });
+				break;
+			}
+		}
+		this.dropBag(b.x, b.y, items);
+		if (by) by.score += 15;
 	}
 
 	removeBuild(b: Build): void {
@@ -676,6 +889,14 @@ export class World {
 				this.ev.sfx?.("craft", t.x, t.y);
 				return;
 			}
+			if (def.cure) {
+				if (t.rad < 3) return;
+				t.rad = Math.max(0, t.rad - def.cure);
+				t.take(st.id, 1);
+				t.cd = 40;
+				this.ev.sfx?.("eat", t.x, t.y);
+				return;
+			}
 			if (def.wear) {
 				if (t.coat) return;
 				t.coat = true;
@@ -697,24 +918,42 @@ export class World {
 				this.ev.sfx?.("place", p.x, p.y);
 				return;
 			}
-			if (def.bow) {
-				if (!t.count("arrow")) {
-					this.say(t, t.x, t.y - 40, "No arrows", "#ffb0a0");
+			if (def.gun) {
+				const g = def.gun;
+				if (!t.count(g.ammo)) {
+					this.say(
+						t,
+						t.x,
+						t.y - 40,
+						`No ${ITEMS[g.ammo].name.toLowerCase()}`,
+						"#ffb0a0",
+					);
 					t.cd = 30;
 					return;
 				}
-				t.take("arrow", 1);
-				t.cd = 48;
-				t.swing = 10;
-				this.arrows.push({
-					x: t.x + Math.cos(t.ang) * 26,
-					y: t.y + Math.sin(t.ang) * 26,
-					vx: Math.cos(t.ang) * 15,
-					vy: Math.sin(t.ang) * 15,
-					life: 46,
-					owner: t,
-				});
-				this.ev.sfx?.("bow", t.x, t.y);
+				t.take(g.ammo, 1);
+				t.cd = g.cd;
+				t.swing = 6;
+				const bullet = g.ammo === "ammo";
+				for (let i = 0; i < g.pellets; i++) {
+					const a = t.ang + (Math.random() - 0.5) * 2 * g.spread;
+					const sp = g.speed * (g.pellets > 1 ? 0.85 + Math.random() * 0.3 : 1);
+					this.shots.push({
+						x: t.x + Math.cos(t.ang) * 30,
+						y: t.y + Math.sin(t.ang) * 30,
+						vx: Math.cos(a) * sp,
+						vy: Math.sin(a) * sp,
+						life: g.life,
+						dmg: g.dmg,
+						owner: t,
+						bullet,
+					});
+				}
+				this.ev.sfx?.(
+					!bullet ? "bow" : g.pellets > 1 ? "shotgun" : "gun",
+					t.x,
+					t.y,
+				);
 				return;
 			}
 		}
@@ -777,11 +1016,13 @@ export class World {
 			}
 			const stone = BUILDS[c.kind].stone;
 			const k =
-				c.owner === t
-					? 6
-					: stone
-						? 0.4 + tool.stone * 0.6
-						: 0.4 + tool.wood * 0.6;
+				c.kind === "crate"
+					? 1
+					: c.owner === t
+						? 6
+						: stone
+							? 0.4 + tool.stone * 0.6
+							: 0.4 + tool.wood * 0.6;
 			this.hitBuild(c, tool.dmg * k, t);
 			this.ev.sfx?.(stone ? "rock" : "chop", c.x, c.y);
 		}
@@ -795,7 +1036,7 @@ export class World {
 				? tool.wood
 				: def.gives === "stone"
 					? tool.stone
-					: def.gives === "ore"
+					: def.gives === "ore" || def.gives === "sulfur"
 						? tool.ore
 						: 2;
 		this.ev.sfx?.(
@@ -870,28 +1111,54 @@ export class World {
 			mx /= l;
 			my /= l;
 		}
-		t.vx += (mx * SPEED - t.vx) * 0.22;
-		t.vy += (my * SPEED - t.vy) * 0.22;
+		// 走る：スタミナを使う
+		let sp = SPEED;
+		if (t.run && l > 0.3 && t.stam > 1) {
+			sp *= RUN;
+			t.stam = Math.max(0, t.stam - 0.45);
+		} else if (!t.run || l < 0.3) t.stam = Math.min(100, t.stam + 0.22);
+		t.vx += (mx * sp - t.vx) * 0.22;
+		t.vy += (my * sp - t.vy) * 0.22;
 		t.x += t.vx;
 		t.y += t.vy;
 		this.collide(t, t);
 
-		// 空腹・寒さ・体力
+		// 空腹・寒さ・放射線・体力
 		t.food = Math.max(0, t.food - 100 / (60 * 60 * 5));
-		const snow = this.biomeAt(t.x, t.y) === SNOW;
+		const biome = this.biomeAt(t.x, t.y);
 		const dark = this.dark();
 		let dw: number;
 		if (this.warmAt(t.x, t.y)) dw = 0.09;
 		else {
-			const cold = dark * 0.016 + (snow ? 0.012 : 0);
+			const cold = dark * 0.016 + (biome === ASH ? 0.012 : 0);
 			dw = cold > 0.002 ? -cold * (t.coat ? 0.45 : 1) : 0.03;
 		}
 		t.warm = Math.max(0, Math.min(100, t.warm + dw));
+		t.rad = Math.max(
+			0,
+			Math.min(100, t.rad + (biome === TOXIC ? 0.024 : -0.015)),
+		);
 		if (t.food <= 0) this.hurt(t, 0.02, null, "hunger");
 		if (t.warm <= 0) this.hurt(t, 0.03, null, "cold");
-		if (!t.dead && t.food > 30 && t.warm > 30)
+		if (t.rad >= 100) this.hurt(t, 0.05, null, "radiation");
+		if (!t.dead && t.food > 30 && t.warm > 30 && t.rad < 60)
 			t.hp = Math.min(100, t.hp + 0.012);
 		if (this.frame % 60 === 0) t.score++;
+
+		// 作っているもの
+		const q = t.queue[0];
+		if (q) {
+			q.left--;
+			if (q.left <= 0) {
+				t.queue.shift();
+				const got = t.add(q.r.id, q.r.n);
+				if (got < q.r.n)
+					this.dropBag(t.x, t.y, [{ id: q.r.id, n: q.r.n - got }]);
+				t.score += q.r.score;
+				this.ev.sfx?.("craft", t.x, t.y);
+				this.say(t, t.x, t.y - 44, `${ITEMS[q.r.id].name} ready`, "#ffe9a8");
+			}
+		}
 
 		if (t.cd > 0) t.cd--;
 		if (t.swing > 0) t.swing--;
@@ -942,8 +1209,6 @@ export class World {
 			if (Math.random() < 0.06 || Math.hypot(a.wx - a.x, a.wy - a.y) < 20) {
 				a.wx = a.x + (Math.random() - 0.5) * 500;
 				a.wy = a.y + (Math.random() - 0.5) * 500;
-				if (a.kind === "wolf" && this.dark() < 0.5 && Math.random() < 0.5)
-					a.wy -= 150; // 昼は北の雪へ帰っていく
 			}
 		}
 		const g = a.target;
@@ -963,7 +1228,7 @@ export class World {
 				}
 			}
 		}
-		// おおかみは火に近づかない
+		// 野犬は火に近づかない
 		if (a.kind === "wolf" && a.angryT === 0) {
 			const f = this.nearBuild(a.x, a.y, "fire", WARM_R + 20);
 			if (f) {
@@ -992,16 +1257,16 @@ export class World {
 		const n = { rabbit: 0, boar: 0, wolf: 0 };
 		for (const a of this.animals) n[a.kind]++;
 		const night = this.night;
-		const cap = { rabbit: 45, boar: 22, wolf: night ? 34 : 12 };
+		const cap = { rabbit: 40, boar: 22, wolf: night ? 34 : 14 };
 		for (const kind of ["rabbit", "boar", "wolf"] as const) {
 			if (n[kind] >= cap[kind]) continue;
 			const x = (Math.random() * 2 - 1) * (HALF - 100);
 			const y = (Math.random() * 2 - 1) * (HALF - 100);
 			const b = this.biomeAt(x, y);
-			if (kind === "rabbit" && (b === SNOW || b === ROCK)) continue;
-			if (kind === "boar" && b !== FOREST && b !== MEADOW) continue;
-			if (kind === "wolf" && !night && b !== SNOW) continue;
-			if (!this.free(x, y, 24)) continue;
+			if (kind !== "wolf" && b !== PLAIN && b !== WOODS) continue;
+			// 野犬は昼は汚染地帯と灰の原に、夜はどこにでも出る
+			if (kind === "wolf" && !night && b !== ASH && b !== TOXIC) continue;
+			if (!this.free(x, y, 24) || this.ruinAt(x, y, 30)) continue;
 			if (this.survs.some((s) => Math.hypot(s.x - x, s.y - y) < 800)) continue;
 			const def = ANIMALS[kind];
 			this.animals.push({
@@ -1024,13 +1289,12 @@ export class World {
 				id: this.nextId++,
 			});
 		}
-		// 朝になったら、雪の外のおおかみは人目のないところで消えていく
+		// 朝になったら、よぶんな野犬は人目のないところで消えていく
 		if (!night && n.wolf > cap.wolf) {
 			const a = this.animals.find(
 				(o) =>
 					o.kind === "wolf" &&
 					!o.target &&
-					this.biomeAt(o.x, o.y) !== SNOW &&
 					!this.survs.some((s) => Math.hypot(s.x - o.x, s.y - o.y) < 800),
 			);
 			if (a) a.dead = true;
@@ -1066,40 +1330,48 @@ export class World {
 		for (const a of this.animals) if (!a.dead) this.stepAnimal(a);
 		if (f % 20 === 0) this.spawnAnimals();
 
-		// 矢
-		for (const a of this.arrows) {
-			a.x += a.vx;
-			a.y += a.vy;
+		// 弾と矢。速いので、1フレームを2つに分けて当たりを見る
+		for (const a of this.shots) {
 			a.life--;
-			if (a.life <= 0) continue;
-			for (const s of this.survs)
-				if (
-					s !== a.owner &&
-					!s.dead &&
-					Math.hypot(s.x - a.x, s.y - a.y) < s.r + 4
-				) {
-					this.hurt(s, 26, a.owner, "player");
-					this.ev.sfx?.("hit", s.x, s.y);
+			for (let k = 0; k < 2 && a.life > 0; k++) {
+				a.x += a.vx / 2;
+				a.y += a.vy / 2;
+				for (const s of this.survs)
+					if (
+						s !== a.owner &&
+						!s.dead &&
+						Math.hypot(s.x - a.x, s.y - a.y) < s.r + 4
+					) {
+						this.hurt(s, a.dmg, a.owner, "player");
+						s.vx += a.vx * 0.06;
+						s.vy += a.vy * 0.06;
+						this.ev.sfx?.("hit", s.x, s.y);
+						a.life = 0;
+						break;
+					}
+				if (a.life <= 0) break;
+				for (const o of this.animals)
+					if (!o.dead && Math.hypot(o.x - a.x, o.y - a.y) < o.r + 4) {
+						this.hitAnimal(o, a.dmg, a.owner);
+						a.life = 0;
+						break;
+					}
+				if (a.life <= 0) break;
+				if (!this.free(a.x, a.y, 2)) {
+					const b = this.buildsNear(a.x, a.y, 40).find(
+						(o) => !o.dead && Math.hypot(o.x - a.x, o.y - a.y) < o.r + 2,
+					);
+					if (b && b.owner !== a.owner)
+						this.hitBuild(
+							b,
+							b.kind === "crate" ? a.dmg : a.dmg * 0.25,
+							a.owner,
+						);
 					a.life = 0;
-					break;
 				}
-			if (a.life <= 0) continue;
-			for (const o of this.animals)
-				if (!o.dead && Math.hypot(o.x - a.x, o.y - a.y) < o.r + 4) {
-					this.hitAnimal(o, 26, a.owner);
-					a.life = 0;
-					break;
-				}
-			if (a.life <= 0) continue;
-			if (!this.free(a.x, a.y, 2)) {
-				const b = this.buildsNear(a.x, a.y, 40).find(
-					(o) => !o.dead && Math.hypot(o.x - a.x, o.y - a.y) < o.r + 2,
-				);
-				if (b && b.owner !== a.owner) this.hitBuild(b, 6, a.owner);
-				a.life = 0;
 			}
 		}
-		this.arrows = this.arrows.filter((a) => a.life > 0);
+		this.shots = this.shots.filter((a) => a.life > 0);
 
 		// 建てもの
 		let rm = false;
@@ -1111,9 +1383,9 @@ export class World {
 			if (b.hurtT > 0) b.hurtT--;
 			if (b.kind === "fire" && --b.fuel <= 0) this.removeBuild(b);
 			else if (b.owner?.gone && f % 30 === 0) {
-				b.hp -= BUILDS[b.kind].hp / 400;
+				b.hp -= b.max / 400;
 				if (b.hp <= 0) this.removeBuild(b);
-			}
+			} else if (b.ruin && b.hp < b.max && f % 60 === 0) b.hp += 5;
 			if (b.kind === "spike" && f % 30 === 0) {
 				for (const s of this.survs)
 					if (
@@ -1129,6 +1401,21 @@ export class World {
 		}
 		if (rm) this.builds = this.builds.filter((b) => !b.dead);
 		this.animals = this.animals.filter((a) => !a.dead);
+
+		// 箱は3分たつと、人目のないときにまた出る
+		if (f % 60 === 0)
+			for (const c of this.crates) {
+				if (c.b && !c.b.dead) continue;
+				if (!c.at) c.at = f + 60 * 60 * 3;
+				else if (
+					f >= c.at &&
+					this.canPlace("crate", c.x, c.y) &&
+					!this.survs.some((s) => Math.hypot(s.x - c.x, s.y - c.y) < 450)
+				) {
+					c.b = this.place("crate", c.x, c.y, null);
+					c.at = 0;
+				}
+			}
 
 		// 資源は少しずつ戻る
 		if (f % 10 === 0)

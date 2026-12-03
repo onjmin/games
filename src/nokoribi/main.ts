@@ -1,4 +1,4 @@
-// Nokoribi：資源を集めて道具と拠点を作り、焚き火で夜の寒さをしのぐ。画面の文字は英語。
+// Nokoribi：荒廃した世界で、廃墟をあさり、道具と銃と拠点を作って生きのびる。画面の文字は英語。
 // 世界は world.ts、CPUは bot.ts、部屋とサーバーは room.ts、描画は draw.ts。
 
 import "./style.css";
@@ -12,11 +12,11 @@ import {
 	type Ghost,
 	itemIcon,
 } from "./draw";
-import { ITEMS, type ItemId, RECIPES } from "./items";
+import { ITEMS, type ItemId, levelNeed, RECIPES } from "./items";
 import { Room, SERVERS } from "./room";
-import { CYCLE, DAY, SLOTS, Surv, type World } from "./world";
+import { CYCLE, DAY, SLOTS, Surv, TOXIC, type World } from "./world";
 
-const ME_COLOR = "#f2b84b";
+const ME_COLOR = "#c9853c";
 const SAVE_KEY = "games:nokoribi:save";
 
 interface Save {
@@ -77,7 +77,7 @@ let state: "title" | "play" | "dead" = "title";
 let me: Surv | null = null;
 /** タイトルで映すCPU */
 let watch: Surv | null = null;
-/** 持ちものをもう一度タップして使う */
+/** 短いクリックや、持ちものをもう一度タップしたときに1回使う */
 let tapUse = false;
 const cam: Camera = {
 	x: 0,
@@ -100,9 +100,10 @@ const say = (text: string) => {
 const CAUSE: Record<string, string> = {
 	cold: "Froze in the cold",
 	hunger: "Starved",
-	wolf: "Taken by wolves",
+	radiation: "Radiation sickness",
+	wolf: "Torn apart by feral dogs",
 	boar: "Gored by a boar",
-	spikes: "Fell on spikes",
+	spikes: "Fell on a spike trap",
 	player: "Killed",
 };
 
@@ -134,8 +135,9 @@ const newRoom = () => {
 
 const sfx = (name: string, x: number, y: number) => {
 	const d = Math.hypot(x - cam.x, y - cam.y);
-	if (d > 800) return;
-	const v = 1 - d / 800;
+	const far = name === "gun" || name === "shotgun" ? 1800 : 800;
+	if (d > far) return;
+	const v = 1 - d / far;
 	switch (name) {
 		case "chop":
 			noise({ dur: 0.07, freq: 700, q: 2, vol: 0.25 * v });
@@ -174,8 +176,19 @@ const sfx = (name: string, x: number, y: number) => {
 		case "bow":
 			tone({ freq: 700, to: 260, dur: 0.09, type: "triangle", vol: 0.12 * v });
 			break;
+		case "gun":
+			noise({ dur: 0.14, freq: 1400, to: 300, q: 0.6, vol: 0.4 * v });
+			tone({ freq: 220, to: 60, dur: 0.1, type: "square", vol: 0.14 * v });
+			break;
+		case "shotgun":
+			noise({ dur: 0.28, freq: 900, to: 150, q: 0.5, vol: 0.5 * v });
+			tone({ freq: 140, to: 40, dur: 0.18, type: "square", vol: 0.18 * v });
+			break;
 		case "break":
 			noise({ dur: 0.25, freq: 350, to: 120, q: 1, vol: 0.3 * v });
+			break;
+		case "tick":
+			noise({ dur: 0.012, freq: 5000, q: 4, vol: 0.2 });
 			break;
 	}
 };
@@ -212,10 +225,12 @@ for (let i = 0; i < SLOTS; i++) {
 	hotbar.appendChild(b);
 	slots.push(b);
 }
+const invSig = (t: Surv) =>
+	t.inv.map((s) => (s ? `${s.id}${s.n}` : "")).join(",");
 let hotSig = "";
 const renderHotbar = () => {
 	if (!me) return;
-	const sig = `${me.sel}|${me.inv.map((s) => (s ? `${s.id}${s.n}` : "")).join(",")}`;
+	const sig = `${me.sel}|${invSig(me)}`;
 	if (sig === hotSig) return;
 	hotSig = sig;
 	me.inv.forEach((s, i) => {
@@ -236,14 +251,25 @@ const renderHotbar = () => {
 	});
 	const h = me.held;
 	const d = h ? ITEMS[h] : null;
-	hotName.textContent = d
-		? `${d.name}${d.food ? " — click to eat" : d.place ? " — click to place" : d.heal || d.wear ? " — click to use" : ""}`
-		: "";
+	const hint = !d
+		? ""
+		: d.food
+			? "click to eat"
+			: d.place
+				? "click to place"
+				: d.gun
+					? `click to fire · ${me.count(d.gun.ammo)} ${ITEMS[d.gun.ammo].name.toLowerCase()}`
+					: d.heal || d.wear || d.cure
+						? "click to use"
+						: "";
+	hotName.textContent = d ? d.name + (hint ? ` — ${hint}` : "") : "";
 };
 
 const craftEl = $("#craft");
 const craftList = craftEl.querySelector("ul") as HTMLUListElement;
-const NEAR = { bench: "Workbench", fire: "Campfire", furnace: "Furnace" };
+const lvEl = $("#level");
+const queueEl = $("#queue");
+const NEAR = { bench: "Workbench", fire: "Campfire", furnace: "Smelter" };
 const rows = RECIPES.map((r) => {
 	const li = document.createElement("li");
 	const img = document.createElement("img");
@@ -253,7 +279,10 @@ const rows = RECIPES.map((r) => {
 	const cost = document.createElement("span");
 	li.append(img, b, cost);
 	li.addEventListener("click", () => {
-		if (me && state === "play") world.craft(me, r);
+		if (!me || state !== "play") return;
+		if (me.knows(r)) world.craft(me, r);
+		else world.learn(me, r);
+		craftSig = "";
 	});
 	craftList.appendChild(li);
 	return { r, li, b, cost };
@@ -268,19 +297,33 @@ const renderCraft = () => {
 	const near = (["bench", "fire", "furnace"] as const).map(
 		(k) => !!world.nearBuild(t.x, t.y, k),
 	);
-	const sig = `${near}|${t.inv.map((s) => (s ? `${s.id}${s.n}` : "")).join(",")}`;
+	const q = t.queue[0];
+	queueEl.textContent = q
+		? `Crafting ${ITEMS[q.r.id].name} · ${Math.ceil(q.left / 60)}s${t.queue.length > 1 ? ` (+${t.queue.length - 1})` : ""}`
+		: "";
+	const sig = `${near}|${t.level}|${t.points}|${t.known.size}|${t.queue.length}|${invSig(t)}`;
 	if (sig === craftSig) return;
 	craftSig = sig;
+	const lv = t.level;
+	const k = (t.score - levelNeed(lv)) / (levelNeed(lv + 1) - levelNeed(lv));
+	lvEl.innerHTML = `<b>Lv ${lv}</b><i><u style="width:${Math.round(k * 100)}%"></u></i><span class="${t.points ? "has" : ""}">${t.points} pt</span>`;
 	for (const { r, li, b, cost } of rows) {
+		const known = t.knows(r);
 		const at = !r.near || near[["bench", "fire", "furnace"].indexOf(r.near)];
-		li.className = t.has(r.cost) && at ? "ok" : "";
 		b.textContent = ITEMS[r.id].name + (r.n > 1 ? ` ×${r.n}` : "");
+		cost.textContent = "";
+		if (!known) {
+			li.className = t.points >= r.sp ? "lock can" : "lock";
+			cost.textContent =
+				t.points >= r.sp ? `Learn · ${r.sp} pt` : `Locked · ${r.sp} pt`;
+			continue;
+		}
+		li.className = world.canCraft(t, r) ? "ok" : "";
 		if (r.near && !at) {
 			const em = document.createElement("em");
 			em.textContent = `at ${NEAR[r.near]}`;
 			b.appendChild(em);
 		}
-		cost.textContent = "";
 		Object.entries(r.cost).forEach(([id, n], i) => {
 			if (i) cost.append(" · ");
 			const txt = `${n} ${ITEMS[id as ItemId].name}`;
@@ -298,6 +341,8 @@ const bars = {
 	hp: $("#bars .hp"),
 	food: $("#bars .food"),
 	warm: $("#bars .warm"),
+	rad: $("#bars .rad"),
+	stam: $("#bars .stam"),
 };
 const clock = $("#clock");
 const tip = $("#tip");
@@ -306,13 +351,20 @@ const board = $("#board ol");
 const tipFor = (t: Surv): [string, boolean] => {
 	const has = (...ids: ItemId[]) => ids.some((i) => t.count(i) > 0);
 	const fire = world.warmAt(t.x, t.y);
+	if (t.rad > 60)
+		return [
+			has("pills")
+				? "Radiation is high! Leave the toxic zone or take Rad Pills"
+				: "Radiation is high! Leave the toxic zone",
+			true,
+		];
 	if (t.warm < 35 && !fire)
 		return ["You are freezing! Stand by a campfire", true];
 	if (t.food < 30)
 		return [
-			has("berry", "steak", "meat")
+			has("berry", "steak", "meat", "can")
 				? "You are starving! Hold food and click to eat"
-				: "You are starving! Pick berries from a bush",
+				: "You are starving! Find berries or loot crates",
 			true,
 		];
 	const late = world.frame % CYCLE > DAY * 0.7;
@@ -323,24 +375,33 @@ const tipFor = (t: Surv): [string, boolean] => {
 				: "Night is coming — craft a Campfire",
 			false,
 		];
-	if (!has("axe", "iaxe"))
-		return ["Punch trees and rocks, then craft a Stone Axe", false];
-	if (!has("pick", "ipick"))
-		return ["Craft a Stone Pick to mine faster", false];
+	if (!has("axe", "iaxe") && !t.pending("axe"))
+		return ["Hit dead trees and rocks, then craft a Stone Hatchet", false];
+	if (!has("pick", "ipick") && !t.pending("pick"))
+		return ["Craft a Stone Pick to salvage wrecks", false];
 	if (
 		!has("bench") &&
+		!t.pending("bench") &&
 		!world.builds.some((b) => b.kind === "bench" && b.owner === t)
 	)
-		return ["Craft a Workbench to unlock weapons and walls", false];
+		return ["Craft a Workbench — it unlocks weapons and walls", false];
+	if (t.points > 0) return ["You have points — learn a new recipe", false];
+	if (world.biomeAt(t.x, t.y) === TOXIC)
+		return ["Toxic zone: rich loot, but radiation builds up", false];
+	if (!has("pistol", "shotgun", "rifle"))
+		return ["Break crates in ruins for gun parts and bullets", false];
 	return ["", false];
 };
 
 const renderHud = () => {
 	if (!me) return;
-	for (const k of ["hp", "food", "warm"] as const) {
+	for (const k of ["hp", "food", "warm", "rad", "stam"] as const) {
 		const v = me[k];
 		(bars[k].firstElementChild as HTMLElement).style.width = `${v}%`;
-		bars[k].classList.toggle("low", v < 30);
+		bars[k].classList.toggle(
+			"low",
+			k === "rad" ? v > 70 : k !== "stam" && v < 30,
+		);
 	}
 	const t = world.frame % CYCLE;
 	const night = t >= DAY;
@@ -435,6 +496,7 @@ const die = (by: Surv | null, cause: string) => {
 	dl.innerHTML = "";
 	for (const [k, v] of [
 		["Score", fmt(me.score)],
+		["Level", String(me.level)],
 		["Survived", `${Math.floor(alive / 60)}m ${Math.floor(alive % 60)}s`],
 		["Kills", String(me.kills)],
 		["Best", fmt(save.best)],
@@ -544,7 +606,7 @@ const input = () => {
 	if (!t || state !== "play" || t.dead) {
 		if (t) {
 			t.mx = t.my = 0;
-			t.use = false;
+			t.use = t.run = false;
 		}
 		return;
 	}
@@ -553,7 +615,9 @@ const input = () => {
 		if (i >= 0) t.sel = i;
 		else if (h === "KeyQ") world.drop(t);
 		else if (h === "KeyE") {
-			const f = (["steak", "berry", "meat"] as const).find((id) => t.count(id));
+			const f = (["steak", "can", "berry", "meat"] as const).find((id) =>
+				t.count(id),
+			);
 			if (f) {
 				t.sel = t.slotOf(f);
 				tapUse = true;
@@ -565,7 +629,12 @@ const input = () => {
 	if (ctl.touch) {
 		if (aim) t.ang = Math.atan2(aim.y, aim.x);
 		else if (t.mx || t.my) t.ang = Math.atan2(t.my, t.mx);
-	} else t.ang = Math.atan2(ctl.my - cam.h / 2, ctl.mx - cam.w / 2);
+		// スティックをいっぱいに倒すと走る
+		t.run = Math.hypot(t.mx, t.my) > 0.97;
+	} else {
+		t.ang = Math.atan2(ctl.my - cam.h / 2, ctl.mx - cam.w / 2);
+		t.run = ctl.down("ShiftLeft", "ShiftRight");
+	}
 	t.use = ctl.firing() || tapUse;
 	tapUse = false;
 };
@@ -583,6 +652,12 @@ const step = () => {
 			renderCraft();
 		}
 		if (f % 30 === 0) renderBoard();
+		// 放射線の計器の音：たまるほど細かく鳴る
+		if (
+			world.biomeAt(me.x, me.y) === TOXIC &&
+			Math.random() < 0.03 + me.rad / 400
+		)
+			sfx("tick", me.x, me.y);
 	} else if (state === "title") {
 		// 上位のCPUを映す
 		if (!watch || watch.dead || watch.gone || f % 1500 === 0) {

@@ -9,6 +9,7 @@ import {
 	type Skill,
 	seedBot,
 } from "./bot";
+import { levelNeed } from "./items";
 import { CYCLE, DAY, Surv, World } from "./world";
 
 /**
@@ -100,8 +101,11 @@ export class Room {
 		const b = brainOf(t, this.rollSkill());
 		w.spawn(t, start ? null : w.me);
 		t.safe = 0;
-		if (start) seedBot(w, t, b, Math.random() ** 1.3 * (0.5 + b.skill * 0.25));
-		else this.onJoin?.(t);
+		if (start) {
+			seedBot(w, t, b, Math.random() ** 1.3 * (0.5 + b.skill * 0.25));
+			// 覚えた分に足りるだけのスコア
+			t.score = Math.max(t.score, levelNeed(t.spent + 1));
+		} else this.onJoin?.(t);
 		return t;
 	}
 

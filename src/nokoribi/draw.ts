@@ -1,4 +1,4 @@
-// 描画：地面・資源・建てもの・動物・人・夜の暗さ。アイテムの小さな絵もここ。
+// 描画：地面・資源・廃墟・建てもの・動物・人・夜の暗さ。アイテムの小さな絵もここ。
 
 import { BUILDS, type BuildKind, ITEMS, type ItemId } from "./items";
 import {
@@ -9,6 +9,8 @@ import {
 	HALF,
 	NODES,
 	type Node,
+	type Ruin,
+	SNAP,
 	type Surv,
 	WARM_R,
 	type World,
@@ -25,9 +27,10 @@ export interface Camera {
 
 type C2 = CanvasRenderingContext2D;
 
-const GROUND = ["#78a85c", "#5a8a4c", "#8e948a", "#5f8f78", "#e2ebf0"];
-const GROUND2 = ["#75a55a", "#57874a", "#8b9187", "#5c8c75", "#dde7ed"];
-const LINE = "#22302a";
+// 乾いた土・枯れた林・がれき・汚染地帯・灰の原
+const GROUND = ["#a8996c", "#7f8556", "#8d8a82", "#6e7040", "#c4c2bc"];
+const GROUND2 = ["#a49568", "#7b8153", "#89867e", "#6a6c3d", "#bfbdb7"];
+const LINE = "#262420";
 
 const circle = (c: C2, x: number, y: number, r: number) => {
 	c.beginPath();
@@ -44,9 +47,9 @@ const shade = (hex: string, k: number): string => {
 	return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`;
 };
 
-// ───────── アイテムの絵（中心が原点、大きさ s。道具は右向き） ─────────
+// ───────── アイテムの絵（中心が原点、大きさ s。道具と銃は右向き） ─────────
 
-const stick = (c: C2, s: number, col = "#9a6b3f") => {
+const stick = (c: C2, s: number, col = "#8a643c") => {
 	c.strokeStyle = LINE;
 	c.lineWidth = s * 0.2;
 	c.lineCap = "round";
@@ -68,19 +71,34 @@ const fillLine = (c: C2, col: string, s: number) => {
 	c.stroke();
 };
 
-/** 道具は右向きに描く（手に持たせるとき用）。ほかは正面 */
+const poly = (c: C2, s: number, pts: number[]) => {
+	c.beginPath();
+	for (let i = 0; i < pts.length; i += 2) c.lineTo(pts[i] * s, pts[i + 1] * s);
+	c.closePath();
+};
+
+/** 右向きに描くもの（手に持たせるとき、絵を斜めにするとき用） */
+export const POINTED = new Set<ItemId>([
+	"axe",
+	"iaxe",
+	"pick",
+	"ipick",
+	"spear",
+	"sword",
+	"bow",
+	"arrow",
+	"pistol",
+	"shotgun",
+	"rifle",
+]);
+
 export const drawItem = (c: C2, id: ItemId, s: number): void => {
 	const col = ITEMS[id].color;
 	switch (id) {
 		case "axe":
 		case "iaxe":
 			stick(c, s);
-			c.beginPath();
-			c.moveTo(s * 0.1, -s * 0.04);
-			c.lineTo(s * 0.42, -s * 0.34);
-			c.quadraticCurveTo(s * 0.52, -s * 0.12, s * 0.42, s * 0.06);
-			c.lineTo(s * 0.1, s * 0.06);
-			c.closePath();
+			poly(c, s, [0.1, -0.04, 0.42, -0.34, 0.5, -0.12, 0.42, 0.06, 0.1, 0.06]);
 			fillLine(c, col, s);
 			break;
 		case "pick":
@@ -94,28 +112,15 @@ export const drawItem = (c: C2, id: ItemId, s: number): void => {
 			break;
 		case "spear":
 			stick(c, s * 1.15);
-			c.beginPath();
-			c.moveTo(s * 0.36, -s * 0.1);
-			c.lineTo(s * 0.66, 0);
-			c.lineTo(s * 0.36, s * 0.1);
-			c.closePath();
+			poly(c, s, [0.36, -0.1, 0.66, 0, 0.36, 0.1]);
 			fillLine(c, col, s);
 			break;
 		case "sword":
-			c.beginPath();
-			c.moveTo(-s * 0.2, -s * 0.07);
-			c.lineTo(s * 0.44, -s * 0.07);
-			c.lineTo(s * 0.56, 0);
-			c.lineTo(s * 0.44, s * 0.07);
-			c.lineTo(-s * 0.2, s * 0.07);
-			c.closePath();
+			poly(c, s, [-0.2, -0.09, 0.4, -0.09, 0.54, 0.02, 0.4, 0.08, -0.2, 0.08]);
 			fillLine(c, col, s);
 			c.beginPath();
-			c.rect(-s * 0.26, -s * 0.18, s * 0.08, s * 0.36);
-			fillLine(c, "#c9a35a", s);
-			c.beginPath();
-			c.rect(-s * 0.44, -s * 0.05, s * 0.2, s * 0.1);
-			fillLine(c, "#9a6b3f", s);
+			c.rect(-s * 0.44, -s * 0.06, s * 0.24, s * 0.12);
+			fillLine(c, "#5b4630", s);
 			break;
 		case "bow":
 			c.strokeStyle = LINE;
@@ -130,21 +135,63 @@ export const drawItem = (c: C2, id: ItemId, s: number): void => {
 			c.strokeStyle = "#eee";
 			c.lineWidth = Math.max(1, s * 0.03);
 			c.beginPath();
-			c.moveTo(
-				-s * 0.1 + Math.cos(1.25) * s * 0.42,
-				-Math.sin(1.25) * s * 0.42,
-			);
-			c.lineTo(-s * 0.1 + Math.cos(1.25) * s * 0.42, Math.sin(1.25) * s * 0.42);
+			c.moveTo(s * 0.03, -s * 0.4);
+			c.lineTo(s * 0.03, s * 0.4);
 			c.stroke();
 			break;
 		case "arrow":
 			stick(c, s * 0.9, col);
+			poly(c, s, [0.28, -0.1, 0.48, 0, 0.28, 0.1]);
+			fillLine(c, "#a3a7a8", s);
+			break;
+		case "pistol":
+			poly(
+				c,
+				s,
+				[
+					-0.3, -0.12, 0.34, -0.12, 0.34, 0.02, -0.08, 0.02, -0.14, 0.3, -0.32,
+					0.3,
+				],
+			);
+			fillLine(c, col, s);
+			break;
+		case "shotgun":
+			poly(
+				c,
+				s,
+				[
+					-0.5, 0, -0.2, -0.1, 0.5, -0.1, 0.5, 0.02, -0.12, 0.04, -0.34, 0.2,
+					-0.5, 0.18,
+				],
+			);
+			fillLine(c, col, s);
 			c.beginPath();
-			c.moveTo(s * 0.28, -s * 0.1);
-			c.lineTo(s * 0.48, 0);
-			c.lineTo(s * 0.28, s * 0.1);
-			c.closePath();
-			fillLine(c, "#a3acb8", s);
+			c.rect(s * 0.02, -s * 0.03, s * 0.24, s * 0.1);
+			fillLine(c, "#3a3632", s);
+			break;
+		case "rifle":
+			poly(
+				c,
+				s,
+				[
+					-0.52, -0.02, -0.24, -0.1, 0.56, -0.08, 0.56, 0, 0.1, 0.02, 0.04, 0.2,
+					-0.08, 0.2, -0.1, 0.04, -0.32, 0.16, -0.52, 0.16,
+				],
+			);
+			fillLine(c, col, s);
+			c.beginPath();
+			c.rect(-s * 0.06, -s * 0.2, s * 0.26, s * 0.08);
+			fillLine(c, "#2e2c2a", s);
+			break;
+		case "ammo":
+			for (const dx of [-0.2, 0, 0.2]) {
+				c.beginPath();
+				c.roundRect(s * (dx - 0.07), -s * 0.26, s * 0.14, s * 0.52, s * 0.06);
+				fillLine(c, col, s);
+				c.beginPath();
+				c.rect(s * (dx - 0.07), -s * 0.26, s * 0.14, s * 0.16);
+				fillLine(c, "#b0623c", s);
+			}
 			break;
 		case "wood":
 			c.save();
@@ -154,56 +201,64 @@ export const drawItem = (c: C2, id: ItemId, s: number): void => {
 			fillLine(c, col, s);
 			c.beginPath();
 			c.ellipse(s * 0.3, 0, s * 0.07, s * 0.12, 0, 0, 6.2832);
-			fillLine(c, "#e2bd8a", s);
+			fillLine(c, "#d8b488", s);
 			c.restore();
 			break;
 		case "stone":
-		case "ore":
-			c.beginPath();
-			c.moveTo(-s * 0.36, s * 0.1);
-			c.lineTo(-s * 0.2, -s * 0.26);
-			c.lineTo(s * 0.16, -s * 0.32);
-			c.lineTo(s * 0.4, 0);
-			c.lineTo(s * 0.22, s * 0.3);
-			c.lineTo(-s * 0.2, s * 0.3);
-			c.closePath();
-			fillLine(c, id === "ore" ? "#8f96a0" : col, s);
-			if (id === "ore") {
-				c.fillStyle = col;
-				for (const [x, y] of [
-					[-0.1, -0.05],
-					[0.14, 0.08],
-					[0.05, -0.18],
-				]) {
-					circle(c, s * x, s * y, s * 0.07);
-					c.fill();
-				}
-			}
-			break;
-		case "iron":
-			c.beginPath();
-			c.moveTo(-s * 0.4, s * 0.16);
-			c.lineTo(-s * 0.26, -s * 0.16);
-			c.lineTo(s * 0.4, -s * 0.16);
-			c.lineTo(s * 0.26, s * 0.16);
-			c.closePath();
+		case "sulfur":
+			poly(
+				c,
+				s,
+				[-0.36, 0.1, -0.2, -0.26, 0.16, -0.32, 0.4, 0, 0.22, 0.3, -0.2, 0.3],
+			);
 			fillLine(c, col, s);
 			break;
+		case "ore":
+			// くず鉄：曲がった板と歯車
+			poly(c, s, [-0.4, 0.26, -0.3, -0.2, 0.1, -0.3, 0.2, 0.0, -0.06, 0.3]);
+			fillLine(c, col, s);
+			circle(c, s * 0.2, s * 0.14, s * 0.2);
+			fillLine(c, "#8a8f94", s);
+			circle(c, s * 0.2, s * 0.14, s * 0.07);
+			fillLine(c, "#3a3632", s);
+			break;
+		case "iron":
+			poly(c, s, [-0.4, 0.16, -0.26, -0.16, 0.4, -0.16, 0.26, 0.16]);
+			fillLine(c, col, s);
+			break;
+		case "powder":
+			poly(
+				c,
+				s,
+				[-0.34, 0.3, -0.24, -0.1, -0.1, -0.3, 0.1, -0.3, 0.24, -0.1, 0.34, 0.3],
+			);
+			fillLine(c, "#b8a888", s);
+			circle(c, 0, s * 0.08, s * 0.13);
+			c.fillStyle = col;
+			c.fill();
+			break;
+		case "parts":
+			circle(c, -s * 0.1, 0, s * 0.3);
+			fillLine(c, col, s);
+			circle(c, -s * 0.1, 0, s * 0.12);
+			fillLine(c, "#3a3632", s);
+			c.beginPath();
+			c.rect(s * 0.14, -s * 0.34, s * 0.14, s * 0.68);
+			fillLine(c, "#b0b8c0", s);
+			break;
 		case "fiber":
-			c.lineCap = "round";
-			for (const [k, w] of [
-				[LINE, 0.14],
-				[col, 0.07],
-			] as const) {
-				c.strokeStyle = k;
-				c.lineWidth = s * w;
-				for (const dx of [-0.2, 0, 0.2]) {
-					c.beginPath();
-					c.moveTo(s * dx * 0.5, s * 0.36);
-					c.quadraticCurveTo(s * dx, 0, s * dx * 1.6, -s * 0.36);
-					c.stroke();
-				}
-			}
+			c.save();
+			c.rotate(-0.3);
+			c.beginPath();
+			c.roundRect(-s * 0.36, -s * 0.22, s * 0.72, s * 0.44, s * 0.06);
+			fillLine(c, col, s);
+			c.strokeStyle = shade(col, -0.25);
+			c.lineWidth = Math.max(1, s * 0.04);
+			c.beginPath();
+			c.moveTo(-s * 0.36, 0);
+			c.lineTo(s * 0.36, 0);
+			c.stroke();
+			c.restore();
 			break;
 		case "berry":
 			for (const [x, y] of [
@@ -231,48 +286,65 @@ export const drawItem = (c: C2, id: ItemId, s: number): void => {
 			c.ellipse(-s * 0.06, -s * 0.06, s * 0.32, s * 0.24, 0.7, 0, 6.2832);
 			fillLine(c, col, s);
 			break;
-		case "hide":
+		case "can":
 			c.beginPath();
-			c.moveTo(-s * 0.36, -s * 0.3);
-			c.lineTo(-s * 0.1, -s * 0.2);
-			c.lineTo(s * 0.1, -s * 0.2);
-			c.lineTo(s * 0.36, -s * 0.3);
-			c.lineTo(s * 0.26, 0);
-			c.lineTo(s * 0.36, s * 0.32);
-			c.lineTo(0, s * 0.22);
-			c.lineTo(-s * 0.36, s * 0.32);
-			c.lineTo(-s * 0.26, 0);
-			c.closePath();
+			c.roundRect(-s * 0.24, -s * 0.32, s * 0.48, s * 0.64, s * 0.06);
+			fillLine(c, "#b0b8c0", s);
+			c.beginPath();
+			c.rect(-s * 0.24, -s * 0.14, s * 0.48, s * 0.3);
+			fillLine(c, col, s);
+			break;
+		case "pills":
+			c.save();
+			c.rotate(-0.6);
+			c.beginPath();
+			c.roundRect(-s * 0.36, -s * 0.15, s * 0.72, s * 0.3, s * 0.15);
+			fillLine(c, "#f1e9d8", s);
+			c.beginPath();
+			c.roundRect(-s * 0.36, -s * 0.15, s * 0.36, s * 0.3, [
+				s * 0.15,
+				0,
+				0,
+				s * 0.15,
+			]);
+			fillLine(c, col, s);
+			c.restore();
+			break;
+		case "hide":
+			poly(
+				c,
+				s,
+				[
+					-0.36, -0.3, -0.1, -0.2, 0.1, -0.2, 0.36, -0.3, 0.26, 0, 0.36, 0.32,
+					0, 0.22, -0.36, 0.32, -0.26, 0,
+				],
+			);
 			fillLine(c, col, s);
 			break;
 		case "bandage":
 			c.beginPath();
 			c.roundRect(-s * 0.32, -s * 0.24, s * 0.64, s * 0.48, s * 0.1);
 			fillLine(c, col, s);
-			c.fillStyle = "#e0564f";
+			c.fillStyle = "#c9443c";
 			c.fillRect(-s * 0.05, -s * 0.16, s * 0.1, s * 0.32);
 			c.fillRect(-s * 0.16, -s * 0.05, s * 0.32, s * 0.1);
 			break;
 		case "coat":
-			c.beginPath();
-			c.moveTo(-s * 0.16, -s * 0.34);
-			c.lineTo(s * 0.16, -s * 0.34);
-			c.lineTo(s * 0.44, -s * 0.12);
-			c.lineTo(s * 0.32, s * 0.06);
-			c.lineTo(s * 0.22, -s * 0.02);
-			c.lineTo(s * 0.22, s * 0.36);
-			c.lineTo(-s * 0.22, s * 0.36);
-			c.lineTo(-s * 0.22, -s * 0.02);
-			c.lineTo(-s * 0.32, s * 0.06);
-			c.lineTo(-s * 0.44, -s * 0.12);
-			c.closePath();
+			poly(
+				c,
+				s,
+				[
+					-0.16, -0.34, 0.16, -0.34, 0.44, -0.12, 0.32, 0.06, 0.22, -0.02, 0.22,
+					0.36, -0.22, 0.36, -0.22, -0.02, -0.32, 0.06, -0.44, -0.12,
+				],
+			);
 			fillLine(c, col, s);
 			break;
 		default: {
 			const k = s / 84;
 			c.save();
 			c.scale(k, k);
-			drawBuildShape(c, id as BuildKind, 0, 1);
+			drawBuildShape(c, id as BuildKind, 0, 1, false);
 			c.restore();
 		}
 	}
@@ -287,7 +359,7 @@ export const itemIcon = (id: ItemId): string => {
 		cv.width = cv.height = 72;
 		const c = cv.getContext("2d") as C2;
 		c.translate(36, 36);
-		if (ITEMS[id].tool || id === "bow" || id === "arrow") c.rotate(-0.8);
+		if (POINTED.has(id)) c.rotate(ITEMS[id].gun && id !== "bow" ? -0.4 : -0.8);
 		drawItem(c, id, 60);
 		u = cv.toDataURL();
 		iconCache.set(id, u);
@@ -297,7 +369,13 @@ export const itemIcon = (id: ItemId): string => {
 
 // ───────── 建てもの ─────────
 
-const drawBuildShape = (c: C2, kind: BuildKind, f: number, fuel: number) => {
+const drawBuildShape = (
+	c: C2,
+	kind: BuildKind,
+	f: number,
+	fuel: number,
+	ruin: boolean,
+) => {
 	c.lineJoin = "round";
 	c.lineWidth = 3;
 	c.strokeStyle = LINE;
@@ -305,17 +383,30 @@ const drawBuildShape = (c: C2, kind: BuildKind, f: number, fuel: number) => {
 		case "wall":
 		case "door":
 		case "swall": {
-			const col =
-				kind === "swall" ? "#a3acb8" : kind === "door" ? "#d1a06a" : "#b98652";
+			const col = ruin
+				? "#6e6c68"
+				: kind === "swall"
+					? "#a3a7a8"
+					: kind === "door"
+						? "#c49a66"
+						: "#a67c52";
 			c.beginPath();
-			c.roundRect(-31, -31, 62, 62, 9);
+			c.roundRect(-32, -32, 64, 64, ruin ? 3 : 8);
 			c.fillStyle = col;
 			c.fill();
 			c.stroke();
 			c.strokeStyle = shade(col, -0.25);
 			c.lineWidth = 2;
 			c.beginPath();
-			if (kind === "swall") {
+			if (ruin) {
+				// ひび
+				c.moveTo(-20, -28);
+				c.lineTo(-8, -6);
+				c.lineTo(-18, 10);
+				c.moveTo(-8, -6);
+				c.lineTo(14, 4);
+				c.lineTo(22, 26);
+			} else if (kind === "swall") {
 				c.moveTo(-28, -10);
 				c.lineTo(28, -10);
 				c.moveTo(-28, 10);
@@ -340,15 +431,33 @@ const drawBuildShape = (c: C2, kind: BuildKind, f: number, fuel: number) => {
 			}
 			break;
 		}
+		case "crate":
+			c.beginPath();
+			c.roundRect(-23, -23, 46, 46, 4);
+			c.fillStyle = "#9a7a4c";
+			c.fill();
+			c.stroke();
+			c.strokeStyle = "#6b5232";
+			c.lineWidth = 5;
+			c.beginPath();
+			c.moveTo(-17, -17);
+			c.lineTo(17, 17);
+			c.moveTo(17, -17);
+			c.lineTo(-17, 17);
+			c.stroke();
+			c.strokeStyle = LINE;
+			c.lineWidth = 2.5;
+			c.strokeRect(-17, -17, 34, 34);
+			break;
 		case "bench":
 			c.beginPath();
 			c.roundRect(-27, -22, 54, 44, 6);
-			c.fillStyle = "#b98652";
+			c.fillStyle = "#a67c52";
 			c.fill();
 			c.stroke();
 			c.beginPath();
 			c.roundRect(-20, -15, 40, 30, 3);
-			c.fillStyle = "#d3a676";
+			c.fillStyle = "#c49a66";
 			c.fill();
 			c.save();
 			c.translate(-2, 0);
@@ -357,8 +466,9 @@ const drawBuildShape = (c: C2, kind: BuildKind, f: number, fuel: number) => {
 			c.restore();
 			break;
 		case "furnace":
-			circle(c, 0, 0, 29);
-			c.fillStyle = "#7d8794";
+			c.beginPath();
+			c.roundRect(-28, -28, 56, 56, 10);
+			c.fillStyle = "#6f7780";
 			c.fill();
 			c.stroke();
 			circle(c, 0, 0, 16);
@@ -379,24 +489,24 @@ const drawBuildShape = (c: C2, kind: BuildKind, f: number, fuel: number) => {
 				c.lineTo(Math.cos(a + 1.3) * 9, Math.sin(a + 1.3) * 9);
 				c.lineTo(Math.cos(a - 1.3) * 9, Math.sin(a - 1.3) * 9);
 				c.closePath();
-				c.fillStyle = "#c9b28a";
+				c.fillStyle = "#b0b8c0";
 				c.fill();
 				c.stroke();
 			}
 			circle(c, 0, 0, 10);
-			c.fillStyle = "#8d6b4a";
+			c.fillStyle = "#6b5a48";
 			c.fill();
 			c.stroke();
 			break;
 		case "bed":
 			c.beginPath();
 			c.roundRect(-16, -26, 32, 52, 8);
-			c.fillStyle = "#6fa3d8";
+			c.fillStyle = "#5f8fb8";
 			c.fill();
 			c.stroke();
 			c.beginPath();
 			c.roundRect(-12, -22, 24, 13, 5);
-			c.fillStyle = "#f1e9d8";
+			c.fillStyle = "#d8d2c0";
 			c.fill();
 			c.stroke();
 			break;
@@ -404,13 +514,13 @@ const drawBuildShape = (c: C2, kind: BuildKind, f: number, fuel: number) => {
 			for (let i = 0; i < 7; i++) {
 				const a = (i / 7) * 6.2832;
 				circle(c, Math.cos(a) * 17, Math.sin(a) * 17, 6);
-				c.fillStyle = "#8e948a";
+				c.fillStyle = "#8d8a82";
 				c.fill();
 				c.stroke();
 			}
 			c.lineWidth = 7;
 			c.lineCap = "round";
-			c.strokeStyle = "#6b4a2c";
+			c.strokeStyle = "#5b4028";
 			c.beginPath();
 			c.moveTo(-9, -8);
 			c.lineTo(9, 8);
@@ -433,22 +543,6 @@ const drawBuildShape = (c: C2, kind: BuildKind, f: number, fuel: number) => {
 	}
 };
 
-const drawBuild = (c: C2, b: Build, f: number, me: Surv | null) => {
-	c.save();
-	c.translate(b.x, b.y);
-	if (b.kind === "door" && b.owner === me) c.globalAlpha = 0.6;
-	drawBuildShape(c, b.kind, f + b.x, b.fuel / (60 * 60 * 2));
-	if (b.hurtT > 0) {
-		c.globalAlpha = 0.4;
-		circle(c, 0, 0, b.r);
-		c.fillStyle = "#fff";
-		c.fill();
-	}
-	c.restore();
-	const max = BUILDS[b.kind].hp;
-	if (b.hp < max) bar(c, b.x, b.y + b.r + 8, 40, b.hp / max, "#ffd166");
-};
-
 const bar = (
 	c: C2,
 	x: number,
@@ -467,6 +561,81 @@ const bar = (
 	c.fill();
 };
 
+const drawBuild = (c: C2, b: Build, f: number, me: Surv | null) => {
+	c.save();
+	c.translate(b.x, b.y);
+	if (b.kind === "door" && b.owner === me) c.globalAlpha = 0.6;
+	drawBuildShape(c, b.kind, f + b.x, b.fuel / (60 * 60 * 2), b.ruin);
+	if (b.hurtT > 0) {
+		c.globalAlpha = 0.4;
+		circle(c, 0, 0, b.r);
+		c.fillStyle = "#fff";
+		c.fill();
+	}
+	c.restore();
+	if (b.hp < b.max && b.kind !== "crate")
+		bar(c, b.x, b.y + b.r + 8, 40, b.hp / b.max, "#ffd166");
+};
+
+/** 廃墟の床 */
+const drawFloor = (c: C2, r: Ruin) => {
+	c.fillStyle = "#77736c";
+	c.fillRect(r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0);
+	c.strokeStyle = "#6a665f";
+	c.lineWidth = 2;
+	c.beginPath();
+	for (let x = r.x0 + SNAP; x < r.x1; x += SNAP) {
+		c.moveTo(x, r.y0);
+		c.lineTo(x, r.y1);
+	}
+	for (let y = r.y0 + SNAP; y < r.y1; y += SNAP) {
+		c.moveTo(r.x0, y);
+		c.lineTo(r.x1, y);
+	}
+	c.stroke();
+};
+
+/** 廃墟の屋根。中にいないと中は見えない */
+const drawRoof = (c: C2, r: Ruin) => {
+	const w = r.x1 - r.x0;
+	const h = r.y1 - r.y0;
+	c.fillStyle = "#4d5257";
+	c.strokeStyle = LINE;
+	c.lineWidth = 4;
+	c.beginPath();
+	c.rect(r.x0 - 6, r.y0 - 6, w + 12, h + 12);
+	c.fill();
+	c.stroke();
+	// トタンの波
+	c.strokeStyle = "#444a4f";
+	c.lineWidth = 3;
+	c.beginPath();
+	for (let x = r.x0 + 10; x < r.x1; x += 22) {
+		c.moveTo(x, r.y0 - 2);
+		c.lineTo(x, r.y1 + 2);
+	}
+	c.stroke();
+	// さび
+	c.fillStyle = "#6b4a34";
+	for (let i = 0; i < 5; i++) {
+		const a = (r.seed * (i + 1) * 7.13) % 1;
+		const b = (r.seed * (i + 3) * 3.77) % 1;
+		c.globalAlpha = 0.5;
+		c.beginPath();
+		c.ellipse(
+			r.x0 + a * w,
+			r.y0 + b * h,
+			22 + a * 20,
+			10 + b * 12,
+			a * 3,
+			0,
+			6.2832,
+		);
+		c.fill();
+	}
+	c.globalAlpha = 1;
+};
+
 // ───────── 資源 ─────────
 
 const drawNodeLow = (c: C2, n: Node, f: number) => {
@@ -477,7 +646,7 @@ const drawNodeLow = (c: C2, n: Node, f: number) => {
 	c.lineJoin = "round";
 	c.strokeStyle = LINE;
 	c.lineWidth = 3;
-	if (n.kind === "rock" || n.kind === "ore") {
+	if (n.kind === "rock" || n.kind === "sulfur") {
 		c.beginPath();
 		for (let i = 0; i < 7; i++) {
 			const a = (i / 7) * 6.2832 + n.seed * 6;
@@ -485,24 +654,59 @@ const drawNodeLow = (c: C2, n: Node, f: number) => {
 			c.lineTo(Math.cos(a) * r, Math.sin(a) * r);
 		}
 		c.closePath();
-		c.fillStyle = n.kind === "ore" ? "#858c96" : "#a3aab2";
+		c.fillStyle = n.kind === "sulfur" ? "#9c9684" : "#a09d96";
 		c.fill();
 		c.stroke();
 		c.beginPath();
 		c.moveTo(-n.r * 0.4 * k, -n.r * 0.1);
 		c.lineTo(0, -n.r * 0.45 * k);
 		c.lineTo(n.r * 0.35 * k, -n.r * 0.2);
-		c.strokeStyle = "#ffffff50";
-		c.lineWidth = 3;
+		c.strokeStyle = "#ffffff40";
 		c.stroke();
-		if (n.kind === "ore") {
-			c.fillStyle = "#d9824f";
-			const dots = Math.ceil((n.stock / NODES.ore.max) * 5);
+		if (n.kind === "sulfur") {
+			c.strokeStyle = LINE;
+			c.lineWidth = 2;
+			c.fillStyle = "#e0cf3a";
+			const dots = Math.ceil((n.stock / NODES.sulfur.max) * 5);
 			for (let i = 0; i < dots; i++) {
 				const a = i * 2.4 + n.seed * 6;
-				circle(c, Math.cos(a) * n.r * 0.45, Math.sin(a) * n.r * 0.45, 5);
+				c.save();
+				c.translate(Math.cos(a) * n.r * 0.42, Math.sin(a) * n.r * 0.42);
+				c.rotate(a);
+				c.beginPath();
+				c.rect(-5, -5, 10, 10);
 				c.fill();
+				c.stroke();
+				c.restore();
 			}
+		}
+	} else if (n.kind === "ore") {
+		// 車の残骸
+		c.rotate(n.seed * 6.2832);
+		c.beginPath();
+		c.roundRect(-38 * k, -22 * k, 76 * k, 44 * k, 12 * k);
+		c.fillStyle = n.stock ? "#9a5a3a" : "#6e5a4e";
+		c.fill();
+		c.stroke();
+		c.beginPath();
+		c.roundRect(-16 * k, -17 * k, 30 * k, 34 * k, 6 * k);
+		c.fillStyle = "#4a4640";
+		c.fill();
+		c.stroke();
+		c.fillStyle = "#7a4630";
+		c.beginPath();
+		c.ellipse(24 * k, -6 * k, 9 * k, 6 * k, 0.4, 0, 6.2832);
+		c.fill();
+		c.fillStyle = "#2e2c2a";
+		for (const [x, y] of [
+			[-24, -24],
+			[-24, 24],
+			[24, -24],
+			[24, 24],
+		]) {
+			c.beginPath();
+			c.roundRect((x - 7) * k, (y - 3) * k, 14 * k, 6 * k, 2);
+			c.fill();
 		}
 	} else if (n.kind === "bush") {
 		for (const [x, y, r] of [
@@ -511,7 +715,7 @@ const drawNodeLow = (c: C2, n: Node, f: number) => {
 			[0, -7, 16],
 		]) {
 			circle(c, x, y, r * k);
-			c.fillStyle = "#3f7a3c";
+			c.fillStyle = "#5a6a38";
 			c.fill();
 			c.stroke();
 		}
@@ -521,86 +725,77 @@ const drawNodeLow = (c: C2, n: Node, f: number) => {
 			[0, -7, 14],
 		]) {
 			circle(c, x, y, r * k);
-			c.fillStyle = "#4c8f45";
+			c.fillStyle = "#6b7c42";
 			c.fill();
 		}
-		c.fillStyle = "#d2477a";
+		c.fillStyle = "#b8447a";
 		for (let i = 0; i < n.stock; i++) {
 			const a = i * 2.1 + n.seed * 6;
 			circle(c, Math.cos(a) * 11, Math.sin(a) * 9, 4);
 			c.fill();
 		}
 	} else if (n.kind === "reed") {
-		c.lineCap = "round";
-		const m = 3 + Math.ceil((n.stock / NODES.reed.max) * 4);
-		for (const [col, w] of [
-			[LINE, 6],
-			["#b7c66a", 3],
-		] as const) {
-			c.strokeStyle = col;
-			c.lineWidth = w;
-			for (let i = 0; i < m; i++) {
-				const a = i * 0.9 + n.seed * 6;
-				const sw = Math.sin(f / 40 + i + n.seed * 9) * 2;
-				c.beginPath();
-				c.moveTo(Math.cos(a) * 6, Math.sin(a) * 6);
-				c.lineTo(Math.cos(a) * 20 + sw, Math.sin(a) * 20);
-				c.stroke();
-			}
+		// ぼろ布の山
+		c.rotate(n.seed * 6.2832);
+		const m = 1 + Math.ceil((n.stock / NODES.reed.max) * 3);
+		for (let i = 0; i < m; i++) {
+			c.save();
+			c.rotate(i * 1.3);
+			c.beginPath();
+			c.roundRect(-18, -8, 30, 15, 4);
+			c.fillStyle = i % 2 ? "#c9c2a8" : "#a8a08a";
+			c.fill();
+			c.stroke();
+			c.restore();
 		}
 	}
 	c.restore();
 };
 
-/** 木の葉は人の上に描く。見ている人が下にいたら透かす */
+/** 木の枝葉は人の上に描く。見ている人が下にいたら透かす */
 const drawTree = (c: C2, n: Node, f: number, me: Surv | null) => {
 	const k = 0.6 + (n.stock / NODES.tree.max) * 0.4;
 	const sx = n.shake > 0 ? Math.sin(f * 1.7) * 3 : 0;
-	const under = me && !me.dead && Math.hypot(me.x - n.x, me.y - n.y) < 62;
+	const under = me && !me.dead && Math.hypot(me.x - n.x, me.y - n.y) < 58;
 	c.save();
 	c.translate(n.x + sx, n.y);
 	c.lineJoin = "round";
-	c.strokeStyle = LINE;
-	c.lineWidth = 3;
-	circle(c, 0, 0, 13);
-	c.fillStyle = "#7a5636";
-	c.fill();
-	c.stroke();
-	c.globalAlpha = under ? 0.4 : 0.94;
-	if (n.kind === "pine") {
-		for (const [r, col] of [
-			[52, "#2f5f4a"],
-			[36, "#3a7058"],
-			[20, "#e8f1f4"],
-		] as const) {
-			c.beginPath();
-			for (let i = 0; i < 16; i++) {
-				const a = (i / 16) * 6.2832 + n.seed * 3;
-				const rr = r * k * (i % 2 ? 0.7 : 1);
-				c.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
-			}
-			c.closePath();
-			c.fillStyle = col;
-			c.fill();
-			c.stroke();
-		}
-	} else {
-		const g = n.seed < 0.5 ? "#3d7a3a" : "#4a8540";
+	c.lineCap = "round";
+	// 枯れた枝
+	c.globalAlpha = under ? 0.45 : 1;
+	for (const [col, lw] of [
+		[LINE, 9],
+		[n.kind === "pine" ? "#4a4038" : "#6b5236", 5],
+	] as const) {
+		c.strokeStyle = col;
+		c.lineWidth = lw;
 		c.beginPath();
-		for (let i = 0; i < 6; i++) {
-			const a = (i / 6) * 6.2832 + n.seed * 6;
-			const cx = Math.cos(a) * 24 * k;
-			const cy = Math.sin(a) * 24 * k;
-			c.moveTo(cx + 26 * k, cy);
-			c.arc(cx, cy, 26 * k, 0, 6.2832);
+		for (let i = 0; i < 5; i++) {
+			const a = (i / 5) * 6.2832 + n.seed * 6;
+			const r = 44 * k * (0.75 + ((n.seed * (i + 2) * 5.1) % 1) * 0.4);
+			c.moveTo(0, 0);
+			c.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+			c.moveTo(Math.cos(a) * r * 0.55, Math.sin(a) * r * 0.55);
+			c.lineTo(Math.cos(a + 0.7) * r * 0.9, Math.sin(a + 0.7) * r * 0.9);
 		}
-		c.fillStyle = g;
 		c.stroke();
-		c.fill();
-		circle(c, -6 * k, -8 * k, 24 * k);
-		c.fillStyle = shade(g, 0.12);
+	}
+	// まばらな葉
+	c.globalAlpha = under ? 0.3 : 0.85;
+	c.fillStyle =
+		n.kind === "pine" ? "#5d6660" : n.seed < 0.5 ? "#6f7a3e" : "#8a7a3c";
+	for (let i = 0; i < 5; i++) {
+		const a = (i / 5) * 6.2832 + n.seed * 6 + 0.35;
+		circle(c, Math.cos(a) * 30 * k, Math.sin(a) * 30 * k, 15 * k);
 		c.fill();
 	}
+	c.globalAlpha = 1;
+	c.strokeStyle = LINE;
+	c.lineWidth = 3;
+	circle(c, 0, 0, 12);
+	c.fillStyle = n.kind === "pine" ? "#4a4038" : "#6b5236";
+	c.fill();
+	c.stroke();
 	c.restore();
 };
 
@@ -618,26 +813,22 @@ const drawAnimal = (c: C2, a: Animal, dark: number) => {
 		c.beginPath();
 		c.ellipse(-3, -5, 9, 3.5, 0.3, 0, 6.2832);
 		c.ellipse(-3, 5, 9, 3.5, -0.3, 0, 6.2832);
-		c.fillStyle = col ?? "#e9e2d6";
+		c.fillStyle = col ?? "#c9bfae";
 		c.fill();
 		c.stroke();
 		c.beginPath();
 		c.ellipse(0, 0, 13, 10, 0, 0, 6.2832);
 		c.fill();
 		c.stroke();
-		circle(c, -13, 0, 4);
-		c.fillStyle = "#fff";
-		c.fill();
-		c.stroke();
 	} else if (a.kind === "boar") {
 		c.beginPath();
 		c.ellipse(0, 0, 23, 17, 0, 0, 6.2832);
-		c.fillStyle = col ?? "#7a5a44";
+		c.fillStyle = col ?? "#6b5040";
 		c.fill();
 		c.stroke();
 		c.beginPath();
 		c.ellipse(19, 0, 9, 10, 0, 0, 6.2832);
-		c.fillStyle = col ?? "#8d6b52";
+		c.fillStyle = col ?? "#7d6050";
 		c.fill();
 		c.stroke();
 		c.strokeStyle = "#f3ede0";
@@ -655,27 +846,29 @@ const drawAnimal = (c: C2, a: Animal, dark: number) => {
 		circle(c, 20, 5, 2);
 		c.fill();
 	} else {
+		// 野犬
 		c.beginPath();
-		c.ellipse(-4, 0, 19, 13, 0, 0, 6.2832);
-		c.fillStyle = col ?? "#6f7682";
+		c.ellipse(-4, 0, 19, 12, 0, 0, 6.2832);
+		c.fillStyle = col ?? "#5e5850";
 		c.fill();
 		c.stroke();
 		c.beginPath();
-		c.moveTo(8, -11);
-		c.lineTo(13, -18);
-		c.lineTo(17, -9);
-		c.lineTo(29, 0);
-		c.lineTo(17, 9);
-		c.lineTo(13, 18);
-		c.lineTo(8, 11);
+		c.moveTo(8, -10);
+		c.lineTo(12, -17);
+		c.lineTo(17, -8);
+		c.lineTo(30, -3);
+		c.lineTo(30, 3);
+		c.lineTo(17, 8);
+		c.lineTo(12, 17);
+		c.lineTo(8, 10);
 		c.closePath();
-		c.fillStyle = col ?? "#8a919d";
+		c.fillStyle = col ?? "#75695c";
 		c.fill();
 		c.stroke();
-		c.fillStyle = dark > 0.4 ? "#ffe066" : "#20252c";
-		circle(c, 16, -5, 2.2);
+		c.fillStyle = dark > 0.4 ? "#b8ff5a" : "#20252c";
+		circle(c, 17, -4.5, 2.2);
 		c.fill();
-		circle(c, 16, 5, 2.2);
+		circle(c, 17, 4.5, 2.2);
 		c.fill();
 	}
 	c.restore();
@@ -691,67 +884,86 @@ const drawSurv = (c: C2, t: Surv, f: number, me: Surv | null) => {
 	c.strokeStyle = LINE;
 	c.lineWidth = 3;
 	const body = t.hurtT > 0 ? "#ffffff" : t.color;
-	// 振りかぶり
-	const sw = t.swing > 0 ? Math.sin((t.swing / 12) * Math.PI) : 0;
+	const skin = "#d8b48c";
 	const held = t.held;
 	const def = held ? ITEMS[held] : null;
-	// かばん
+	const gun = !!def?.gun && held !== "bow";
+	const sw = t.swing > 0 && !gun ? Math.sin((t.swing / 12) * Math.PI) : 0;
+	const kick = t.swing > 0 && gun ? t.swing : 0;
+	// 背負い袋
 	c.beginPath();
-	c.roundRect(-25, -11, 12, 22, 5);
-	c.fillStyle = "#6b5a48";
+	c.roundRect(-26, -12, 13, 24, 5);
+	c.fillStyle = "#5a5448";
 	c.fill();
 	c.stroke();
-	// 左手
-	circle(c, 13, -17, 7);
-	c.fillStyle = shade(t.color, 0.25);
-	c.fill();
-	c.stroke();
-	// 右手と道具
-	c.save();
-	c.rotate(-sw * 1.1 + (t.swing > 0 ? 0.5 : 0));
-	c.translate(14 + sw * 8, 17);
-	if (held && def) {
+	if (gun && held) {
+		// 銃は両手で前に構える
 		c.save();
-		if (def.tool || def.bow) {
-			c.translate(12, 0);
-			c.rotate(def.bow ? -0.6 : -0.35);
-			drawItem(c, held, held === "spear" ? 58 : 44);
-		} else {
-			c.translate(9, 0);
-			drawItem(c, held, 22);
+		c.translate(20 - kick, 6);
+		drawItem(c, held, held === "pistol" ? 30 : 56);
+		c.restore();
+		circle(c, 16 - kick, 9, 6.5);
+		c.fillStyle = skin;
+		c.fill();
+		c.stroke();
+		circle(c, (held === "pistol" ? 20 : 32) - kick, 3, 6.5);
+		c.fill();
+		c.stroke();
+	} else {
+		circle(c, 13, -17, 6.5);
+		c.fillStyle = skin;
+		c.fill();
+		c.stroke();
+		c.save();
+		c.rotate(-sw * 1.1 + (t.swing > 0 ? 0.5 : 0));
+		c.translate(14 + sw * 8, 17);
+		if (held && def) {
+			c.save();
+			if (POINTED.has(held)) {
+				c.translate(12, 0);
+				c.rotate(held === "bow" ? -0.6 : -0.35);
+				drawItem(c, held, held === "spear" ? 58 : 44);
+			} else {
+				c.translate(9, 0);
+				drawItem(c, held, 22);
+			}
+			c.restore();
 		}
+		c.strokeStyle = LINE;
+		c.lineWidth = 3;
+		circle(c, 0, 0, 6.5);
+		c.fillStyle = skin;
+		c.fill();
+		c.stroke();
 		c.restore();
 	}
-	c.strokeStyle = LINE;
-	c.lineWidth = 3;
-	circle(c, 0, 0, 7);
-	c.fillStyle = shade(t.color, 0.25);
-	c.fill();
-	c.stroke();
-	c.restore();
-	// 体
-	circle(c, 0, 0, t.r);
+	// 体（上着）
+	c.beginPath();
+	c.ellipse(-2, 0, t.r - 3, t.r + 1, 0, 0, 6.2832);
 	c.fillStyle = body;
 	c.fill();
 	c.stroke();
 	if (t.coat) {
 		c.beginPath();
-		c.arc(0, 0, t.r - 4, 2.0, 4.28);
-		c.strokeStyle = "#8d6b4a";
-		c.lineWidth = 6;
+		c.ellipse(-2, 0, t.r - 8, t.r - 4, 0, 0, 6.2832);
+		c.strokeStyle = "#4f5a40";
+		c.lineWidth = 5;
 		c.stroke();
+		c.strokeStyle = LINE;
+		c.lineWidth = 3;
 	}
-	// 頭巾
-	c.beginPath();
-	c.arc(0, 0, t.r - 6, -1.2, 1.2);
-	c.strokeStyle = shade(t.color, -0.3);
-	c.lineWidth = 4;
+	// 頭（帽子）
+	circle(c, 2, 0, 11.5);
+	c.fillStyle = shade(t.color, -0.35);
+	c.fill();
 	c.stroke();
-	c.fillStyle = LINE;
-	circle(c, 9, -6, 2.4);
+	c.beginPath();
+	c.arc(2, 0, 11.5, -1.0, 1.0);
+	c.lineTo(2, 0);
+	c.closePath();
+	c.fillStyle = skin;
 	c.fill();
-	circle(c, 9, 6, 2.4);
-	c.fill();
+	c.stroke();
 	c.restore();
 	c.globalAlpha = 1;
 	// 名前
@@ -762,7 +974,7 @@ const drawSurv = (c: C2, t: Surv, f: number, me: Surv | null) => {
 	c.strokeText(t.name, 0, -t.r - 12);
 	c.fillStyle = t === me ? "#ffe9a8" : "#fff";
 	c.fillText(t.name, 0, -t.r - 12);
-	if (t.hp < 100 && t !== me) bar(c, 0, t.r + 8, 36, t.hp / 100, "#7be07b");
+	if (t.hp < 100 && t !== me) bar(c, 0, t.r + 8, 36, t.hp / 100, "#9ad06a");
 	c.restore();
 };
 
@@ -787,7 +999,7 @@ export const drawWorld = (
 	const z = cam.zoom * cam.dpr;
 	const f = w.frame;
 	c.setTransform(1, 0, 0, 1, 0, 0);
-	c.fillStyle = "#274456";
+	c.fillStyle = "#3a3a36";
 	c.fillRect(0, 0, c.canvas.width, c.canvas.height);
 	c.setTransform(
 		z,
@@ -816,10 +1028,31 @@ export const drawWorld = (
 			const b = w.biome[cy * CELLS + cx];
 			c.fillStyle = (cx + cy) % 2 ? GROUND[b] : GROUND2[b];
 			c.fillRect(cx * CELL - HALF, cy * CELL - HALF, CELL + 0.6, CELL + 0.6);
+			if (b === 3) {
+				// 汚染地帯のよどみ
+				const h = ((cx * 7919 + cy * 104729) % 97) / 97;
+				c.fillStyle = "#b4d83a66";
+				c.beginPath();
+				c.ellipse(
+					cx * CELL - HALF + 20 + h * 60,
+					cy * CELL - HALF + 20 + ((h * 7) % 1) * 60,
+					14 + h * 16,
+					8 + h * 8,
+					h * 3,
+					0,
+					6.2832,
+				);
+				c.fill();
+			}
 		}
-	c.strokeStyle = "#1b3140";
+	c.strokeStyle = "#262420";
 	c.lineWidth = 8;
 	c.strokeRect(-HALF, -HALF, HALF * 2, HALF * 2);
+
+	const ruins = w.ruins.filter(
+		(r) => r.x1 > x0 - 20 && r.x0 < x1 + 20 && r.y1 > y0 - 20 && r.y0 < y1 + 20,
+	);
+	for (const r of ruins) drawFloor(c, r);
 
 	const nodes = w
 		.nodesNear(cam.x, cam.y, Math.hypot(hw, hh) + 100)
@@ -836,12 +1069,14 @@ export const drawWorld = (
 		c.translate(g.x, g.y);
 		c.lineWidth = 3;
 		c.strokeStyle = LINE;
-		circle(c, 0, 2, 12);
-		c.fillStyle = "#b08a5a";
+		c.beginPath();
+		c.roundRect(-12, -9, 24, 20, 6);
+		c.fillStyle = "#7a7458";
 		c.fill();
 		c.stroke();
-		circle(c, 0, -9, 5);
-		c.fillStyle = "#8d6b4a";
+		c.beginPath();
+		c.roundRect(-8, -13, 16, 8, 3);
+		c.fillStyle = "#5f5a44";
 		c.fill();
 		c.stroke();
 		c.restore();
@@ -850,7 +1085,7 @@ export const drawWorld = (
 		c.save();
 		c.translate(ghost.x, ghost.y);
 		c.globalAlpha = 0.55;
-		drawBuildShape(c, ghost.kind, f, 1);
+		drawBuildShape(c, ghost.kind, f, 1, false);
 		c.globalAlpha = 0.35;
 		circle(c, 0, 0, 34);
 		c.fillStyle = ghost.ok ? "#7be07b" : "#ff6b5a";
@@ -861,7 +1096,16 @@ export const drawWorld = (
 	for (const a of w.animals) if (seen(a)) drawAnimal(c, a, dark);
 	for (const t of w.survs) if (!t.dead && seen(t)) drawSurv(c, t, f, me);
 	c.lineCap = "round";
-	for (const a of w.arrows) {
+	for (const a of w.shots) {
+		if (a.bullet) {
+			c.strokeStyle = "#fff2b0";
+			c.lineWidth = 3;
+			c.beginPath();
+			c.moveTo(a.x - a.vx * 1.4, a.y - a.vy * 1.4);
+			c.lineTo(a.x, a.y);
+			c.stroke();
+			continue;
+		}
 		c.strokeStyle = LINE;
 		c.lineWidth = 5;
 		c.beginPath();
@@ -876,6 +1120,9 @@ export const drawWorld = (
 		if (BUILDS[b.kind].solid && b.kind !== "fire") drawBuild(c, b, f, me);
 	for (const n of nodes)
 		if (n.kind === "tree" || n.kind === "pine") drawTree(c, n, f, me);
+	// 屋根：自分が中にいる建物だけ、屋根を外して中を見せる
+	const inside = me && !me.dead ? w.ruinAt(me.x, me.y) : null;
+	for (const r of ruins) if (r !== inside) drawRoof(c, r);
 
 	// 夜：暗くして、焚き火のまわりだけ明るい
 	if (dark > 0.01) {
@@ -891,7 +1138,7 @@ export const drawWorld = (
 		n.setTransform(1, 0, 0, 1, 0, 0);
 		n.globalCompositeOperation = "source-over";
 		n.clearRect(0, 0, nw, nh);
-		n.fillStyle = `rgba(6,10,28,${dark * 0.8})`;
+		n.fillStyle = `rgba(8,8,18,${dark * 0.82})`;
 		n.fillRect(0, 0, nw, nh);
 		n.globalCompositeOperation = "destination-out";
 		const zq = z / q;
@@ -921,7 +1168,6 @@ export const drawWorld = (
 		c.imageSmoothingEnabled = true;
 		c.drawImage(nightCv, 0, 0, c.canvas.width, c.canvas.height);
 		c.restore();
-		// 火のあたたかい色
 		c.globalCompositeOperation = "lighter";
 		for (const b of builds)
 			if (b.kind === "fire") {
@@ -946,6 +1192,25 @@ export const drawWorld = (
 		c.fillText(x.text, x.x, x.y - x.t * 0.7);
 	}
 	c.globalAlpha = 1;
+
+	// 放射線：たまるほど画面のふちが緑にかすむ
+	if (me && !me.dead && me.rad > 5) {
+		c.setTransform(1, 0, 0, 1, 0, 0);
+		const W = c.canvas.width;
+		const H = c.canvas.height;
+		const g = c.createRadialGradient(
+			W / 2,
+			H / 2,
+			H * 0.3,
+			W / 2,
+			H / 2,
+			H * 0.8,
+		);
+		g.addColorStop(0, "rgba(150,220,60,0)");
+		g.addColorStop(1, `rgba(150,220,60,${(me.rad / 100) * 0.5})`);
+		c.fillStyle = g;
+		c.fillRect(0, 0, W, H);
+	}
 };
 
 // ───────── 地図 ─────────
@@ -957,20 +1222,30 @@ export const drawMinimap = (c: C2, w: World, me: Surv | null): void => {
 	const s = c.canvas.width;
 	if (!mapCv || mapOf !== w) {
 		mapCv = document.createElement("canvas");
-		mapCv.width = mapCv.height = CELLS;
+		mapCv.width = mapCv.height = CELLS * 2;
 		const m = mapCv.getContext("2d") as C2;
 		for (let y = 0; y < CELLS; y++)
 			for (let x = 0; x < CELLS; x++) {
 				m.fillStyle = GROUND[w.biome[y * CELLS + x]];
-				m.fillRect(x, y, 1, 1);
+				m.fillRect(x * 2, y * 2, 2, 2);
 			}
+		// 廃墟
+		m.fillStyle = "#3e4246";
+		const k = (CELLS * 2) / (HALF * 2);
+		for (const r of w.ruins)
+			m.fillRect(
+				(r.x0 + HALF) * k,
+				(r.y0 + HALF) * k,
+				Math.max(3, (r.x1 - r.x0) * k),
+				Math.max(3, (r.y1 - r.y0) * k),
+			);
 		mapOf = w;
 	}
 	c.imageSmoothingEnabled = false;
 	c.drawImage(mapCv, 0, 0, s, s);
 	const dark = w.dark();
 	if (dark > 0) {
-		c.fillStyle = `rgba(6,10,28,${dark * 0.55})`;
+		c.fillStyle = `rgba(8,8,18,${dark * 0.55})`;
 		c.fillRect(0, 0, s, s);
 	}
 	const p = (v: number) => ((v + HALF) / (HALF * 2)) * s;
