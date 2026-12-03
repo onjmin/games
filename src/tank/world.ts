@@ -306,7 +306,7 @@ export class Shape extends Body {
 	turn = (Math.random() < 0.5 ? -1 : 1) * rand(0.002, 0.006);
 	/** 最後に当たってからのフレーム（30秒で体力が戻りはじめる） */
 	calm = 0;
-	/** 突撃三角が追っている戦車（どちらかが倒れるまで追う） */
+	/** 突撃三角が追っている戦車（離れすぎるまで追う） */
 	chase: Tank | null = null;
 	/** 緑の図形 */
 	readonly green = Math.random() < GREEN.chance;
@@ -390,8 +390,8 @@ export const GUARD = {
 	r: 10,
 	hp: 2000,
 	dmg: 7,
-	/** 最高速（1フレームのピクセル） */
-	speed: 10,
+	/** 最高速（1フレームのピクセル）。原作は弾の速さ2.7倍のドローンで、強化なしの 20×2.7 */
+	speed: 20 * 2.7 * VEL,
 	/** 陣地の外へ追いかける幅 */
 	reach: 240,
 	/** 持ち場から追いかける距離 */
@@ -1644,11 +1644,19 @@ export class World {
 			s.hp = Math.min(s.maxHp, s.hp + (s.maxHp * 0.1) / 60);
 		s.angle += s.spin;
 		if (s.crasher) {
-			// 突撃三角：巣のまわりで見つけた戦車を、どちらかが倒れるまで追う（巣の外へも出る）
+			// 突撃三角：巣のまわりで見つけた戦車を、離れすぎるか、どちらかが倒れるまで追う（巣の外へも出る）
 			const c = s.chase;
-			if (c && (c.dead || !this.tanks.includes(c))) s.chase = null;
+			// 原作は見える範囲2000で見つけ、その√2倍より離れると追うのをやめる
+			const view = 2000 * UNIT;
+			if (
+				c &&
+				(c.dead ||
+					!this.tanks.includes(c) ||
+					Math.hypot(c.x - s.x, c.y - s.y) > view * Math.SQRT2)
+			)
+				s.chase = null;
 			if (!s.chase) {
-				let bd = 700;
+				let bd = view;
 				for (const t of this.tanks) {
 					if (t.dead || !t.seen || t.shield > 0) continue;
 					const d = Math.hypot(t.x - s.x, t.y - s.y);
@@ -1659,7 +1667,8 @@ export class World {
 				}
 			}
 			const tgt = s.chase;
-			const top = s.type === "crasher" ? 4 : 3.25;
+			// 原作は1ティックに 2.602（大きいのは 2.64）ずつ加速し、最高速はその10倍
+			const top = (10 * (s.type === "crasher" ? 2.602 : 2.64) * VEL) / FRICTION;
 			if (tgt) {
 				const a = Math.atan2(tgt.y - s.y, tgt.x - s.x);
 				s.vx += Math.cos(a) * top * (1 - FRICTION);
