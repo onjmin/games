@@ -304,15 +304,17 @@ const addBot = (start: boolean, name?: string, level?: number): Tank => {
 	const t = new Tank(name ?? botName(used, serverOf().names), botColor(), true);
 	skills.set(t, rollSkill());
 	joinTeam(t);
-	// はじめは高いレベルのCPUも混ぜて、戦場がにぎやかな状態から始める。
+	// はじめは長く続いているサーバーのように、Lv45 で止まったCPUが順位表を埋めている。
 	// 達人は育つのが速いので、得意の戦車に近いレベルで入ってくる
 	const lv =
 		level ??
-		(isPro(t.name)
-			? 20 + Math.floor(26 * Math.random() ** 0.7)
-			: start
-				? 1 + Math.floor(44 * Math.random() ** 1.6)
-				: 1 + Math.floor(16 * Math.random() ** 2));
+		(start && Math.random() < (isPro(t.name) ? 0.7 : 0.4)
+			? 45
+			: isPro(t.name)
+				? 20 + Math.floor(26 * Math.random() ** 0.7)
+				: start
+					? 1 + Math.floor(44 * Math.random() ** 1.2)
+					: 1 + Math.floor(16 * Math.random() ** 2));
 	t.addScore(scoreFor(lv));
 	t.hp = t.maxHp;
 	world.spawnTank(t);
@@ -418,10 +420,46 @@ const events: WorldEvents = {
 	},
 };
 
+const thinkBots = () => {
+	for (const t of world.tanks)
+		if (t.bot && !t.dead) botThink(t, world, skills.get(t) ?? 1);
+};
+
+/** やられたCPUのかわりに、少ししてから新しいCPUを入れる */
+const refill = (alive: number) => {
+	if (
+		!world.closing &&
+		world.mode !== "royale" &&
+		alive + respawnAt.length < botCount()
+	)
+		respawnAt.push(world.frame + 200 + Math.random() * 300);
+	respawnAt = respawnAt.filter((f) => {
+		if (world.frame < f) return true;
+		addBot(false);
+		return false;
+	});
+};
+
+/**
+ * 戦いがしばらく進んだところから入れるよう、CPUだけで先に進めておく。
+ * チーム戦が閉じる（1チームが60秒占める）より短くする。Battle Royale は試合なので頭から
+ */
+const WARM = 20 * 60;
+const warmUp = () => {
+	if (world.mode === "royale" || !botCount()) return;
+	world.ev = {};
+	for (let i = 0; i < WARM; i++) {
+		thinkBots();
+		world.step();
+		refill(world.tanks.filter((t) => t.bot && !t.dead).length);
+	}
+};
+
 const populate = () => {
-	world.ev = events;
 	respawnAt = [];
 	for (let i = 0; i < botCount(); i++) addBot(true);
+	warmUp();
+	world.ev = events;
 };
 /** モードやサーバーを変えたら戦場を作り直す */
 const newWorld = () => {
@@ -611,8 +649,7 @@ const checkAch = () => {
 
 const step = () => {
 	input();
-	for (const t of world.tanks)
-		if (t.bot && !t.dead) botThink(t, world, skills.get(t) ?? 1);
+	thinkBots();
 	world.step();
 	spendReserved();
 	checkAch();
@@ -634,18 +671,7 @@ const step = () => {
 			hud.notice("A new arena has opened", "lv");
 		}
 	} else closedT = 0;
-	if (
-		!duel &&
-		!world.closing &&
-		world.mode !== "royale" &&
-		alive + respawnAt.length < botCount()
-	)
-		respawnAt.push(world.frame + 200 + Math.random() * 300);
-	respawnAt = respawnAt.filter((f) => {
-		if (world.frame < f) return true;
-		addBot(false);
-		return false;
-	});
+	if (!duel) refill(alive);
 
 	// カメラ。原作の FOV（原作の1単位を画面の何倍で映すか）：
 	// 生きているあいだ 0.55 × fieldFactor ÷ 1.01^((レベル-1)/2)、やられたら 0.4、タイトル 0.35
