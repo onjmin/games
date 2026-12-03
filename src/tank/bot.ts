@@ -1701,6 +1701,12 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 				mx -= ((b.x - t.x) / d) * 0.6;
 				my -= ((b.y - t.y) / d) * 0.6;
 			}
+	// 図形にぶつからない（逃げる途中で図形に当たって倒れないように）。体当たりで集めるときは除く
+	if (!ram || br.mode === "flee") {
+		const [ax, ay] = shapeAvoid(t, w, br, mx, my);
+		mx += ax;
+		my += ay;
+	}
 
 	[t.moveX, t.moveY] = press(br, mx, my);
 	t.firing = fire;
@@ -1729,6 +1735,70 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 /** 敵のドローンの群れの強さ（数が多いほど持ち主の強さに近い） */
 const swarmPower = (sw: { n: number; owner: Tank }): number =>
 	power(sw.owner) * Math.min(1, sw.n / 6);
+
+/**
+ * 進む先の図形をよける向き。集めている図形は数えない。
+ * 逃げているときと体力が少ないときは強くよける（当たると体力が減り、押されて足も止まる）
+ */
+const shapeAvoid = (
+	t: Tank,
+	w: World,
+	br: Brain,
+	mx: number,
+	my: number,
+): [number, number] => {
+	const ml = Math.hypot(mx, my);
+	const sp = t.n.speed * (t.def.speed ?? 1);
+	// これから進む向き（押したい向きと、いまの速さを合わせる）
+	let dx = ml > 0.1 ? (mx / ml) * sp : 0;
+	let dy = ml > 0.1 ? (my / ml) * sp : 0;
+	dx = dx * 0.6 + t.vx * 0.4;
+	dy = dy * 0.6 + t.vy * 0.4;
+	const hpk = t.hp / (t.maxHp || 1);
+	const k0 =
+		br.mode === "flee" ? 1.6 : hpk < 0.5 ? 1.3 : br.mode === "fight" ? 1 : 0.7;
+	const look = 40;
+	let ox = 0;
+	let oy = 0;
+	for (const b of w.near(t.x, t.y, 260)) {
+		if (!(b instanceof Shape) || b.dead || b.crasher) continue;
+		if (br.mode === "farm" && b === br.shape) continue;
+		const px = b.x - t.x;
+		const py = b.y - t.y;
+		const safe = t.r + b.r + 18;
+		// いちばん近づく時間と距離
+		const vx = dx - b.vx;
+		const vy = dy - b.vy;
+		const vv = vx * vx + vy * vy;
+		const tc = vv > 0.01 ? clamp((px * vx + py * vy) / vv, 0, look) : 0;
+		const cx = px - vx * tc;
+		const cy = py - vy * tc;
+		const cd = Math.hypot(cx, cy);
+		if (cd > safe) continue;
+		// 近づく線から外れる向き（真正面なら決めた側へ）
+		let nx = -cx;
+		let ny = -cy;
+		let nl = cd;
+		if (nl < 1) {
+			const vl = Math.sqrt(vv) || 1;
+			nx = (-vy / vl) * br.strafe;
+			ny = (vx / vl) * br.strafe;
+			nl = 1;
+		}
+		// 当たったときの痛さ（大きい五角形ほど強くよける）
+		const hurt = Math.min(2, 0.5 + b.dmg / 8 + b.r / 80);
+		const k = ((safe - cd) / safe + 0.5) * (1 - (tc / look) * 0.6) * hurt * k0;
+		ox += (nx / nl) * k;
+		oy += (ny / nl) * k;
+		// すぐそばなら、少しブレーキをかける
+		const d = Math.hypot(px, py);
+		if (d < safe) {
+			ox -= (px / (d || 1)) * 0.6 * k0;
+			oy -= (py / (d || 1)) * 0.6 * k0;
+		}
+	}
+	return [ox, oy];
+};
 
 /** 近くの迷路の壁から離れる向き */
 const wallAvoid = (t: Tank, w: World): [number, number] => {
