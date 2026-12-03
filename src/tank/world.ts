@@ -546,9 +546,9 @@ export class Tank extends Body {
 	get def(): TankDef {
 		return TANK[this.defId];
 	}
-	/** 撃たずに砲身をくるくる回している（あいさつ・休戦の合図） */
+	/** 撃たずに砲身を振ったり回したりしている（あいさつ・休戦の合図）。オートスピンは数えない */
 	get waving(): boolean {
-		return this.quiet > 30 && (this.twirl > 12 || this.autoSpin);
+		return this.quiet > 30 && this.twirl > 12;
 	}
 	/** 砲身の回り具合を数える（1フレームに1回） */
 	trackTwirl(fire: boolean): void {

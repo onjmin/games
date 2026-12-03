@@ -728,12 +728,15 @@ class Brain {
 	peace = new Map<Tank, { until: number; fake: boolean }>();
 	/** 自分から合図した相手と時刻 */
 	asked = new Map<Tank, number>();
-	/** 砲身を回している相手を見つけた（回しはじめに1回だけ合図とみなす） */
+	/** 砲身を振る・回す相手を見つけた（しはじめに1回だけ合図とみなす） */
 	spinSeen = new Set<Tank>();
 	/** 回し返すまでの残りフレーム */
 	replyT = 0;
-	/** 撃たずに砲身をくるくる回す残りフレーム（合図とその返事） */
+	/** 撃たずに砲身を振るか回す残りフレーム（合図とその返事） */
 	waveT = 0;
+	/** 合図のしかた：振る（wag）ときの真ん中の向き。null は回す */
+	waveBase: number | null = null;
+	waveOn = false;
 	/** 仲よくなった味方についていく。離れる時刻 */
 	pal: Tank | null = null;
 	palUntil = 0;
@@ -1778,19 +1781,27 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 		((br.partyT > 0 && br.mode !== "fight") ||
 			(P.spin && br.mode === "farm" && !br.enemies));
 	t.autoFire = t.autoSpin;
-	// 合図：撃たずに砲身をくるくる回してみせる（戦いになったらやめる）
+	// 合図：撃たずに砲身を左右に振るか、くるくる回してみせる（戦いになったらやめる）
 	if (br.waveT > 0) {
 		const foe = br.swarm || br.threats.some((e) => !br.peace.has(e));
 		if (br.mode === "fight" || foe) br.waveT = 0;
 		else {
+			if (!br.waveOn) {
+				br.waveOn = true;
+				br.waveBase = Math.random() < 0.5 ? t.angle : null;
+			}
 			t.autoSpin = false;
 			t.autoFire = false;
 			t.firing = false;
-			const a = t.angle + 0.22;
+			const a =
+				br.waveBase === null
+					? t.angle + 0.22
+					: br.waveBase + 0.7 * Math.sin(br.waveT * 0.35);
 			t.aimX = t.x + Math.cos(a) * 150;
 			t.aimY = t.y + Math.sin(a) * 150;
 		}
 	}
+	if (br.waveT <= 0) br.waveOn = false;
 };
 
 /** 敵のドローンの群れの強さ（数が多いほど持ち主の強さに近い） */
@@ -2292,7 +2303,7 @@ const LIAR: Partial<Record<Quirk, number>> = {
 };
 
 /**
- * 合図のやりとり。合図は撃たずに砲身をくるくる回すこと（人もCPUも同じ）。
+ * 合図のやりとり。合図は撃たずに砲身を振ったり回したりすること（人もCPUも同じ。オートスピンは合図にならない）。
  * 戦っている最中・撃たれた直後・ほかの敵がそばにいるときはかまわない
  * （合図で動きが止まって弱くならないように）。味方には返しやすく、敵とは性格しだいで
  * 回し返して休戦する。だますつもりの人もいる。休戦中に撃たれたら強く根に持つ
