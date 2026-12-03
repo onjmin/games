@@ -12,7 +12,7 @@
 import { CARD_LIST, KIN } from "../src/hoshifuda/cards.ts";
 import type { CardDef } from "../src/hoshifuda/engine.ts";
 
-const KW_PT: Record<string, number> = { haste: 1.5, metal: 2 };
+const KW_PT: Record<string, number> = { haste: 1.5, metal: 2, double: 2 };
 
 /** 代償つきか（自分のリーダーへのダメージ・相手にカードを引かせる） */
 const hasCost = (c: CardDef): boolean =>
