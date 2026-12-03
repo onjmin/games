@@ -1353,7 +1353,33 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 							: br.legend
 								? br.tune.kite
 								: 380;
-					if (sd < kr) {
+					// レジェンドのFactory：迫る群れから真後ろへは逃げず、群れの進む線から真横へ外れる。
+					// ドローンは本体より速く、離す（右クリック）で向きを直しながら追ってくるので、
+					// 同じ向きへ逃げると追いつかれる（訓練場の人に削られていた形）
+					let vx = 0;
+					let vy = 0;
+					let vn = 0;
+					if (factory)
+						for (const b of w.near(t.x, t.y, 700))
+							if (
+								b instanceof Shot &&
+								!b.dead &&
+								b.droneLike &&
+								b.team !== t.team
+							) {
+								vx += b.vx;
+								vy += b.vy;
+								vn++;
+							}
+					const vl = Math.hypot(vx, vy);
+					if (vn && vl / vn > 1.5 && sd < 700) {
+						const nx = vx / vl;
+						const ny = vy / vl;
+						// 群れの進む線のどちら側にいるか
+						const side = nx * (t.y - sw.y) - ny * (t.x - sw.x) >= 0 ? 1 : -1;
+						mx = -ny * side;
+						my = nx * side;
+					} else if (sd < kr) {
 						const ax = (t.x - sw.x) / sd;
 						const ay = (t.y - sw.y) / sd;
 						mx = ax * 0.75 - ay * br.strafe * 0.65;
