@@ -682,6 +682,8 @@ class Brain {
 	growT = 0;
 	evolveAt = -1;
 	wander = { x: 0, y: 0, t: 0 };
+	/** いたい場所へ戻っている途中 */
+	homing = false;
 	nav = { gx: 0, gy: 0, x: 0, y: 0, t: 0 };
 	clawT = 0;
 	/** レジェンド */
@@ -1540,7 +1542,12 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 		const s = br.shape;
 		const A = br.anchor;
 		const far = A ? Math.hypot(A.x - t.x, A.y - t.y) : 0;
+		// 戻りはじめたら、少し内側まで戻ってから歩き回る（境目で行き来して砲身が振れないように）
 		if (A && far > br.leash) {
+			if (!br.homing) br.wander.t = 0;
+			br.homing = true;
+		} else if (!A || far < br.leash * 0.7) br.homing = false;
+		if (A && br.homing) {
 			[mx, my] = toward(t, w, br, A.x, A.y);
 			if (s && !s.dead) aim(t, br, s.x, s.y);
 			else aim(t, br, t.x + mx * 300, t.y + my * 300);
@@ -1578,12 +1585,16 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 				Math.hypot(br.wander.x - t.x, br.wander.y - t.y) < 150
 			) {
 				br.wander.t = 400;
-				const p = w.openSpot(60, (x, y) =>
-					A
-						? Math.hypot(x - A.x, y - A.y) < br.leash
-						: (Math.hypot(x, y) > NEST + 300 || t.level >= 30) &&
-							(!w.teams || Math.hypot(x, y) < w.size * 0.85),
-				);
+				// いたい場所があれば、その範囲の中から選ぶ（地図全体から探すと、
+				// 隅の陣地のまわりでは見つからずに真ん中へ向かってしまう）
+				const p = A
+					? spotNear(t, w, A, br.leash * 0.8)
+					: w.openSpot(
+							60,
+							(x, y) =>
+								(Math.hypot(x, y) > NEST + 300 || t.level >= 30) &&
+								(!w.teams || Math.hypot(x, y) < w.size * 0.85),
+						);
 				br.wander.x = p.x;
 				br.wander.y = p.y;
 			}
@@ -1999,6 +2010,26 @@ const perceive = (t: Tank, w: World, br: Brain, view: number): void => {
 		Math.hypot(br.shape.x - t.x, br.shape.y - t.y) > 320
 	)
 		br.shape = null;
+};
+
+/** (A) から r の中で、壁と敵の陣地を避けた場所。なければ A そのもの */
+const spotNear = (
+	t: Tank,
+	w: World,
+	A: { x: number; y: number },
+	r: number,
+): { x: number; y: number } => {
+	const S = w.size - 120;
+	for (let i = 0; i < 20; i++) {
+		const a = Math.random() * Math.PI * 2;
+		const d = Math.sqrt(Math.random()) * r;
+		const x = clamp(A.x + Math.cos(a) * d, -S, S);
+		const y = clamp(A.y + Math.sin(a) * d, -S, S);
+		const b = w.baseAt(x, y);
+		if (w.hitsWall(x, y, 60) || (b >= 0 && b !== t.side)) continue;
+		return { x, y };
+	}
+	return { x: A.x, y: A.y };
 };
 
 /** 個性に合わせて、いたい場所を決める */
