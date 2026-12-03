@@ -8,7 +8,7 @@ import {
 	CELLS,
 	FADE,
 	type Guard,
-	HALF,
+	MAZE_HALF,
 	NEST,
 	SHAPE_INFO,
 	type Shape,
@@ -534,15 +534,15 @@ const drawWalls = (
 	x1: number,
 	y1: number,
 ): void => {
-	const cx0 = Math.max(0, Math.floor((x0 + HALF) / CELL));
-	const cx1 = Math.min(CELLS - 1, Math.floor((x1 + HALF) / CELL));
-	const cy0 = Math.max(0, Math.floor((y0 + HALF) / CELL));
-	const cy1 = Math.min(CELLS - 1, Math.floor((y1 + HALF) / CELL));
+	const cx0 = Math.max(0, Math.floor((x0 + MAZE_HALF) / CELL));
+	const cx1 = Math.min(CELLS - 1, Math.floor((x1 + MAZE_HALF) / CELL));
+	const cy0 = Math.max(0, Math.floor((y0 + MAZE_HALF) / CELL));
+	const cy1 = Math.min(CELLS - 1, Math.floor((y1 + MAZE_HALF) / CELL));
 	c.fillStyle = "#2b3448";
 	for (let cy = cy0; cy <= cy1; cy++)
 		for (let cx = cx0; cx <= cx1; cx++)
 			if (w.wallCell(cx, cy))
-				c.fillRect(cx * CELL - HALF, cy * CELL - HALF, CELL, CELL);
+				c.fillRect(cx * CELL - MAZE_HALF, cy * CELL - MAZE_HALF, CELL, CELL);
 	c.strokeStyle = "#47536e";
 	c.lineWidth = 5;
 	c.lineCap = "square";
@@ -550,8 +550,8 @@ const drawWalls = (
 	for (let cy = cy0; cy <= cy1; cy++)
 		for (let cx = cx0; cx <= cx1; cx++) {
 			if (!w.wallCell(cx, cy)) continue;
-			const x = cx * CELL - HALF;
-			const y = cy * CELL - HALF;
+			const x = cx * CELL - MAZE_HALF;
+			const y = cy * CELL - MAZE_HALF;
 			const edge = (nx: number, ny: number) =>
 				nx >= 0 && ny >= 0 && nx < CELLS && ny < CELLS && !w.wallCell(nx, ny);
 			if (edge(cx, cy - 1)) {
@@ -727,8 +727,8 @@ export const drawMinimap = (
 			for (let cx = 0; cx < CELLS; cx++)
 				if (w.wallCell(cx, cy))
 					c.fillRect(
-						m(cx * CELL - HALF),
-						m(cy * CELL - HALF),
+						m(cx * CELL - MAZE_HALF),
+						m(cy * CELL - MAZE_HALF),
 						CELL * k + 0.3,
 						CELL * k + 0.3,
 					);

@@ -48,31 +48,31 @@ const SERVERS: {
 }[] = [
 	{
 		name: "Singapore",
-		bots: 23,
+		bots: 60,
 		skill: [0.15, 0.45, 0.4],
 		names: { any: 3, jp: 3, asia: 3, au: 0.5, us: 0.3 },
 	},
 	{
 		name: "Atlanta",
-		bots: 39,
+		bots: 80,
 		skill: [0.4, 0.4, 0.2],
 		names: { any: 4, us: 5, br: 0.8, eu: 0.5, jp: 0.2 },
 	},
 	{
 		name: "Frankfurt",
-		bots: 8,
+		bots: 35,
 		skill: [0.05, 0.3, 0.65],
 		names: { any: 4, eu: 5, us: 0.5, br: 0.2 },
 	},
 	{
 		name: "São Paulo",
-		bots: 12,
+		bots: 45,
 		skill: [0.7, 0.25, 0.05],
 		names: { any: 3, br: 6, us: 0.6, eu: 0.2 },
 	},
 	{
 		name: "Sydney",
-		bots: 2,
+		bots: 20,
 		skill: [0.8, 0.2, 0],
 		names: { any: 4, au: 5, asia: 1, jp: 0.5 },
 	},

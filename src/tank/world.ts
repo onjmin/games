@@ -27,8 +27,10 @@ import {
 	type TankDef,
 } from "./tanks";
 
-/** 戦場の半分の幅（中心が0） */
-export const HALF = 2600;
+/** 戦場の半分の幅（中心が0）。原作（diepcustom）の FFA・チーム戦は 22300 四方 */
+export const HALF = Math.round(11150 * UNIT);
+/** 迷路の戦場の半分の幅。迷路の区画はこの広さで決まる */
+export const MAZE_HALF = 2600;
 /** 真ん中の巣（大きい五角形と突撃三角が出る） */
 export const NEST = 640;
 /** ダメージを与える回数（1秒あたり） */
@@ -72,8 +74,8 @@ export const TEAM_NAMES = ["Blue", "Red", "Green", "Purple"];
 
 /** 迷路の区画の大きさ。戦場は CELLS×CELLS の区画に分かれる */
 export const CELL = 200;
-export const CELLS = (HALF * 2) / CELL;
-const cellOf = (v: number) => Math.floor((v + HALF) / CELL);
+export const CELLS = (MAZE_HALF * 2) / CELL;
+const cellOf = (v: number) => Math.floor((v + MAZE_HALF) / CELL);
 
 /** チームの陣地（入ってきた敵は陣地のドローンが追い払う） */
 export interface Base {
@@ -88,8 +90,9 @@ export interface Base {
 const BASE_GAP = 60;
 
 const makeBases = (mode: Mode): Base[] => {
-	const B = 520;
-	const C = 700;
+	// 陣地の大きさは戦場の広さに合わせる
+	const B = Math.round((520 * HALF) / 2600);
+	const C = Math.round((700 * HALF) / 2600);
 	const lo = -HALF + BASE_GAP;
 	const hi = HALF - BASE_GAP;
 	const teams = MODES.find((m) => m.id === mode)?.teams ?? 0;
@@ -276,12 +279,13 @@ const SHAPE_NAME: Record<ShapeType, string> = {
 
 /** 図形の数の上限（種類, 巣のものか, 数） */
 const SHAPE_CAP: [ShapeType, boolean, number][] = [
-	["square", false, 230],
-	["triangle", false, 80],
-	["pentagon", false, 22],
+	// 原作（diepcustom）は戦場ぜんぶで1000個
+	["square", false, 650],
+	["triangle", false, 230],
+	["pentagon", false, 63],
 	["pentagon", true, 16],
 	// 原作wiki：五角形50個に1つほど
-	["hexagon", false, 1],
+	["hexagon", false, 2],
 ];
 /** 大きい五角形は巣に1〜6個（原作wiki）。ここでは3つまで、1分おきに出る */
 const ALPHAS = 3;
@@ -689,11 +693,12 @@ export class World {
 		this.teams = m?.teams ?? 0;
 		this.bases = makeBases(mode);
 		this.walls = m?.maze ? makeMaze() : null;
+		if (this.walls) this.size = MAZE_HALF;
 		this.guards = makeGuards(this.bases);
 		this.rules = new Rules(this);
 		this.rules.setup();
 		// はじめから図形を並べておく
-		for (let i = 0; i < 400; i++) this.fillShapes(true);
+		for (let i = 0; i < 1200; i++) this.fillShapes(true);
 	}
 
 	// ───────── 壁と陣地 ─────────
@@ -716,8 +721,8 @@ export class World {
 		for (let cx = cellOf(x - r); cx <= cellOf(x + r); cx++)
 			for (let cy = cellOf(y - r); cy <= cellOf(y + r); cy++) {
 				if (!this.wallCell(cx, cy)) continue;
-				const bx = cx * CELL - HALF;
-				const by = cy * CELL - HALF;
+				const bx = cx * CELL - MAZE_HALF;
+				const by = cy * CELL - MAZE_HALF;
 				const px = Math.max(bx, Math.min(bx + CELL, x));
 				const py = Math.max(by, Math.min(by + CELL, y));
 				if ((x - px) ** 2 + (y - py) ** 2 < r * r) return true;
@@ -730,8 +735,8 @@ export class World {
 		for (let cx = cellOf(b.x - b.r); cx <= cellOf(b.x + b.r); cx++)
 			for (let cy = cellOf(b.y - b.r); cy <= cellOf(b.y + b.r); cy++) {
 				if (!this.wallCell(cx, cy)) continue;
-				const bx0 = cx * CELL - HALF;
-				const by0 = cy * CELL - HALF;
+				const bx0 = cx * CELL - MAZE_HALF;
+				const by0 = cy * CELL - MAZE_HALF;
 				const bx1 = bx0 + CELL;
 				const by1 = by0 + CELL;
 				const px = Math.max(bx0, Math.min(bx1, b.x));
@@ -853,7 +858,10 @@ export class World {
 			if (nb < 0) break;
 			cx = nb % n;
 			cy = (nb - cx) / n;
-			const p = { x: (cx + 0.5) * CELL - HALF, y: (cy + 0.5) * CELL - HALF };
+			const p = {
+				x: (cx + 0.5) * CELL - MAZE_HALF,
+				y: (cy + 0.5) * CELL - MAZE_HALF,
+			};
 			// 見通せるいちばん先の区画を目指す
 			if (step === 0 || this.clear(x, y, p.x, p.y, r)) best = p;
 			else break;
@@ -982,8 +990,8 @@ export class World {
 	 * 場所に当たるのが3%なので、倒した突撃三角はほかの図形が倒されるうちに少しずつ戻る。
 	 */
 	private fillShapes(instant = false): void {
-		// 迷路は壁のぶん狭いので少なめ。狭い戦場も少なめ（Sandbox は1人12.5個）
-		const k = this.walls ? 0.75 : this.rules.shapeK();
+		// 迷路は狭いうえ壁もあるので、広い戦場の約4分の1。狭い戦場も少なめ（Sandbox は1人12.5個）
+		const k = this.walls ? 0.26 : this.rules.shapeK();
 		const nestOk = this.rules.nest;
 		let crashers = 0;
 		for (const s of this.shapes) if (!s.dead && s.crasher) crashers++;
@@ -1123,7 +1131,7 @@ export class World {
 		g.x += g.vx;
 		g.y += g.vy;
 		if (Math.hypot(g.vx, g.vy) > 0.4) g.angle = Math.atan2(g.vy, g.vx);
-		const lim = HALF - g.r;
+		const lim = this.size - g.r;
 		g.x = Math.max(-lim, Math.min(lim, g.x));
 		g.y = Math.max(-lim, Math.min(lim, g.y));
 	}
@@ -1299,7 +1307,7 @@ export class World {
 				bk.path === "nest"
 					? NEST + 260
 					: bk.path === "edge"
-						? HALF - 260
+						? this.size - 260
 						: Math.hypot(t.x, t.y);
 			gx = Math.cos(a) * R;
 			gy = Math.sin(a) * R;

@@ -39,7 +39,7 @@ export class Rules {
 
 	/** 図形の数の倍率（Sandbox は1人12.5個） */
 	shapeK(): number {
-		if (this.mode === "sandbox") return 12.5 / 350;
+		if (this.mode === "sandbox") return 12.5 / 1000;
 		return Math.min(1, (this.w.size / HALF) ** 2);
 	}
 

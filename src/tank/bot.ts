@@ -30,6 +30,7 @@ import {
 	CELL,
 	GUARD,
 	HALF,
+	MAZE_HALF,
 	NEST,
 	Shape,
 	Shot,
@@ -1734,13 +1735,13 @@ const wallAvoid = (t: Tank, w: World): [number, number] => {
 	let ox = 0;
 	let oy = 0;
 	const R = t.r + 45;
-	const c0 = (v: number) => Math.floor((v - R + HALF) / CELL);
-	const c1 = (v: number) => Math.floor((v + R + HALF) / CELL);
+	const c0 = (v: number) => Math.floor((v - R + MAZE_HALF) / CELL);
+	const c1 = (v: number) => Math.floor((v + R + MAZE_HALF) / CELL);
 	for (let cx = c0(t.x); cx <= c1(t.x); cx++)
 		for (let cy = c0(t.y); cy <= c1(t.y); cy++) {
 			if (!w.wallCell(cx, cy)) continue;
-			const bx = cx * CELL - HALF;
-			const by = cy * CELL - HALF;
+			const bx = cx * CELL - MAZE_HALF;
+			const by = cy * CELL - MAZE_HALF;
 			const px = clamp(t.x, bx, bx + CELL);
 			const py = clamp(t.y, by, by + CELL);
 			const d = Math.hypot(t.x - px, t.y - py);
@@ -1962,14 +1963,8 @@ const perceive = (t: Tank, w: World, br: Brain, view: number): void => {
 			(br.style === "overlord" ? 2.4 : mad ? 1.6 + 0.6 * P.grudge : 1.6) *
 			(BRAVE[Q] ?? 1);
 		if (ratio > brave && e !== shooter && e !== cur) continue;
-		// レベルの低い相手は、倒しても得るものが少ないので近くにいるときだけ
-		if (
-			Q !== "bully" &&
-			t.level >= 25 &&
-			e.level < 12 &&
-			d > 420 &&
-			e !== shooter
-		)
+		// ずっとレベルの低い相手は、倒しても得るものが少ないので、すぐそばにいるときだけ
+		if (Q !== "bully" && e.level < t.level - 20 && d > 300 && e !== shooter)
 			continue;
 		// 横取りする人は、弱った相手なら囲まれていても狙う
 		const steal = P.vulture && e.hp / e.maxHp < 0.35;
@@ -2300,6 +2295,9 @@ const pickShape = (
 		if (b.nest && (t.level < 28 || lowHp)) continue;
 		if (area && Math.hypot(b.x - area.x, b.y - area.y) > area.r) continue;
 		if (b.type === "alpha" && (t.level < 38 || t.def.noGun)) continue;
+		// 低いレベルでは五角形・六角形は硬すぎて、ぶつかると死ぬ
+		if (t.level < 15 && (b.type === "pentagon" || b.type === "hexagon"))
+			continue;
 		const d = Math.hypot(b.x - t.x, b.y - t.y);
 		const v = (b.type === "alpha" ? 600 : b.xp) / (d + 150) ** 1.15;
 		if (v > bs && w.clear(t.x, t.y, b.x, b.y)) {
