@@ -2,11 +2,24 @@
 
 おーぷん2ちゃんねるのなんJ（おんJ）で、みんなで diep.io をやったスレのまとめ。伸びたスレ（20レス以上）だけ。
 CPUの「おんJ軍」（`squad.ts`）はこれを元にしている。日付はスレが立った日。
+[おーぷん2ちゃんねる検索](https://find.open2ch.net/?q=diep)で、スレタイと全文の両方を年ごと（2012〜2026）に探した。
+2015年の「ぬこの戦車ゲーム」（mogera）と2020年の「おんj民で戦車ゲームやろうぜ」の連続スレ（splax の Battle Tanks）は別のゲームなので入れていない。
 
 ## 開催時期と、その日の展開
 
 | 日付 | スレ | レス | 展開 |
 | --- | --- | --- | --- |
+| 2016/06/21(火)〜2017/08 | [【ブラウザ】diep.io部【弾幕戦車ゲーム】](https://open.open2ch.net/test/read.cgi/onjgame/1466445242/)（おんJゲーム板） | 306 | 最初の部スレ。当時は Team DM・Domination・Mothership があった。チーム戦でファンネル（ドローン）を使う人、「味方なら挨拶するからよろしく」。弱いうちは中立地帯で稼いでは引く。Domination で陣を5回奪っても味方が育たない、青3体に囲まれる。2017年は Factory 強し、Overlord を弱くしろ |
+| 2017/04/03(月) 昼 | [Diep.ioやろうや](https://hayabusa.open2ch.net/test/read.cgi/livejupiter/1491198389/) | 57 | 4月の連続スレの1本目。Sandbox の部屋のリンクを貼る。赤チーム・Domination の人もいる。名前は「ワイ」 |
+| 2017/04/04(火) 昼 | [戦車のゲーム面白すぎて草](https://hayabusa.open2ch.net/test/read.cgi/livejupiter/1491276512/) | 107 | 初めての人が多い。マシンガンから始めるのがおすすめ。Maze は「なぜか日本人軍が多くて、そいつらが上位になる」、通路の透明な戦車に不意打ちされる |
+| 2017/04/07(金) 夜〜4/9 | [Diep.ioやろうや](https://hayabusa.open2ch.net/test/read.cgi/livejupiter/1491574683/) | 111 | Sandbox でレベル差に泣く。ドローン（ファンネル）と三角を飛ばす戦車が強すぎる。サーバーが重い |
+| 2017/04/09(日) 夜〜4/13 | [Diep.ioやろうや](https://hayabusa.open2ch.net/test/read.cgi/livejupiter/1491741199/) | 84 | 部屋の主が抜けて10分たつと Arena Closer が来る。Kキーで経験値を稼いでベイブレード特攻。「ワイ」ニキが強すぎる |
+| 2017/04/15(土) 夜 | [Diep.ioやろうや](https://hayabusa.open2ch.net/test/read.cgi/livejupiter/1492261871/) | 76 | ルール（Kキーと戦車を変えるキーは禁止、低いレベルの人をむやみに倒さない）。それでも強い戦車で狩る人がいて文句が出る。Penta・Spread・Hybrid が最強候補 |
+| 2017/04/17(月) 夜〜4/24 | [Diep.ioやろうや](https://hayabusa.open2ch.net/test/read.cgi/livejupiter/1492436744/) | 46 | 4月の連続スレの最後。操作の質問だけで終わる |
+| 2019/05/26(日) 夜 | [Diep.io戦車格付けスレ](https://hayabusa.open2ch.net/test/read.cgi/livejupiter/1558869710/) | 28 | 最終進化の格付け。1位 Triplet（撃ち合い最強）、3位 Penta、4位 Ranger、6位 Mega Trapper（味方にいれば有利）。目的で変わる、死にたくないなら Mega Trapper |
+| 2024/12/29(日) 昼〜夜 | [ブラウザの戦車ゲーやろうや](https://hayabusa.open2ch.net/test/read.cgi/livejupiter/1735453827/) | 75 | 「おんJ民は紫チーム」とリンクを貼る（紫に集まるのはこのころから）。赤の軍団が強い。陣地で撃ちまくる Lv45 がいる。日大（体当たり）で上がる人が多いが、青の Penta と Spread に近づけない |
+| 2025/07/23(水) 夕方 | [例の戦車ゲーやるで](https://hayabusa.open2ch.net/test/read.cgi/livejupiter/1753253985/) | 21 | このときは赤チームに集まる。赤が押しこまれ、放置の人のせいで重い |
+| 2025/07/23(水) 夜〜7/24 | [【ブラウザゲー】おんj民でdiepioやろうぜ](https://hayabusa.open2ch.net/test/read.cgi/livejupiter/1753271535/) | 137 | 赤で集まる。青が強く圧殺される。緑に「ONJ GOMI」という名前の強い敵。弱い人は「誰かの盾としてついていくか、陣地で守護神になるか」 |
 | 2024/09/28(土) 夜 | [ワイ、以前おんJでちょっとだけやってたブラウザゲーdiep.ioを未だに遊ぶ](https://hayabusa.open2ch.net/test/read.cgi/livejupiter/1727529125/) | 58 | 大阪サーバーの Breakout。10人ほど集まるが、緑がきつくて稼げない。青の壁が厚い。45になって死んだら終わる人が多い |
 | 2024/11/23(土) 朝 | [おんJでdiep.ioやろうや](https://hayabusa.open2ch.net/test/read.cgi/livejupiter/1732325162/) | 40 | 人が集まらない。パーティーリンクで入れば同じチームになる、と分かる。夕方に立て直す |
 | 2025/04/26(土) 昼 | [おんJ民でdiep.ioやろうや](https://hayabusa.open2ch.net/test/read.cgi/livejupiter/1745646014/) | 60 | シンガポールの 4 Teams。緑の大砲（Annihilator系）が一撃で倒してきて逃げまどう。青から top10 入り。ステ振りの教え合い |
@@ -33,3 +46,5 @@ CPUの「おんJ軍」（`squad.ts`）はこれを元にしている。日付は
 - 腕前はふつうが多く、低いレベルで入ってくる。陣地でオートスピンする守護神がいる
 - 裏切り者がいる（チーム戦はほかの色で入り、紫を狙う。FFA・迷路は弱った仲間を撃つ）
 - 一度やられると、やる気をなくして戻らない人も多い
+- 組の仲間に会ったら砲身を回してあいさつする（2016年の部スレ「味方なら挨拶する」）
+- 迷路でいちばん組が来やすい（2017年のスレ「Maze はなぜか日本人軍が多くて上位になる」と、原作wiki）
