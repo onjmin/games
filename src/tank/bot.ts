@@ -726,16 +726,13 @@ class Brain {
 	partyT = 0;
 	/** 休戦している相手と、終わる時刻。fake は近づいたら不意打ちするつもり */
 	peace = new Map<Tank, { until: number; fake: boolean }>();
-	/** 相手ごとに、もう返した合図の番号 */
-	heard = new Map<Tank, number>();
 	/** 自分から合図した相手と時刻 */
 	asked = new Map<Tank, number>();
-	/** 回っている人を見つけた（回りはじめに1回だけ合図とみなす） */
+	/** 砲身を回している相手を見つけた（回しはじめに1回だけ合図とみなす） */
 	spinSeen = new Set<Tank>();
-	/** 返事を出すまでの残りフレームと記号 */
+	/** 回し返すまでの残りフレーム */
 	replyT = 0;
-	reply = "";
-	/** 撃たずにその場で回る残りフレーム（合図の返事） */
+	/** 撃たずに砲身をくるくる回す残りフレーム（合図とその返事） */
 	waveT = 0;
 	/** 仲よくなった味方についていく。離れる時刻 */
 	pal: Tank | null = null;
@@ -1293,11 +1290,8 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 		if (P.party) br.partyT = 50 + Math.random() * 70;
 	}
 	if (br.partyT > 0) br.partyT--;
-	if (br.replyT > 0 && --br.replyT === 0) {
-		t.say(br.reply);
-		if (br.reply === "♥" && br.mode !== "fight")
-			br.waveT = 50 + Math.random() * 40;
-	}
+	if (br.replyT > 0 && --br.replyT === 0 && br.mode !== "fight")
+		br.waveT = 50 + Math.random() * 40;
 	if (br.waveT > 0) br.waveT--;
 
 	if (t.hp < br.lastHp - 0.5) {
@@ -1784,14 +1778,17 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 		((br.partyT > 0 && br.mode !== "fight") ||
 			(P.spin && br.mode === "farm" && !br.enemies));
 	t.autoFire = t.autoSpin;
-	// 合図の返事：撃たずにその場で回ってみせる（戦いになったらやめる）
+	// 合図：撃たずに砲身をくるくる回してみせる（戦いになったらやめる）
 	if (br.waveT > 0) {
 		const foe = br.swarm || br.threats.some((e) => !br.peace.has(e));
 		if (br.mode === "fight" || foe) br.waveT = 0;
 		else {
-			t.autoSpin = true;
+			t.autoSpin = false;
 			t.autoFire = false;
 			t.firing = false;
+			const a = t.angle + 0.22;
+			t.aimX = t.x + Math.cos(a) * 150;
+			t.aimY = t.y + Math.sin(a) * 150;
 		}
 	}
 };
@@ -2295,9 +2292,10 @@ const LIAR: Partial<Record<Quirk, number>> = {
 };
 
 /**
- * 合図のやりとり。戦っている最中・撃たれた直後・ほかの敵がそばにいるときはかまわない
+ * 合図のやりとり。合図は撃たずに砲身をくるくる回すこと（人もCPUも同じ）。
+ * 戦っている最中・撃たれた直後・ほかの敵がそばにいるときはかまわない
  * （合図で動きが止まって弱くならないように）。味方には返しやすく、敵とは性格しだいで
- * 休戦する。だますつもりの人もいる。休戦中に撃たれたら強く根に持つ
+ * 回し返して休戦する。だますつもりの人もいる。休戦中に撃たれたら強く根に持つ
  */
 const chat = (
 	t: Tank,
@@ -2311,14 +2309,14 @@ const chat = (
 	if (shooter && br.peace.has(shooter)) {
 		br.peace.delete(shooter);
 		br.grudge.set(shooter, br.clock + 1200 + P.grudge * 1800);
-		say(br, "!");
+		br.waveT = 0;
+		br.replyT = 0;
 	}
 	for (const [e, p] of br.peace)
 		if (e.dead || p.until < br.clock) br.peace.delete(e);
 	for (const [e, f] of br.asked)
 		if (e.dead || br.clock - f > 600) br.asked.delete(e);
-	for (const e of br.heard.keys()) if (e.dead) br.heard.delete(e);
-	for (const e of br.spinSeen) if (e.dead || !e.autoSpin) br.spinSeen.delete(e);
+	for (const e of br.spinSeen) if (e.dead || !e.waving) br.spinSeen.delete(e);
 
 	const busy =
 		br.mode === "fight" ||
@@ -2328,28 +2326,10 @@ const chat = (
 	const near = (e: Tank) => Math.hypot(e.x - t.x, e.y - t.y);
 	for (const e of w.tanks) {
 		if (e === t || e.dead || e.npc || near(e) > 600) continue;
-		// 人が撃たずに回っていたら、合図とみなす
-		const ask = e.emoteT > 0 && e.emoteAsk && br.heard.get(e) !== e.emoteN;
-		let spin = false;
-		if (
-			!e.bot &&
-			e.autoSpin &&
-			!e.firing &&
-			!e.autoFire &&
-			!br.spinSeen.has(e)
-		) {
-			br.spinSeen.add(e);
-			spin = true;
-		}
-		// 自分の合図に返事が来た
-		const back =
-			e.emoteT > 0 &&
-			!e.emoteAsk &&
-			e.emote === "♥" &&
-			br.asked.has(e) &&
-			br.heard.get(e) !== e.emoteN;
-		if (e.emoteT > 0) br.heard.set(e, e.emoteN);
-		if (back) {
+		if (!e.waving || br.spinSeen.has(e)) continue;
+		br.spinSeen.add(e);
+		// 自分の合図に回し返してくれた
+		if (br.asked.has(e)) {
 			br.asked.delete(e);
 			if (e.team !== t.team && !busy)
 				br.peace.set(e, {
@@ -2358,48 +2338,42 @@ const chat = (
 				});
 			continue;
 		}
-		if (!ask && !spin) continue;
-		if (busy) continue;
+		// 自分が回しているあいだは、ほかの回しに乗らない（回し合いが広がらないように）
+		if (busy || br.waveT > 0 || br.replyT > 0) continue;
 		const mate = e.team === t.team;
 		if (mate) {
 			const p =
 				Q === "friendly" || Q === "escort" ? 0.9 : Q === "afk" ? 0.3 : 0.65;
 			if (Math.random() < p) {
-				say(br, "♥");
+				waveBack(br);
 				if (Math.random() < (Q === "escort" || Q === "friendly" ? 0.8 : 0.35)) {
 					br.pal = e;
 					br.palUntil = br.clock + 600 + Math.random() * 1200;
 				}
-			} else if (Math.random() < 0.3) say(br, "…");
+			}
 			continue;
 		}
-		const mad = (br.grudge.get(e) ?? 0) > br.clock;
-		// 達人は相手にしない。根に持っている相手には怒る
-		if (mad || br.master) {
-			if (Math.random() < 0.4) say(br, mad ? "!" : "…");
-			continue;
-		}
+		// 達人と、根に持っている相手には乗らない
+		if (br.master || (br.grudge.get(e) ?? 0) > br.clock) continue;
 		// ほかの敵がそばにいたら、それどころではない
 		if (vis.some((o) => o !== e && !br.peace.has(o) && near(o) < 700)) continue;
-		const asked = br.asked.has(e);
-		let ok = TRUST[Q] ?? 0.25;
-		if (asked) ok = Math.max(ok, 0.85);
-		if (spin) ok *= 0.6;
+		const ok = TRUST[Q] ?? 0.25;
 		const liar = LIAR[Q] ?? 0.1;
 		const r = Math.random();
 		const until = br.clock + 1800 + Math.random() * 1800;
 		if (r < ok) {
-			say(br, "♥");
+			waveBack(br);
 			br.peace.set(e, { until, fake: false });
 		} else if (r < ok + (1 - ok) * liar) {
-			say(br, "♥");
+			waveBack(br);
 			br.peace.set(e, { until, fake: true });
-		} else if (Math.random() < 0.4) say(br, "…");
+		}
 	}
 
 	// 自分から合図する：ひまなとき、近くの気になる相手に
 	if (busy || br.mode !== "farm" || br.master || br.clock - br.saidAt < 1800)
 		return;
+	if (br.waveT > 0 || br.replyT > 0) return;
 	const k =
 		Q === "friendly" ? 0.04 : Q === "passive" || Q === "escort" ? 0.015 : 0.003;
 	if (Math.random() > k * (P.react / 10)) return;
@@ -2415,12 +2389,11 @@ const chat = (
 	if (!pick) return;
 	br.saidAt = br.clock;
 	br.asked.set(pick, br.clock);
-	t.say("♥", true);
+	br.waveT = 70 + Math.random() * 40;
 };
-/** 少し間をおいて返事をする */
-const say = (br: Brain, s: string): void => {
-	if (br.replyT > 0) return;
-	br.reply = s;
+/** 少し間をおいて回し返す */
+const waveBack = (br: Brain): void => {
+	if (br.replyT > 0 || br.waveT > 0) return;
 	br.replyT = Math.round(15 + Math.random() * 30);
 };
 

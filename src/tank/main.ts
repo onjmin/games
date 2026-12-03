@@ -538,8 +538,6 @@ const input = () => {
 		if (state !== "play" || !me) continue;
 		if (h === "KeyE") toggleAuto("fire");
 		if (h === "KeyC") toggleAuto("spin");
-		// 合図：近くの戦車が性格と状況しだいで返してくれる
-		if (h === "KeyQ" && !me.dead && me.emoteT < 70) me.say("♥", true);
 		if (world.mode === "sandbox") cheat(h);
 		const m = /^(?:Digit|Numpad)([1-8])$/.exec(h);
 		if (!m) continue;
