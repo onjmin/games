@@ -704,16 +704,7 @@ export const drawMinimap = (
 						CELL * k + 0.3,
 					);
 	}
-	// 味方
-	const p0 = w.player;
-	if (p0 && p0.side >= 0)
-		for (const t of w.tanks)
-			if (t !== p0 && !t.dead && t.team === p0.team) {
-				c.fillStyle = t.color;
-				c.beginPath();
-				c.arc(m(t.x), m(t.y), 2, 0, Math.PI * 2);
-				c.fill();
-			}
+	// 原作どおり、チーム戦でも味方の点は出さない（全体図で分かるのは自分の位置だけ）
 	// 大きい五角形
 	for (const s of w.shapes)
 		if (s.type === "alpha" && !s.dead) {
