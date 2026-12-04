@@ -3,6 +3,8 @@
  * ほぼ同じ名前が出ないくらいの種類にする
  */
 
+import { CRUDE } from "./crude";
+
 /** よくいるプレイヤーの名前（名前なしも多い）。どの地域にもいる名前と、その地域に多い名前に分ける */
 export const NAMES = {
 	/** どこにでもいる */
@@ -54,32 +56,6 @@ export const NAMES = {
 		"ツ",
 		"Rex",
 		"Echo",
-		// 汚い名前
-		"poop",
-		"penis",
-		"sex",
-		"69420",
-		"DEEZ NUTS",
-		"fart",
-		"booty",
-		"ur mom",
-		"pee pee",
-		// ネットのミーム
-		"Shrek",
-		"Rick Astley",
-		"doge",
-		"Sanic",
-		"Ugandan Knuckles",
-		"amogus",
-		"sus",
-		"Gigachad",
-		"Big Floppa",
-		"Pepe",
-		"Nyan Cat",
-		"Harambe",
-		"Skibidi",
-		"John Cena",
-		"Among Us",
 	],
 	/** 日本 */
 	jp: [
@@ -110,38 +86,6 @@ export const NAMES = {
 		"[JP] Sora",
 		"【JP】たける",
 		"♡yuki♡",
-		// 汚い名前
-		"うんこ",
-		"うんち",
-		"ちんこ",
-		"まんこ",
-		"セックス",
-		"おっぱい",
-		"ちんちん",
-		"うんこマン",
-		"おしっこ",
-		// ネットのミーム
-		"野獣先輩",
-		"114514",
-		"やりますねぇ",
-		"ンアッー!",
-		"クッキー☆",
-		"淫夢",
-		"ひろゆき",
-		"それってあなたの",
-		"ガイジ",
-		"ニキ",
-		"やきう",
-		"なんJ民",
-		"おんJ民",
-		"ゆっくり霊夢",
-		"ぬるぽ",
-		"ｷﾀ━(ﾟ∀ﾟ)━!",
-		"エアプ",
-		"草不可避",
-		"ヴォエ",
-		"あっ",
-		"ぼっち",
 	],
 	/** 東南アジア・韓国・中国 */
 	asia: [
@@ -159,16 +103,6 @@ export const NAMES = {
 		"小明",
 		"菜鸟",
 		"哈哈哈",
-		// 汚い名前
-		"똥",
-		"屎",
-		"傻逼",
-		// ネットのミーム
-		"鸡你太美",
-		"坤坤",
-		"오지마",
-		"Jollibee",
-		"Anjing",
 	],
 	/** アメリカ */
 	us: [
@@ -184,21 +118,6 @@ export const NAMES = {
 		"Texas",
 		"mom said 5 more min",
 		"school pc",
-		// 汚い名前
-		"Ligma",
-		"Sugma",
-		"Ben Dover",
-		"Mike Hawk",
-		"Hugh Jass",
-		// ネットのミーム
-		"Florida Man",
-		"Karen",
-		"Walter White",
-		"Big Smoke",
-		"Obama",
-		"Ohio",
-		"Grimace",
-		"Chuck Norris",
 	],
 	/** ヨーロッパ */
 	eu: [
@@ -218,17 +137,6 @@ export const NAMES = {
 		"Иван",
 		"[TR] Emre",
 		"[ES] Pablo",
-		// 汚い名前
-		"scheiße",
-		"merde",
-		"дерьмо",
-		// ネットのミーム
-		"Mr. Bean",
-		"Bogdanoff",
-		"Gopnik",
-		"Slav Squat",
-		"Hampter",
-		"Ok Boomer",
 	],
 	/** ブラジルなど南米 */
 	br: [
@@ -246,15 +154,6 @@ export const NAMES = {
 		"[AR] Mati",
 		"Pedrinho",
 		"jajaja",
-		// 汚い名前
-		"bunda",
-		"merda",
-		// ネットのミーム
-		"Sr. Incrível",
-		"Bolsonaro",
-		"Rei do Gado",
-		"Faustão",
-		"Tio Paulo",
 	],
 	/** オーストラリア・ニュージーランド */
 	au: [
@@ -269,14 +168,6 @@ export const NAMES = {
 		"Harper",
 		"Brekkie",
 		"g'day",
-		// 汚い名前
-		"drongo",
-		"dunny",
-		// ネットのミーム
-		"Steve Irwin",
-		"Drop Bear",
-		"Shoey",
-		"Vegemite",
 	],
 };
 export type NameOrigin = keyof typeof NAMES;
@@ -782,6 +673,28 @@ const build = (o: NameOrigin): string => {
 	return s;
 };
 
+/** 汚い名前・ミームの名前を、言葉に数字やつけ足しを組み合わせて作る */
+const crude = (o: NameOrigin): [string, boolean] => {
+	const c = CRUDE[Math.random() < 0.65 ? o : "any"];
+	const word = () => rnd(Math.random() < 0.45 ? c.dirty : c.meme);
+	let s = word();
+	const r = Math.random();
+	if (r < 0.35) return [s, true];
+	if (r < 0.5) s = rnd(c.head) + s;
+	else if (r < 0.7) s += rnd(c.tail);
+	else if (r < 0.85) s += Math.random() < 0.5 ? num() : `_${num()}`;
+	else if (r < 0.93) s = join(s, word());
+	else {
+		const [a, b] = rnd(DECOR);
+		s = a + s + b;
+	}
+	if (/^[ -~]+$/.test(s) && Math.random() < 0.5) s = style(s);
+	return [s, false];
+};
+
+/** 汚い名前・ミームの名前の人の割合 */
+const CRUDE_RATE = 0.2;
+
 /** 決まったネタ名を使う割合（のこりは組み立てる） */
 const FIXED = 0.25;
 /** 長すぎる名前は入らない（ネタ名はそのまま） */
@@ -789,6 +702,12 @@ const MAX_LEN = 15;
 
 /** その地域の人の名前を1つ。used にある名前はなるべく避ける */
 export const makeName = (o: NameOrigin, used: Set<string>): string => {
+	if (Math.random() < CRUDE_RATE)
+		for (let i = 0; i < 20; i++) {
+			// 言葉そのままなら長くても入る（ネタ名と同じ）
+			const [s, plain] = crude(o);
+			if ((plain || [...s].length <= MAX_LEN) && !used.has(s)) return s;
+		}
 	if (Math.random() < FIXED) {
 		const free = NAMES[o].filter((n) => !used.has(n));
 		if (free.length) return rnd(free);
