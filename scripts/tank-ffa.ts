@@ -10,12 +10,13 @@ import {
 	botName,
 	botThink,
 	brainOf,
+	masterTune,
 	onScreen,
 	presetBuild,
 	presetTune,
-	styleOf,
 	type Skill,
-	TUNE,
+	styleOf,
+	type TUNE,
 } from "../src/tank/bot";
 import { scoreFor } from "../src/tank/stats";
 import {
@@ -127,7 +128,7 @@ export const run = (name: string, minutes: number, mode: Mode): Result => {
 	me = new Tank(name, "#888", true);
 	join(me);
 	// T_数字の名前（環境変数。例：T_fear=1.2）でレジェンドの数字（bot.ts の TUNE）を試せる
-	const tune = { ...TUNE };
+	const tune = { ...masterTune(name) };
 	for (const k of Object.keys(tune) as (keyof typeof TUNE)[]) {
 		const v = process.env[`T_${k}`];
 		if (v !== undefined) tune[k] = +v;

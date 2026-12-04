@@ -844,6 +844,8 @@ const brains = new WeakMap<Tank, Brain>();
 export const presetStyle = new WeakMap<Tank, Style>();
 /** 確かめ用：そのCPUの戦い方 */
 export const styleOf = (t: Tank): Style | null => brains.get(t)?.style ?? null;
+/** CPU のいまの動き（集める・戦う・逃げる）。人なら null */
+export const modeOf = (t: Tank): string | null => brains.get(t)?.mode ?? null;
 export const brainOf = (t: Tank) => brains.get(t);
 /** 確かめ用：そのCPUの強化を、はじめて考える前に決めておく */
 export const presetBuild = new WeakMap<Tank, number[]>();
@@ -856,6 +858,18 @@ export const quirkOf = (t: Tank): Quirk | null => brains.get(t)?.quirk ?? null;
  * 頭一つ抜けて強い常連（達人）。名前ごとに決まった戦車と戦い方があり、サーバーの強さより2段上の腕前で動く。
  * legend はさらに上のレジェンド。どのサーバーでもいちばん上の腕前で、めったに来ない
  */
+/**
+ * ドローン使いのレジェンドの数字。人の 4 Teams の Overlord は、体力が多ければ Lv45 にも
+ * 600〜800 の間合いで向かっていき、出会った Lv45 の7割を倒していた（LEGEND.md）。
+ * 体力6割以上なら互角の相手にも挑み、少し格上（相性こみで1.6倍まで）からも逃げず、
+ * 弾の戦車にもドローンが届きやすい500まで寄る。弾の戦車のレジェンドで同じにすると点が下がった
+ */
+const BOLD_DRONE: Partial<Tune> = {
+	bold: 0.6,
+	fear: 1.6,
+	even: 9,
+	crowdGun: 500,
+};
 const MASTERS: Record<
 	string,
 	{
@@ -874,6 +888,8 @@ const MASTERS: Record<
 		 * 体力0だと、遠くからの流れ弾や近づいた敵のドローンで本体がすぐ落ちる（tank-ffa で比べた）
 		 */
 		crowdBuild?: number[];
+		/** この人だけ変える数字（TUNE に上書き） */
+		tune?: Partial<Tune>;
 	}
 > = {
 	// レジェンドは、その戦車の FFA の世界記録を持つ人の名前（WRA の記録表。Web Archive の2022年1月の写しより）
@@ -881,13 +897,15 @@ const MASTERS: Record<
 		style: "overlord",
 		path: ["sniper", "overseer", "overlord"],
 		legend: true,
-		crowdBuild: [0, 5, 5, 7, 7, 5, 3, 1],
+		crowdBuild: [0, 2, 3, 7, 7, 7, 0, 7],
+		tune: BOLD_DRONE,
 	},
 	Selfkiller: {
 		style: "overlord",
 		path: ["sniper", "overseer", "factory"],
 		legend: true,
-		crowdBuild: [0, 5, 5, 7, 7, 5, 3, 1],
+		crowdBuild: [0, 2, 3, 7, 7, 7, 0, 7],
+		tune: BOLD_DRONE,
 	},
 	Potatoboi: {
 		style: "normal",
@@ -989,6 +1007,18 @@ const pickOrigin = (mix: Partial<Record<NameOrigin, number>>): NameOrigin => {
 /** 達人の得意な戦車（達人でなければ null） */
 export const masterTank = (name: string): string | null =>
 	MASTERS[name]?.path.at(-1) ?? null;
+const tunes = new Map<string, Tune>();
+/** その人の数字（TUNE に MASTERS の tune を上書きしたもの） */
+export const masterTune = (name: string): Tune => {
+	const o = MASTERS[name]?.tune;
+	if (!o) return TUNE;
+	let v = tunes.get(name);
+	if (!v) {
+		v = { ...TUNE, ...o };
+		tunes.set(name, v);
+	}
+	return v;
+};
 /** 強い常連か */
 export const isPro = (name: string): boolean => name in MASTERS;
 export const botColor = (): string =>
@@ -1013,6 +1043,124 @@ const rammy = (t: Tank): boolean =>
 /** 撃ち合ったときの怖さ（体力が減っていても、撃つ力はそのまま残る） */
 const bite = (t: Tank): number =>
 	(t.level + 8) * (0.6 + (0.4 * t.hp) / t.maxHp) * (1 + t.def.tier * 0.18);
+
+/**
+ * 戦い方の型。相性を見るためのもの（LEGEND.md「相性」）
+ * - drone：ドローン使い　factory：子分を出す　spread：弾をばらまく　cannon：大砲
+ * - focus：まとまった弾　sniper：狙撃　trap：罠　ram：体当たり　basic：そのほか
+ */
+type Kind =
+	| "drone"
+	| "factory"
+	| "spread"
+	| "cannon"
+	| "focus"
+	| "sniper"
+	| "trap"
+	| "ram"
+	| "basic";
+const KIND: Record<string, Kind> = {
+	overseer: "drone",
+	overlord: "drone",
+	necro: "drone",
+	manager: "drone",
+	overtrapper: "drone",
+	battleship: "drone",
+	factory: "factory",
+	triple: "spread",
+	penta: "spread",
+	spread: "spread",
+	octo: "spread",
+	quad: "spread",
+	twinflank: "spread",
+	tripletwin: "spread",
+	auto3: "spread",
+	auto5: "spread",
+	destroyer: "cannon",
+	annihilator: "cannon",
+	hybrid: "cannon",
+	skimmer: "cannon",
+	rocketeer: "cannon",
+	twin: "focus",
+	machine: "focus",
+	gunner: "focus",
+	triplet: "focus",
+	stream: "focus",
+	sprayer: "focus",
+	autogunner: "focus",
+	dualbarrel: "focus",
+	shotgun: "focus",
+	pelletshot: "focus",
+	sniper: "sniper",
+	assassin: "sniper",
+	hunter: "sniper",
+	ranger: "sniper",
+	stalker: "sniper",
+	predator: "sniper",
+	trapper: "trap",
+	tritrapper: "trap",
+	gunnertrapper: "trap",
+	megatrapper: "trap",
+	autotrapper: "trap",
+};
+const kindOf = (t: Tank): Kind => {
+	const k = KIND[t.def.id];
+	if (k === "drone" || k === "factory" || k === "cannon") return k;
+	return rammy(t) ? "ram" : (k ?? "basic");
+};
+/**
+ * 相性：自分の型（外）から見た、相手の型（内）の手ごわさ。1がふつうで、大きいほど苦手。
+ * 原作wiki の各戦車の得意・苦手をもとに、人の記録と食い違うところは人の記録に合わせた
+ * （人の Overlord は Ranger・Mega Trapper・Triple・Stalker にはほぼ必ず寄り、Destroyer からは離れた）
+ */
+const MATCH: Partial<Record<Kind, Partial<Record<Kind, number>>>> = {
+	drone: {
+		spread: 1.05,
+		cannon: 1.2,
+		ram: 1.2,
+		factory: 1.15,
+		sniper: 0.75,
+		trap: 0.75,
+		focus: 0.85,
+		basic: 0.8,
+	},
+	factory: { spread: 0.85, drone: 0.9, ram: 1.2, cannon: 1.1 },
+	spread: {
+		focus: 1.3,
+		sniper: 1.2,
+		cannon: 1.2,
+		factory: 1.25,
+		drone: 0.8,
+		ram: 0.9,
+		basic: 0.9,
+	},
+	cannon: {
+		focus: 1.25,
+		drone: 1.25,
+		sniper: 1.2,
+		spread: 0.85,
+		trap: 0.8,
+		ram: 0.8,
+		basic: 0.85,
+	},
+	focus: { spread: 0.8, drone: 1.15, cannon: 1.2 },
+	sniper: { spread: 0.85, cannon: 0.85, drone: 1.25, ram: 1.2 },
+	trap: { ram: 0.8, cannon: 1.2, sniper: 1.2, focus: 1.15 },
+	ram: { cannon: 1.25, focus: 1.2, trap: 1.25, sniper: 0.85 },
+};
+/**
+ * 戦車ごとに上乗せする手ごわさ。Skimmer の回る弾はドローンの群れをまとめて削り、
+ * 逃げても遠くまで届く（シミュレーションで、出会う Lv45 の6%なのにレジェンドの死因の2割だった）
+ */
+const MATCH_DEF: Partial<Record<Kind, Record<string, number>>> = {
+	drone: { skimmer: 1.2 },
+	factory: { skimmer: 1.2 },
+};
+/** 相手 e が自分 t にとってどれだけ手ごわいか */
+const match = (t: Tank, e: Tank): number => {
+	const k = KIND[t.def.id] ?? "basic";
+	return (MATCH[k]?.[kindOf(e)] ?? 1) * (MATCH_DEF[k]?.[e.def.id] ?? 1);
+};
 
 /** 強化を1つ振る */
 const spendOne = (t: Tank, br: Brain): boolean => {
@@ -1394,7 +1542,7 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 		// スクリプトで動かすので、キーボードの8方向でなくなめらかに動く
 		if (br.cheat) p.keys = false;
 		br.sharp = !!m || skill === 2;
-		br.tune = presetTune.get(t) ?? TUNE;
+		br.tune = presetTune.get(t) ?? masterTune(t.name);
 		brains.set(t, br);
 		grow(t, br, true);
 		br.aimA = t.angle;
@@ -2358,19 +2506,24 @@ const perceive = (t: Tank, w: World, br: Brain, view: number): void => {
 	// レジェンド：ずっと格上の相手からは、1対1でも早めに離れる（育つまでやられないのが記録の第一歩）。
 	// 何人も入り乱れているところにも長くいない（横から撃たれて削られる）
 	// 画面に映っているうちは離れつづける（脅威の範囲の境目で、逃げると集めるを行き来しない）
+	// 撃ち合いの強さは、自分も相手も同じ見積もり（bite）でくらべる。power とくらべると、
+	// 同じ Lv45 でも少し削られただけで格上に見えて逃げてしまう。相手の型との相性もかける
+	const fear = br.tune.fear;
+	const meB = bite(t);
+	const foe = (e: Tank) => bite(e) * (brawl ? match(t, e) : 1);
 	const outclassed =
 		brawl &&
 		vis.some(
 			(e) =>
 				e.shield <= 0 &&
-				bite(e) > me * br.tune.fear &&
+				foe(e) > meB * fear &&
 				(dist(e) < 1000 || (br.mode === "flee" && dist(e) < 1400)),
 		);
 	if (outclassed && !br.threats.length)
-		br.threats = vis.filter((e) => bite(e) > me * br.tune.fear);
+		br.threats = vis.filter((e) => foe(e) > meB * fear);
 	const mob =
 		brawl &&
-		br.threats.filter((e) => e.shield <= 0 && bite(e) > me * br.tune.pair)
+		br.threats.filter((e) => e.shield <= 0 && foe(e) > meB * br.tune.pair)
 			.length >= 2;
 	// レジェンドは1対1なら逃げない（子分やドローンの数におびえて引くと、攻めが止まって削られる）
 	// ただし体力が減ったら逃げる（逃げも戦いもせずに集めつづけて、撃たれっぱなしにならないように）
@@ -2383,7 +2536,7 @@ const perceive = (t: Tank, w: World, br: Brain, view: number): void => {
 	const rest =
 		brawl &&
 		hpk < br.tune.rest &&
-		vis.some((e) => e.shield <= 0 && bite(e) > me * 0.7);
+		vis.some((e) => e.shield <= 0 && foe(e) > meB * 0.7);
 	if (rest && !br.threats.length) br.threats = vis.slice(0, 4);
 	// レジェンド：深手なら、映っている敵がどれだけ遠くても離れる。30秒撃たれなければ一気に治るので、
 	// 図形も集めずに静かな所で待つ
@@ -2397,16 +2550,25 @@ const perceive = (t: Tank, w: World, br: Brain, view: number): void => {
 		!cur0.dead &&
 		hpk < 0.8 &&
 		hpk < cur0.hp / cur0.maxHp - br.tune.trade &&
-		bite(cur0) > me * 0.6;
+		foe(cur0) > meB * 0.6;
 	// レジェンド：追ってくるのが1人だけで、撃ってきているなら、背を向けずに撃ち返す
 	// （逃げても足は同じで、背中を撃たれつづける。1対1なら弾よけで勝てる）
 	const foe1 = br.threats[0];
+	// ドローン使い：格上でも、逃げて引きはなせない（こちらへ詰めてくる）なら、背中を撃たれるより
+	// 向き直ってドローンで戦う（弾の戦車で同じにすると点が下がった）
+	const gaining =
+		!!foe1 &&
+		!!t.def.drones &&
+		kindOf(t) !== "cannon" &&
+		((foe1.vx - t.vx) * (t.x - foe1.x) + (foe1.vy - t.vy) * (t.y - foe1.y)) /
+			(dist(foe1) || 1) >
+			0.3;
 	const chased =
 		brawl &&
 		br.tune.turn > 0 &&
 		br.threats.length === 1 &&
 		!sw &&
-		!outclassed &&
+		(!outclassed || gaining) &&
 		!mob &&
 		foe1 === shooter &&
 		foe1.hp / foe1.maxHp < hpk + br.tune.turn;
@@ -2480,7 +2642,7 @@ const perceive = (t: Tank, w: World, br: Brain, view: number): void => {
 			d < 280 ||
 			(k !== undefined && br.clock - k.first >= P.notice);
 		if (!noticed) continue;
-		const ratio = power(e) / me;
+		const ratio = (power(e) / me) * (brawl ? match(t, e) : 1);
 		const mad = (br.grudge.get(e) ?? 0) > br.clock;
 		if (meek && !mad && e !== shooter) continue;
 		// 休戦中の相手は撃たない。だますつもりなら、近づくか弱ったところを襲う
@@ -2492,7 +2654,7 @@ const perceive = (t: Tank, w: World, br: Brain, view: number): void => {
 		if (outside(e) && e !== shooter) continue;
 		// ドローン使いの達人は強い相手にも挑む。根に持っている相手には少し無理をする
 		// レジェンドは、弱っていても撃ち負けるほど格上の相手には挑まない
-		if (brawl && e !== shooter && bite(e) > me * br.tune.fear) continue;
+		if (brawl && e !== shooter && foe(e) > meB * fear) continue;
 		// 体力の多い互角の相手には、自分からは挑まない（弱った相手・ほかと戦っている相手を選ぶ）
 		if (
 			brawl &&
@@ -2500,13 +2662,13 @@ const perceive = (t: Tank, w: World, br: Brain, view: number): void => {
 			e !== shooter &&
 			e !== cur &&
 			e.hp / e.maxHp > 0.7 &&
-			bite(e) > me * br.tune.even &&
+			foe(e) > meB * br.tune.even &&
 			brains.get(e)?.target !== t &&
 			!(brains.get(e)?.mode === "fight" && brains.get(e)?.target)
 		)
 			continue;
 		const brave = brawl
-			? br.tune.fear * 0.9
+			? fear * 0.9
 			: (br.style === "overlord" ? 2.4 : mad ? 1.6 + 0.6 * P.grudge : 1.6) *
 				(BRAVE[Q] ?? 1);
 		if (ratio > brave && e !== shooter && e !== cur) continue;
@@ -2544,16 +2706,12 @@ const perceive = (t: Tank, w: World, br: Brain, view: number): void => {
 	// レジェンド：近づいてくる体当たりの戦車は、ほかを置いて先に相手をする（横からぶつけられないように）
 	if (brawl && !ram) {
 		const r = vis.find(
-			(e) =>
-				rammy(e) &&
-				e.shield <= 0 &&
-				dist(e) < 650 &&
-				bite(e) <= me * br.tune.fear,
+			(e) => rammy(e) && e.shield <= 0 && dist(e) < 650 && foe(e) <= meB * fear,
 		);
 		if (r) best = r;
 	}
 	// レジェンドのドローン使いは、体力が減っていても、ずっと弱い相手ならドローンで離れて倒す
-	const safeHit = brawl && !!t.def.drones && !!best && bite(best) < me * 0.7;
+	const safeHit = brawl && !!t.def.drones && !!best && foe(best) < meB * 0.7;
 	if (chased) {
 		engage(br, foe1);
 		return;
@@ -2977,7 +3135,7 @@ const droneMaster = (t: Tank, e: Tank, br: Brain, w: World): boolean => {
 	const de = Math.hypot(at.x - t.x, at.y - t.y) || 1;
 	const ux = (at.x - t.x) / de;
 	const uy = (at.y - t.y) / de;
-	const rammer = !!e.def.noGun || brains.get(e)?.plan.dist === 0;
+	const rammer = rammy(e) || brains.get(e)?.plan.dist === 0;
 	const weak = e.hp / e.maxHp < 0.3;
 	const few = n < t.maxDrones() * 0.5;
 

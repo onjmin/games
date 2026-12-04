@@ -2,7 +2,7 @@
 // 開発サーバーで /tank/?record を開いたときだけ動く。0.1秒ごとに、自分・見えている戦車・
 // 近くの弾と図形・入力を1行のJSONにして、recordings/ に書き足していく（vite-record.ts）。
 
-import { styleOf } from "./bot";
+import { modeOf, styleOf } from "./bot";
 import { UNIT } from "./stats";
 import type { Tank, World } from "./world";
 
@@ -193,6 +193,8 @@ export const record = (w: World, me: Tank | null): void => {
 				me.repel ? 1 : 0,
 			],
 			top: r(top),
+			// CPU で記録したとき（scripts/tank-ffa.ts）の動き
+			m: modeOf(me) ?? undefined,
 			t: tanks,
 			s: shots,
 			p: shapes,
