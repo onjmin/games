@@ -742,13 +742,13 @@ class Brain {
 	clawT = 0;
 	/** レジェンド */
 	legend = false;
+	/** チーター（エイムボット・ズームハック・自動回避） */
+	cheat = false;
 	/**
 	 * レジェンドの立ち回り（ドローンのよけ方・攻め方・間合い）を使う。レジェンドと達人と、
 	 * いちばん上の腕前（skill 2）のCPU。見える広さとカーソルの制限はレジェンドだけ
 	 */
 	sharp = false;
-	/** チーター（エイムボット・ズームハック・自動回避） */
-	cheat = false;
 	/** 群れで突っこんでいる残りフレーム */
 	diveT = 0;
 	/** 見えている敵の数 */
@@ -857,16 +857,16 @@ const MASTERS: Record<
 		style: Style;
 		path: string[];
 		legend?: boolean;
-		/** 訓練場（1対1）での強化。入り乱れる戦場では、逃げ足と体力を残したいつもの強化にする */
-		build?: number[];
-		/**
-		 * 入り乱れる戦場での強化（省くといつもの強化）。ドローン使いは本体に体力と体当たりを振る。
-		 * 体力0だと、遠くからの流れ弾や近づいた敵のドローンで本体がすぐ落ちる（tank-ffa で比べた）
 		/**
 		 * チーター。ごくまれに来る。狙いが一瞬で相手に吸いつき（エイムボット）、
 		 * 人の画面の倍より広く見え（ズームハック）、弾はぜんぶよける。動きが機械的なので見ればわかる
 		 */
 		cheat?: boolean;
+		/** 訓練場（1対1）での強化。入り乱れる戦場では、逃げ足と体力を残したいつもの強化にする */
+		build?: number[];
+		/**
+		 * 入り乱れる戦場での強化（省くといつもの強化）。ドローン使いは本体に体力と体当たりを振る。
+		 * 体力0だと、遠くからの流れ弾や近づいた敵のドローンで本体がすぐ落ちる（tank-ffa で比べた）
 		 */
 		crowdBuild?: number[];
 	}
@@ -913,14 +913,6 @@ const MASTERS: Record<
 	"ΣΧ Zephyr": { style: "seer", path: ["sniper", "assassin", "ranger"] },
 	ʀᴇᴀᴘᴇʀ: { style: "seer", path: ["sniper", "hunter", "predator"] },
 	Mirage: { style: "seer", path: ["sniper", "assassin", "stalker"] },
-};
-const STRONG = Object.keys(MASTERS).filter(
-	(n) => !MASTERS[n].legend && !MASTERS[n].cheat,
-);
-const CHEATS = Object.keys(MASTERS).filter((n) => MASTERS[n].cheat);
-const LEGENDS = Object.keys(MASTERS).filter((n) => MASTERS[n].legend);
-/** 名前を入れずに入ってくる人の割合 */
-const UNNAMED = 0.2;
 	// チーター。弾がまっすぐ飛ぶ戦車ほどエイムボットが効く
 	"AIMBOT v3": {
 		style: "normal",
@@ -942,6 +934,14 @@ const UNNAMED = 0.2;
 		path: ["flank", "quad", "octo"],
 		cheat: true,
 	},
+};
+const STRONG = Object.keys(MASTERS).filter(
+	(n) => !MASTERS[n].legend && !MASTERS[n].cheat,
+);
+const CHEATS = Object.keys(MASTERS).filter((n) => MASTERS[n].cheat);
+const LEGENDS = Object.keys(MASTERS).filter((n) => MASTERS[n].legend);
+/** 名前を入れずに入ってくる人の割合 */
+const UNNAMED = 0.2;
 const COLORS = [
 	"#ff6b6b",
 	"#ff9f5a",
@@ -960,14 +960,14 @@ export const botName = (
 	mix: Partial<Record<NameOrigin, number>>,
 ): string => {
 	if (Math.random() < UNNAMED) return "";
+	// チーターは同時に1人まで、レジェンドよりもまれ
+	if (!CHEATS.some((n) => used.has(n)) && Math.random() < 0.006)
+		return CHEATS[Math.floor(Math.random() * CHEATS.length)];
 	// レジェンドは同時に1人まで、たまにしか来ない
 	if (!LEGENDS.some((n) => used.has(n)) && Math.random() < 0.015)
 		return LEGENDS[Math.floor(Math.random() * LEGENDS.length)];
 	// 強い常連は同時に2人まで、ときどき入ってくる
 	const pros = STRONG.filter((n) => !used.has(n));
-	// チーターは同時に1人まで、レジェンドよりもまれ
-	if (!CHEATS.some((n) => used.has(n)) && Math.random() < 0.006)
-		return CHEATS[Math.floor(Math.random() * CHEATS.length)];
 	if (STRONG.length - pros.length < 2 && pros.length && Math.random() < 0.08)
 		return pros[Math.floor(Math.random() * pros.length)];
 	return makeName(pickOrigin(mix), used);
@@ -1264,13 +1264,13 @@ const screenHalf = (t: Tank): [number, number] => {
  * だいたい読めるので、そのぶん広く見せる。クリックできるのは人と同じ画面の中まで
  */
 const LEGEND_VIEW = 1.6;
+/** チーター（ズームハック）が見える広さ（ふつうのCPUの何倍か） */
+const CHEAT_VIEW = 2.2;
 export const onScreen = (t: Tank, x: number, y: number): boolean => {
 	const [hw, hh] = screenHalf(t);
 	return (
 		Math.abs(x - t.x) <= hw * LEGEND_VIEW &&
 		Math.abs(y - t.y) <= hh * LEGEND_VIEW
-/** チーター（ズームハック）が見える広さ（ふつうのCPUの何倍か） */
-const CHEAT_VIEW = 2.2;
 	);
 };
 
@@ -1385,14 +1385,14 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 		);
 		br.quirk = q;
 		br.legend = !!m?.legend;
+		br.cheat = !!m?.cheat;
+		// スクリプトで動かすので、キーボードの8方向でなくなめらかに動く
+		if (br.cheat) p.keys = false;
 		br.sharp = !!m || skill === 2;
 		br.tune = presetTune.get(t) ?? TUNE;
 		brains.set(t, br);
 		grow(t, br, true);
 		br.aimA = t.angle;
-		br.cheat = !!m?.cheat;
-		// スクリプトで動かすので、キーボードの8方向でなくなめらかに動く
-		if (br.cheat) p.keys = false;
 		br.lastHp = t.hp;
 		br.kills = t.kills;
 	}
