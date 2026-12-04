@@ -54,6 +54,32 @@ export const NAMES = {
 		"ツ",
 		"Rex",
 		"Echo",
+		// 汚い名前
+		"poop",
+		"penis",
+		"sex",
+		"69420",
+		"DEEZ NUTS",
+		"fart",
+		"booty",
+		"ur mom",
+		"pee pee",
+		// ネットのミーム
+		"Shrek",
+		"Rick Astley",
+		"doge",
+		"Sanic",
+		"Ugandan Knuckles",
+		"amogus",
+		"sus",
+		"Gigachad",
+		"Big Floppa",
+		"Pepe",
+		"Nyan Cat",
+		"Harambe",
+		"Skibidi",
+		"John Cena",
+		"Among Us",
 	],
 	/** 日本 */
 	jp: [
@@ -84,6 +110,37 @@ export const NAMES = {
 		"[JP] Sora",
 		"【JP】たける",
 		"♡yuki♡",
+		// 汚い名前
+		"うんこ",
+		"うんち",
+		"ちんこ",
+		"まんこ",
+		"セックス",
+		"おっぱい",
+		"ちんちん",
+		"うんこマン",
+		"おしっこ",
+		// ネットのミーム
+		"野獣先輩",
+		"114514",
+		"やりますねぇ",
+		"ンアッー!",
+		"クッキー☆",
+		"淫夢",
+		"ひろゆき",
+		"それってあなたの",
+		"ニキ",
+		"やきう",
+		"なんJ民",
+		"おんJ民",
+		"ゆっくり霊夢",
+		"ぬるぽ",
+		"ｷﾀ━(ﾟ∀ﾟ)━!",
+		"エアプ",
+		"草不可避",
+		"ヴォエ",
+		"あっ",
+		"ぼっち",
 	],
 	/** 東南アジア・韓国・中国 */
 	asia: [
@@ -101,6 +158,16 @@ export const NAMES = {
 		"小明",
 		"菜鸟",
 		"哈哈哈",
+		// 汚い名前
+		"똥",
+		"屎",
+		"傻逼",
+		// ネットのミーム
+		"鸡你太美",
+		"坤坤",
+		"오지마",
+		"Jollibee",
+		"Anjing",
 	],
 	/** アメリカ */
 	us: [
@@ -116,6 +183,21 @@ export const NAMES = {
 		"Texas",
 		"mom said 5 more min",
 		"school pc",
+		// 汚い名前
+		"Ligma",
+		"Sugma",
+		"Ben Dover",
+		"Mike Hawk",
+		"Hugh Jass",
+		// ネットのミーム
+		"Florida Man",
+		"Karen",
+		"Walter White",
+		"Big Smoke",
+		"Obama",
+		"Ohio",
+		"Grimace",
+		"Chuck Norris",
 	],
 	/** ヨーロッパ */
 	eu: [
@@ -135,6 +217,17 @@ export const NAMES = {
 		"Иван",
 		"[TR] Emre",
 		"[ES] Pablo",
+		// 汚い名前
+		"scheiße",
+		"merde",
+		"дерьмо",
+		// ネットのミーム
+		"Mr. Bean",
+		"Bogdanoff",
+		"Gopnik",
+		"Slav Squat",
+		"Hampter",
+		"Ok Boomer",
 	],
 	/** ブラジルなど南米 */
 	br: [
@@ -152,6 +245,15 @@ export const NAMES = {
 		"[AR] Mati",
 		"Pedrinho",
 		"jajaja",
+		// 汚い名前
+		"bunda",
+		"merda",
+		// ネットのミーム
+		"Sr. Incrível",
+		"Bolsonaro",
+		"Rei do Gado",
+		"Faustão",
+		"Tio Paulo",
 	],
 	/** オーストラリア・ニュージーランド */
 	au: [
@@ -166,6 +268,14 @@ export const NAMES = {
 		"Harper",
 		"Brekkie",
 		"g'day",
+		// 汚い名前
+		"drongo",
+		"dunny",
+		// ネットのミーム
+		"Steve Irwin",
+		"Drop Bear",
+		"Shoey",
+		"Vegemite",
 	],
 };
 export type NameOrigin = keyof typeof NAMES;
