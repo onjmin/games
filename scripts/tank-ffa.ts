@@ -269,7 +269,7 @@ for (const name of names) {
 	const rs: Result[] = [];
 	for (let i = 0; i < n; i++) {
 		seeded(1000 + i * 7919);
-		recFile = `sim-${name}-${i}`;
+		recFile = `${process.env.REC === "1" ? "sim" : process.env.REC}-${name}-${i}`;
 		const t0 = Date.now();
 		const r = run(name, minutes, mode);
 		rs.push(r);
