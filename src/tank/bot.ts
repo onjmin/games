@@ -220,6 +220,26 @@ const LEVELS: Level[] = [
 		spray: 0,
 		grow: 7,
 	},
+	// チーター（MASTERS の cheat）。エイムボットで狙いはずれず、自動でよけ、気も抜けない
+	{
+		react: 2,
+		notice: 1,
+		aimK: 1,
+		aimD: 1,
+		turn: Math.PI,
+		wobble: 0,
+		lead: [1, 1],
+		vel: 1,
+		dodge: 1,
+		look: 90,
+		tap: 1,
+		retreat: [0.25, 0.35],
+		aggro: [0.9, 1],
+		strafe: 1,
+		lapse: 0,
+		spray: 0,
+		grow: 1,
+	},
 ];
 
 /** 1台ごとのくせ */
@@ -727,6 +747,8 @@ class Brain {
 	 * いちばん上の腕前（skill 2）のCPU。見える広さとカーソルの制限はレジェンドだけ
 	 */
 	sharp = false;
+	/** チーター（エイムボット・ズームハック・自動回避） */
+	cheat = false;
 	/** 群れで突っこんでいる残りフレーム */
 	diveT = 0;
 	/** 見えている敵の数 */
@@ -840,6 +862,11 @@ const MASTERS: Record<
 		/**
 		 * 入り乱れる戦場での強化（省くといつもの強化）。ドローン使いは本体に体力と体当たりを振る。
 		 * 体力0だと、遠くからの流れ弾や近づいた敵のドローンで本体がすぐ落ちる（tank-ffa で比べた）
+		/**
+		 * チーター。ごくまれに来る。狙いが一瞬で相手に吸いつき（エイムボット）、
+		 * 人の画面の倍より広く見え（ズームハック）、弾はぜんぶよける。動きが機械的なので見ればわかる
+		 */
+		cheat?: boolean;
 		 */
 		crowdBuild?: number[];
 	}
@@ -887,10 +914,34 @@ const MASTERS: Record<
 	ʀᴇᴀᴘᴇʀ: { style: "seer", path: ["sniper", "hunter", "predator"] },
 	Mirage: { style: "seer", path: ["sniper", "assassin", "stalker"] },
 };
-const STRONG = Object.keys(MASTERS).filter((n) => !MASTERS[n].legend);
+const STRONG = Object.keys(MASTERS).filter(
+	(n) => !MASTERS[n].legend && !MASTERS[n].cheat,
+);
+const CHEATS = Object.keys(MASTERS).filter((n) => MASTERS[n].cheat);
 const LEGENDS = Object.keys(MASTERS).filter((n) => MASTERS[n].legend);
 /** 名前を入れずに入ってくる人の割合 */
 const UNNAMED = 0.2;
+	// チーター。弾がまっすぐ飛ぶ戦車ほどエイムボットが効く
+	"AIMBOT v3": {
+		style: "normal",
+		path: ["twin", "triple", "penta"],
+		cheat: true,
+	},
+	ʜᴀᴄᴋᴇʀ: {
+		style: "seer",
+		path: ["sniper", "assassin", "ranger"],
+		cheat: true,
+	},
+	"zoom hack lol": {
+		style: "cannon",
+		path: ["machine", "destroyer", "annihilator"],
+		cheat: true,
+	},
+	"Diep.io Bot": {
+		style: "normal",
+		path: ["flank", "quad", "octo"],
+		cheat: true,
+	},
 const COLORS = [
 	"#ff6b6b",
 	"#ff9f5a",
@@ -914,6 +965,9 @@ export const botName = (
 		return LEGENDS[Math.floor(Math.random() * LEGENDS.length)];
 	// 強い常連は同時に2人まで、ときどき入ってくる
 	const pros = STRONG.filter((n) => !used.has(n));
+	// チーターは同時に1人まで、レジェンドよりもまれ
+	if (!CHEATS.some((n) => used.has(n)) && Math.random() < 0.006)
+		return CHEATS[Math.floor(Math.random() * CHEATS.length)];
 	if (STRONG.length - pros.length < 2 && pros.length && Math.random() < 0.08)
 		return pros[Math.floor(Math.random() * pros.length)];
 	return makeName(pickOrigin(mix), used);
@@ -1155,7 +1209,11 @@ const aim = (t: Tank, br: Brain, x: number, y: number): number => {
 		(Math.sin(br.clock * 0.031 + br.ph[0]) * 0.65 +
 			Math.sin(br.clock * 0.083 + br.ph[1]) * 0.35);
 	const want = Math.atan2(y - t.y, x - t.x) + wob;
-	if (br.lapseT > 0) br.aimV *= 0.8;
+	if (br.cheat) {
+		// エイムボット：砲身が一瞬で相手に向く
+		br.aimV = 0;
+		br.aimA = want;
+	} else if (br.lapseT > 0) br.aimV *= 0.8;
 	else {
 		br.aimV += wrap(want - br.aimA) * P.aimK - br.aimV * P.aimD;
 		br.aimV = clamp(br.aimV, -P.turn, P.turn);
@@ -1211,6 +1269,8 @@ export const onScreen = (t: Tank, x: number, y: number): boolean => {
 	return (
 		Math.abs(x - t.x) <= hw * LEGEND_VIEW &&
 		Math.abs(y - t.y) <= hh * LEGEND_VIEW
+/** チーター（ズームハック）が見える広さ（ふつうのCPUの何倍か） */
+const CHEAT_VIEW = 2.2;
 	);
 };
 
@@ -1302,7 +1362,8 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 					: role && role !== "mob"
 						? "normal"
 						: (presetStyle.get(t) ?? roll());
-		const L = LEVELS[m ? (m.legend ? 5 : Math.min(4, skill + 2)) : skill];
+		const L =
+			LEVELS[m ? (m.cheat ? 6 : m.legend ? 5 : Math.min(4, skill + 2)) : skill];
 		const q: Quirk = m
 			? "none"
 			: sq?.m.camper
@@ -1329,6 +1390,9 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 		brains.set(t, br);
 		grow(t, br, true);
 		br.aimA = t.angle;
+		br.cheat = !!m?.cheat;
+		// スクリプトで動かすので、キーボードの8方向でなくなめらかに動く
+		if (br.cheat) p.keys = false;
 		br.lastHp = t.hp;
 		br.kills = t.kills;
 	}
@@ -2153,7 +2217,9 @@ const perceive = (t: Tank, w: World, br: Brain, view: number): void => {
 			continue;
 		}
 		// レジェンドは人と同じ画面の中だけ見える（ほかのCPUは丸く見る）
-		const out = br.legend ? !onScreen(t, e.x, e.y) : d > view;
+		const out = br.legend
+			? !onScreen(t, e.x, e.y)
+			: d > view * (br.cheat ? CHEAT_VIEW : 1);
 		if (out || !w.clear(t.x, t.y, e.x, e.y)) continue;
 		// 透明になった戦車は、ぶつかるほど近くないと見えない
 		if (!e.seen && d > t.r + e.r + 60) continue;
