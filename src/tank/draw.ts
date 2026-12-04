@@ -565,7 +565,8 @@ const drawShape = (c: CanvasRenderingContext2D, s: Shape): void => {
 	c.save();
 	c.translate(s.x, s.y);
 	c.fillStyle = col;
-	c.strokeStyle = dark(base);
+	c.strokeStyle =
+		s.hitT > 0 ? mix(base, "#600000", 0.38 + 0.06 * s.hitT) : dark(base);
 	c.lineWidth = s.type === "alpha" || s.type === "hexagon" ? 6 : LINE_W;
 	c.lineJoin = "round";
 	const r = s.r * k;

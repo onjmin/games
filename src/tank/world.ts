@@ -2155,6 +2155,28 @@ export class World {
 		a.vy -= ny * ka;
 		b.vx += nx * kb;
 		b.vy += ny * kb;
+		if (a instanceof Shot && b instanceof Shape) this.impact(a, b, nx, ny);
+		else if (b instanceof Shot && a instanceof Shape)
+			this.impact(b, a, -nx, -ny);
+	}
+
+	/**
+	 * 弾が図形に当たったときの作用・反作用（原作にはない味つけ）。
+	 * 図形は弾の勢いを大きさの比に応じて受けとり、弾は当たった面に沿ってそれて少し遅くなる。
+	 * (nx, ny) は弾から図形へ向かう向き。
+	 */
+	private impact(s: Shot, p: Shape, nx: number, ny: number): void {
+		if (s.droneLike) return;
+		const m = Math.min(0.5, (s.r / p.r) ** 2 * 1.5) * p.absorb;
+		p.vx += s.vx * m * 0.25;
+		p.vy += s.vy * m * 0.25;
+		// 図形へめりこむ向きの速さを半分けずり、そのぶん面に沿って進む向きへ変える
+		const vn = s.vx * nx + s.vy * ny;
+		if (vn <= 0) return;
+		s.vx -= nx * vn * 0.5;
+		s.vy -= ny * vn * 0.5;
+		if (s.kind !== "trap") s.dir = Math.atan2(s.vy, s.vx);
+		s.speed *= 0.97;
 	}
 
 	/**
@@ -2192,18 +2214,7 @@ export class World {
 		a.hp -= dmg;
 		this.ev.hurt?.(a, b, dmg);
 		if (!(a instanceof Shot && a.kind === "bullet")) a.hitT = 6;
-		if (a instanceof Shape) {
-			a.calm = 0;
-			// 弾が当たった瞬間、図形を弾の進む向きへ少し押す（手ごたえを出すため）
-			if (b instanceof Shot) {
-				const v = Math.hypot(b.vx, b.vy);
-				if (v > 1e-6) {
-					const k = a.absorb * KB * 0.8;
-					a.vx += (b.vx / v) * k;
-					a.vy += (b.vy / v) * k;
-				}
-			}
-		}
+		if (a instanceof Shape) a.calm = 0;
 		const by =
 			b instanceof Tank ? b : b instanceof Shot && !b.orphan ? b.owner : null;
 		a.lastShape = b instanceof Shape;
