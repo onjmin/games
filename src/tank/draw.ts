@@ -41,16 +41,17 @@ const TURRET_W = 0.588;
 
 // 色を暗く・白くする（よく使うので覚えておく）
 const cache = new Map<string, string>();
-export const mix = (hex: string, to: "#000" | "#fff", k: number): string => {
+export const mix = (hex: string, to: string, k: number): string => {
 	const key = `${hex}${to}${k.toFixed(2)}`;
 	const c = cache.get(key);
 	if (c) return c;
 	const n = Number.parseInt(hex.slice(1, 7), 16);
-	const t = to === "#fff" ? 255 : 0;
-	const ch = (v: number) => Math.round(v + (t - v) * k);
-	const r = ch((n >> 16) & 255);
-	const g = ch((n >> 8) & 255);
-	const b = ch(n & 255);
+	const m = to.length === 4 ? to.replace(/[^#]/g, "$&$&") : to;
+	const t = Number.parseInt(m.slice(1, 7), 16);
+	const ch = (v: number, u: number) => Math.round(v + (u - v) * k);
+	const r = ch((n >> 16) & 255, (t >> 16) & 255);
+	const g = ch((n >> 8) & 255, (t >> 8) & 255);
+	const b = ch(n & 255, t & 255);
 	const out = `rgb(${r},${g},${b})`;
 	cache.set(key, out);
 	return out;
@@ -559,7 +560,8 @@ const drawShape = (c: CanvasRenderingContext2D, s: Shape): void => {
 	k *= s.grow < 1 ? 0.3 + 0.7 * easeOut(s.grow) : 1;
 	if (!s.dead && s.grow < 1) c.globalAlpha = s.grow;
 	const base = s.color;
-	const col = s.hitT > 0 ? mix(base, "#fff", 0.45) : base;
+	// 当たった瞬間に赤く光り、すぐ元の色へもどる
+	const col = s.hitT > 0 ? mix(base, "#ff2a2a", 0.15 + 0.08 * s.hitT) : base;
 	c.save();
 	c.translate(s.x, s.y);
 	c.fillStyle = col;

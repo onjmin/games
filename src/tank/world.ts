@@ -2192,7 +2192,18 @@ export class World {
 		a.hp -= dmg;
 		this.ev.hurt?.(a, b, dmg);
 		if (!(a instanceof Shot && a.kind === "bullet")) a.hitT = 6;
-		if (a instanceof Shape) a.calm = 0;
+		if (a instanceof Shape) {
+			a.calm = 0;
+			// 弾が当たった瞬間、図形を弾の進む向きへ少し押す（手ごたえを出すため）
+			if (b instanceof Shot) {
+				const v = Math.hypot(b.vx, b.vy);
+				if (v > 1e-6) {
+					const k = a.absorb * KB * 0.8;
+					a.vx += (b.vx / v) * k;
+					a.vy += (b.vy / v) * k;
+				}
+			}
+		}
 		const by =
 			b instanceof Tank ? b : b instanceof Shot && !b.orphan ? b.owner : null;
 		a.lastShape = b instanceof Shape;
