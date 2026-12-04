@@ -1640,9 +1640,14 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 					const p = br.master ? predict(t, br) : guess(t, br, mainSpeed(t));
 					// レジェンド：ドローン使いには、近づいたドローンを先に撃ち落とす。
 					// 巨砲は一発を本体に使う（ドローンは2機ほどしか落とせず、すぐ補われる）
+					// 本体に弾が届くうちは、すぐそばのドローンだけ落として本体を撃ちつづける
 					const dr =
 						br.sharp && e.def.drones && br.tune.gunR > 0 && !big
-							? nearDrone(t, w, br.tune.gunR)
+							? nearDrone(
+									t,
+									w,
+									d < range(t) ? Math.min(br.tune.gunR, 130) : br.tune.gunR,
+								)
 							: null;
 					if (dr) {
 						const T = Math.hypot(dr.x - t.x, dr.y - t.y) / mainSpeed(t);
@@ -1829,8 +1834,9 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 			br.mode === "fight" &&
 			e &&
 			br.lost === 0 &&
-			Math.hypot(e.x - t.x, e.y - t.y) < range(t) * 0.7;
-		if (!busy || gd < 170) {
+			Math.hypot(e.x - t.x, e.y - t.y) < range(t) * 1.05;
+		// 本体に弾が届くなら本体を撃つ。ドローンはすぐ補われるので、ぶつかる寸前のものだけ落とす
+		if (!busy || gd < 120) {
 			[br.aimA, br.aimV, br.aimR] = aim0;
 			const T = gd / mainSpeed(t);
 			const err = aim(t, br, g.x + g.vx * T, g.y + g.vy * T);
