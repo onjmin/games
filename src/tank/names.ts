@@ -673,10 +673,15 @@ const build = (o: NameOrigin): string => {
 	return s;
 };
 
-/** 汚い名前・ミームの名前を、言葉に数字やつけ足しを組み合わせて作る */
+/** 汚い名前・ミーム・キャラの名前を、言葉に数字やつけ足しを組み合わせて作る */
 const crude = (o: NameOrigin): [string, boolean] => {
 	const c = CRUDE[Math.random() < 0.65 ? o : "any"];
-	const word = () => rnd(Math.random() < 0.45 ? c.dirty : c.meme);
+	const word = () => {
+		const r = Math.random();
+		const l =
+			r < 0.35 ? c.dirty : r < 0.7 || !c.chara.length ? c.meme : c.chara;
+		return rnd(l);
+	};
 	let s = word();
 	const r = Math.random();
 	if (r < 0.35) return [s, true];
@@ -692,8 +697,8 @@ const crude = (o: NameOrigin): [string, boolean] => {
 	return [s, false];
 };
 
-/** 汚い名前・ミームの名前の人の割合 */
-const CRUDE_RATE = 0.2;
+/** 汚い名前・ミーム・キャラの名前の人の割合 */
+const CRUDE_RATE = 0.25;
 
 /** 決まったネタ名を使う割合（のこりは組み立てる） */
 const FIXED = 0.25;
