@@ -4,6 +4,7 @@
 // レジェンドは LV（環境変数。省くと45）で入る。ゲームでも達人は Lv20〜45 で入ってくる。
 // アリーナが閉じるか、GOAL に届いたら打ち切る。TRACE=1 でレジェンドの様子を出す。
 
+import { appendFileSync, mkdirSync } from "node:fs";
 import {
 	botColor,
 	botName,
@@ -25,6 +26,24 @@ import {
 	Tank,
 	World,
 } from "../src/tank/world";
+
+/**
+ * REC=1 のとき、人の訓練記録（src/tank/record.ts）と同じ形でレジェンドを recordings/sim-名前-回.ndjson に残す。
+ * 人の記録とくらべるため
+ */
+const REC = !!process.env.REC;
+let recFile = "";
+if (REC) {
+	const g = globalThis as Record<string, unknown>;
+	g.location = { search: "?record" };
+	g.document = { createElement: () => ({ style: {} }), body: { append() {} } };
+	g.addEventListener = () => {};
+	g.fetch = async (_u: string, o: { body: string }) => {
+		mkdirSync("recordings", { recursive: true });
+		appendFileSync(`recordings/${recFile}.ndjson`, o.body);
+	};
+}
+const record = REC ? (await import("../src/tank/record")).record : null;
 
 const LEGENDS = ["αηιmαl", "Selfkiller", "Potatoboi", "lagbreaker", "JASON"];
 const BOTS = 60;
@@ -165,6 +184,7 @@ export const run = (name: string, minutes: number, mode: Mode): Result => {
 	for (let f = 0; f < end; f++) {
 		think();
 		w.step();
+		record?.(w, me);
 		refill();
 		if (TRACE && f % 30 === 0) trace(w, me);
 		if (LAST && f % 30 === 0) {
@@ -249,6 +269,7 @@ for (const name of names) {
 	const rs: Result[] = [];
 	for (let i = 0; i < n; i++) {
 		seeded(1000 + i * 7919);
+		recFile = `sim-${name}-${i}`;
 		const t0 = Date.now();
 		const r = run(name, minutes, mode);
 		rs.push(r);
