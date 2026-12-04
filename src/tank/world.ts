@@ -2170,13 +2170,15 @@ export class World {
 		const m = Math.min(0.5, (s.r / p.r) ** 2 * 1.5) * p.absorb;
 		p.vx += s.vx * m * 0.25;
 		p.vy += s.vy * m * 0.25;
-		// 図形へめりこむ向きの速さを半分けずり、そのぶん面に沿って進む向きへ変える
+		// 図形へめりこむ向きの速さをけずり、そのぶん面に沿って進む向きへ変える。
+		// 貫通が高い（弾の体力が多い）ほど、押し返されにくい（素の弾で1、貫通7で約0.3）
 		const vn = s.vx * nx + s.vy * ny;
 		if (vn <= 0) return;
-		s.vx -= nx * vn * 0.5;
-		s.vy -= ny * vn * 0.5;
+		const g = s.absorb * Math.min(1, 4 / (2 + s.maxHp));
+		s.vx -= nx * vn * 0.5 * g;
+		s.vy -= ny * vn * 0.5 * g;
 		if (s.kind !== "trap") s.dir = Math.atan2(s.vy, s.vx);
-		s.speed *= 0.97;
+		s.speed *= 1 - 0.03 * g;
 	}
 
 	/**
