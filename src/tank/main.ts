@@ -1149,6 +1149,19 @@ $<HTMLInputElement>("#name").addEventListener("keydown", (e) => {
 });
 $("#again").addEventListener("click", start);
 $("#to-title").addEventListener("click", toTitle);
+// エンター：タイトルなら始める、リザルトならタイトルへ戻る
+addEventListener("keydown", (e) => {
+	if (e.key !== "Enter" || e.repeat || e.target instanceof HTMLInputElement)
+		return;
+	if ($("#ach").classList.contains("show")) return;
+	if (state === "title" && $("#title").classList.contains("show")) {
+		e.preventDefault();
+		start();
+	} else if (state === "dead" && $("#dead").classList.contains("show")) {
+		e.preventDefault();
+		toTitle();
+	}
+});
 $("#b-auto").addEventListener("pointerdown", (e) => {
 	e.stopPropagation();
 	toggleAuto("fire");

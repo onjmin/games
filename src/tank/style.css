@@ -724,6 +724,17 @@ body.dead #hud > :not(#board) {
 	color: var(--dim);
 }
 
+/* リザルトは戦場が透けて見えるように */
+#dead {
+	background: radial-gradient(#0d111b00, #0d111b66);
+	backdrop-filter: none;
+}
+#dead .card {
+	background: #12182766;
+	border-color: #ffffff18;
+	box-shadow: none;
+	text-shadow: 0 1px 3px #000c;
+}
 #dead .icon {
 	display: flex;
 	justify-content: center;
