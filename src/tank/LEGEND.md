@@ -2,6 +2,45 @@
 
 レジェンド（bot.ts の MASTERS で legend: true）を、原作の記録（FFA 2.6m〜4.3m、2 Teams Overlord 8.23m）に届くようにするためのメモ。
 
+## 話題の一覧と扱い方
+
+調べた（または見つけたが読んでいない）話題を並べ、どう扱うかを決める。扱い方は次のどれか。
+
+- 入っている：このゲームにもう入っている
+- 動き：レジェンドの判断に入れる
+- 数字：シミュレーションで比べて決める
+- 記録：人の記録で確かめる
+- 外す：このゲームには当てはまらない
+- 未読：あるのは分かったが、まだ読んでいない
+
+| 話題 | どこにあるか | 読んだか | 扱い方 |
+|---|---|---|---|
+| 相性（得意・苦手な相手） | 原作 wiki 全戦車の Strong/Weak Against、seesaa 各戦車、人の記録 | 一行の要約だけ | 動き（戦うか逃げるか・狙う相手）。人の記録と食い違うものは記録で確かめる |
+| 戦車ごとの戦い方（As / Against） | 原作 wiki 各戦車の Strategy | Overlord だけ全文 | 動き。まずレジェンドの5機（Overlord・Factory・Penta・Hybrid・Annihilator）とよく会う相手 |
+| ドローンの技（後ろへ回して引き戻す・右クリックで散らして逃がさない・体当たり役にはドローンを手元に） | 原作 wiki Overlord・Drone、seesaa Overseer | Overlord・seesaa のみ | 動き。いまの droneMaster と見くらべる |
+| 強化の振り方 | 原作 wiki Builds、Discord、seesaa 掲示板 | Discord・seesaa | 数字（試し済み。定番 0/2/3/7/7/7/0/7） |
+| 回復（回復の値ごとの速さ、30秒で一気に回復） | seesaa 回復力、原作 wiki Stats | seesaa | 仕組みは入っている。使い方（引いて30秒待つ）は動き |
+| FFA の立ち回り（外側で低レベルを狩る、囲まれない、弾から相手の種類を読んで先に離れる） | seesaa FFA、原作 wiki Free For All | seesaa のみ | 動き |
+| 序盤の育て方（図形を集める／Sniper で戦車を倒す、Overseer は 4・5・6・8） | seesaa FFA・Overseer、人の記録 | 読んだ | 動き・記録（人は3.7分で Lv45） |
+| 1位の扱い（矢印、1位を狙う人・押し出し、150k で付きまとわれる） | 原作 wiki Leaderboard、Discord、livedoor | Discord・livedoor の一部 | 動き（1位を狙う相手をかわす） |
+| 巣（五角形の巣）の得と危なさ | 原作 wiki Pentagon Nest | 未読 | 未読（いまは巣を避けている） |
+| 突撃三角 | 原作 wiki Crasher | 未読 | 入っている（避ける）。未読 |
+| ボス | 原作 wiki Bosses | 未読 | 未読 |
+| アリーナが閉じる | 原作 wiki Arena Closer・Free For All | 一部 | 入っている |
+| チーム戦（陣地、仲間の後ろから支える、はぐれた敵を狙う、深追いしない） | seesaa 2 Teams、原作 wiki 2 Teams、livedoor | seesaa のみ | 動き（チーム戦）。原作 wiki は未読 |
+| 迷路 | 原作 wiki Maze | 未読 | 未読 |
+| 隠れた数値（反動・はじかれにくさ・視界・弾のばらつき） | 原作 wiki Stats | 未読 | 入っているかを確かめる |
+| 記録の決まり（倒した点の割合）、記録にかかる時間（何時間も） | Discord | 読んだ | 目標の決め方に使う |
+| 記録を持つ人の動画 | 原作 wiki 各戦車の Records、Matyaki さんの動画 | 見ていない | 未読（声の解説は読めない。画面からは読みとれる） |
+| 複数窓・チート・チーミングの話 | livedoor、5ch、seesaa | 読んだ | 外す（CPUの組での動きは別にある） |
+| サーバー・ラグ | seesaa、Discord | 読んだ | 外す |
+| 図形の点・緑の図形 | 原作 wiki Polygons、seesaa | 一部 | 入っている |
+| 弾・罠の種類 | 原作 wiki Bullet・Trap | 未読 | 入っているかを確かめる |
+| fc2 の日本語 wiki | diepio.wiki.fc2.com | 開けない（安全のため止められる） | 未読 |
+| livedoor の古いコメント（27,000件以上） | livedoor | 新しい200件ほど | 未読 |
+
+進め方：読んでいない「動き」の話題（戦車ごとの戦い方の全文、FFA・1位・チーム戦・巣）を先に読み、相性とあわせて判断に入れる。
+
 ## 人の記録（/tank/?record）から
 
 2026-12-04、FFA・Overlord の2回。
