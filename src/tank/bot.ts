@@ -663,6 +663,14 @@ export const TUNE = {
 	gunR: 250,
 	/** 入り乱れる戦場：逃げだす相手の強さ（自分との比）。scripts/tank-ffa.ts で選ぶ */
 	fear: 1.0,
+	/**
+	 * 入り乱れる戦場：Lv40 以上の、体力が半分より多い相手から逃げだす強さ（自分との比）。
+	 * 育ちきった相手は一度に体力の半分以上を削ってくるので、弱るまで自分からは挑まない。
+	 * 原作の記録も、1m に4〜5時間かけて生き残るもの（LEGEND.md）
+	 */
+	fearTop: 0.6,
+	/** 入り乱れる戦場：用意ができていて相手が1人なら、育ちきった元気な相手にも挑む（0で挑まない） */
+	gate: 1,
 	/** 入り乱れる戦場：戦いをやめて回復を待つ体力 */
 	rest: 0.7,
 	/** 入り乱れる戦場：この強さ（自分との比）より上の敵が2人いたら離れる */
@@ -697,6 +705,18 @@ export const TUNE = {
 	 * 入り乱れる戦場：追ってくる1人に撃ち返す、相手の体力の割合の余裕（相手が自分＋これ未満なら）。0で撃ち返さない
 	 */
 	turn: 0.3,
+	/** 入り乱れる戦場：戦っていない危ない相手から取る間合いの倍率（0で取らない） */
+	stand: 1,
+	/** ドローン使い：この距離より内へ寄ってくる戦車は、ドローンを戻して先に止める（0で止めない） */
+	guard: 520,
+	/** ドローン使い：群れを相手の横へ回りこませるときの、相手からの距離（0で回りこまない） */
+	flank: 0,
+	/** ドローン使い：回りこむ角度（相手から見て、自分のいる向きからどれだけ横へ） */
+	flankA: 1.25,
+	/** 入り乱れる戦場：ドローン使いが、敵のドローンの群れをこの距離から自分のドローンで受ける（0で受けない） */
+	shield: 900,
+	/** 入り乱れる戦場：ドローン使いの、大砲への間合い */
+	crowdCannon: 820,
 };
 export type Tune = typeof TUNE;
 /** CPUごとに数字を変えるとき（tank-train） */
@@ -757,6 +777,10 @@ class Brain {
 	clawT = 0;
 	/** レジェンド */
 	legend = false;
+	/** 飛ばす中間の戦車（MASTERS の hold） */
+	hold: string[] = [];
+	/** この段（0：初期、1・2：中間）の戦車のまま進化しない。-1 は最後まで進化する */
+	stay = -1;
 	/** チーター（エイムボット・ズームハック・自動回避） */
 	cheat = false;
 	/**
@@ -766,6 +790,8 @@ class Brain {
 	sharp = false;
 	/** 群れで突っこんでいる残りフレーム */
 	diveT = 0;
+	/** 群れを回りこませる側（0はまだ決めていない） */
+	flankSide = 0;
 	/** 見えている敵の数 */
 	enemies = 0;
 	/** 近くの敵のドローンの群れ（中心・数・持ち主） */
@@ -904,6 +930,12 @@ const MASTERS: Record<
 		crowdBuild?: number[];
 		/** この人だけ変える数字（TUNE に上書き） */
 		tune?: Partial<Tune>;
+		/**
+		 * 飛ばす中間の戦車。次の段を選べるレベルまで前の戦車のまま育ち、そこで続けて進化する。
+		 * 人の記録では、Overseer（ドローン4機）を使わず Sniper のまま Lv45 まで戦車を倒して育ち、
+		 * Overseer・Overlord と一気に進化していた（LEGEND.md）
+		 */
+		hold?: string[];
 	}
 > = {
 	// レジェンドは、その戦車の FFA の世界記録を持つ人の名前（WRA の記録表。Web Archive の2022年1月の写しより）
@@ -913,6 +945,7 @@ const MASTERS: Record<
 		legend: true,
 		crowdBuild: [0, 2, 3, 7, 7, 7, 0, 7],
 		tune: BOLD_DRONE,
+		hold: ["overseer"],
 	},
 	Selfkiller: {
 		style: "overlord",
@@ -920,6 +953,7 @@ const MASTERS: Record<
 		legend: true,
 		crowdBuild: [0, 2, 3, 7, 7, 7, 0, 7],
 		tune: BOLD_DRONE,
+		hold: ["overseer"],
 	},
 	Potatoboi: {
 		style: "normal",
@@ -977,6 +1011,9 @@ const STRONG = Object.keys(MASTERS).filter(
 );
 const CHEATS = Object.keys(MASTERS).filter((n) => MASTERS[n].cheat);
 const LEGENDS = Object.keys(MASTERS).filter((n) => MASTERS[n].legend);
+/** 初期・中間の戦車のまま進化しない人の割合と、止まる段（初期はまれ） */
+const STAY_RATE = 0.05;
+const STAY_TIERS = [0, 1, 1, 2, 2, 2];
 /** 名前を入れずに入ってくる人の割合 */
 const UNNAMED = 0.2;
 const COLORS = [
@@ -1129,6 +1166,9 @@ const kindOf = (t: Tank): Kind => {
  */
 const MATCH: Partial<Record<Kind, Partial<Record<Kind, number>>>> = {
 	drone: {
+		// ドローン使いどうしは、群れが本体に届いたほうが一度に半分以上削られる。
+		// シミュレーションで、レジェンドの Overlord の落ち方の半分近くがドローン使い（Overlord・Battleship）だった
+		drone: 1.3,
 		spread: 1.05,
 		cannon: 1.2,
 		ram: 1.2,
@@ -1197,7 +1237,8 @@ const grow = (t: Tank, br: Brain, now: boolean): void => {
 		spendOne(t, br);
 	}
 	const ups = upgradesFor(t.defId, t.level);
-	if (!ups.length) {
+	// 初期・中間の戦車のまま戦う人は、決めた段より先へ進化しない
+	if (!ups.length || (br.stay >= 0 && t.def.tier >= br.stay)) {
 		br.evolveAt = -1;
 		return;
 	}
@@ -1207,6 +1248,15 @@ const grow = (t: Tank, br: Brain, now: boolean): void => {
 	}
 	if (now || br.clock >= br.evolveAt) {
 		const want = ups.find((u) => br.plan.path.includes(u.id));
+		// 弱い中間の戦車は飛ばす：次の段を選べるレベルまで、いまの戦車のまま育つ
+		if (
+			want &&
+			br.hold.includes(want.id) &&
+			t.level < (TIER_LEVEL[TANK[want.id].tier + 1] ?? 0)
+		) {
+			br.evolveAt = -1;
+			return;
+		}
 		// 目当ての戦車がもっと上のレベルで選べるなら、それまで進化を待つ（Smasher・Sprayer など）
 		const next = br.plan.path.find((id) => TANK[id]?.from.includes(t.defId));
 		if (!want && next && t.level < TIER_LEVEL[TANK[next].tier]) {
@@ -1552,6 +1602,11 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 		);
 		br.quirk = q;
 		br.legend = !!m?.legend;
+		br.hold = m?.hold ?? [];
+		// 初期・中間の戦車のままハイスコアを目指す人（縛りプレイや、砲が少ないぶん一発が重い戦車を
+		// あえて選ぶ人）。達人と組の人は決まった戦車を使う
+		if (!m && !sq && style === "normal" && Math.random() < STAY_RATE)
+			br.stay = STAY_TIERS[Math.floor(Math.random() * STAY_TIERS.length)];
 		br.cheat = !!m?.cheat;
 		// スクリプトで動かすので、キーボードの8方向でなくなめらかに動く
 		if (br.cheat) p.keys = false;
@@ -1688,6 +1743,16 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 										? br.tune.vsGun
 										: br.tune.crowdGun
 									: 700;
+				// レジェンドのドローン使い：大砲には、よけられる遠さからドローンだけ送る
+				if (
+					br.legend &&
+					w.mode !== "sandbox" &&
+					br.style === "overlord" &&
+					t.def.drones &&
+					kindOf(e) === "cannon" &&
+					t.drones >= t.maxDrones() * 0.5
+				)
+					pref = Math.max(pref, br.tune.crowdCannon);
 				// レジェンド：子分（Factory）は近くで撃たれると一気に削られるので、遠くに置く
 				const minions =
 					br.sharp && e.def.barrels.some((b) => b.kind === "minion");
@@ -1793,12 +1858,33 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 						my -= uy * dot * 1.5;
 					}
 				}
-				if (t.def.drones)
+				if (t.def.drones) {
 					fire =
 						br.style === "overlord"
 							? droneMaster(t, e, br, w)
 							: droneAttack(t, e, br, w);
-				else {
+					// レジェンド：敵のドローンの群れが迫ったら、自分のドローンを間に入れて受ける
+					// （ドローンどうしは相打ちになる。本体に届くと一度に半分以上削られる）
+					const sd = sw ? Math.hypot(sw.x - t.x, sw.y - t.y) || 1 : 0;
+					if (
+						sw &&
+						br.legend &&
+						w.mode !== "sandbox" &&
+						sd < br.tune.shield &&
+						!t.def.barrels.some((b) => b.kind === "minion")
+					) {
+						[br.aimA, br.aimV, br.aimR] = aim0;
+						const k = Math.min(sd * 0.6, 240);
+						aim(
+							t,
+							br,
+							t.x + ((sw.x - t.x) / sd) * k,
+							t.y + ((sw.y - t.y) / sd) * k,
+						);
+						t.repel = false;
+						fire = true;
+					}
+				} else {
 					const p = br.master ? predict(t, br) : guess(t, br, mainSpeed(t));
 					// レジェンド：ドローン使いには、近づいたドローンを先に撃ち落とす。
 					// 巨砲は一発を本体に使う（ドローンは2機ほどしか落とせず、すぐ補われる）
@@ -1895,14 +1981,56 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 				ay += ((c.y - t.y) / cl) * 0.8;
 			}
 		}
-		[mx, my] = toward(t, w, br, t.x + ax * 500, t.y + ay * 500);
-		const o = br.threats[0] ?? (sw ? { x: sw.x, y: sw.y } : null);
+		// レジェンド：逃げ道を先まで試算して選ぶ（チーム戦は陣地へ戻る向きも少し足す）
+		const planned = br.legend && w.mode !== "sandbox" && !w.walls;
+		if (planned) {
+			const [ex, ey] = fleeDir(t, w, br);
+			if (home) {
+				const hx = (home.x0 + home.x1) / 2 - t.x;
+				const hy = (home.y0 + home.y1) / 2 - t.y;
+				const hl = Math.hypot(hx, hy) || 1;
+				ax = ex + (hx / hl) * 0.5;
+				ay = ey + (hy / hl) * 0.5;
+			} else {
+				ax = ex;
+				ay = ey;
+			}
+			mx = ax;
+			my = ay;
+		} else [mx, my] = toward(t, w, br, t.x + ax * 500, t.y + ay * 500);
+		// レジェンドのドローン使い：危ない相手が遠ければ、逃げながら近くの弱い相手をドローンで倒す
+		// （弱い相手の弾でも、当たるたびに30秒の回復待ちが最初からになる）
+		let prey: Tank | null = null;
+		if (planned && t.def.drones) {
+			let near = Number.POSITIVE_INFINITY;
+			let pd = 650;
+			for (const q of w.tanks) {
+				if (q === t || q.dead || allied(t, q) || q.shield > 0) continue;
+				const d = Math.hypot(q.x - t.x, q.y - t.y);
+				if (menace(t, q) >= MENACE_MIN) near = Math.min(near, d);
+				else if (d < pd && onScreen(t, q.x, q.y)) {
+					pd = d;
+					prey = q;
+				}
+			}
+			if (near < 800 || sw) prey = null;
+		}
+		const o =
+			prey ??
+			(planned && sw ? { x: sw.x, y: sw.y } : null) ??
+			(planned
+				? (br.threats.find((q) => menace(t, q) >= MENACE_MIN) ?? null)
+				: br.threats[0]) ??
+			(sw ? { x: sw.x, y: sw.y } : null);
 		if (thrust) {
 			// 推進砲は相手に背を向けて撃つと、後ろの砲の反動で速く逃げられる
 			aim(t, br, t.x + mx * 200, t.y + my * 200);
 			fire = true;
 		} else if (!o) {
 			aim(t, br, t.x + mx * 300, t.y + my * 300);
+		} else if (prey) {
+			aim(t, br, prey.x + prey.vx * 10, prey.y + prey.vy * 10);
+			fire = true;
 		} else if (t.def.drones) {
 			// ドローンを自分と相手の間に集めて盾にする
 			const d = Math.hypot(o.x - t.x, o.y - t.y) || 1;
@@ -2055,15 +2183,69 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 		const d = Math.hypot(sw.x - t.x, sw.y - t.y) || 1;
 		mx -= ((sw.x - t.x) / d) * 0.8;
 		my -= ((sw.y - t.y) / d) * 0.8;
+		// レジェンドのドローン使い：自分のドローンを間に入れて受ける
+		if (
+			br.legend &&
+			w.mode !== "sandbox" &&
+			t.def.drones &&
+			d < br.tune.shield &&
+			!t.def.barrels.some((b) => b.kind === "minion")
+		) {
+			const k = Math.min(d * 0.6, 240);
+			aim(t, br, t.x + ((sw.x - t.x) / d) * k, t.y + ((sw.y - t.y) / d) * k);
+			fire = true;
+		}
+	}
+	// レジェンドのドローン使い：どのレベルの戦車でも、密着されそうならドローンを戻して先に止める。
+	// 低いレベルでも体当たりに振った戦車は一度に半分以上削ってくる。Lv45 は足が遅く、振りきれない
+	if (
+		br.legend &&
+		w.mode !== "sandbox" &&
+		t.def.drones &&
+		br.tune.guard > 0 &&
+		!t.def.barrels.some((b) => b.kind === "minion")
+	) {
+		let rush: Tank | null = null;
+		let rd = br.tune.guard;
+		for (const o of w.tanks) {
+			if (o === t || o.dead || allied(t, o) || o.shield > 0 || o.npc) continue;
+			const d = Math.hypot(o.x - t.x, o.y - t.y) || 1;
+			if (d >= rd) continue;
+			const closing =
+				((o.vx - t.vx) * (t.x - o.x) + (o.vy - t.vy) * (t.y - o.y)) / d;
+			if (d > 300 && closing < 1) continue;
+			rd = d;
+			rush = o;
+		}
+		if (rush) {
+			const ux = (rush.x - t.x) / rd;
+			const uy = (rush.y - t.y) / rd;
+			// 相手の来る先に群れを置く（近ければ自分との間、遠ければ相手そのもの）
+			const k = Math.min(rd * 0.7, 200);
+			[br.aimA, br.aimV, br.aimR] = aim0;
+			aim(t, br, t.x + ux * k, t.y + uy * k);
+			t.repel = false;
+			fire = true;
+			mx -= ux * 2;
+			my -= uy * 2;
+		}
 	}
 
 	// 弾をよける（見直したときに気づいた弾だけ）
 	// レジェンドは回りこみより弾よけを優先する（遠くからの流れ弾で少しずつ削られないように）
-	const dk = br.sharp ? br.tune.dodgeK : 1.1;
+	// レジェンドが逃げるときは、試算した逃げ道をそのまま進む（押し引きを足し合わせると、
+	// 打ち消しあって足が止まる）。弾よけは下の weave にまかせる
+	const fleePlan =
+		br.legend &&
+		br.mode === "flee" &&
+		w.mode !== "sandbox" &&
+		!w.walls &&
+		(br.threats.length > 0 || !!br.swarm);
+	const dk = fleePlan ? 0 : br.sharp ? br.tune.dodgeK : 1.1;
 	mx += br.dodgeX * dk;
 	my += br.dodgeY * dk;
 	// レジェンド：敵の戦車には体がぶつかる距離まで寄らせない（体当たりの戦車ほど広く）。（下がりながら撃つ・ドローンで止める）
-	if (br.legend && !ram)
+	if (br.legend && !ram && !fleePlan)
 		for (const o of w.tanks) {
 			if (o.dead || o.team === t.team || o.npc) continue;
 			const d = Math.hypot(o.x - t.x, o.y - t.y) || 1;
@@ -2073,6 +2255,32 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 			const k = ((R - d) / gap) * 2.5;
 			mx -= ((o.x - t.x) / d) * k;
 			my -= ((o.y - t.y) / d) * k;
+		}
+
+	// レジェンド：戦っている相手のほかの危ない相手にも、その型の間合いより近づかない。
+	// 寄ってくる相手ほど早めに離れる（ほかの相手を追ううちに、横から来た大砲に一発で半分削られていた）
+	if (
+		br.legend &&
+		!ram &&
+		br.tune.stand > 0 &&
+		w.mode !== "sandbox" &&
+		br.mode !== "flee"
+	)
+		for (const o of w.tanks) {
+			if (o === t || o.dead || allied(t, o) || o.shield > 0) continue;
+			if (o === e && br.mode === "fight") continue;
+			const d = Math.hypot(o.x - t.x, o.y - t.y) || 1;
+			if (d > 1300 || !onScreen(t, o.x, o.y)) continue;
+			const k = menace(t, o);
+			if (k < 0.6) continue;
+			const closing =
+				((o.vx - t.vx) * (t.x - o.x) + (o.vy - t.vy) * (t.y - o.y)) / d;
+			const R =
+				(STAND[kindOf(o)] ?? 500) * br.tune.stand + Math.max(0, closing) * 45;
+			if (d > R) continue;
+			const push = ((R - d) / R) * 3 * Math.min(1.5, k);
+			mx -= ((o.x - t.x) / d) * push;
+			my -= ((o.y - t.y) / d) * push;
 		}
 
 	// 壁ぎわを避ける
@@ -2106,6 +2314,7 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 	if (
 		w.rules.nest &&
 		(t.level < 28 || br.legend) &&
+		!fleePlan &&
 		dc < NEST + (br.legend ? 700 : 320)
 	) {
 		const k = (NEST + 320 - dc) / 200;
@@ -2132,6 +2341,7 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 	if (
 		br.legend &&
 		br.tune.ringIn > 0 &&
+		br.mode !== "flee" &&
 		w.mode !== "sandbox" &&
 		w.mode !== "maze"
 	) {
@@ -2144,7 +2354,7 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 		}
 	}
 	// レジェンド：飛んでくる弾を読み、8方向のどれに動けばいちばん当たらないかを先まで試して選ぶ
-	if (br.legend && !ram && br.lapseT <= 0)
+	if (br.legend && !ram && br.lapseT <= 0 && !fleePlan)
 		[mx, my] = weave(t, w, mx, my, br.tune.weaveOff);
 	// FFA・迷路の組：仲間とぶつかると体当たりのダメージを受け合うので、近づきすぎたら強く離れる
 	if (!w.teams)
@@ -2296,6 +2506,163 @@ const shapeAvoid = (
 	return [ox, oy];
 };
 
+/** 相手 e が自分 t にとってどれだけ危ないか（撃ち合いの強さの比に相性をかけたもの。1で互角） */
+const menace = (t: Tank, e: Tank): number =>
+	e.npc ? 2 : (bite(e) * match(t, e)) / bite(t);
+
+/** 戦っていない危ない相手から取る間合い（型ごと） */
+const STAND: Partial<Record<Kind, number>> = {
+	cannon: 800,
+	factory: 1000,
+	drone: 950,
+	spread: 650,
+	focus: 600,
+	ram: 600,
+	basic: 500,
+	trap: 450,
+	sniper: 300,
+};
+
+/** 危ない相手として数える下限（これより弱い相手からは逃げない） */
+const MENACE_MIN = 0.45;
+
+/**
+ * レジェンドの逃げ道。16方向について、その向きへ全速で進んだ先（0.75・1.5・2.5秒後）で、
+ * 危ない相手・敵のドローンの群れ・壁・巣にどれだけ近いかを試算し、いちばん安全な向きを選ぶ。
+ * 相手は追ってくるものとして見積もる。弱い相手は数えない（弱い相手までよけると、
+ * 行ったり来たりして足が止まり、追ってくる相手に削りきられる）
+ */
+const fleeDir = (t: Tank, w: World, br: Brain): [number, number] => {
+	const sp = t.n.speed * (t.def.speed ?? 1);
+	const S = w.size - t.r;
+	const foes: {
+		x: number;
+		y: number;
+		vx: number;
+		vy: number;
+		k: number;
+		sp: number;
+	}[] = [];
+	const low = t.hp / t.maxHp < 0.5;
+	for (const o of w.tanks) {
+		if (o === t || o.dead || allied(t, o) || o.shield > 0) continue;
+		if (Math.hypot(o.x - t.x, o.y - t.y) > 2200) continue;
+		if (!onScreen(t, o.x, o.y) && !br.known.has(o) && o !== t.lastBy) continue;
+		const k = menace(t, o);
+		// 体力が半分を切ったら、弱い相手にも近づかない（密着されて体当たりを受ける・
+		// 弱い弾でも当たるたびに回復待ちが最初からになる）
+		if (k < MENACE_MIN && !(rammy(o) && o.level >= 30) && !low) continue;
+		foes.push({
+			x: o.x,
+			y: o.y,
+			vx: o.vx,
+			vy: o.vy,
+			k: Math.max(k, k < MENACE_MIN ? 0.35 : 0.6),
+			sp: o.n.speed * (o.def.speed ?? 1),
+		});
+	}
+	const sw = br.swarm;
+	if (sw)
+		foes.push({
+			x: sw.x,
+			y: sw.y,
+			vx: 0,
+			vy: 0,
+			k: 1.2 * Math.min(1, sw.n / 5),
+			sp: 5,
+		});
+	const vl = Math.hypot(t.vx, t.vy) || 1;
+	// 飛んでくる弾も同じ試算に入れる（弾よけを別にすると、弾の中で行ったり来たりして逃げられない）
+	const shots: Shot[] = [];
+	for (const b of w.near(t.x, t.y, 950))
+		if (b instanceof Shot && !b.dead && b.team !== t.team && b.dmg > 0)
+			shots.push(b);
+	let best: [number, number] = [0, 0];
+	let bc = Number.POSITIVE_INFINITY;
+	for (let i = 0; i < 16; i++) {
+		const a = (i * Math.PI) / 8;
+		const dx = Math.cos(a);
+		const dy = Math.sin(a);
+		let c = shots.length
+			? (shotCost(t, shots, dx, dy, 66, S) / t.maxHp) * 10
+			: 0;
+		for (const T of [45, 90, 150]) {
+			const x = clamp(t.x + dx * sp * T, -S, S);
+			const y = clamp(t.y + dy * sp * T, -S, S);
+			for (const f of foes) {
+				// 相手はいまの動きを少し続けてから、こちらへ追ってくる
+				const lead = Math.min(T, 30);
+				const d =
+					Math.hypot(x - (f.x + f.vx * lead), y - (f.y + f.vy * lead)) -
+					f.sp * T * 0.7;
+				c += (f.k * f.k) / (Math.max(d, 80) / 500) ** 2;
+			}
+			// 壁ぎわ・隅は逃げ場がなくなる
+			const ex = S - Math.abs(x);
+			const ey = S - Math.abs(y);
+			if (ex < 700) c += ((700 - ex) / 700) ** 2 * 3;
+			if (ey < 700) c += ((700 - ey) / 700) ** 2 * 3;
+			// 巣のまわりは突撃三角と人が多い
+			const r = Math.hypot(x, y);
+			if (w.rules.nest && r < NEST + 700) c += ((NEST + 700 - r) / 700) * 2.5;
+			// 敵の陣地
+			for (const b of w.bases)
+				if (
+					b.side !== t.side &&
+					x > b.x0 - 400 &&
+					x < b.x1 + 400 &&
+					y > b.y0 - 400 &&
+					y < b.y1 + 400
+				)
+					c += 6;
+		}
+		// いまの進む向きを続けやすくする（向きを変えるたびに足が止まる）
+		c -= ((dx * t.vx + dy * t.vy) / vl) * 0.25 * Math.min(1, vl / (sp * 0.5));
+		if (c < bc) {
+			bc = c;
+			best = [dx, dy];
+		}
+	}
+	return best;
+};
+
+/** (dx,dy) へキーを押しつづけたとき、T フレーム先までに弾からどれだけ受けるか（早く当たるものほど重い） */
+const shotCost = (
+	t: Tank,
+	shots: Shot[],
+	dx: number,
+	dy: number,
+	T: number,
+	S: number,
+): number => {
+	const acc = t.n.speed * (t.def.speed ?? 1) * (1 - FRICTION);
+	let x = t.x;
+	let y = t.y;
+	let vx = t.vx;
+	let vy = t.vy;
+	let c = 0;
+	const hit = new Set<Shot>();
+	for (let k = 1; k <= T; k++) {
+		vx = vx * FRICTION + dx * acc;
+		vy = vy * FRICTION + dy * acc;
+		x = clamp(x + vx, -S, S);
+		y = clamp(y + vy, -S, S);
+		if (k % WEAVE_STEP) continue;
+		for (const b of shots) {
+			if (hit.has(b)) continue;
+			const bx = b.x + b.vx * k;
+			const by = b.y + b.vy * k;
+			const R = t.r + b.r + 4;
+			if ((bx - x) ** 2 + (by - y) ** 2 < R * R) {
+				hit.add(b);
+				// 早く当たるものほど重い（先のものは、あとで向きを変えればよけられる）
+				c += b.dmg * (1.3 - k / T);
+			}
+		}
+	}
+	return c;
+};
+
 /** 弾よけで先まで試すフレーム数と、試す間隔 */
 const WEAVE_T = 36;
 const WEAVE_STEP = 3;
@@ -2316,40 +2683,14 @@ const weave = (
 	offK: number,
 ): [number, number] => {
 	const shots: Shot[] = [];
+	const WT = WEAVE_T;
 	for (const b of w.near(t.x, t.y, 650))
 		if (b instanceof Shot && !b.dead && b.team !== t.team && b.dmg > 0)
 			shots.push(b);
 	if (!shots.length) return [mx, my];
-	const acc = t.n.speed * (t.def.speed ?? 1) * (1 - FRICTION);
 	const S = w.size - t.r;
 	const ml = Math.hypot(mx, my);
-	const cost = (dx: number, dy: number): number => {
-		let x = t.x;
-		let y = t.y;
-		let vx = t.vx;
-		let vy = t.vy;
-		let c = 0;
-		const hit = new Set<Shot>();
-		for (let k = 1; k <= WEAVE_T; k++) {
-			vx = vx * FRICTION + dx * acc;
-			vy = vy * FRICTION + dy * acc;
-			x = clamp(x + vx, -S, S);
-			y = clamp(y + vy, -S, S);
-			if (k % WEAVE_STEP) continue;
-			for (const b of shots) {
-				if (hit.has(b)) continue;
-				const bx = b.x + b.vx * k;
-				const by = b.y + b.vy * k;
-				const R = t.r + b.r + 4;
-				if ((bx - x) ** 2 + (by - y) ** 2 < R * R) {
-					hit.add(b);
-					// 早く当たるものほど重い（先のものは、あとで向きを変えればよけられる）
-					c += b.dmg * (1.3 - k / WEAVE_T);
-				}
-			}
-		}
-		return c;
-	};
+	const cost = (dx: number, dy: number) => shotCost(t, shots, dx, dy, WT, S);
 	const base = cost(ml > 0.01 ? mx / ml : 0, ml > 0.01 ? my / ml : 0);
 	if (base <= 0) return [mx, my];
 	let best: [number, number] = [mx, my];
@@ -2459,7 +2800,8 @@ const perceive = (t: Tank, w: World, br: Brain, view: number): void => {
 	let owner: Tank | null = null;
 	let guard: Shot | null = null;
 	let gd = 300;
-	for (const b of w.near(t.x, t.y, 560)) {
+	// レジェンドは遠くの群れにも気づく（群れは本体より速く、近づいてからでは一度に半分以上削られる）
+	for (const b of w.near(t.x, t.y, br.legend ? 850 : 560)) {
 		if (!(b instanceof Shot) || b.dead || !b.droneLike || friendly(t, b))
 			continue;
 		dn++;
@@ -2550,6 +2892,28 @@ const perceive = (t: Tank, w: World, br: Brain, view: number): void => {
 	// 撃ち合いの強さは、自分も相手も同じ見積もり（bite）でくらべる。power とくらべると、
 	// 同じ Lv45 でも少し削られただけで格上に見えて逃げてしまう。相手の型との相性もかける
 	const fear = br.tune.fear;
+	/** その相手から逃げだす強さ（育ちきって元気な相手には低い） */
+	// ただし、こちらの用意ができていて相手が1人のときは挑む：体力があり、ドローンがそろい、
+	// ほかに育ちきった相手が近くにいないとき。1対1でドローンがそろっていれば、Lv45 の7割を
+	// 体力をほとんど減らさずに倒せる（scripts/tank-lab.ts）。足りないのは横やりと、そろう前の戦い
+	const tops = vis.filter((e) => e.level >= 40 && e.shield <= 0);
+	const cur1 = br.mode === "fight" ? br.target : null;
+	const set = (e: Tank): boolean => {
+		if (br.tune.gate <= 0) return false;
+		// ドローン使いには自分からは挑まない（群れどうしの戦いは、勝っても大きく削られる）
+		if (t.def.drones && (kindOf(e) === "drone" || kindOf(e) === "factory"))
+			return false;
+		const on = e === cur1;
+		if (hpk < (on ? 0.45 : br.tune.bold || 0.6)) return false;
+		if (t.def.drones && t.drones < t.maxDrones() * (on ? 0.4 : 0.85))
+			return false;
+		const R = on ? 900 : 1500;
+		return !tops.some((o) => o !== e && dist(o) < R);
+	};
+	const fearOf = (e: Tank): number =>
+		e.level >= 40 && e.hp / e.maxHp > 0.5 && !set(e)
+			? Math.min(fear, br.tune.fearTop)
+			: fear;
 	const meB = bite(t);
 	const foe = (e: Tank) => bite(e) * (brawl ? match(t, e) : 1);
 	const outclassed =
@@ -2557,11 +2921,11 @@ const perceive = (t: Tank, w: World, br: Brain, view: number): void => {
 		vis.some(
 			(e) =>
 				e.shield <= 0 &&
-				foe(e) > meB * fear &&
+				foe(e) > meB * fearOf(e) &&
 				(dist(e) < 1000 || (br.mode === "flee" && dist(e) < 1400)),
 		);
 	if (outclassed && !br.threats.length)
-		br.threats = vis.filter((e) => foe(e) > meB * fear);
+		br.threats = vis.filter((e) => foe(e) > meB * fearOf(e));
 	const mob =
 		brawl &&
 		br.threats.filter((e) => e.shield <= 0 && foe(e) > meB * br.tune.pair)
@@ -2695,7 +3059,7 @@ const perceive = (t: Tank, w: World, br: Brain, view: number): void => {
 		if (outside(e) && e !== shooter) continue;
 		// ドローン使いの達人は強い相手にも挑む。根に持っている相手には少し無理をする
 		// レジェンドは、弱っていても撃ち負けるほど格上の相手には挑まない
-		if (brawl && e !== shooter && foe(e) > meB * fear) continue;
+		if (brawl && e !== shooter && foe(e) > meB * fearOf(e)) continue;
 		// 体力の多い互角の相手には、自分からは挑まない（弱った相手・ほかと戦っている相手を選ぶ）
 		if (
 			brawl &&
@@ -2709,7 +3073,7 @@ const perceive = (t: Tank, w: World, br: Brain, view: number): void => {
 		)
 			continue;
 		const brave = brawl
-			? fear * 0.9
+			? fearOf(e) * 0.9
 			: (br.style === "overlord" ? 2.4 : mad ? 1.6 + 0.6 * P.grudge : 1.6) *
 				(BRAVE[Q] ?? 1);
 		if (ratio > brave && e !== shooter && e !== cur) continue;
@@ -2747,7 +3111,8 @@ const perceive = (t: Tank, w: World, br: Brain, view: number): void => {
 	// レジェンド：近づいてくる体当たりの戦車は、ほかを置いて先に相手をする（横からぶつけられないように）
 	if (brawl && !ram) {
 		const r = vis.find(
-			(e) => rammy(e) && e.shield <= 0 && dist(e) < 650 && foe(e) <= meB * fear,
+			(e) =>
+				rammy(e) && e.shield <= 0 && dist(e) < 650 && foe(e) <= meB * fearOf(e),
 		);
 		if (r) best = r;
 	}
@@ -3229,7 +3594,7 @@ const droneMaster = (t: Tank, e: Tank, br: Brain, w: World): boolean => {
 	if (br.sharp && br.lost === 0) {
 		const g = mainBarrel(e);
 		if (!e.def.drones && g && g.kind !== "trap")
-			return strike(t, br, n, cx, cy, at, ux, uy);
+			return strike(t, e, br, n, cx, cy, at, ux, uy);
 	}
 	br.clawT--;
 	if (br.clawT < -70 && close >= Math.max(3, n * 0.6) && Math.random() < 0.08)
@@ -3344,6 +3709,7 @@ const droneDodge = (t: Tank, w: World, br: Brain): [number, number] => {
  */
 const strike = (
 	t: Tank,
+	e: Tank,
 	br: Brain,
 	n: number,
 	cx: number,
@@ -3353,19 +3719,55 @@ const strike = (
 	uy: number,
 ): boolean => {
 	if (br.diveT > 0 && n > 0) {
-		// 少し奥を狙って通り抜けさせる
 		br.diveT--;
-		const l = Math.hypot(at.x - cx, at.y - cy) || 1;
-		aim(t, br, at.x + ((at.x - cx) / l) * 80, at.y + ((at.y - cy) / l) * 80);
+		const gap = Math.hypot(at.x - cx, at.y - cy) || 1;
+		// レジェンド：相手の砲がこちらを向いているあいだは、弾の通り道（自分と相手を結ぶ線）を
+		// 外して横から回りこませ、近づいてから一斉に当てる。人の記録では、狙いを相手の横へ
+		// 300〜400 ずらして群れを送り、Lv45 を1秒ほどで倒していた（LEGEND.md）
+		// 回りこみは1回の突っこみに1度だけ：横の点（flankSide ±1）へ着いたら、そのまま本体へ（±2）
+		if (br.legend && br.tune.flank > 0 && Math.abs(br.flankSide) < 2) {
+			const back = Math.atan2(t.y - at.y, t.x - at.x);
+			const off = wrap(e.angle - back);
+			if (!br.flankSide)
+				br.flankSide =
+					Math.abs(off) < 0.9 && gap > br.tune.flank ? (off >= 0 ? -1 : 1) : 2;
+			if (Math.abs(br.flankSide) === 1) {
+				const a = back + br.flankSide * br.tune.flankA;
+				const wx = at.x + Math.cos(a) * br.tune.flank;
+				const wy = at.y + Math.sin(a) * br.tune.flank;
+				const turned = Math.abs(wrap(Math.atan2(cy - at.y, cx - at.x) - back));
+				if (
+					Math.hypot(wx - cx, wy - cy) < 140 ||
+					turned > br.tune.flankA * 0.75 ||
+					gap < br.tune.flank * 0.6
+				)
+					br.flankSide *= 2;
+				else {
+					aim(t, br, wx, wy);
+					return true;
+				}
+			}
+		}
+		// 少し奥を狙って通り抜けさせる
+		aim(
+			t,
+			br,
+			at.x + ((at.x - cx) / gap) * 80,
+			at.y + ((at.y - cy) / gap) * 80,
+		);
 		return true;
 	}
+	br.flankSide = 0;
 	if (n >= t.maxDrones() - 1) {
 		br.diveT = br.tune.dive;
 		aim(t, br, at.x, at.y);
 		return true;
 	}
 	br.diveT = 0;
-	aim(t, br, t.x - ux * 130, t.y - uy * 130);
+	// そろうまでは手元に置く。レジェンドは相手との間に置いて盾にする（人は前に200ほど）
+	if (br.legend && br.tune.flank > 0)
+		aim(t, br, t.x + ux * 170, t.y + uy * 170);
+	else aim(t, br, t.x - ux * 130, t.y - uy * 130);
 	return true;
 };
 

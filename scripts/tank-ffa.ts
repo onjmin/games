@@ -19,14 +19,7 @@ import {
 	type TUNE,
 } from "../src/tank/bot";
 import { scoreFor } from "../src/tank/stats";
-import {
-	type Body,
-	type Mode,
-	Shape,
-	Shot,
-	Tank,
-	World,
-} from "../src/tank/world";
+import { type Mode, Shape, Shot, Tank, World } from "../src/tank/world";
 
 /**
  * REC=1 のとき、人の訓練記録（src/tank/record.ts）と同じ形でレジェンドを recordings/sim-名前-回.ndjson に残す。
@@ -188,9 +181,13 @@ export const run = (name: string, minutes: number, mode: Mode): Result => {
 		record?.(w, me);
 		refill();
 		if (TRACE && f % 30 === 0) trace(w, me);
+		if (PROG && f % (PROG * 3600) === 0 && f)
+			console.log(
+				`  ${f / 3600}分 ${km(me.score)} 倒した${me.kills} hp${Math.round((100 * me.hp) / me.maxHp)}% 戦車${w.tanks.length} 弾${w.shots.length} 図形${w.shapes.length}`,
+			);
 		if (LAST && f % 30 === 0) {
 			ring.push(line(w, me));
-			if (ring.length > 16) ring.shift();
+			if (ring.length > 50) ring.shift();
 		}
 		if (LAST && me.dead) console.log(ring.join("\n"));
 		if (process.env.LIVES && f === end - 1) {
@@ -218,11 +215,11 @@ export const run = (name: string, minutes: number, mode: Mode): Result => {
 				kills: me.kills,
 				killer,
 			};
-		if (me.score >= 1e6)
+		if (me.score >= GOAL)
 			return {
 				score: me.score,
 				min: f / 3600,
-				why: "1m",
+				why: "goal",
 				kills: me.kills,
 				killer,
 			};
@@ -246,6 +243,8 @@ const km = (v: number): string =>
 	v >= 1e6 ? `${(v / 1e6).toFixed(2)}m` : `${Math.round(v / 1000)}k`;
 /** TRACE=1 のとき、レジェンドの様子を0.5秒ごとに出す */
 const TRACE = !!process.env.TRACE;
+/** PROG=10 のとき、10分ごとにスコアを出す */
+const PROG = +(process.env.PROG ?? 0);
 /** LAST=1 のとき、やられる前の8秒だけ出す */
 const LAST = !!process.env.LAST;
 const trace = (w: World, me: Tank): void => console.log(line(w, me));
@@ -265,12 +264,14 @@ const [arg, nArg, mArg, modeArg] = process.argv.slice(2);
 const mode = (modeArg ?? "ffa") as Mode;
 const names = arg && arg !== "all" ? [arg] : LEGENDS;
 const n = +(nArg ?? 4);
+/** S0=8 のとき、8回目の種から始める（並べて走らせるとき） */
+const S0 = +(process.env.S0 ?? 0);
 const minutes = +(mArg ?? 60);
 for (const name of names) {
 	const rs: Result[] = [];
 	for (let i = 0; i < n; i++) {
-		seeded(1000 + i * 7919);
-		recFile = `${process.env.REC === "1" ? "sim" : process.env.REC}-${name}-${i}`;
+		seeded(1000 + (i + S0) * 7919);
+		recFile = `${process.env.REC === "1" ? "sim" : process.env.REC}-${name}-${i + S0}`;
 		const t0 = Date.now();
 		const r = run(name, minutes, mode);
 		rs.push(r);
