@@ -715,6 +715,8 @@ export const TUNE = {
 	flankA: 1.25,
 	/** 入り乱れる戦場：ドローン使いが、敵のドローンの群れをこの距離から自分のドローンで受ける（0で受けない） */
 	shield: 900,
+	/** 入り乱れる戦場：敵のドローンの群れに気づく距離 */
+	swarmSee: 850,
 	/** 入り乱れる戦場：ドローン使いの、大砲への間合い */
 	crowdCannon: 820,
 };
@@ -2801,7 +2803,7 @@ const perceive = (t: Tank, w: World, br: Brain, view: number): void => {
 	let guard: Shot | null = null;
 	let gd = 300;
 	// レジェンドは遠くの群れにも気づく（群れは本体より速く、近づいてからでは一度に半分以上削られる）
-	for (const b of w.near(t.x, t.y, br.legend ? 850 : 560)) {
+	for (const b of w.near(t.x, t.y, br.legend ? br.tune.swarmSee : 560)) {
 		if (!(b instanceof Shot) || b.dead || !b.droneLike || friendly(t, b))
 			continue;
 		dn++;

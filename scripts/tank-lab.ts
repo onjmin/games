@@ -33,6 +33,14 @@ const limit = +(secArg ?? 40) * 60;
 const TRACE = !!process.env.TRACE;
 const ONLY = process.env.ONLY ?? "";
 const EVERY = +(process.env.EVERY ?? 15);
+/** 出会う前に1人で集める時間（フレーム）・出会う距離・はじめの体力・相手の人数・相手のレベル */
+const PRE = +(process.env.PRE ?? 900);
+const DIST = +(process.env.DIST ?? 1300);
+const HP = +(process.env.HP ?? 1);
+const OPS = +(process.env.OPS ?? 1);
+const OPLV = +(process.env.OPLV ?? 45);
+/** 相手の腕前（0〜2） */
+const SK = +(process.env.SK ?? 2) as 0 | 1 | 2;
 
 interface R {
 	def: string;
@@ -56,30 +64,37 @@ const one = (seed: number): R => {
 	if (process.env.BUILD)
 		presetBuild.set(me, [...process.env.BUILD].map(Number));
 	me.addScore(scoreFor(45));
-	const op = new Tank(`cpu${seed}`, "#f66", true);
-	op.addScore(scoreFor(45));
 	w.spawnTank(me);
 	const a = Math.random() * Math.PI * 2;
 	me.x = Math.cos(a) * 3000;
 	me.y = Math.sin(a) * 3000;
 	me.shield = 0;
 	// 出会う前に、ドローンがそろうまで1人で集めさせる
-	for (let f = 0; f < 900; f++) {
+	for (let f = 0; f < PRE; f++) {
 		botThink(me, w, 2);
 		w.step();
 	}
-	w.spawnTank(op);
-	const b = Math.random() * Math.PI * 2;
-	op.x = me.x + Math.cos(b) * 1300;
-	op.y = me.y + Math.sin(b) * 1300;
-	op.shield = 0;
-	me.hp = me.maxHp;
+	const ops: Tank[] = [];
+	for (let i = 0; i < OPS; i++) {
+		const o = new Tank(`cpu${seed}_${i}`, "#f66", true);
+		o.addScore(scoreFor(OPLV));
+		w.spawnTank(o);
+		const b = Math.random() * Math.PI * 2;
+		o.x = me.x + Math.cos(b) * DIST;
+		o.y = me.y + Math.sin(b) * DIST;
+		o.shield = 0;
+		ops.push(o);
+	}
+	const op = ops[0];
+	me.hp = me.maxHp * HP;
 	let low = 1;
 	for (let f = 0; f < limit; f++) {
+		if (process.env.NODRONE)
+			for (const sh of w.shots) if (sh.owner === me) sh.dead = true;
 		botThink(me, w, 2);
-		botThink(op, w, 2);
+		for (const o of ops) if (!o.dead) botThink(o, w, SK);
 		w.step();
-		if (f === 5) op.hp = op.maxHp;
+		if (f === 5) for (const o of ops) o.hp = o.maxHp;
 		if (TRACE && f % EVERY === 0 && (!ONLY || op.defId === ONLY)) {
 			let dn = 0;
 			let cx = 0;

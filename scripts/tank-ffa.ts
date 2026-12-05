@@ -174,6 +174,8 @@ export const run = (name: string, minutes: number, mode: Mode): Result => {
 			hurtSum.set(k, (hurtSum.get(k) ?? 0) + dmg / me.maxHp);
 		},
 	};
+	let hpPrev = me.maxHp;
+	const hits: { f: number; d: number; who: string; st: string }[] = [];
 	const end = minutes * 60 * 60;
 	for (let f = 0; f < end; f++) {
 		think();
@@ -185,9 +187,50 @@ export const run = (name: string, minutes: number, mode: Mode): Result => {
 			console.log(
 				`  ${f / 3600}分 ${km(me.score)} 倒した${me.kills} hp${Math.round((100 * me.hp) / me.maxHp)}% 戦車${w.tanks.length} 弾${w.shots.length} 図形${w.shapes.length}`,
 			);
+		if (PROG && process.env.CENSUS && f % (PROG * 3600) === 0 && f) {
+			const sc = w.tanks
+				.filter((o) => !o.dead && o !== me)
+				.map((o) => o.score)
+				.sort((x, y) => y - x);
+			console.log(
+				`    Lv45 ${w.tanks.filter((o) => !o.dead && o !== me && o.level >= 45).length}体 Lv30〜44 ${w.tanks.filter((o) => !o.dead && o !== me && o.level >= 30 && o.level < 45).length}体 上位 ${sc.slice(0, 10).map(km).join(" ")} 真ん中 ${km(sc[Math.floor(sc.length / 2)] ?? 0)}`,
+			);
+		}
 		if (LAST && f % 30 === 0) {
 			ring.push(line(w, me));
 			if (ring.length > 50) ring.shift();
+		}
+		if (LAST) {
+			// 落ちる前の5秒に、だれからどれだけ削られたか
+			const d = hpPrev - me.hp;
+			if (d > 0.5) {
+				const by = me.lastBy;
+				const dn = w.shots.filter(
+					(sh) => sh.owner === me && sh.droneLike && !sh.dead,
+				).length;
+				hits.push({
+					f,
+					d,
+					who: by
+						? `${by.defId}${by.level}@${Math.round(Math.hypot(by.x - me.x, by.y - me.y) / 100) * 100}`
+						: "?",
+					st: `${brainOf(me)?.mode} 球${dn} hp${Math.round((100 * hpPrev) / me.maxHp)}`,
+				});
+			}
+			hpPrev = me.dead ? me.maxHp : me.hp;
+			if (me.dead) {
+				const rec = hits.filter((h) => h.f > f - 300);
+				const sum = new Map<string, number>();
+				for (const h of rec) sum.set(h.who, (sum.get(h.who) ?? 0) + h.d);
+				console.log(
+					`BURST はじめ[${rec[0]?.st}] ${((f - (rec[0]?.f ?? f)) / 60).toFixed(1)}秒 ${[
+						...sum,
+					]
+						.sort((x, y) => y[1] - x[1])
+						.map(([k, v]) => `${k}:${Math.round((100 * v) / me.maxHp)}%`)
+						.join(" ")}`,
+				);
+			}
 		}
 		if (LAST && me.dead) console.log(ring.join("\n"));
 		if (process.env.LIVES && f === end - 1) {
