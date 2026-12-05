@@ -8,7 +8,9 @@ import {
 	brainOf,
 	masterTune,
 	presetBuild,
+	presetTank,
 	presetTune,
+	RECORDS,
 	type TUNE,
 } from "../src/tank/bot";
 import { scoreFor } from "../src/tank/stats";
@@ -26,7 +28,12 @@ const seeded = (seed: number): void => {
 };
 
 const [nameArg, nArg, secArg] = process.argv.slice(2);
-const name = nameArg ?? "αηιmαl";
+/** 戦車の id（overlord など）か、持ち主の名前 */
+const rec =
+	RECORDS.find((r) => r[0] === nameArg || r[1] === nameArg) ??
+	RECORDS.find((r) => r[0] === "overlord");
+const name = rec?.[1] ?? "αηιmαl";
+const tankId = rec?.[0] ?? "overlord";
 const n = +(nArg ?? 200);
 const limit = +(secArg ?? 40) * 60;
 
@@ -55,7 +62,8 @@ const one = (seed: number): R => {
 	seeded(seed);
 	const w = new World("ffa");
 	const me = new Tank(name, "#888", true);
-	const tune = { ...masterTune(name) };
+	presetTank.set(me, tankId);
+	const tune = { ...masterTune(name, tankId) };
 	for (const k of Object.keys(tune) as (keyof typeof TUNE)[]) {
 		const v = process.env[`T_${k}`];
 		if (v !== undefined) tune[k] = +v;

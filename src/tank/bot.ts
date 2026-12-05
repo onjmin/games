@@ -838,10 +838,11 @@ class Brain {
 		path?: string[],
 		build?: number[],
 		sharp = false,
+		plan?: Plan,
 	) {
 		// 型によって育て方を決める（達人は決まった戦車）
 		const key = path?.join();
-		const fit = PLANS.filter((q) =>
+		const fit = (plan ? [plan] : PLANS).filter((q) =>
 			key
 				? q.path.join() === key
 				: style === "tackler"
@@ -912,70 +913,38 @@ const BOLD_DRONE: Partial<Tune> = {
 	even: 9,
 	crowdGun: 500,
 };
-const MASTERS: Record<
-	string,
-	{
-		style: Style;
-		path: string[];
-		legend?: boolean;
-		/**
-		 * チーター。ごくまれに来る。狙いが一瞬で相手に吸いつき（エイムボット）、
-		 * 人の画面の倍より広く見え（ズームハック）、弾はぜんぶよける。動きが機械的なので見ればわかる
-		 */
-		cheat?: boolean;
-		/** 訓練場（1対1）での強化。入り乱れる戦場では、逃げ足と体力を残したいつもの強化にする */
-		build?: number[];
-		/**
-		 * 入り乱れる戦場での強化（省くといつもの強化）。ドローン使いは本体に体力と体当たりを振る。
-		 * 体力0だと、遠くからの流れ弾や近づいた敵のドローンで本体がすぐ落ちる（tank-ffa で比べた）
-		 */
-		crowdBuild?: number[];
-		/** この人だけ変える数字（TUNE に上書き） */
-		tune?: Partial<Tune>;
-		/**
-		 * 飛ばす中間の戦車。次の段を選べるレベルまで前の戦車のまま育ち、そこで続けて進化する。
-		 * 人の記録では、Overseer（ドローン4機）を使わず Sniper のまま Lv45 まで戦車を倒して育ち、
-		 * Overseer・Overlord と一気に進化していた（LEGEND.md）
-		 */
-		hold?: string[];
-	}
-> = {
-	// レジェンドは、その戦車の FFA の世界記録を持つ人の名前（WRA の記録表。Web Archive の2022年1月の写しより）
-	αηιmαl: {
-		style: "overlord",
-		path: ["sniper", "overseer", "overlord"],
-		legend: true,
-		crowdBuild: [0, 2, 3, 7, 7, 7, 0, 7],
-		tune: BOLD_DRONE,
-		hold: ["overseer"],
-	},
-	Selfkiller: {
-		style: "overlord",
-		path: ["sniper", "overseer", "factory"],
-		legend: true,
-		crowdBuild: [0, 2, 3, 7, 7, 7, 0, 7],
-		tune: BOLD_DRONE,
-		hold: ["overseer"],
-	},
-	Potatoboi: {
-		style: "normal",
-		path: ["twin", "triple", "penta"],
-		legend: true,
-	},
-	// 大砲のレジェンドは体当たりの強さと弾の速さに振る。ドローンが当たっても早く消せて、
-	// 遠くの相手にも弾が届くまでの間によけられにくい（tank-train で比べて選んだ）
-	lagbreaker: {
-		style: "cannon",
-		path: ["machine", "destroyer", "hybrid"],
-		legend: true,
-		build: [0, 0, 7, 7, 7, 5, 7, 0],
-	},
-	JASON: {
-		style: "cannon",
-		path: ["machine", "destroyer", "annihilator"],
-		legend: true,
-		build: [0, 2, 5, 7, 7, 5, 7, 0],
-	},
+interface Master {
+	style: Style;
+	path: string[];
+	legend?: boolean;
+	/**
+	 * チーター。ごくまれに来る。狙いが一瞬で相手に吸いつき（エイムボット）、
+	 * 人の画面の倍より広く見え（ズームハック）、弾はぜんぶよける。動きが機械的なので見ればわかる
+	 */
+	cheat?: boolean;
+	/** 訓練場（1対1）での強化。入り乱れる戦場では、逃げ足と体力を残したいつもの強化にする */
+	build?: number[];
+	/**
+	 * 入り乱れる戦場での強化（省くといつもの強化）。ドローン使いは本体に体力と体当たりを振る。
+	 * 体力0だと、遠くからの流れ弾や近づいた敵のドローンで本体がすぐ落ちる（tank-ffa で比べた）
+	 */
+	crowdBuild?: number[];
+	/** この人だけ変える数字（TUNE に上書き） */
+	tune?: Partial<Tune>;
+	/**
+	 * 飛ばす中間の戦車。次の段を選べるレベルまで前の戦車のまま育ち、そこで続けて進化する。
+	 * 人の記録では、Overseer（ドローン4機）を使わず Sniper のまま Lv45 まで戦車を倒して育ち、
+	 * Overseer・Overlord と一気に進化していた（LEGEND.md）
+	 */
+	hold?: string[];
+	/** この段の戦車のまま進化しない（初期・中間の戦車の記録を持つレジェンド） */
+	stay?: number;
+	/** 育て方（省くと path に合う PLANS から選ぶ） */
+	plan?: Plan;
+	/** 戦うときに保つ距離（省くと育て方のもの） */
+	dist?: number;
+}
+const MASTERS: Record<string, Master> = {
 	"★彡Raiden彡★": {
 		style: "cannon",
 		path: ["machine", "destroyer", "annihilator"],
@@ -1008,11 +977,153 @@ const MASTERS: Record<
 		cheat: true,
 	},
 };
+/**
+ * 原作の FFA の記録（戦車・持ち主・点）。WRA の記録表の写し
+ * （Road6943/Diep-World-Records-Racing-Bar-Chart の record_histories.json。2021年4月まで）。
+ * レジェンドは、その戦車の記録を持つ人の名前で入ってきて、その戦車を使う。
+ * 同じ人がいくつも記録を持っていれば、入るたびにそのどれかを使う
+ */
+export const RECORDS: [tank: string, name: string, score: number][] = [
+	["annihilator", "JASON", 2623133],
+	["assassin", "Hades", 1155333],
+	["auto3", "Knockout", 1055908],
+	["auto5", "Unknown User☯", 2257544],
+	["autogunner", "[BP]𝒯ribulations", 3150258],
+	["autosmasher", "Bumper Car", 1276086],
+	["autotrapper", "JB Colombia", 1069107],
+	["basic", "JB Colombia", 1081113],
+	["battleship", "⚡Baller⚡", 1226641],
+	["booster", "exo", 3396346],
+	["destroyer", "Wadjet", 1446382],
+	["factory", "Selfkiller", 3257309],
+	["fighter", "😲SurpriseYT", 3911096],
+	["flank", "Deimos", 1523036],
+	["gunner", "FOFFY", 1391211],
+	["gunnertrapper", "Oblivion", 2163031],
+	["hunter", "Mipha", 1000369],
+	["hybrid", "lagbreaker", 3084274],
+	["landmine", "Relentless", 1300171],
+	["machine", "JB Colombia", 2119560],
+	["manager", "JB Colombia", 2255780],
+	["megatrapper", "Stradpult", 504894],
+	["necro", "JB Colombia", 1778102],
+	["octo", "FɅllɆn", 2620550],
+	["overlord", "αηιmαl", 4302151],
+	["overseer", "Taco", 1839114],
+	["overtrapper", "ShOrT GiRaFfE", 515908],
+	["penta", "Potatoboi", 2909169],
+	["predator", "unnamedsniper", 2248698],
+	["quad", "Alberich", 1241530],
+	["ranger", "JB Colombia", 1477346],
+	["rocketeer", "♫Playful♫", 1829195],
+	["skimmer", "An unnamed tank", 1350000],
+	["smasher", "ElephantGiggle", 1112998],
+	["sniper", "Akrasia", 1988233],
+	["spiker", "BlazeKnight", 1500182],
+	["sprayer", "exo", 3943911],
+	["spread", "[MG]PRØ✔", 3455448],
+	["stalker", "JB Colombia", 1033212],
+	["stream", "nimdac", 1474080],
+	["trapper", "agreengoldfish aka RYS", 440806],
+	["triangle", "agreengoldfish aka RYS", 2149054],
+	["tritrapper", "EMERS❂N", 1101225],
+	["triple", "agreengoldfish aka RYS", 1386145],
+	["tripletwin", "exo", 1929601],
+	["triplet", "Unknown User☯", 2678930],
+	["twin", "☢", 1974352],
+	["twinflank", "Arsalan", 1224300],
+];
+/**
+ * レジェンドの戦い方。戦車ごとに決める（強化・間合い・進化の順は戦車で違う）。
+ * ここにない戦車は、戦車の種類から決めたふつうの形で動く
+ */
+const LEGEND_PLAY: Record<string, Partial<Master>> = {
+	overlord: {
+		style: "overlord",
+		crowdBuild: [0, 2, 3, 7, 7, 7, 0, 7],
+		tune: BOLD_DRONE,
+		hold: ["overseer"],
+	},
+	factory: {
+		style: "overlord",
+		crowdBuild: [0, 2, 3, 7, 7, 7, 0, 7],
+		tune: BOLD_DRONE,
+		hold: ["overseer"],
+	},
+	// Overlord と同じ形で動かすと、落ちるまでが Manager は7分から110分、Overseer は8分から11分にのびた
+	manager: {
+		style: "overlord",
+		crowdBuild: [0, 2, 3, 7, 7, 7, 0, 7],
+		tune: BOLD_DRONE,
+	},
+	overseer: {
+		style: "overlord",
+		crowdBuild: [0, 2, 3, 7, 7, 7, 0, 7],
+		tune: BOLD_DRONE,
+	},
+	// 読み撃ち（seer）や大砲の型（cannon）より、ふつうの撃ち合いのほうが点も生き残る長さも上だった
+	assassin: { style: "normal" },
+	destroyer: { style: "normal" },
+	// 大砲のレジェンドは体当たりの強さと弾の速さに振る。ドローンが当たっても早く消せて、
+	// 遠くの相手にも弾が届くまでの間によけられにくい（tank-train で比べて選んだ）
+	hybrid: { style: "cannon", build: [0, 0, 7, 7, 7, 5, 7, 0] },
+	annihilator: { style: "cannon", build: [0, 2, 5, 7, 7, 5, 7, 0] },
+};
+const LEGEND_STYLE: Partial<Record<Kind, Style>> = {
+	cannon: "cannon",
+	sniper: "seer",
+};
+/**
+ * その戦車までの育て方。育ちきる戦車は PLANS のものをそのまま使う。
+ * 初期・中間の戦車は、そこを通る育て方を途中で止める（強化と間合いはその戦車の系統のもの）
+ */
+const planFor = (id: string): Plan => {
+	const full = PLANS.find((q) => q.path.at(-1) === id);
+	if (full) return full;
+	const via = PLANS.find((q) => q.path.includes(id)) ?? PLANS[0];
+	return { ...via, path: via.path.slice(0, via.path.indexOf(id) + 1) };
+};
+/** その戦車を使うレジェンドの設定 */
+const legendPlay = (id: string): Master => {
+	const o = { ...LEGEND_PLAY[id], ...playTest };
+	const base = planFor(id);
+	const plan = o.dist !== undefined ? { ...base, dist: o.dist } : base;
+	const tier = TANK[id].tier;
+	return {
+		style: LEGEND_STYLE[KIND[id] ?? "basic"] ?? "normal",
+		path: plan.path,
+		plan,
+		legend: true,
+		stay: tier < 3 ? tier : undefined,
+		...o,
+	};
+};
+/** 確かめ用：レジェンドの戦い方を上書きする（scripts/tank-ffa.ts の STYLE・DIST） */
+export const playTest: Partial<Master> = {};
+/** 確かめ用：そのレジェンドの戦車を、はじめて考える前に決めておく */
+export const presetTank = new WeakMap<Tank, string>();
+const picked = new WeakMap<Tank, Master>();
+/** そのCPUが達人なら、その設定 */
+const masterOf = (t: Tank): Master | undefined => {
+	const m = MASTERS[t.name];
+	if (m) return m;
+	let v = picked.get(t);
+	if (v) return v;
+	const ids = RECORDS.filter((r) => r[1] === t.name).map((r) => r[0]);
+	const id = presetTank.get(t) ?? ids[Math.floor(Math.random() * ids.length)];
+	if (!id || (!ids.length && !presetTank.has(t))) return undefined;
+	v = legendPlay(id);
+	picked.set(t, v);
+	return v;
+};
+/** レジェンドの名前か */
+export const isLegend = (name: string): boolean =>
+	RECORDS.some((r) => r[1] === name);
 const STRONG = Object.keys(MASTERS).filter(
 	(n) => !MASTERS[n].legend && !MASTERS[n].cheat,
 );
 const CHEATS = Object.keys(MASTERS).filter((n) => MASTERS[n].cheat);
-const LEGENDS = Object.keys(MASTERS).filter((n) => MASTERS[n].legend);
+const LEGENDS = [...new Set(RECORDS.map((r) => r[1]))];
 /** 初期・中間の戦車のまま進化しない人の割合と、止まる段（初期はまれ） */
 const STAY_RATE = 0.05;
 const STAY_TIERS = [0, 1, 1, 2, 2, 2];
@@ -1041,7 +1152,7 @@ export const botName = (
 		return CHEATS[Math.floor(Math.random() * CHEATS.length)];
 	// レジェンドは同時に1人まで、たまにしか来ない
 	if (!LEGENDS.some((n) => used.has(n)) && Math.random() < 0.015)
-		return LEGENDS[Math.floor(Math.random() * LEGENDS.length)];
+		return RECORDS[Math.floor(Math.random() * RECORDS.length)][1];
 	// 強い常連は同時に2人まで、ときどき入ってくる
 	const pros = STRONG.filter((n) => !used.has(n));
 	if (STRONG.length - pros.length < 2 && pros.length && Math.random() < 0.08)
@@ -1059,21 +1170,24 @@ const pickOrigin = (mix: Partial<Record<NameOrigin, number>>): NameOrigin => {
 };
 /** 達人の得意な戦車（達人でなければ null） */
 export const masterTank = (name: string): string | null =>
-	MASTERS[name]?.path.at(-1) ?? null;
+	MASTERS[name]?.path.at(-1) ?? RECORDS.find((r) => r[1] === name)?.[0] ?? null;
 const tunes = new Map<string, Tune>();
 /** その人の数字（TUNE に MASTERS の tune を上書きしたもの） */
-export const masterTune = (name: string): Tune => {
-	const o = MASTERS[name]?.tune;
+export const masterTune = (name: string, tank?: string): Tune => {
+	const id = tank ?? RECORDS.find((r) => r[1] === name)?.[0];
+	const o = MASTERS[name]?.tune ?? (id ? LEGEND_PLAY[id]?.tune : undefined);
 	if (!o) return TUNE;
-	let v = tunes.get(name);
+	const key = `${name}/${id}`;
+	let v = tunes.get(key);
 	if (!v) {
 		v = { ...TUNE, ...o };
-		tunes.set(name, v);
+		tunes.set(key, v);
 	}
 	return v;
 };
 /** 強い常連か */
-export const isPro = (name: string): boolean => name in MASTERS;
+export const isPro = (name: string): boolean =>
+	name in MASTERS || isLegend(name);
 export const botColor = (): string =>
 	COLORS[Math.floor(Math.random() * COLORS.length)];
 
@@ -1561,7 +1675,7 @@ const press = (br: Brain, mx: number, my: number): [number, number] => {
 export const botThink = (t: Tank, w: World, skill: Skill): void => {
 	let br = brains.get(t);
 	if (!br) {
-		const m = MASTERS[t.name];
+		const m = masterOf(t);
 		// 入ってきたときのレベルが低い人の一部は突進者、ほかの一部はタックラー
 		const roll = (): Style =>
 			t.level <= 12 && Math.random() < 0.12
@@ -1601,10 +1715,12 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 			m?.path ?? sq?.m.path ?? undefined,
 			build,
 			!!m || skill === 2,
+			m?.plan,
 		);
 		br.quirk = q;
 		br.legend = !!m?.legend;
 		br.hold = m?.hold ?? [];
+		if (m?.stay !== undefined) br.stay = m.stay;
 		// 初期・中間の戦車のままハイスコアを目指す人（縛りプレイや、砲が少ないぶん一発が重い戦車を
 		// あえて選ぶ人）。達人と組の人は決まった戦車を使う
 		if (!m && !sq && style === "normal" && Math.random() < STAY_RATE)
@@ -1613,7 +1729,9 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 		// スクリプトで動かすので、キーボードの8方向でなくなめらかに動く
 		if (br.cheat) p.keys = false;
 		br.sharp = !!m || skill === 2;
-		br.tune = presetTune.get(t) ?? masterTune(t.name);
+		br.tune =
+			presetTune.get(t) ??
+			masterTune(t.name, m?.legend ? m.path.at(-1) : undefined);
 		brains.set(t, br);
 		grow(t, br, true);
 		br.aimA = t.angle;

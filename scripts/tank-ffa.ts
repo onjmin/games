@@ -10,10 +10,14 @@ import {
 	botName,
 	botThink,
 	brainOf,
+	isLegend,
 	masterTune,
 	onScreen,
+	playTest,
 	presetBuild,
+	presetTank,
 	presetTune,
+	RECORDS,
 	type Skill,
 	styleOf,
 	type TUNE,
@@ -39,7 +43,12 @@ if (REC) {
 }
 const record = REC ? (await import("../src/tank/record")).record : null;
 
-const LEGENDS = ["αηιmαl", "Selfkiller", "Potatoboi", "lagbreaker", "JASON"];
+/** 戦車の id（overlord など）でレジェンドを選ぶ。名前で選ぶと、その人の1つ目の記録の戦車 */
+const LEGENDS = RECORDS.map((r) => r[0]);
+const tankOf = (arg: string): string =>
+	RECORDS.find((r) => r[0] === arg || r[1] === arg)?.[0] ?? "overlord";
+const nameOf = (tank: string): string =>
+	RECORDS.find((r) => r[0] === tank)?.[1] ?? "αηιmαl";
 const BOTS = 60;
 const MIX = [0.15, 0.45, 0.4];
 
@@ -65,6 +74,7 @@ interface Result {
 	why: string;
 	kills: number;
 	killer: string;
+	def: string;
 }
 
 export const run = (name: string, minutes: number, mode: Mode): Result => {
@@ -81,7 +91,7 @@ export const run = (name: string, minutes: number, mode: Mode): Result => {
 		const used = new Set(w.tanks.filter((t) => !t.dead).map((t) => t.name));
 		// 確かめるレジェンドとかぶらないよう、ほかのレジェンドは入れない
 		let n = botName(used, { any: 3, jp: 3, asia: 3 });
-		while (LEGENDS.includes(n)) n = botName(used, { any: 3 });
+		while (isLegend(n)) n = botName(used, { any: 3 });
 		const t = new Tank(n, botColor(), true);
 		skills.set(t, roll());
 		join(t);
@@ -118,10 +128,16 @@ export const run = (name: string, minutes: number, mode: Mode): Result => {
 		w.step();
 		refill();
 	}
-	me = new Tank(name, "#888", true);
+	const tank = tankOf(name);
+	me = new Tank(nameOf(tank), "#888", true);
+	presetTank.set(me, tank);
+	// STYLE・DIST・HOLD でレジェンドの戦い方と間合いを試せる
+	if (process.env.STYLE) playTest.style = process.env.STYLE as never;
+	if (process.env.DIST) playTest.dist = +process.env.DIST;
+	if (process.env.HOLD) playTest.hold = process.env.HOLD.split(",");
 	join(me);
 	// T_数字の名前（環境変数。例：T_fear=1.2）でレジェンドの数字（bot.ts の TUNE）を試せる
-	const tune = { ...masterTune(name) };
+	const tune = { ...masterTune(me.name, tank) };
 	for (const k of Object.keys(tune) as (keyof typeof TUNE)[]) {
 		const v = process.env[`T_${k}`];
 		if (v !== undefined) tune[k] = +v;
@@ -129,7 +145,10 @@ export const run = (name: string, minutes: number, mode: Mode): Result => {
 	presetTune.set(me, tune);
 	// BUILD=00777777 のように8けたで強化を決められる
 	if (process.env.BUILD)
-		presetBuild.set(me, [...process.env.BUILD].map(Number));
+		presetBuild.set(
+			me,
+			[...process.env.BUILD].map((c) => Number.parseInt(c, 36)),
+		);
 	me.addScore(scoreFor(+(process.env.LV ?? 45)));
 	me.hp = me.maxHp;
 	w.spawnTank(me);
@@ -245,6 +264,7 @@ export const run = (name: string, minutes: number, mode: Mode): Result => {
 		if (me.dead)
 			return {
 				score: me.score,
+				def: `${me.defId}Lv${me.level}`,
 				min: f / 3600,
 				why: "dead",
 				kills: me.kills,
@@ -253,6 +273,7 @@ export const run = (name: string, minutes: number, mode: Mode): Result => {
 		if (w.closing)
 			return {
 				score: me.score,
+				def: `${me.defId}Lv${me.level}`,
 				min: f / 3600,
 				why: "closed",
 				kills: me.kills,
@@ -261,6 +282,7 @@ export const run = (name: string, minutes: number, mode: Mode): Result => {
 		if (me.score >= GOAL)
 			return {
 				score: me.score,
+				def: `${me.defId}Lv${me.level}`,
 				min: f / 3600,
 				why: "goal",
 				kills: me.kills,
@@ -269,6 +291,7 @@ export const run = (name: string, minutes: number, mode: Mode): Result => {
 	}
 	return {
 		score: me.score,
+		def: `${me.defId}Lv${me.level}`,
 		min: minutes,
 		why: "time",
 		kills: me.kills,
@@ -319,7 +342,7 @@ for (const name of names) {
 		const r = run(name, minutes, mode);
 		rs.push(r);
 		console.log(
-			`${name} #${i}: ${km(r.score)} ${r.min.toFixed(1)}分 ${r.why} 倒した${r.kills} ${r.killer} (${((Date.now() - t0) / 1000).toFixed(0)}s)`,
+			`${name} ${r.def} #${i}: ${km(r.score)} ${r.min.toFixed(1)}分 ${r.why} 倒した${r.kills} ${r.killer} (${((Date.now() - t0) / 1000).toFixed(0)}s)`,
 		);
 	}
 	const avg = rs.reduce((a, r) => a + r.score, 0) / n;
