@@ -683,6 +683,14 @@ export const TUNE = {
 	 * 撃ち合いの流れ弾や横からの弾で本体が削られる
 	 */
 	crowdGun: 950,
+	/**
+	 * 入り乱れる戦場：Lv45 で体力があり、Lv38 以上の敵が見えないときは、図形より敵を探して地図の中ほどを回る。
+	 * 拾う図形はこの距離まで（0で回らない）。人の 4 Teams の記録では、敵の見えない時間が
+	 * レジェンドの半分ほどで、陣地からも巣からも離れた中ほどの輪を回っていた（LEGEND.md）
+	 */
+	hunt: 350,
+	/** 入り乱れる戦場：巣のふちからこの距離より内へは、外へ押し返されるように動く（0で押さない） */
+	ringIn: 1300,
 	/** 弾よけ：行きたい向きから外れる損（大きいほど、よけるより行きたい向きを選ぶ） */
 	weaveOff: 0.6,
 	/**
@@ -743,6 +751,8 @@ class Brain {
 	wander = { x: 0, y: 0, t: 0 };
 	/** いたい場所へ戻っている途中 */
 	homing = false;
+	/** レジェンド：敵を探して地図を回っている */
+	hunting = false;
 	nav = { gx: 0, gy: 0, x: 0, y: 0, t: 0 };
 	clawT = 0;
 	/** レジェンド */
@@ -845,7 +855,11 @@ export const presetStyle = new WeakMap<Tank, Style>();
 /** 確かめ用：そのCPUの戦い方 */
 export const styleOf = (t: Tank): Style | null => brains.get(t)?.style ?? null;
 /** CPU のいまの動き（集める・戦う・逃げる）。人なら null */
-export const modeOf = (t: Tank): string | null => brains.get(t)?.mode ?? null;
+export const modeOf = (t: Tank): string | null => {
+	const br = brains.get(t);
+	if (!br) return null;
+	return br.mode === "farm" && br.hunting ? "hunt" : br.mode;
+};
 export const brainOf = (t: Tank) => brains.get(t);
 /** 確かめ用：そのCPUの強化を、はじめて考える前に決めておく */
 export const presetBuild = new WeakMap<Tank, number[]>();
@@ -1919,7 +1933,7 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 			my = ((br.strafe * (A.x - t.x)) / (far || 1)) * 0.4;
 			aim(t, br, A.x, A.y);
 			if (br.partyT <= 0 && Math.random() < 0.004) br.partyT = 60;
-		} else if (s && !s.dead) {
+		} else if (s && !s.dead && !br.hunting) {
 			const d = Math.hypot(s.x - t.x, s.y - t.y);
 			const ux = (s.x - t.x) / (d || 1);
 			const uy = (s.y - t.y) / (d || 1);
@@ -1948,22 +1962,33 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 				br.wander.t = 400;
 				// いたい場所があれば、その範囲の中から選ぶ（地図全体から探すと、
 				// 隅の陣地のまわりでは見つからずに真ん中へ向かってしまう）
+				// 敵を探すレジェンドは、巣と陣地から離れた中ほどの輪を回る
 				const p = A
 					? spotNear(t, w, A, br.leash * 0.8)
-					: w.openSpot(
-							60,
-							(x, y) =>
-								(Math.hypot(x, y) > NEST + (br.legend ? 900 : 300) ||
-									(t.level >= 30 && !br.legend)) &&
-								(!w.teams || Math.hypot(x, y) < w.size * 0.85),
-						);
+					: br.hunting
+						? ringSpot(t, w)
+						: w.openSpot(
+								60,
+								(x, y) =>
+									(Math.hypot(x, y) > NEST + (br.legend ? 900 : 300) ||
+										(t.level >= 30 && !br.legend)) &&
+									(!w.teams || Math.hypot(x, y) < w.size * 0.85),
+							);
 				br.wander.x = p.x;
 				br.wander.y = p.y;
+				// 回るときは、着くまで行き先を変えない
+				if (br.hunting) br.wander.t = 1200;
 			}
 			[mx, my] = toward(t, w, br, br.wander.x, br.wander.y);
-			// 進む方を見る
-			aim(t, br, t.x + mx * 300, t.y + my * 300);
-			fire = P.spray && !t.def.noGun;
+			// 敵を探して回るレジェンドは、止まらずに進みながら、通り道の図形を撃つ・ドローンで取る
+			if (br.hunting && s && !s.dead) {
+				const err = aim(t, br, s.x, s.y);
+				fire = !!t.def.drones || (!t.def.noGun && err < 0.3 && !big);
+			} else {
+				// 進む方を見る
+				aim(t, br, t.x + mx * 300, t.y + my * 300);
+				fire = P.spray && !t.def.noGun;
+			}
 		}
 	}
 
@@ -2102,6 +2127,22 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 		my += ay;
 	}
 
+	// レジェンド：真ん中（巣のまわり）へ引きこまれない。人は中ほどの輪で戦い、真ん中には
+	// あまりいなかった（真ん中は人が集まり、何人にも横から撃たれる）
+	if (
+		br.legend &&
+		br.tune.ringIn > 0 &&
+		w.mode !== "sandbox" &&
+		w.mode !== "maze"
+	) {
+		const r = Math.hypot(t.x, t.y) || 1;
+		const R = NEST + br.tune.ringIn;
+		if (r < R) {
+			const k = ((R - r) / R) * 2;
+			mx += (t.x / r) * k;
+			my += (t.y / r) * k;
+		}
+	}
 	// レジェンド：飛んでくる弾を読み、8方向のどれに動けばいちばん当たらないかを先まで試して選ぶ
 	if (br.legend && !ram && br.lapseT <= 0)
 		[mx, my] = weave(t, w, mx, my, br.tune.weaveOff);
@@ -2775,6 +2816,14 @@ const perceive = (t: Tank, w: World, br: Brain, view: number): void => {
 
 	br.mode = "farm";
 	br.target = null;
+	const hunting =
+		brawl &&
+		br.tune.hunt > 0 &&
+		t.level >= 45 &&
+		hpk >= 0.6 &&
+		!vis.some((e) => e.level >= 38);
+	if (hunting && !br.hunting) br.wander.t = 0;
+	br.hunting = hunting;
 	if (hide) {
 		br.shape = null;
 		return;
@@ -2787,6 +2836,13 @@ const perceive = (t: Tank, w: World, br: Brain, view: number): void => {
 			A ? { ...A, r: br.leash } : null,
 			br.legend,
 		);
+	// 敵を探して回っているレジェンドは、通り道の図形だけ拾う
+	if (
+		hunting &&
+		br.shape &&
+		Math.hypot(br.shape.x - t.x, br.shape.y - t.y) > br.tune.hunt
+	)
+		br.shape = null;
 	// 歩き回るのが好きな人は、近くの図形しか拾わない
 	if (
 		Q === "explorer" &&
@@ -3031,6 +3087,24 @@ const place = (t: Tank, w: World, br: Brain, vis: Tank[]): void => {
 		br.squadAnchor = false;
 		br.anchor = null;
 	}
+};
+
+/**
+ * 敵を探して回るレジェンドの次の行き先：巣と陣地から離れた中ほどの輪を、いまの場所から
+ * 40〜70度先へ（いつも同じ向きに回る。真ん中を横切ると巣のまわりに長くいてしまう）
+ */
+const ringSpot = (t: Tank, w: World): { x: number; y: number } => {
+	const S = w.size;
+	const dir = t.id % 2 ? 1 : -1;
+	const a0 = Math.atan2(t.y, t.x);
+	for (let i = 0; i < 30; i++) {
+		const a = a0 + dir * (0.7 + Math.random() * 0.5);
+		const r = NEST + 1500 + Math.random() * (S * 0.72 - NEST - 1500);
+		const x = Math.cos(a) * r;
+		const y = Math.sin(a) * r;
+		if (!w.hitsWall(x, y, 60) && w.baseAt(x, y) < 0) return { x, y };
+	}
+	return w.openSpot(60, (x, y) => Math.hypot(x, y) > NEST + 1500);
 };
 
 /** 集める図形：点数が高く近いもの */
