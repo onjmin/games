@@ -256,3 +256,37 @@ FFA で αηιmαl を 60分まで走らせると、稼ぐ速さは 1分に 20k 
 
 - `scripts/tank-ffa.ts`：`PROG=5` で5分ごとの点、`S0` で乱数の始まり、`T_名前=数字` で `TUNE` を差しかえ。
 - `scripts/tank-lab.ts`：Lv45 の CPU 1体との1対1。`BY=1` で相手の戦車ごと、`TRACE=1 ONLY=tripletwin` で経過。
+
+## 原作の記録動画から読んだ数字（2026-12-06）
+
+YouTube の動画を止めて、画面下の点を時刻ごとに読んだ。動画が切り貼り・早回しされているかは確かめていない。
+
+### 8.2m Overlord（2 Teams、I am rbest、1時間54分）https://www.youtube.com/watch?v=7IuOSvf-Ytc
+
+| 動画の時刻 | 0.5分 | 10分 | 20分 | 30分 | 40分 | 50分 | 60分 | 70分 | 80分 | 90分 | 100分 | 113分 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 点 | 185k | 690k | 2.23m | 3.02m | 3.72m | 4.32m | 4.76m | 5.24m | 5.70m | 5.96m | 6.90m | 8.18m |
+
+113分で8.0m、1分に約71k。遅い10分でも26k、速い10分は154k。
+
+### 1m Overlord（FFA、gonials、20分）https://www.youtube.com/watch?v=MwKb4MNeuOM
+
+| 動画の時刻 | 0.3分 | 5分 | 10分 | 15分 | 19.5分 |
+| --- | --- | --- | --- | --- | --- |
+| 点 | 39k | 242k | 534k | 795k | 1.01m |
+
+19分で970k、1分に約51k。ほぼ一定の速さで、1回も落ちていない。
+
+- 順位表は本人353kのとき、2位61k、3位から10位は4k〜11k。まわりは低い点の相手ばかり
+- 9.4k の相手を見つけてから1.5秒ほどで倒している
+- 61k の Overlord とは、画面の幅の2割ほどの近さで、ドローンをひとかたまりにしてぶつけている
+- 五角形の巣でドローンを手元に寄せて図形を割っている場面がある
+
+レジェンドは1分に20k。原作の FFA で 1m を取る人の4割の速さ。
+
+### まだ読んでいない動画
+
+- 6.2 Million Overlord（endless、20分）https://www.youtube.com/watch?v=UyT7RxAR15A
+- 8.22m overlord（I am rbest、4時間）https://www.youtube.com/watch?v=NS3SE8HhC4c
+- 575k Overlord FFA 切り貼りなし（マスター、28分）https://www.youtube.com/watch?v=gzbpg93t1_Y
+- 1.38 Million Overlord FFA（Ange、9分）https://www.youtube.com/watch?v=O9Tjw0HgT4o
