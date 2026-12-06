@@ -18,6 +18,7 @@
 // - タックラー：矢印の向きを頼りに1位をどこからでも追う
 // - 低レベルの突進者：体当たりに振り、レベルの高い戦車へ捨て身で突っこむ
 
+import { DUEL } from "./matchup";
 import { makeName, type NameOrigin } from "./names";
 import {
 	allied,
@@ -727,6 +728,8 @@ export const TUNE = {
 	farSwarm: 0,
 	/** 入り乱れる戦場：弾の戦車が、ドローン使いと Skimmer を手ごわく見る倍率 */
 	swarmFear: 1,
+	/** 入り乱れる戦場：1対1の実測（matchup.ts）で、獲物には自分から挑み、危ない相手は避ける（0で使わない） */
+	duel: 1,
 };
 export type Tune = typeof TUNE;
 /** CPUごとに数字を変えるとき（tank-train） */
@@ -3110,10 +3113,24 @@ const perceive = (t: Tank, w: World, br: Brain, view: number): void => {
 		const R = on ? 900 : 1500;
 		return !tops.some((o) => o !== e && dist(o) < R);
 	};
-	const fearOf = (e: Tank): number =>
-		e.level >= 40 && e.hp / e.maxHp > 0.5 && !set(e)
+	// 1対1の実測：育ちきった相手のうち、ほぼ無傷で倒せる型は獲物、落とされやすい型は避ける
+	const du = brawl && br.tune.duel > 0 ? DUEL[t.def.id] : undefined;
+	const duelOf = (e: Tank): number => {
+		if (!du || e.level < 40) return 0;
+		const k = e.def.id === "skimmer" ? "skimmer" : kindOf(e);
+		const r = du[k];
+		if (!r) return 0;
+		if (r[1] >= 0.08 || r[2] >= 0.25) return -1;
+		return r[1] <= 0.02 && r[2] <= 0.1 && r[0] >= 0.4 ? 1 : 0;
+	};
+	const fearOf = (e: Tank): number => {
+		const dv = duelOf(e);
+		if (dv > 0) return Math.max(fear, 1.6);
+		if (dv < 0 && e.hp / e.maxHp > 0.5) return Math.min(fear, 0.6);
+		return e.level >= 40 && e.hp / e.maxHp > 0.5 && !set(e)
 			? Math.min(fear, br.tune.fearTop)
 			: fear;
+	};
 	const meB = bite(t);
 	// 弾の戦車のレジェンドは、ドローン使いと Skimmer を手ごわく見る（1対1でも1〜2割落とされる相手）
 	const gun = brawl && !t.def.drones && br.plan.dist !== 0;
@@ -3271,7 +3288,8 @@ const perceive = (t: Tank, w: World, br: Brain, view: number): void => {
 		// 体力の多い互角の相手には、自分からは挑まない（弱った相手・ほかと戦っている相手を選ぶ）
 		if (
 			brawl &&
-			!(br.tune.bold > 0 && hpk >= br.tune.bold) &&
+			!(br.tune.bold > 0 && hpk >= br.tune.bold && duelOf(e) >= 0) &&
+			!(duelOf(e) > 0 && hpk >= 0.8) &&
 			e !== shooter &&
 			e !== cur &&
 			e.hp / e.maxHp > 0.7 &&

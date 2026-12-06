@@ -161,7 +161,8 @@ const one = (seed: number): R | null => {
 
 const rs: R[] = [];
 for (let i = 0; rs.length < n && i < n * 400; i++) {
-	const r = one(5000 + i * 131);
+	// SEED0 で乱数の組を変える（並べて走らせるとき）
+	const r = one(5000 + (i + 1000 * +(process.env.SEED0 ?? 0)) * 131);
 	if (r) rs.push(r);
 }
 const show = (label: string, a: R[]): void => {
