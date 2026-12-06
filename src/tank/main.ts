@@ -13,7 +13,9 @@ import {
 	masterTank,
 	type NameOrigin,
 	presetStyle,
+	presetTank,
 	quirkOf,
+	RECORDS,
 	type Skill,
 	type Style,
 	styleOf,
@@ -305,9 +307,74 @@ const driftPops = () => {
 	}
 	renderServers?.();
 };
-/** Sandbox は自分だけ（原作wiki：ほかの人はリンクで入る） */
+/**
+ * Sandbox は自分だけ（原作wiki：ほかの人はリンクで入る）。
+ * 隠しコマンド（↑↑↓↓←→←→BA）を入れると、レジェンドが1人ずつ入ってくる
+ */
 const botCount = () =>
-	curMode() === "sandbox" ? 0 : (pops.get(serverOf().name) ?? serverOf().bots);
+	curMode() === "sandbox"
+		? rush
+			? RUSH_MAX
+			: 0
+		: (pops.get(serverOf().name) ?? serverOf().bots);
+/** Sandbox にレジェンドを呼んでいるか */
+let rush = false;
+/** 呼べるレジェンドの数 */
+const RUSH_MAX = 16;
+const RUSH_KEYS = [
+	"ArrowUp",
+	"ArrowUp",
+	"ArrowDown",
+	"ArrowDown",
+	"ArrowLeft",
+	"ArrowRight",
+	"ArrowLeft",
+	"ArrowRight",
+	"KeyB",
+	"KeyA",
+];
+/** 隠しコマンドの、いま何文字目まで合っているか */
+let rushAt = 0;
+const rushKey = (h: string) => {
+	if (h.startsWith("kc")) return;
+	// ↑を3回以上押しても、最後の2回から数える
+	rushAt =
+		h === RUSH_KEYS[rushAt]
+			? rushAt + 1
+			: h === "ArrowUp"
+				? Math.min(rushAt, 2) === 2
+					? 2
+					: 1
+				: 0;
+	if (rushAt < RUSH_KEYS.length) return;
+	rushAt = 0;
+	rush = !rush;
+	hud.notice(
+		rush ? "The legends are coming..." : "The legends will leave",
+		"lv",
+	);
+};
+/**
+ * まだ来ていないレジェンドを1人入れる。Sandbox の K でいきなり Lv45 にして、
+ * いちばん点の高い記録の戦車と、Sandbox の振り方（bot.ts の build）で来る
+ */
+const addLegend = () => {
+	const here = new Set(world.tanks.filter((t) => !t.dead).map((t) => t.name));
+	const c = [...new Set(RECORDS.map((r) => r[1]))].filter((n) => !here.has(n));
+	if (!c.length) return;
+	const name = c[Math.floor(Math.random() * c.length)];
+	const best = RECORDS.filter((r) => r[1] === name).sort(
+		(a, b) => b[2] - a[2],
+	)[0];
+	const t = addBot(false, name, 45);
+	presetTank.set(t, best[0]);
+	// 進化をひとつずつ待たずに、入ったときからその戦車
+	t.setDef(best[0]);
+	t.hp = t.maxHp;
+	skills.set(t, 2);
+	t.cheat = true;
+	hud.notice(`${t.name} has joined`, "kill");
+};
 
 let renderServers: (() => void) | null = null;
 
@@ -487,10 +554,16 @@ const thinkBots = () => {
 /** やられたCPUのかわりに、少ししてから新しいCPUを入れる */
 const refill = (alive: number) => {
 	if (!world.closing && alive + respawnAt.length < botCount())
-		respawnAt.push(world.frame + 200 + Math.random() * 300);
+		respawnAt.push(
+			world.mode === "sandbox"
+				? // 呼んだレジェンドは、1人ずつ間をあけて入ってくる
+					Math.max(world.frame, ...respawnAt) + 60 + Math.random() * 90
+				: world.frame + 200 + Math.random() * 300,
+		);
 	respawnAt = respawnAt.filter((f) => {
 		if (world.frame < f) return true;
-		addBot(false);
+		if (world.mode === "sandbox") addLegend();
+		else addBot(false);
 		return false;
 	});
 };
@@ -578,6 +651,7 @@ const newWorld = (keepLv = false, then?: () => void) => {
 	for (const t of world.tanks)
 		if (t.bot && t.name) away.set(t.name, { room, until });
 	room = roomKey();
+	rush = false;
 	const was = building;
 	building = {
 		world: new World(curMode()),
@@ -673,7 +747,10 @@ const input = () => {
 		if (state !== "play" || !me) continue;
 		if (h === "KeyE") toggleAuto("fire");
 		if (h === "KeyC") toggleAuto("spin");
-		if (world.mode === "sandbox") cheat(h);
+		if (world.mode === "sandbox") {
+			cheat(h);
+			rushKey(h);
+		}
 		const m = /^(?:Digit|Numpad)([1-8])$/.exec(h);
 		if (!m) continue;
 		const i = Number(m[1]) - 1;
@@ -908,6 +985,7 @@ const duelRound = () => {
 	if (!duel || !duelOpp) return;
 	world = new World("sandbox");
 	world.ev = events;
+	world.rules.grow = false;
 	world.size = 1400;
 	respawnAt = [];
 	const name = save.name || "Player";

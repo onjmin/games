@@ -17,6 +17,10 @@ const topTier = (level: number): number => {
 	return k;
 };
 
+/** Sandbox の戦場の半分の広さ（原作wiki：約50×50タイル。1人ふえると20×20タイル広がる） */
+const sandboxSize = (people: number): number =>
+	Math.min(HALF, ((50 + 20 * people) * 23) / 2);
+
 export class Rules {
 	readonly mode: Mode;
 	/** 図形・ボスの経験値の倍率 */
@@ -25,6 +29,10 @@ export class Rules {
 	passive = 0;
 	/** Shuffle：次に入れ替わる戦車 */
 	readonly next = new Map<Tank, string>();
+	/** Sandbox：人数で戦場の広さが変わる（訓練場のように広さを決めたときは false） */
+	grow = false;
+	/** Sandbox：いる人数 */
+	people = 1;
 
 	constructor(readonly w: World) {
 		this.mode = w.mode;
@@ -38,14 +46,14 @@ export class Rules {
 			this.xpMul = 2;
 			this.passive = 0.3;
 		} else if (this.mode === "sandbox") {
-			// 原作wiki：巣より小さい戦場（約50×50タイル）。1人ふえると20×20タイル広がる
-			this.w.size = ((50 + 20) * 23) / 2;
+			this.grow = true;
+			this.w.size = sandboxSize(1);
 		}
 	}
 
 	/** 図形の数の倍率（Sandbox は1人12.5個） */
 	shapeK(): number {
-		if (this.mode === "sandbox") return 12.5 / 1000;
+		if (this.mode === "sandbox") return (12.5 * this.people) / 1000;
 		return Math.min(1, (this.w.size / HALF) ** 2);
 	}
 
@@ -65,6 +73,17 @@ export class Rules {
 			for (const t of w.tanks)
 				if (!t.dead && !t.npc && t.level < MAX_LEVEL) w.giveXp(t, this.passive);
 		if (this.mode === "shuffle") this.stepShuffle();
+		if (this.grow) this.stepSandbox();
+	}
+
+	/** Sandbox：人がふえると広がり、へると少しずつ狭まる */
+	private stepSandbox(): void {
+		const w = this.w;
+		let n = 0;
+		for (const t of w.tanks) if (!t.npc && (!t.dead || t === w.player)) n++;
+		this.people = Math.max(1, n);
+		const d = sandboxSize(this.people) - w.size;
+		w.size += Math.max(-2, Math.min(4, d));
 	}
 
 	/** 動いたあと：狭い戦場（Sandbox）の外の図形は消える */

@@ -53,6 +53,7 @@ const seeded = (seed: number): void => {
 /** 1試合。a が勝てば 1、b が勝てば 0、引き分け・時間切れは 0.5 */
 export const round = (a: Side, b: Side, limit = 60 * 60): number => {
 	const w = new World("sandbox");
+	w.rules.grow = false;
 	w.size = 1400;
 	const make = (s: Side, x: number): Tank => {
 		const t = new Tank(s.name, "#888", !s.script);
