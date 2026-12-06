@@ -356,7 +356,7 @@ const rushKey = (h: string) => {
 };
 /**
  * まだ来ていないレジェンドを1人入れる。Sandbox の K でいきなり Lv45 にして、
- * いちばん点の高い記録の戦車と、Sandbox の振り方（bot.ts の build）で来る
+ * いちばん点の高い記録の戦車へ進化し、Sandbox の振り方（bot.ts の build）で振る
  */
 const addLegend = () => {
 	const here = new Set(world.tanks.filter((t) => !t.dead).map((t) => t.name));
@@ -367,10 +367,8 @@ const addLegend = () => {
 		(a, b) => b[2] - a[2],
 	)[0];
 	const t = addBot(false, name, 45);
+	// 人と同じく、入ってから1段ずつ進化してその戦車になる
 	presetTank.set(t, best[0]);
-	// 進化をひとつずつ待たずに、入ったときからその戦車
-	t.setDef(best[0]);
-	t.hp = t.maxHp;
 	skills.set(t, 2);
 	t.cheat = true;
 	hud.notice(`${t.name} has joined`, "kill");
