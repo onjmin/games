@@ -7,6 +7,7 @@ import {
 	botThink,
 	brainOf,
 	masterTune,
+	playTest,
 	presetBuild,
 	presetStyle,
 	presetTank,
@@ -38,6 +39,9 @@ const tankId = rec?.[0] ?? "overlord";
 const n = +(nArg ?? 200);
 const limit = +(secArg ?? 40) * 60;
 
+// STYLE・LDIST でレジェンドの戦い方と間合いを試せる
+if (process.env.STYLE) playTest.style = process.env.STYLE as never;
+if (process.env.LDIST) playTest.dist = +process.env.LDIST;
 const TRACE = !!process.env.TRACE;
 const ONLY = process.env.ONLY ?? "";
 const EVERY = +(process.env.EVERY ?? 15);

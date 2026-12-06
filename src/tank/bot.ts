@@ -1084,7 +1084,8 @@ const LEGEND_PLAY: Record<string, Partial<Master>> = {
 	triplet: { tune: BOLD_GUN },
 	sprayer: { tune: BOLD_GUN },
 	twin: { tune: BOLD_GUN },
-	skimmer: { tune: BOLD_GUN },
+	// Skimmer だけは体力に振ったほうが落ちにくい（ほかの弾の戦車は弾の速さと足を削ると点が下がった）
+	skimmer: { tune: BOLD_GUN, build: [0, 5, 0, 7, 7, 7, 7, 0] },
 	penta: { tune: BOLD_GUN },
 	auto5: { tune: BOLD_GUN },
 	tripletwin: { tune: BOLD_GUN },
