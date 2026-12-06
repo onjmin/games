@@ -135,6 +135,8 @@ export const run = (name: string, minutes: number, mode: Mode): Result => {
 	if (process.env.STYLE) playTest.style = process.env.STYLE as never;
 	if (process.env.DIST) playTest.dist = +process.env.DIST;
 	if (process.env.HOLD) playTest.hold = process.env.HOLD.split(",");
+	// CHEAT=1 で、狙いと反応を機械の速さにする（人の手の遅さをなくしたらどこまで伸びるか）
+	if (process.env.CHEAT) playTest.cheat = true;
 	join(me);
 	// T_数字の名前（環境変数。例：T_fear=1.2）でレジェンドの数字（bot.ts の TUNE）を試せる
 	const tune = { ...masterTune(me.name, tank) };
