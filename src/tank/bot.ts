@@ -719,6 +719,14 @@ export const TUNE = {
 	swarmSee: 850,
 	/** 入り乱れる戦場：ドローン使いの、大砲への間合い */
 	crowdCannon: 820,
+	/** 入り乱れる戦場：弾の戦車が、この距離より内へ突っこんでくる戦車を先に撃つ（0で撃たない） */
+	rush: 650,
+	/** 突っこんでくると見なす、近づく速さ（1フレームあたり） */
+	rushV: 3,
+	/** 入り乱れる戦場：弾の戦車の、ドローン使いへの間合い（弾が届く範囲で。0でいつもの間合い） */
+	farSwarm: 0,
+	/** 入り乱れる戦場：弾の戦車が、ドローン使いと Skimmer を手ごわく見る倍率 */
+	swarmFear: 1,
 };
 export type Tune = typeof TUNE;
 /** CPUごとに数字を変えるとき（tank-train） */
@@ -913,6 +921,17 @@ const BOLD_DRONE: Partial<Tune> = {
 	even: 9,
 	crowdGun: 500,
 };
+/**
+ * 弾の戦車のレジェンド：体力8割以上なら、育ちきった元気な相手にも自分から挑み、少し格上からも逃げない。
+ * 1対1なら Lv45 のCPUの5〜8割を40秒で倒し、落ちるのは数％（scripts/tank-lab.ts）。
+ * 逃げても足は同じで背中を撃たれるだけなので、挑まないほうがよく落ちていた（LEGEND.md）
+ */
+const BOLD_GUN: Partial<Tune> = {
+	bold: 0.8,
+	fear: 1.6,
+	fearTop: 1.6,
+	even: 9,
+};
 interface Master {
 	style: Style;
 	path: string[];
@@ -1061,6 +1080,24 @@ const LEGEND_PLAY: Record<string, Partial<Master>> = {
 		crowdBuild: [0, 2, 3, 7, 7, 7, 0, 7],
 		tune: BOLD_DRONE,
 	},
+	// 挑む設定（BOLD_GUN）で、FFA の平均が2割以上のびた戦車（LEGEND.md）
+	triplet: { tune: BOLD_GUN },
+	sprayer: { tune: BOLD_GUN },
+	twin: { tune: BOLD_GUN },
+	skimmer: { tune: BOLD_GUN },
+	penta: { tune: BOLD_GUN },
+	auto5: { tune: BOLD_GUN },
+	tripletwin: { tune: BOLD_GUN },
+	gunnertrapper: { tune: BOLD_GUN },
+	twinflank: { tune: BOLD_GUN },
+	stream: { tune: BOLD_GUN },
+	autogunner: { tune: BOLD_GUN },
+	stalker: { tune: BOLD_GUN },
+	machine: { tune: BOLD_GUN },
+	quad: { tune: BOLD_GUN },
+	battleship: { tune: BOLD_GUN },
+	basic: { tune: BOLD_GUN },
+	sniper: { tune: BOLD_GUN },
 	// 読み撃ち（seer）や大砲の型（cannon）より、ふつうの撃ち合いのほうが点も生き残る長さも上だった
 	assassin: { style: "normal" },
 	destroyer: { style: "normal" },
@@ -1885,6 +1922,19 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 					!!e.def.drones &&
 					t.def.barrels.some((b) => b.kind === "minion");
 				if (factory && br.style === "overlord") pref = br.tune.facPref;
+				// レジェンドの弾の戦車：ドローン使いと Skimmer には寄らず、弾の届くぎりぎりから撃つ
+				// （いつもの間合いまで寄ると、群れや回る弾を一度に浴びて半分以上削られる）
+				if (
+					br.legend &&
+					w.mode !== "sandbox" &&
+					br.tune.farSwarm > 0 &&
+					!t.def.drones &&
+					!big &&
+					(kindOf(e) === "drone" ||
+						kindOf(e) === "factory" ||
+						e.def.id === "skimmer")
+				)
+					pref = Math.max(pref, Math.min(br.tune.farSwarm, range(t) * 0.92));
 				const radial = clamp((d - pref) / 160, -1, 1);
 				mx = ux * radial - uy * br.strafe * P.strafe;
 				my = uy * radial + ux * br.strafe * P.strafe;
@@ -2295,6 +2345,35 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 			const T = t.def.drones ? 0 : cd / mainSpeed(t);
 			const err = aim(t, br, c.x + c.vx * T, c.y + c.vy * T);
 			fire = !!t.def.drones || err < 0.3;
+		}
+	}
+	// レジェンドの弾の戦車：突っこんでくる戦車は、逃げている途中でも先に撃って止める。
+	// 低いレベルでも体当たりに振った戦車は足が倍ほど速く、当たれば1秒で落とされる
+	if (
+		br.legend &&
+		w.mode !== "sandbox" &&
+		br.tune.rush > 0 &&
+		!ram &&
+		!t.def.drones &&
+		!t.def.noGun
+	) {
+		let rush: Tank | null = null;
+		let rd = br.tune.rush;
+		for (const o of w.tanks) {
+			if (o === t || o.dead || allied(t, o) || o.shield > 0 || o.npc) continue;
+			const d = Math.hypot(o.x - t.x, o.y - t.y) || 1;
+			if (d >= rd || !onScreen(t, o.x, o.y)) continue;
+			const closing =
+				((o.vx - t.vx) * (t.x - o.x) + (o.vy - t.vy) * (t.y - o.y)) / d;
+			if (d > 260 && closing < br.tune.rushV) continue;
+			rd = d;
+			rush = o;
+		}
+		if (rush && !(br.mode === "fight" && rush === e)) {
+			[br.aimA, br.aimV, br.aimR] = aim0;
+			const T = rd / mainSpeed(t);
+			const err = aim(t, br, rush.x + rush.vx * T, rush.y + rush.vy * T);
+			fire = err < 0.4;
 		}
 	}
 	// 図形集めの間は、敵のドローンの群れから離れる
@@ -3035,7 +3114,15 @@ const perceive = (t: Tank, w: World, br: Brain, view: number): void => {
 			? Math.min(fear, br.tune.fearTop)
 			: fear;
 	const meB = bite(t);
-	const foe = (e: Tank) => bite(e) * (brawl ? match(t, e) : 1);
+	// 弾の戦車のレジェンドは、ドローン使いと Skimmer を手ごわく見る（1対1でも1〜2割落とされる相手）
+	const gun = brawl && !t.def.drones && br.plan.dist !== 0;
+	const foe = (e: Tank) =>
+		bite(e) *
+		(brawl ? match(t, e) : 1) *
+		(gun &&
+		(kindOf(e) === "drone" || kindOf(e) === "factory" || e.def.id === "skimmer")
+			? br.tune.swarmFear
+			: 1);
 	const outclassed =
 		brawl &&
 		vis.some(

@@ -8,6 +8,7 @@ import {
 	brainOf,
 	masterTune,
 	presetBuild,
+	presetStyle,
 	presetTank,
 	presetTune,
 	RECORDS,
@@ -46,6 +47,8 @@ const DIST = +(process.env.DIST ?? 1300);
 const HP = +(process.env.HP ?? 1);
 const OPS = +(process.env.OPS ?? 1);
 const OPLV = +(process.env.OPLV ?? 45);
+/** 相手の型（OPSTYLE=tackler・rammer。省くといつもの割合） */
+const OPSTYLE = process.env.OPSTYLE ?? "";
 /** 相手の腕前（0〜2） */
 const SK = +(process.env.SK ?? 2) as 0 | 1 | 2;
 
@@ -58,7 +61,7 @@ interface R {
 	lost: number;
 }
 
-const one = (seed: number): R => {
+const one = (seed: number): R | null => {
 	seeded(seed);
 	const w = new World("ffa");
 	const me = new Tank(name, "#888", true);
@@ -70,7 +73,10 @@ const one = (seed: number): R => {
 	}
 	presetTune.set(me, tune);
 	if (process.env.BUILD)
-		presetBuild.set(me, [...process.env.BUILD].map(Number));
+		presetBuild.set(
+			me,
+			[...process.env.BUILD].map((c) => Number.parseInt(c, 36)),
+		);
 	me.addScore(scoreFor(45));
 	w.spawnTank(me);
 	const a = Math.random() * Math.PI * 2;
@@ -85,6 +91,7 @@ const one = (seed: number): R => {
 	const ops: Tank[] = [];
 	for (let i = 0; i < OPS; i++) {
 		const o = new Tank(`cpu${seed}_${i}`, "#f66", true);
+		if (OPSTYLE) presetStyle.set(o, OPSTYLE as never);
 		o.addScore(scoreFor(OPLV));
 		w.spawnTank(o);
 		const b = Math.random() * Math.PI * 2;
@@ -93,7 +100,24 @@ const one = (seed: number): R => {
 		o.shield = 0;
 		ops.push(o);
 	}
+	// RUSH=24 のとき、Lv24 のタックラーを1体足す（別の相手から逃げる間に突っこまれる形）
+	if (process.env.RUSH) {
+		const o = new Tank(`rush${seed}`, "#f66", true);
+		presetStyle.set(o, "tackler" as never);
+		o.addScore(scoreFor(+process.env.RUSH));
+		w.spawnTank(o);
+		const b = Math.random() * Math.PI * 2;
+		o.x = me.x + Math.cos(b) * (DIST + 300);
+		o.y = me.y + Math.sin(b) * (DIST + 300);
+		o.shield = 0;
+		ops.push(o);
+	}
 	const op = ops[0];
+	// OP=overlord のとき、相手がその戦車の回だけ測る
+	if (process.env.OP) {
+		botThink(op, w, SK);
+		if (brainOf(op)?.plan.path.at(-1) !== process.env.OP) return null;
+	}
 	me.hp = me.maxHp * HP;
 	let low = 1;
 	for (let f = 0; f < limit; f++) {
@@ -132,7 +156,10 @@ const one = (seed: number): R => {
 };
 
 const rs: R[] = [];
-for (let i = 0; i < n; i++) rs.push(one(5000 + i * 131));
+for (let i = 0; rs.length < n && i < n * 400; i++) {
+	const r = one(5000 + i * 131);
+	if (r) rs.push(r);
+}
 const show = (label: string, a: R[]): void => {
 	const k = a.filter((r) => r.kill >= 0);
 	const ts = k.map((r) => r.kill).sort((x, y) => x - y);
