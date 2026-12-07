@@ -982,6 +982,7 @@ const draw = () => {
 const duelRound = () => {
 	if (!duel || !duelOpp) return;
 	world = new World("sandbox");
+	world.duel = true;
 	world.ev = events;
 	world.rules.grow = false;
 	world.size = 1400;

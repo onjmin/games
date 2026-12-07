@@ -1747,8 +1747,7 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 					: (presetQuirk.get(t) ?? rollQuirk());
 		const p = persona(L, !!m);
 		tweak(p, q);
-		const build =
-			presetBuild.get(t) ?? (w.mode === "sandbox" ? m?.build : m?.crowdBuild);
+		const build = presetBuild.get(t) ?? (w.duel ? m?.build : m?.crowdBuild);
 		br = new Brain(
 			p,
 			style,
@@ -1900,14 +1899,14 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 									? br.tune.vsDrone
 									: 560
 								: br.sharp
-									? w.mode === "sandbox" || !br.legend
+									? w.duel || !br.legend
 										? br.tune.vsGun
 										: br.tune.crowdGun
 									: 700;
 				// レジェンドのドローン使い：大砲には、よけられる遠さからドローンだけ送る
 				if (
 					br.legend &&
-					w.mode !== "sandbox" &&
+					!w.duel &&
 					br.style === "overlord" &&
 					t.def.drones &&
 					kindOf(e) === "cannon" &&
@@ -1930,7 +1929,7 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 				// （いつもの間合いまで寄ると、群れや回る弾を一度に浴びて半分以上削られる）
 				if (
 					br.legend &&
-					w.mode !== "sandbox" &&
+					!w.duel &&
 					br.tune.farSwarm > 0 &&
 					!t.def.drones &&
 					!big &&
@@ -2043,7 +2042,7 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 					if (
 						sw &&
 						br.legend &&
-						w.mode !== "sandbox" &&
+						!w.duel &&
 						sd < br.tune.shield &&
 						!t.def.barrels.some((b) => b.kind === "minion")
 					) {
@@ -2156,7 +2155,7 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 			}
 		}
 		// レジェンド：逃げ道を先まで試算して選ぶ（チーム戦は陣地へ戻る向きも少し足す）
-		const planned = br.legend && w.mode !== "sandbox" && !w.walls;
+		const planned = br.legend && !w.duel && !w.walls;
 		if (planned) {
 			const [ex, ey] = fleeDir(t, w, br);
 			if (home) {
@@ -2355,7 +2354,7 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 	// 低いレベルでも体当たりに振った戦車は足が倍ほど速く、当たれば1秒で落とされる
 	if (
 		br.legend &&
-		w.mode !== "sandbox" &&
+		!w.duel &&
 		br.tune.rush > 0 &&
 		!ram &&
 		!t.def.drones &&
@@ -2389,7 +2388,7 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 		// レジェンドのドローン使い：自分のドローンを間に入れて受ける
 		if (
 			br.legend &&
-			w.mode !== "sandbox" &&
+			!w.duel &&
 			t.def.drones &&
 			d < br.tune.shield &&
 			!t.def.barrels.some((b) => b.kind === "minion")
@@ -2403,7 +2402,7 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 	// 低いレベルでも体当たりに振った戦車は一度に半分以上削ってくる。Lv45 は足が遅く、振りきれない
 	if (
 		br.legend &&
-		w.mode !== "sandbox" &&
+		!w.duel &&
 		t.def.drones &&
 		br.tune.guard > 0 &&
 		!t.def.barrels.some((b) => b.kind === "minion")
@@ -2441,7 +2440,7 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 	const fleePlan =
 		br.legend &&
 		br.mode === "flee" &&
-		w.mode !== "sandbox" &&
+		!w.duel &&
 		!w.walls &&
 		(br.threats.length > 0 || !!br.swarm);
 	const dk = fleePlan ? 0 : br.sharp ? br.tune.dodgeK : 1.1;
@@ -2462,13 +2461,7 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 
 	// レジェンド：戦っている相手のほかの危ない相手にも、その型の間合いより近づかない。
 	// 寄ってくる相手ほど早めに離れる（ほかの相手を追ううちに、横から来た大砲に一発で半分削られていた）
-	if (
-		br.legend &&
-		!ram &&
-		br.tune.stand > 0 &&
-		w.mode !== "sandbox" &&
-		br.mode !== "flee"
-	)
+	if (br.legend && !ram && br.tune.stand > 0 && !w.duel && br.mode !== "flee")
 		for (const o of w.tanks) {
 			if (o === t || o.dead || allied(t, o) || o.shield > 0) continue;
 			if (o === e && br.mode === "fight") continue;
@@ -2545,7 +2538,7 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 		br.legend &&
 		br.tune.ringIn > 0 &&
 		br.mode !== "flee" &&
-		w.mode !== "sandbox" &&
+		w.rules.nest &&
 		w.mode !== "maze"
 	) {
 		const r = Math.hypot(t.x, t.y) || 1;
@@ -2951,7 +2944,7 @@ const perceive = (t: Tank, w: World, br: Brain, view: number): void => {
 	const hpk = t.hp / t.maxHp;
 	const vis: Tank[] = [];
 	// レジェンドの、入り乱れる戦場での立ち回り（訓練場の1対1では使わない）
-	const brawl = br.legend && w.mode !== "sandbox";
+	const brawl = br.legend && !w.duel;
 	let help = 0;
 	for (const e of w.tanks) {
 		if (e === t || e.dead) continue;

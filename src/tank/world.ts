@@ -696,6 +696,8 @@ export class World {
 	ev: WorldEvents = {};
 	/** 戦場の半分の広さ（Sandbox は狭い） */
 	size = HALF;
+	/** 1対1の訓練場（CPUは乱戦の立ち回りをしない） */
+	duel = false;
 	/** モードごとのきまり */
 	readonly rules: Rules;
 	readonly teams: number;
