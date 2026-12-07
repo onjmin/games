@@ -737,6 +737,8 @@ export const TUNE = {
 	cursor: 0,
 	/** ドローン使い：狙いを手の遅れ・ゆれなしで置くか（1 = 置く） */
 	droneAim: 0,
+	/** レジェンドが見える広さ（人の画面の何倍か） */
+	view: 1.6,
 	intercept: 0,
 	/** ドローンを撃ち落とす間、群れの来る向きから下がる強さ */
 	interceptBack: 2,
@@ -1646,19 +1648,12 @@ const screenHalf = (t: Tank): [number, number] => {
 	const k = (UNIT / 0.55) * t.fov();
 	return [960 * k, 540 * k];
 };
-/**
- * レジェンドが見える広さ（人の画面の何倍か）。うまい人は経験から画面の外の相手の位置も
- * だいたい読めるので、そのぶん広く見せる。クリックできるのは人と同じ画面の中まで
- */
-const LEGEND_VIEW = 1.6;
 /** チーター（ズームハック）が見える広さ（ふつうのCPUの何倍か） */
 const CHEAT_VIEW = 2.2;
 export const onScreen = (t: Tank, x: number, y: number): boolean => {
 	const [hw, hh] = screenHalf(t);
-	return (
-		Math.abs(x - t.x) <= hw * LEGEND_VIEW &&
-		Math.abs(y - t.y) <= hh * LEGEND_VIEW
-	);
+	const v = brains.get(t)?.tune.view ?? TUNE.view;
+	return Math.abs(x - t.x) <= hw * v && Math.abs(y - t.y) <= hh * v;
 };
 
 /** (gx,gy) へ向かう向き。迷路では壁を回りこむ */
