@@ -204,6 +204,11 @@ export const run = (name: string, minutes: number, mode: Mode): Result => {
 		record?.(w, me);
 		refill();
 		if (TRACE && f % 30 === 0) trace(w, me);
+		if (MODES) {
+			const b = brainOf(me);
+			const k = `${b?.mode}${me.hp / me.maxHp < 0.7 ? "(体力7割未満)" : ""}`;
+			modeSum.set(k, (modeSum.get(k) ?? 0) + 1);
+		}
 		if (PROG && f % (PROG * 3600) === 0 && f)
 			console.log(
 				`  ${f / 3600}分 ${km(me.score)} 倒した${me.kills} hp${Math.round((100 * me.hp) / me.maxHp)}% 戦車${w.tanks.length} 弾${w.shots.length} 図形${w.shapes.length}`,
@@ -303,6 +308,9 @@ export const run = (name: string, minutes: number, mode: Mode): Result => {
 
 /** 打ち切るスコア（GOAL。省くと 5m） */
 const GOAL = +(process.env.GOAL ?? 5e6);
+/** MODES=1 のとき、集める・戦う・逃げるに使った時間の割合を出す */
+const MODES = !!process.env.MODES;
+const modeSum = new Map<string, number>();
 /** DMG=1 のとき、レジェンドが何から削られたかをまとめて出す（最大体力を1として） */
 const DMG = !!process.env.DMG;
 const hurtSum = new Map<string, number>();
@@ -351,6 +359,15 @@ for (const name of names) {
 	const min = rs.reduce((a, r) => a + r.min, 0) / n;
 	console.log(
 		`${name} 平均 ${km(avg)} ${min.toFixed(1)}分 最高 ${km(Math.max(...rs.map((r) => r.score)))} 届いた ${rs.filter((r) => r.why === "goal").length}/${n}`,
+	);
+}
+if (MODES) {
+	const sum = [...modeSum.values()].reduce((a, v) => a + v, 0);
+	console.log(
+		`MODES ${[...modeSum]
+			.sort((a, b) => b[1] - a[1])
+			.map(([k, v]) => `${k} ${Math.round((100 * v) / sum)}%`)
+			.join(" ")}`,
 	);
 }
 if (DMG) {
