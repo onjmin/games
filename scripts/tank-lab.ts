@@ -94,7 +94,23 @@ const one = (seed: number): R | null => {
 	}
 	const ops: Tank[] = [];
 	for (let i = 0; i < OPS; i++) {
-		const o = new Tank(`cpu${seed}_${i}`, "#f66", true);
+		// OPLEGEND=overlord のとき、相手もレジェンド（その戦車の記録を持つ人）にする
+		const ol = process.env.OPLEGEND;
+		const o = new Tank(
+			ol ? (RECORDS.find((r) => r[0] === ol)?.[1] ?? "") : `cpu${seed}_${i}`,
+			"#f66",
+			true,
+		);
+		if (ol) {
+			presetTank.set(o, ol);
+			// OPT_数字の名前 で、相手のレジェンドの数字を変える（例：OPT_fear=3 で必ず挑ませる）
+			const ot = { ...masterTune(o.name, ol) };
+			for (const k of Object.keys(ot) as (keyof typeof TUNE)[]) {
+				const v = process.env[`OPT_${k}`];
+				if (v !== undefined) ot[k] = +v;
+			}
+			presetTune.set(o, ot);
+		}
 		if (OPSTYLE) presetStyle.set(o, OPSTYLE as never);
 		o.addScore(scoreFor(OPLV));
 		w.spawnTank(o);
@@ -102,6 +118,32 @@ const one = (seed: number): R | null => {
 		o.x = me.x + Math.cos(b) * DIST;
 		o.y = me.y + Math.sin(b) * DIST;
 		o.shield = 0;
+		ops.push(o);
+	}
+	// SWARM=1 のとき、必ず挑んでくるレジェンドの Overlord を1体足す（ほかと戦う横から群れが来る形）
+	if (process.env.SWARM) {
+		const name = RECORDS.find((r) => r[0] === "overlord")?.[1] ?? "";
+		const o = new Tank(name, "#f66", true);
+		presetTank.set(o, "overlord");
+		presetTune.set(o, {
+			...masterTune(name, "overlord"),
+			duel: 0,
+			bold: 0.3,
+			even: 9,
+			fear: 4,
+			fearTop: 4,
+			crowdGun: 900,
+		});
+		o.addScore(scoreFor(45));
+		w.spawnTank(o);
+		const b = Math.random() * Math.PI * 2;
+		o.x = me.x + Math.cos(b) * (DIST + 200);
+		o.y = me.y + Math.sin(b) * (DIST + 200);
+		o.shield = 0;
+		for (let f = 0; f < 600; f++) {
+			botThink(o, w, 2);
+			if (f % 2) w.step();
+		}
 		ops.push(o);
 	}
 	// RUSH=24 のとき、Lv24 のタックラーを1体足す（別の相手から逃げる間に突っこまれる形）
@@ -147,8 +189,18 @@ const one = (seed: number): R | null => {
 					far = Math.max(far, Math.hypot(s.x - cx / dn, s.y - cy / dn));
 			const br = brainOf(me);
 			const ob = brainOf(op);
+			// 敵のドローン：500以内の数・いちばん近い距離、自分が撃っているか・砲の向き
+			let en = 0;
+			let ed = 9999;
+			for (const q of w.shots)
+				if (q.owner !== me && q.droneLike && !q.dead) {
+					const d = Math.hypot(q.x - me.x, q.y - me.y);
+					if (d < 500) en++;
+					ed = Math.min(ed, d);
+				}
+			const sw = ops[ops.length - 1];
 			console.log(
-				`${(f / 60).toFixed(2)}s ${op.defId} 距離${Math.round(Math.hypot(op.x - me.x, op.y - me.y))} 自分hp${Math.round((100 * me.hp) / me.maxHp)} 相手hp${Math.round((100 * op.hp) / op.maxHp)} ${br?.mode} 球${dn} 群れ→相手${dn ? Math.round(Math.hypot(cx / dn - op.x, cy / dn - op.y)) : "-"} 広がり${Math.round(far)} 群れ→自分${dn ? Math.round(Math.hypot(cx / dn - me.x, cy / dn - me.y)) : "-"} 突${br?.diveT} 狙い→相手${Math.round(Math.hypot(me.aimX - op.x, me.aimY - op.y))} 相手${ob?.mode} 相手の砲のずれ${Math.abs(Math.atan2(Math.sin(op.angle - Math.atan2(me.y - op.y, me.x - op.x)), Math.cos(op.angle - Math.atan2(me.y - op.y, me.x - op.x)))).toFixed(1)}`,
+				`敵球${en} 最寄${Math.round(ed)} 撃${me.firing ? 1 : 0} 砲${me.angle.toFixed(2)} 群れ主[距離${Math.round(Math.hypot(sw.x - me.x, sw.y - me.y))} 向き${Math.atan2(sw.y - me.y, sw.x - me.x).toFixed(2)} hp${Math.round((100 * sw.hp) / sw.maxHp)}] 動(${me.moveX.toFixed(1)},${me.moveY.toFixed(1)}) ${(f / 60).toFixed(2)}s ${op.defId} 距離${Math.round(Math.hypot(op.x - me.x, op.y - me.y))} 自分hp${Math.round((100 * me.hp) / me.maxHp)} 相手hp${Math.round((100 * op.hp) / op.maxHp)} ${br?.mode} 球${dn} 群れ→相手${dn ? Math.round(Math.hypot(cx / dn - op.x, cy / dn - op.y)) : "-"} 広がり${Math.round(far)} 群れ→自分${dn ? Math.round(Math.hypot(cx / dn - me.x, cy / dn - me.y)) : "-"} 突${br?.diveT} 狙い→相手${Math.round(Math.hypot(me.aimX - op.x, me.aimY - op.y))} 相手${ob?.mode} 相手の砲のずれ${Math.abs(Math.atan2(Math.sin(op.angle - Math.atan2(me.y - op.y, me.x - op.x)), Math.cos(op.angle - Math.atan2(me.y - op.y, me.x - op.x)))).toFixed(1)}`,
 			);
 		}
 		low = Math.min(low, me.hp / me.maxHp);

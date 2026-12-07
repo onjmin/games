@@ -728,6 +728,18 @@ export const TUNE = {
 	farSwarm: 0,
 	/** 入り乱れる戦場：弾の戦車が、ドローン使いと Skimmer を手ごわく見る倍率 */
 	swarmFear: 1,
+	/** 弾の戦車：この時間（フレーム）のうちに当たる敵のドローンを撃ち落とす（0で撃たない） */
+	/** ドローン使い：戦っているあいだも、追ってくる突撃三角へドローンを戻すか（0 = 戻さない） */
+	crashFight: 0,
+	/** ドローン使い：相手が弱っていれば、そろうのを待たずにこの数から突っこむ（0 = 待つ） */
+	weakDive: 0,
+	/** 狙いを画面の中までに切るか（0 = 切らない。画面の外の相手にもドローンを届かせる） */
+	cursor: 0,
+	/** ドローン使い：狙いを手の遅れ・ゆれなしで置くか（1 = 置く） */
+	droneAim: 0,
+	intercept: 0,
+	/** ドローンを撃ち落とす間、群れの来る向きから下がる強さ */
+	interceptBack: 2,
 	/** 入り乱れる戦場：1対1の実測（matchup.ts）で、獲物には自分から挑み、危ない相手は避ける（0で使わない） */
 	duel: 1,
 };
@@ -1582,8 +1594,9 @@ const aim = (t: Tank, br: Brain, x: number, y: number): number => {
 		P.wobble *
 		(Math.sin(br.clock * 0.031 + br.ph[0]) * 0.65 +
 			Math.sin(br.clock * 0.083 + br.ph[1]) * 0.35);
-	const want = Math.atan2(y - t.y, x - t.x) + wob;
-	if (br.cheat) {
+	const exact = br.legend && !!t.def.drones && br.tune.droneAim > 0;
+	const want = Math.atan2(y - t.y, x - t.x) + (exact ? 0 : wob);
+	if (br.cheat || exact) {
 		// エイムボット：砲身が一瞬で相手に向く
 		br.aimV = 0;
 		br.aimA = want;
@@ -1593,11 +1606,11 @@ const aim = (t: Tank, br: Brain, x: number, y: number): number => {
 		br.aimV = clamp(br.aimV, -P.turn, P.turn);
 	}
 	br.aimA = wrap(br.aimA + br.aimV);
-	br.aimR += (Math.hypot(x - t.x, y - t.y) - br.aimR) * 0.2;
+	br.aimR += (Math.hypot(x - t.x, y - t.y) - br.aimR) * (exact ? 1 : 0.2);
 	t.aimX = t.x + Math.cos(br.aimA) * br.aimR;
 	t.aimY = t.y + Math.sin(br.aimA) * br.aimR;
-	// レジェンドのカーソルは人と同じく画面の中まで
-	if (br.legend) {
+	// カーソルを画面の中までに切ると、遠い相手へ送ったドローンが手前で止まる（LEGEND.md）
+	if (br.legend && br.tune.cursor > 0) {
 		const [hw, hh] = screenHalf(t);
 		t.aimX = t.x + clamp(t.aimX - t.x, -hw, hw);
 		t.aimY = t.y + clamp(t.aimY - t.y, -hh, hh);
@@ -2343,6 +2356,14 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 					c = b;
 				}
 			}
+		if (
+			c &&
+			t.def.drones &&
+			br.tune.crashFight === 0 &&
+			br.mode === "fight" &&
+			!w.duel
+		)
+			c = null;
 		if (c && (t.def.drones || (shooter && (!big || cd < 140)))) {
 			[br.aimA, br.aimV, br.aimR] = aim0;
 			const T = t.def.drones ? 0 : cd / mainSpeed(t);
@@ -2377,6 +2398,59 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 			const T = rd / mainSpeed(t);
 			const err = aim(t, br, rush.x + rush.vx * T, rush.y + rush.vy * T);
 			fire = err < 0.4;
+		}
+	}
+	// レジェンドの弾の戦車：自分へ向かってくる敵のドローンを、当たる順に撃ち落とす。
+	// 弾は1発でドローン1体を消せるが、体当たりに振っていない戦車はドローン2体で落ちる。
+	// どれがいつ当たるかは速さと向きから毎フレーム計算できる（人の目では追いきれない）
+	if (
+		br.legend &&
+		!w.duel &&
+		br.tune.intercept > 0 &&
+		!ram &&
+		!t.def.drones &&
+		!t.def.noGun
+	) {
+		let tgt: Shot | null = null;
+		let bt = br.tune.intercept;
+		let td = 0;
+		let tc = 0;
+		let sx = 0;
+		let sy = 0;
+		for (const b of w.near(t.x, t.y, 950)) {
+			if (!(b instanceof Shot) || b.dead || !b.droneLike || friendly(t, b))
+				continue;
+			const dx = b.x - t.x;
+			const dy = b.y - t.y;
+			const d = Math.hypot(dx, dy) || 1;
+			const cl = -((b.vx - t.vx) * dx + (b.vy - t.vy) * dy) / d;
+			if (cl <= 0.5) continue;
+			const tt = Math.max(0, d - t.r - b.r) / cl;
+			if (tt >= br.tune.intercept) continue;
+			sx += dx / d;
+			sy += dy / d;
+			if (tt < bt) {
+				bt = tt;
+				tgt = b;
+				td = d;
+				tc = cl;
+			}
+		}
+		if (tgt) {
+			[br.aimA, br.aimV, br.aimR] = aim0;
+			// 弾とドローンが向かい合って縮まる時間のぶん、ドローンの進む先を狙う
+			const T = td / (mainSpeed(t) + tc);
+			const err = aim(
+				t,
+				br,
+				tgt.x + (tgt.vx - t.vx) * T,
+				tgt.y + (tgt.vy - t.vy) * T,
+			);
+			fire = err < 0.3;
+			// 群れの来る向きから下がって、撃ち落とす間をかせぐ
+			const sl = Math.hypot(sx, sy) || 1;
+			mx -= (sx / sl) * br.tune.interceptBack;
+			my -= (sy / sl) * br.tune.interceptBack;
 		}
 	}
 	// 図形集めの間は、敵のドローンの群れから離れる
@@ -3977,7 +4051,10 @@ const strike = (
 		return true;
 	}
 	br.flankSide = 0;
-	if (n >= t.maxDrones() - 1) {
+	if (
+		n >= t.maxDrones() - 1 ||
+		(br.tune.weakDive > 0 && n >= br.tune.weakDive && e.hp / e.maxHp < 0.3)
+	) {
 		br.diveT = br.tune.dive;
 		aim(t, br, at.x, at.y);
 		return true;
