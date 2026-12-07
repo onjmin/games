@@ -333,7 +333,7 @@ const line = (w: World, me: Tank): string => {
 		.sort((a, b) => a.d - b.d)
 		.slice(0, 3)
 		.map(({ o, d }) => `${o.defId}${o.level}@${Math.round(d)}`);
-	return `${(w.frame / 60).toFixed(1)}s (${Math.round(me.x)},${Math.round(me.y)}) Lv${me.level} ${me.defId} hp${Math.round((100 * me.hp) / me.maxHp)}% ${br?.mode} ${e ? `${e.defId}${e.level}` : "-"} 脅威${br?.threats.length} 行き先(${Math.round(br?.wander.x ?? 0)},${Math.round(br?.wander.y ?? 0)},${br?.wander.t}) 錨${br?.anchor ? `${Math.round(br.anchor.x)},${Math.round(br.anchor.y)}` : "-"} ${br?.quirk} ${br?.hunting ? "探" : ""} 近く ${foes.join(" ")} 撃たれ ${me.lastBy ? `${me.lastBy.defId}${me.lastBy.level}@${Math.round(Math.hypot(me.lastBy.x - me.x, me.lastBy.y - me.y))}` : "-"}`;
+	return `${(w.frame / 60).toFixed(1)}s (${Math.round(me.x)},${Math.round(me.y)}) Lv${me.level} ${me.defId} hp${Math.round((100 * me.hp) / me.maxHp)}% ${br?.mode} ${e ? `${e.defId}${e.level}` : "-"} 相手[${e ? `hp${Math.round((100 * e.hp) / e.maxHp)} 距離${Math.round(Math.hypot(e.x - me.x, e.y - me.y))} ${e.dead ? "倒れた" : (brainOf(e)?.mode ?? "")}` : ""}] 球${w.shots.filter((q) => q.owner === me && q.droneLike && !q.dead).length} 脅威${br?.threats.length} 行き先(${Math.round(br?.wander.x ?? 0)},${Math.round(br?.wander.y ?? 0)},${br?.wander.t}) 錨${br?.anchor ? `${Math.round(br.anchor.x)},${Math.round(br.anchor.y)}` : "-"} ${br?.quirk} ${br?.hunting ? "探" : ""} 近く ${foes.join(" ")} 撃たれ ${me.lastBy ? `${me.lastBy.defId}${me.lastBy.level}@${Math.round(Math.hypot(me.lastBy.x - me.x, me.lastBy.y - me.y))}` : "-"}`;
 };
 
 const [arg, nArg, mArg, modeArg] = process.argv.slice(2);
