@@ -741,6 +741,8 @@ export const TUNE = {
 	view: 1.6,
 	/** ドローン使い：逃げながらドローンを追ってくる相手へ送る（手元のドローンがこの数以上のとき。0で盾にする） */
 	fleeStrike: 6,
+	/** 逃げ道の試算で、弾に当たる損の重み（体力の割合にかける） */
+	fleeShot: 100,
 	intercept: 0,
 	/** ドローンを撃ち落とす間、群れの来る向きから下がる強さ */
 	interceptBack: 2,
@@ -2871,7 +2873,7 @@ const fleeDir = (t: Tank, w: World, br: Brain): [number, number] => {
 		const dx = Math.cos(a);
 		const dy = Math.sin(a);
 		let c = shots.length
-			? (shotCost(t, shots, dx, dy, 66, S) / t.maxHp) * 10
+			? (shotCost(t, shots, dx, dy, 66, S) / t.maxHp) * br.tune.fleeShot
 			: 0;
 		for (const T of [45, 90, 150]) {
 			const x = clamp(t.x + dx * sp * T, -S, S);
