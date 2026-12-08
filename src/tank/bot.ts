@@ -739,6 +739,8 @@ export const TUNE = {
 	droneAim: 0,
 	/** レジェンドが見える広さ（人の画面の何倍か） */
 	view: 1.6,
+	/** ドローン使い：逃げながらドローンを追ってくる相手へ送る（手元のドローンがこの数以上のとき。0で盾にする） */
+	fleeStrike: 6,
 	intercept: 0,
 	/** ドローンを撃ち落とす間、群れの来る向きから下がる強さ */
 	interceptBack: 2,
@@ -2211,6 +2213,26 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 			aim(t, br, t.x + mx * 300, t.y + my * 300);
 		} else if (prey) {
 			aim(t, br, prey.x + prey.vx * 10, prey.y + prey.vy * 10);
+			fire = true;
+		} else if (
+			planned &&
+			t.def.drones &&
+			br.tune.fleeStrike > 0 &&
+			t.drones >= br.tune.fleeStrike &&
+			!sw &&
+			"level" in o &&
+			!rammy(o) &&
+			Math.hypot(o.x - t.x, o.y - t.y) < 1500
+		) {
+			// 体は逃げながら、ドローンは追ってくる相手へ送る（体とカーソルは別べつに動かせる）
+			const q =
+				t.lastBy &&
+				!t.lastBy.dead &&
+				!rammy(t.lastBy) &&
+				Math.hypot(t.lastBy.x - t.x, t.lastBy.y - t.y) < 1500
+					? t.lastBy
+					: o;
+			aim(t, br, q.x + q.vx * 10, q.y + q.vy * 10);
 			fire = true;
 		} else if (t.def.drones) {
 			// ドローンを自分と相手の間に集めて盾にする
