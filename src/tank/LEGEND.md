@@ -724,3 +724,37 @@ Lv17 の Twin に追われて落ちた Overlord もいた。逃げるときド�
 
 逃げ道を選ぶときの、弾に当たる損の重み（`fleeShot`）も上げた。自分だけ変えて20分・16回ずつ、6戦車の合計（平均・落ちた数）:
 10（前）2.30m・54、30 で 2.39m・48、100 で 2.59m・42。factory が 224k → 443k、triplet が 505k → 601k。100 にした。
+
+### 全48戦車を落ちるまで・8回ずつ（2026-12-09）
+
+最高が原作の記録を超えた戦車は 16 → 27。
+
+届いていない21戦車（最高 / 記録、落ちるまで、1分の点）:
+
+| 戦車 | 最高 / 記録 | 落ちるまで | 1分の点 |
+| --- | --- | --- | --- |
+| hybrid | 349k / 3.08m | 15.9分 | 11.1k |
+| fighter | 553k / 3.91m | 22.5分 | 8.9k |
+| annihilator | 422k / 2.62m | 12.7分 | 15.5k |
+| rocketeer | 369k / 1.83m | 8.0分 | 15.9k |
+| booster | 763k / 3.40m | 17.8分 | 9.5k |
+| necro | 452k / 1.78m | 7.1分 | 13.1k |
+| penta | 836k / 2.91m | 15.2分 | 26.9k |
+| destroyer | 517k / 1.45m | 8.0分 | 26.0k |
+| stalker | 471k / 1.03m | 6.0分 | 30.6k |
+| sniper | 947k / 1.99m | 14.1分 | 30.4k |
+| overlord | 2.08m / 4.30m | 37.1分 | 25.4k |
+| auto3 | 515k / 1.06m | 7.2分 | 23.6k |
+| triangle | 1.06m / 2.15m | 65.3分 | 7.7k |
+| ranger | 736k / 1.48m | 11.5分 | 22.5k |
+| spread | 1.81m / 3.46m | 28.9分 | 24.7k |
+| sprayer | 2.09m / 3.94m | 30.0分 | 32.9k |
+| factory | 1.75m / 3.26m | 27.0分 | 27.5k |
+| manager | 1.44m / 2.26m | 29.2分 | 18.1k |
+| overseer | 1.21m / 1.84m | 24.7分 | 18.5k |
+| triple | 1.14m / 1.39m | 16.5分 | 27.2k |
+| predator | 2.17m / 2.25m | 24.6分 | 36.7k |
+
+超えた27戦車：battleship、assassin、autosmasher、smasher、auto5、tritrapper、twin、gunner、autotrapper、megatrapper、
+gunnertrapper、autogunner、landmine、trapper、skimmer、triplet、hunter、tripletwin、twinflank、overtrapper、basic、
+flank、machine、octo、quad、spiker、stream。
