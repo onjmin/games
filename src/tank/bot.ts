@@ -1123,6 +1123,25 @@ const LEGEND_PLAY: Record<string, Partial<Master>> = {
 	basic: { tune: BOLD_GUN },
 	sniper: { tune: BOLD_GUN },
 	// 読み撃ち（seer）や大砲の型（cannon）より、ふつうの撃ち合いのほうが点も生き残る長さも上だった
+	// 推進砲の3戦車は、体当たりより弾に振って撃ち合うほうが点が3倍速い（LEGEND.md）
+	triangle: {
+		dist: 600,
+		build: [0, 2, 3, 7, 7, 7, 7, 0],
+		crowdBuild: [0, 2, 3, 7, 7, 7, 7, 0],
+		tune: BOLD_GUN,
+	},
+	booster: {
+		dist: 600,
+		build: [0, 2, 3, 7, 7, 7, 7, 0],
+		crowdBuild: [0, 2, 3, 7, 7, 7, 7, 0],
+		tune: BOLD_GUN,
+	},
+	fighter: {
+		dist: 600,
+		build: [0, 2, 3, 7, 7, 7, 7, 0],
+		crowdBuild: [0, 2, 3, 7, 7, 7, 7, 0],
+		tune: BOLD_GUN,
+	},
 	assassin: { style: "normal" },
 	// 大砲とレンジャーは、格上から離れはじめる距離を広げると落ちにくい（LEGEND.md）
 	destroyer: { style: "normal", tune: { shy: 1400 } },
