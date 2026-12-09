@@ -758,3 +758,21 @@ Lv17 の Twin に追われて落ちた Overlord もいた。逃げるときド�
 超えた27戦車：battleship、assassin、autosmasher、smasher、auto5、tritrapper、twin、gunner、autotrapper、megatrapper、
 gunnertrapper、autogunner、landmine、trapper、skimmer、triplet、hunter、tripletwin、twinflank、overtrapper、basic、
 flank、machine、octo、quad、spiker、stream。
+
+### 格上から離れはじめる距離（`shy`）
+
+落ちるのが早い戦車は、体力が満タンでも連射の戦車に600前後まで寄られてから逃げて、数秒で落ちていた。
+離れはじめる距離を 1000 から広げた（自分だけ・20分・16回ずつ、平均・落ちた数）:
+
+| 戦車 | 1000 | 1400 | 1800 |
+| --- | --- | --- | --- |
+| rocketeer | 164k・13 | 192k・7 | 146k・15 |
+| destroyer | 258k・13 | 273k・10 | 275k・12 |
+| annihilator | 162k・13 | 216k・10 | 242k・5 |
+| ranger | 327k・12 | 392k・9 | 319k・9 |
+| stalker | 360k・9 | 371k・9 | 300k・14 |
+| auto3 | 262k・9 | 260k・12 | 237k・10 |
+| sniper | 420k・10 | 399k・10 | 414k・8 |
+| penta | 267k・12 | 224k・14 | 300k・11 |
+
+大砲3戦車と ranger だけ 1400 にした。ほかはぶれの中。

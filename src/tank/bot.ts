@@ -743,6 +743,8 @@ export const TUNE = {
 	fleeStrike: 6,
 	/** 逃げ道の試算で、弾に当たる損の重み（体力の割合にかける） */
 	fleeShot: 100,
+	/** 格上の相手から離れはじめる距離 */
+	shy: 1000,
 	intercept: 0,
 	/** ドローンを撃ち落とす間、群れの来る向きから下がる強さ */
 	interceptBack: 2,
@@ -1122,11 +1124,18 @@ const LEGEND_PLAY: Record<string, Partial<Master>> = {
 	sniper: { tune: BOLD_GUN },
 	// 読み撃ち（seer）や大砲の型（cannon）より、ふつうの撃ち合いのほうが点も生き残る長さも上だった
 	assassin: { style: "normal" },
-	destroyer: { style: "normal" },
+	// 大砲とレンジャーは、格上から離れはじめる距離を広げると落ちにくい（LEGEND.md）
+	destroyer: { style: "normal", tune: { shy: 1400 } },
+	rocketeer: { tune: { shy: 1400 } },
+	ranger: { tune: { shy: 1400 } },
 	// 大砲のレジェンドは体当たりの強さと弾の速さに振る。ドローンが当たっても早く消せて、
 	// 遠くの相手にも弾が届くまでの間によけられにくい（tank-train で比べて選んだ）
 	hybrid: { style: "cannon", build: [0, 0, 7, 7, 7, 5, 7, 0] },
-	annihilator: { style: "cannon", build: [0, 2, 5, 7, 7, 5, 7, 0] },
+	annihilator: {
+		style: "cannon",
+		build: [0, 2, 5, 7, 7, 5, 7, 0],
+		tune: { shy: 1400 },
+	},
 };
 const LEGEND_STYLE: Partial<Record<Kind, Style>> = {
 	cannon: "cannon",
@@ -3233,7 +3242,8 @@ const perceive = (t: Tank, w: World, br: Brain, view: number): void => {
 			(e) =>
 				e.shield <= 0 &&
 				foe(e) > meB * fearOf(e) &&
-				(dist(e) < 1000 || (br.mode === "flee" && dist(e) < 1400)),
+				(dist(e) < br.tune.shy ||
+					(br.mode === "flee" && dist(e) < br.tune.shy + 400)),
 		);
 	if (outclassed && !br.threats.length)
 		br.threats = vis.filter((e) => foe(e) > meB * fearOf(e));
