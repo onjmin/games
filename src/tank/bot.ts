@@ -745,6 +745,11 @@ export const TUNE = {
 	fleeShot: 100,
 	/** 格上の相手から離れはじめる距離 */
 	shy: 1000,
+	/** 逃げるとき、撃ってくる相手から見て横へ切り返す強さ（0で切り返さない）と、左右を入れかえる間隔 */
+	juke: 0,
+	jukeT: 40,
+	/** 逃げ道を決めたあとにも、8方向の弾よけ（weave）をかける（0でかけない） */
+	fleeWeave: 1,
 	intercept: 0,
 	/** ドローンを撃ち落とす間、群れの来る向きから下がる強さ */
 	interceptBack: 2,
@@ -2671,7 +2676,12 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 		}
 	}
 	// レジェンド：飛んでくる弾を読み、8方向のどれに動けばいちばん当たらないかを先まで試して選ぶ
-	if (br.legend && !ram && br.lapseT <= 0 && !fleePlan)
+	if (
+		br.legend &&
+		!ram &&
+		br.lapseT <= 0 &&
+		(!fleePlan || br.tune.fleeWeave > 0)
+	)
 		[mx, my] = weave(t, w, mx, my, br.tune.weaveOff);
 	// FFA・迷路の組：仲間とぶつかると体当たりのダメージを受け合うので、近づきすぎたら強く離れる
 	if (!w.teams)
@@ -2894,6 +2904,19 @@ const fleeDir = (t: Tank, w: World, br: Brain): [number, number] => {
 	for (const b of w.near(t.x, t.y, 950))
 		if (b instanceof Shot && !b.dead && b.team !== t.team && b.dmg > 0)
 			shots.push(b);
+	// 撃ってくる相手からまっすぐ逃げると、先読みの弾が背中に当たりつづける。
+	// 相手から見て横へ、短い間隔で左右を入れかえながら逃げる
+	let jx = 0;
+	let jy = 0;
+	const by = t.lastBy;
+	if (br.tune.juke > 0 && by && !by.dead && !rammy(by) && !by.def.drones) {
+		const d = Math.hypot(t.x - by.x, t.y - by.y) || 1;
+		if (d > 350 && d < 1800 && br.clock - br.hitAt < 240) {
+			const side = Math.floor(br.clock / br.tune.jukeT) % 2 ? 1 : -1;
+			jx = (-(t.y - by.y) / d) * side * br.tune.juke;
+			jy = ((t.x - by.x) / d) * side * br.tune.juke;
+		}
+	}
 	let best: [number, number] = [0, 0];
 	let bc = Number.POSITIVE_INFINITY;
 	for (let i = 0; i < 16; i++) {
@@ -2935,6 +2958,7 @@ const fleeDir = (t: Tank, w: World, br: Brain): [number, number] => {
 		}
 		// いまの進む向きを続けやすくする（向きを変えるたびに足が止まる）
 		c -= ((dx * t.vx + dy * t.vy) / vl) * 0.25 * Math.min(1, vl / (sp * 0.5));
+		c -= dx * jx + dy * jy;
 		if (c < bc) {
 			bc = c;
 			best = [dx, dy];
