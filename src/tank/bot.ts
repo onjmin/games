@@ -1158,7 +1158,13 @@ const LEGEND_PLAY: Record<string, Partial<Master>> = {
 	// Destroyer と Spread Shot は間合いを広げると落ちにくい（LEGEND.md）
 	destroyer: { style: "normal", dist: 800, tune: { shy: 1400 } },
 	spread: { dist: 650 },
-	rocketeer: { tune: { shy: 1400 } },
+	// Rocketeer は体力を捨てて弾と移動に振ると、点が1.5倍速い（LEGEND.md）
+	rocketeer: {
+		style: "normal",
+		build: [0, 0, 0, 7, 7, 7, 7, 5],
+		crowdBuild: [0, 0, 0, 7, 7, 7, 7, 5],
+		tune: { shy: 1400 },
+	},
 	ranger: { tune: { shy: 1400 } },
 	// 大砲のレジェンドは体当たりの強さと弾の速さに振る。ドローンが当たっても早く消せて、
 	// 遠くの相手にも弾が届くまでの間によけられにくい（tank-train で比べて選んだ）
