@@ -752,6 +752,10 @@ export const TUNE = {
 	fleeWeave: 1,
 	/** 逃げながら撃ち落とすドローンの近さ（0 で撃ち落とさない） */
 	fleeGun: 0,
+	/** overlord・skimmer・battleship の手ごわさに掛ける数 */
+	dread: 1,
+	/** 逃げながら、撃ってきた相手の動く先をねらって撃ち返す（0 で相手のいまの位置へ撃つ） */
+	fleeAim: 0,
 	intercept: 0,
 	/** ドローンを撃ち落とす間、群れの来る向きから下がる強さ */
 	interceptBack: 2,
@@ -1425,10 +1429,13 @@ const MATCH_DEF: Partial<Record<Kind, Record<string, number>>> = {
 	drone: { skimmer: 1.2 },
 	factory: { skimmer: 1.2 },
 };
+/** レジェンドがいちばん落とされる相手（落ちた376回のうち145回）。`dread` で手ごわさを上乗せする */
+const DREAD = new Set(["overlord", "skimmer", "battleship"]);
 /** 相手 e が自分 t にとってどれだけ手ごわいか */
 const match = (t: Tank, e: Tank): number => {
 	const k = KIND[t.def.id] ?? "basic";
-	return (MATCH[k]?.[kindOf(e)] ?? 1) * (MATCH_DEF[k]?.[e.def.id] ?? 1);
+	const dread = DREAD.has(e.def.id) ? (brains.get(t)?.tune.dread ?? 1) : 1;
+	return (MATCH[k]?.[kindOf(e)] ?? 1) * (MATCH_DEF[k]?.[e.def.id] ?? 1) * dread;
 };
 
 /** 強化を1つ振る */
@@ -2291,6 +2298,17 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 				const T = Math.hypot(dr.x - t.x, dr.y - t.y) / mainSpeed(t);
 				aim(t, br, dr.x + dr.vx * T, dr.y + dr.vy * T);
 				fire = true;
+			} else if (planned && br.tune.fleeAim > 0 && "level" in o) {
+				// レジェンド：逃げながらも、撃ってきた相手の動く先をねらって撃ち返す
+				const q =
+					t.lastBy &&
+					!t.lastBy.dead &&
+					Math.hypot(t.lastBy.x - t.x, t.lastBy.y - t.y) < range(t) * 1.1
+						? t.lastBy
+						: o;
+				const T = Math.hypot(q.x - t.x, q.y - t.y) / mainSpeed(t);
+				const err = aim(t, br, q.x + q.vx * T, q.y + q.vy * T);
+				fire = !t.def.noGun && err < 0.3;
 			} else {
 				const err = aim(t, br, o.x, o.y);
 				fire = !t.def.noGun && err < 0.5;
