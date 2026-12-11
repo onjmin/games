@@ -750,6 +750,8 @@ export const TUNE = {
 	jukeT: 40,
 	/** 逃げ道を決めたあとにも、8方向の弾よけ（weave）をかける（0でかけない） */
 	fleeWeave: 1,
+	/** 逃げながら撃ち落とすドローンの近さ（0 で撃ち落とさない） */
+	fleeGun: 0,
 	intercept: 0,
 	/** ドローンを撃ち落とす間、群れの来る向きから下がる強さ */
 	interceptBack: 2,
@@ -901,7 +903,7 @@ class Brain {
 		if (build) this.plan = { ...this.plan, build };
 		// うまいCPUは、ドローン使いと巨砲を達人と同じ立ち回りで使う
 		const last = this.plan.path.at(-1) ?? "";
-		if (sharp && style === "normal") {
+		if (sharp && style === "normal" && !master) {
 			if (last === "overlord" || last === "factory") this.style = "overlord";
 			if (last === "annihilator" || last === "hybrid") this.style = "cannon";
 		}
@@ -1154,9 +1156,14 @@ const LEGEND_PLAY: Record<string, Partial<Master>> = {
 	ranger: { tune: { shy: 1400 } },
 	// 大砲のレジェンドは体当たりの強さと弾の速さに振る。ドローンが当たっても早く消せて、
 	// 遠くの相手にも弾が届くまでの間によけられにくい（tank-train で比べて選んだ）
-	hybrid: { style: "cannon", build: [0, 0, 7, 7, 7, 5, 7, 0] },
+	hybrid: {
+		style: "normal",
+		dist: 600,
+		build: [0, 0, 7, 7, 7, 5, 7, 0],
+		tune: BOLD_GUN,
+	},
 	annihilator: {
-		style: "cannon",
+		style: "normal",
 		build: [0, 2, 5, 7, 7, 5, 7, 0],
 		tune: { shy: 1400 },
 	},
@@ -2275,8 +2282,19 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 			aim(t, br, t.x + ((o.x - t.x) / d) * 140, t.y + ((o.y - t.y) / d) * 140);
 			fire = true;
 		} else {
-			const err = aim(t, br, o.x, o.y);
-			fire = !t.def.noGun && err < 0.5;
+			// レジェンドの弾の戦車：逃げながら、追ってくるドローンをいちばん近いものから撃ち落とす
+			const dr =
+				planned && !t.def.noGun && br.tune.fleeGun > 0
+					? nearDrone(t, w, br.tune.fleeGun)
+					: null;
+			if (dr) {
+				const T = Math.hypot(dr.x - t.x, dr.y - t.y) / mainSpeed(t);
+				aim(t, br, dr.x + dr.vx * T, dr.y + dr.vy * T);
+				fire = true;
+			} else {
+				const err = aim(t, br, o.x, o.y);
+				fire = !t.def.noGun && err < 0.5;
+			}
 		}
 	} else {
 		// 図形を集める。いたい場所から離れすぎたら戻る
