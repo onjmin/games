@@ -1158,6 +1158,11 @@ const LEGEND_PLAY: Record<string, Partial<Master>> = {
 	// Destroyer と Spread Shot は間合いを広げると落ちにくい（LEGEND.md）
 	destroyer: { style: "normal", dist: 800, tune: { shy: 1400 } },
 	spread: { dist: 650 },
+	// Auto 3 は体力を捨てて移動に振りきると落ちにくい（LEGEND.md）
+	auto3: {
+		build: [0, 0, 0, 7, 7, 7, 5, 7],
+		crowdBuild: [0, 0, 0, 7, 7, 7, 5, 7],
+	},
 	// Rocketeer は体力を捨てて弾と移動に振ると、点が1.5倍速い（LEGEND.md）
 	rocketeer: {
 		style: "normal",
