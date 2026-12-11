@@ -145,14 +145,7 @@ if (bad.length) {
 // 絵：カードごとに専用の絵があり、別のカードと同じ絵をつかっていないこと
 // （ユニットは public/hoshifuda/card/*.webp、特技・武器は public/hoshifuda/spell/*.svg）
 // ART_WAIT：別の素材に差しかえるまで、同じ絵をつかっているユニット（差しかえたら消す）
-const ART_WAIT = new Set([
-	"as_baku",
-	"as_stargazer",
-	"t_twin",
-	"t_pup",
-	"t_wolf",
-	"t_boneknight",
-]);
+const ART_WAIT = new Set(["t_pup"]);
 const artBad: string[] = [];
 const artBy = new Map<string, string>();
 for (const c of Object.values(CARDS)) {

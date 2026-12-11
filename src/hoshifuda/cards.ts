@@ -591,7 +591,7 @@ const list: CardDef[] = [
 		atk: 4,
 		hp: 4,
 		icon: "🦌",
-		text: "召喚時：空いているマスに2/2の「オオカミ」を3体まで出す",
+		text: "召喚時：空いているマスに2/2の「人狼」を3体まで出す",
 		play: (g, c) => {
 			for (const i of g.emptySlots(c.side).slice(0, 3))
 				g.summon(c.side, "t_wolf", i);
@@ -1508,7 +1508,7 @@ const list: CardDef[] = [
 		cost: 3,
 		rarity: "R",
 		icon: "🌕",
-		text: "2/2の「オオカミ」を2体出す",
+		text: "2/2の「人狼」を2体出す",
 		play: (g, c) => {
 			g.summon(c.side, "t_wolf");
 			g.summon(c.side, "t_wolf");
@@ -2318,7 +2318,7 @@ const list: CardDef[] = [
 	},
 	{
 		id: "t_wolf",
-		name: "オオカミ",
+		name: "人狼",
 		cls: "neutral",
 		type: "unit",
 		cost: 2,
@@ -2365,7 +2365,7 @@ const list: CardDef[] = [
 	},
 	{
 		id: "t_boneknight",
-		name: "骨の騎士",
+		name: "塚守りの死者",
 		cls: "mk",
 		type: "unit",
 		cost: 3,
@@ -2533,8 +2533,8 @@ export const SKILLS: Record<Cls, SkillDef> = {
 		},
 	},
 	mk: {
-		name: "骨の呼び声",
-		text: "3/2の「骨の騎士」を出す",
+		name: "死者の呼び声",
+		text: "3/2の「塚守りの死者」を出す",
 		run: (g, c) => void g.summon(c.side, "t_boneknight"),
 	},
 	mc: {
