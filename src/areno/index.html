@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<meta name="theme-color" content="#38513d" />
+		<meta name="description" content="Top-down wasteland survival. Gather, craft, build and outlast the ghouls." />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link href="https://fonts.googleapis.com/css2?family=Viga&display=swap" rel="stylesheet" />
+		<title>Areno</title>
+	</head>
+	<body>
+		<svg width="0" height="0" style="position: absolute" aria-hidden="true">
+			<defs>
+				<g id="i-can"><path d="M6 5h12v15H6z" /><path d="M5 3h14v3H5zM5 19h14v2H5z" opacity=".7" /><path d="M8 9h8v6H8z" fill="#38513d" /></g>
+				<g id="i-berry"><circle cx="8" cy="15" r="5" /><circle cx="16" cy="14" r="4.5" /><circle cx="12" cy="8" r="4" /><path d="M12 4l3-3 1 1-3 3z" opacity=".7" /></g>
+				<g id="i-wood"><path d="M3 9l14-5 4 4-14 5z" /><path d="M3 15l14-5 4 4-14 5z" opacity=".75" /></g>
+				<g id="i-stone"><path d="M4 16l3-9 7-3 6 6-1 8-8 2z" /><path d="M9 9l4-2 3 3-5 1z" opacity=".5" fill="#38513d" /></g>
+				<g id="i-iron"><path d="M3 8h18l-3 5H6z" /><path d="M9 13h6v4h3v3H6v-3h3z" opacity=".8" /></g>
+				<g id="i-cloth"><path d="M4 5h13l3 3v11H7l-3-3z" /><path d="M7 9h9M7 13h9" stroke="#38513d" stroke-width="1.6" fill="none" /></g>
+				<g id="i-bandage"><path d="M3 15L15 3l6 6L9 21z" /><path d="M10 10l4 4M12 8l4 4M8 12l4 4" stroke="#38513d" stroke-width="1.4" fill="none" /></g>
+				<g id="i-fire"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 2 3 4 1-2 1-5 1-9z" /><path d="M12 13c1 1 2 2 2 4a2 2 0 0 1-4 0c0-2 1-2 2-4z" fill="#38513d" /></g>
+				<g id="i-wall"><path d="M2 4h9v5H2zM13 4h9v5h-9zM2 11h5v5H2zM9 11h6v5H9zM17 11h5v5h-5zM2 18h9v3H2zM13 18h9v3h-9z" /></g>
+				<g id="i-trap"><path d="M2 19h20v3H2zM3 18l3-12 3 12zM9 18l3-14 3 14zM15 18l3-12 3 12z" /></g>
+				<g id="i-bag"><path d="M5 2h14a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" /><path d="M6 5h12v5H6z" fill="#38513d" opacity=".6" /><path d="M12 11v10" stroke="#38513d" stroke-width="1.5" /></g>
+				<g id="i-pick"><path d="M3 9c5-6 13-6 18 0l-2 2c-4-4-10-4-14 0z" /><path d="M11 8h2.5v14H11z" opacity=".8" /></g>
+				<g id="i-spear"><path d="M21 3l-2 8-2-2L5 21l-2-2L15 7l-2-2z" /></g>
+				<g id="i-rad"><circle cx="12" cy="12" r="2.4" /><path d="M12 2a10 10 0 0 1 5 1.3l-3.2 5.6a3.6 3.6 0 0 0-3.6 0L7 3.3A10 10 0 0 1 12 2zM22 12a10 10 0 0 1-5 8.7l-3.2-5.6A3.6 3.6 0 0 0 15.6 12zM2 12h6.4a3.6 3.6 0 0 0 1.8 3.1L7 20.7A10 10 0 0 1 2 12z" /></g>
+				<g id="i-bolt"><path d="M13 1L4 14h6l-1 9 9-13h-6z" /></g>
+				<g id="i-hammer"><path d="M3 4h12l3 3v3h-4V8H3z" /><path d="M8 10h3v12H8z" opacity=".8" /></g>
+				<g id="i-skull"><path d="M12 2a9 9 0 0 0-6 15v3h3v2h2v-2h2v2h2v-2h3v-3a9 9 0 0 0-6-15z" /><circle cx="8.5" cy="11.5" r="2.3" fill="#38513d" /><circle cx="15.5" cy="11.5" r="2.3" fill="#38513d" /></g>
+				<g id="i-karma"><path d="M11 3h2v16h4v2H7v-2h4z" /><path d="M3 6h18v2H3z" /><path d="M5.5 8L2 15h7zM18.5 8L15 15h7z" opacity=".8" /></g>
+				<g id="i-cap"><path d="M12 1l2.2 2.3 3-.9 1 3 3 1-.9 3L22.6 12l-2.3 2.2.9 3-3 1-1 3-3-.9L12 22.6l-2.2-2.3-3 .9-1-3-3-1 .9-3L1.4 12l2.3-2.2-.9-3 3-1 1-3 3 .9z" /><circle cx="12" cy="12" r="5" fill="#38513d" opacity=".55" /></g>
+				<g id="i-rank"><path d="M4 9l8-6 8 6v3l-8-6-8 6zM4 15l8-6 8 6v3l-8-6-8 6zM4 21l8-6 8 6v1l-8-5-8 5z" /></g>
+				<g id="i-helmet"><path d="M3 14a9 9 0 0 1 18 0v3H3z" /><path d="M2 17h20v3H2z" opacity=".8" /><path d="M13 9h7v4h-7z" fill="#38513d" opacity=".6" /></g>
+				<g id="i-trophy"><path d="M7 2h10v7a5 5 0 0 1-10 0z" /><path d="M3 4h4v2H5a2 2 0 0 0 2 3v2a4 4 0 0 1-4-5zM21 4h-4v2h2a2 2 0 0 1-2 3v2a4 4 0 0 0 4-5zM11 14h2v4h4v3H7v-3h4z" opacity=".85" /></g>
+				<g id="i-flag"><path d="M4 2h2v20H4z" /><path d="M7 3h13l-3 5 3 5H7z" /></g>
+				<g id="i-scroll"><path d="M5 2h14v17a3 3 0 0 1-3 3H5z" /><path d="M8 7h8M8 11h8M8 15h5" stroke="#38513d" stroke-width="1.6" fill="none" /></g>
+				<g id="i-user"><circle cx="12" cy="8" r="5" /><path d="M3 22a9 9 0 0 1 18 0z" /></g>
+				<g id="i-heart"><path d="M12 21C5 15 2 12 2 8a5 5 0 0 1 10-1 5 5 0 0 1 10 1c0 4-3 7-10 13z" /></g>
+				<g id="i-moon"><path d="M15 2a10 10 0 1 0 7 13A8 8 0 0 1 15 2z" /></g>
+			</defs>
+		</svg>
+
+		<div id="site">
+			<header class="top">
+				<a class="brand" href="#hero">ARENO<small>wasteland survival</small></a>
+				<nav>
+					<a href="#cosmetics"><svg class="ic" aria-hidden="true"><use href="#i-helmet" /></svg>Cosmetics</a>
+					<a href="#howto"><svg class="ic" aria-hidden="true"><use href="#i-scroll" /></svg>How to play</a>
+					<a href="#board"><svg class="ic" aria-hidden="true"><use href="#i-trophy" /></svg>Leaderboard</a>
+					<a href="#clans"><svg class="ic" aria-hidden="true"><use href="#i-flag" /></svg>Clans</a>
+				</nav>
+				<a class="who" href="#account"><svg class="ic" aria-hidden="true"><use href="#i-user" /></svg><span id="who">Guest</span></a>
+			</header>
+
+			<main>
+				<section id="hero" class="hero">
+					<div class="panel play">
+						<p class="eyebrow">Solo · browser · no install</p>
+						<h1>Day one. No food. Dusk in two minutes.</h1>
+						<p>
+							Chop wood, crack stone, light a fire before the cold sets in. Ghouls walk at night and
+							the old town glows with radiation, but that is where the caps are.
+						</p>
+						<div class="cta">
+							<button id="play" class="btn" type="button">Play now</button>
+							<a class="btn alt" href="#howto">How to survive</a>
+						</div>
+						<ul class="tags">
+							<li><b>WASD</b> move</li>
+							<li><b>Click</b> hit</li>
+							<li><b>Shift</b> sprint</li>
+							<li><b>1–7</b> use</li>
+							<li><b>C</b> craft</li>
+							<li><b>E</b> feed fire</li>
+						</ul>
+						<div class="pack">
+							<span class="slot"><svg class="ic" aria-hidden="true"><use href="#i-berry" /></svg><i>3</i></span>
+							<span class="slot dim"><svg class="ic" aria-hidden="true"><use href="#i-wood" /></svg><i>0</i></span>
+							<span class="slot dim"><svg class="ic" aria-hidden="true"><use href="#i-stone" /></svg><i>0</i></span>
+							<span class="slot dim"><svg class="ic" aria-hidden="true"><use href="#i-pick" /></svg></span>
+							<span class="slot dim"><svg class="ic" aria-hidden="true"><use href="#i-spear" /></svg></span>
+							<span class="slot dim"><svg class="ic" aria-hidden="true"><use href="#i-fire" /></svg></span>
+							<span class="slot dim"><svg class="ic" aria-hidden="true"><use href="#i-bag" /></svg></span>
+							<span class="slot dim"><svg class="ic" aria-hidden="true"><use href="#i-cap" /></svg><i>0</i></span>
+						</div>
+						<p class="fine">You start with three berries. Everything else you take from the land.</p>
+					</div>
+
+					<div class="side">
+						<section id="account" class="panel">
+							<h2><svg class="ic" aria-hidden="true"><use href="#i-user" /></svg>Account</h2>
+							<div id="acct-in" hidden>
+								<p class="idline"><b id="a-name"></b><span id="a-rank" class="badge gold"></span></p>
+								<ul class="stats">
+									<li><svg class="ic" aria-hidden="true"><use href="#i-cap" /></svg><b id="a-caps">0</b> caps</li>
+									<li><svg class="ic" aria-hidden="true"><use href="#i-rank" /></svg><b id="a-xp">0</b> xp</li>
+									<li><svg class="ic" aria-hidden="true"><use href="#i-trophy" /></svg>best <b id="a-best">0</b></li>
+								</ul>
+								<p class="fine" id="a-next"></p>
+								<button id="logout" class="btn alt small" type="button">Log out</button>
+							</div>
+							<div id="acct-out">
+								<div class="tabs" role="tablist">
+									<button type="button" data-tab="login" class="on">Login</button>
+									<button type="button" data-tab="signup">Sign up</button>
+								</div>
+								<form id="acct-form" autocomplete="off">
+									<label>Survivor name<input id="acct-name" maxlength="12" required /></label>
+									<button class="btn small" type="submit" id="acct-go">Login</button>
+								</form>
+								<p class="fine" id="acct-msg">
+									Survivors are saved in this browser only. No password, no server.
+								</p>
+							</div>
+						</section>
+
+						<section class="panel log">
+							<h2><svg class="ic" aria-hidden="true"><use href="#i-scroll" /></svg>Latest update</h2>
+							<p class="ver"><span class="badge gold">v0.1</span> First drop · 11 Dec 2026</p>
+							<ul>
+								<li>One 3000 × 3000 map with a radiated town in the middle</li>
+								<li>Five needs: health, food, warmth, radiation, stamina</li>
+								<li>Seven recipes, four things to build</li>
+								<li>Night ghouls, town ghouls and wandering survivors</li>
+								<li>Caps, five skins, five ranks, local leaderboard and clans</li>
+							</ul>
+						</section>
+					</div>
+				</section>
+
+				<section id="cosmetics">
+					<h2><svg class="ic" aria-hidden="true"><use href="#i-helmet" /></svg>Cosmetics</h2>
+					<p class="sub">Paid with caps you carry out of a run. Looks only, no stats.</p>
+					<div id="skins" class="skins"></div>
+				</section>
+
+				<section id="howto">
+					<h2><svg class="ic" aria-hidden="true"><use href="#i-scroll" /></svg>How to play</h2>
+					<p class="sub">
+						A day lasts 3 minutes: 2 of daylight (06:00–22:00) and 1 of night. Score is seconds
+						survived plus 20 per ghoul.
+					</p>
+					<div class="guide">
+						<article>
+							<h3><svg class="ic" aria-hidden="true"><use href="#i-can" /></svg>Food</h3>
+							<p>Drains from 100 to 0 in about 3 min 40 s, twice as fast while sprinting.</p>
+							<ul>
+								<li>Berries <b>+8</b>, canned food <b>+30</b></li>
+								<li>At 0 you lose <b>2 health/s</b></li>
+								<li>Under 20, stamina refills at half speed</li>
+							</ul>
+						</article>
+						<article>
+							<h3><svg class="ic" aria-hidden="true"><use href="#i-fire" /></svg>Warmth</h3>
+							<p>Falls at night, comes back by day or next to a lit campfire.</p>
+							<ul>
+								<li>Night <b>−1.2/s</b>, about 83 s from full to frozen</li>
+								<li>Fire within 150 px <b>+6/s</b></li>
+								<li>At 0 you lose <b>2 health/s</b></li>
+							</ul>
+						</article>
+						<article>
+							<h3><svg class="ic" aria-hidden="true"><use href="#i-rad" /></svg>Radiation</h3>
+							<p>The town inside the dashed gold ring is hot. Loot fast and walk out.</p>
+							<ul>
+								<li>Inside <b>+2.5/s</b>: 40 s until full</li>
+								<li>Outside <b>−1/s</b></li>
+								<li>At 100 you lose <b>4 health/s</b></li>
+							</ul>
+						</article>
+						<article>
+							<h3><svg class="ic" aria-hidden="true"><use href="#i-bolt" /></svg>Stamina</h3>
+							<p>Sprinting and swinging both spend it.</p>
+							<ul>
+								<li>Sprint is 1.5× speed, <b>−18/s</b></li>
+								<li>Each swing <b>−5</b>; under 5 you swing at about half speed</li>
+								<li>Refills <b>+12/s</b> when not sprinting</li>
+							</ul>
+						</article>
+						<article>
+							<h3><svg class="ic" aria-hidden="true"><use href="#i-heart" /></svg>Health</h3>
+							<p>Heals 1/s only while food and warmth are above 40 and radiation is below 50.</p>
+							<ul>
+								<li>Bandage <b>+35</b></li>
+								<li>Ghoul bite <b>−10</b>, raider hit <b>−8</b></li>
+							</ul>
+						</article>
+						<article>
+							<h3><svg class="ic" aria-hidden="true"><use href="#i-pick" /></svg>Gathering</h3>
+							<p>Face a thing and hit it. Bare hands give 1 per hit, a pickaxe gives 3.</p>
+							<ul>
+								<li>Trees: wood. Rocks: stone. Bushes: 3 berries</li>
+								<li>Rusty rocks: scrap iron, 2 per hit, <b>pickaxe only</b></li>
+								<li>Emptied spots grow back: bushes 40 s, the rest 2 min</li>
+							</ul>
+						</article>
+						<article class="wide">
+							<h3><svg class="ic" aria-hidden="true"><use href="#i-hammer" /></svg>Crafting</h3>
+							<p>Open the list with <b>C</b>. No workbench needed. Tools are kept for the whole run.</p>
+							<table id="recipes"></table>
+						</article>
+						<article>
+							<h3><svg class="ic" aria-hidden="true"><use href="#i-wall" /></svg>Building</h3>
+							<p>Keys <b>4–7</b> put a piece down one step in front of you.</p>
+							<ul>
+								<li>Walls have 150 hp and stop ghouls, who chew through at 10 per bite</li>
+								<li>Campfires burn 90 s. <b>E</b> adds 5 wood for +45 s, up to 3 min</li>
+								<li>Hit your own piece 4–6 times to tear it down</li>
+							</ul>
+						</article>
+						<article>
+							<h3><svg class="ic" aria-hidden="true"><use href="#i-bag" /></svg>Sleeping bags</h3>
+							<p>Your one second chance. Without a bag on the ground, death ends the run.</p>
+							<ul>
+								<li>You wake on it with 60 health and radiation cleared</li>
+								<li>Wood, stone, iron, cloth and food are <b>halved</b></li>
+								<li>The bag is used up. Only one can be down at a time</li>
+							</ul>
+						</article>
+						<article>
+							<h3><svg class="ic" aria-hidden="true"><use href="#i-skull" /></svg>Ghouls</h3>
+							<p>40 hp, slower than you walk. Five bare-hand hits or two with a spear.</p>
+							<ul>
+								<li>Night: up to <b>3 + 2 per day</b> hunt you (16 at most)</li>
+								<li>They burn up at sunrise</li>
+								<li>Six more live in the town all day</li>
+								<li>Drop 1–3 caps, cloth half the time</li>
+							</ul>
+						</article>
+						<article>
+							<h3><svg class="ic" aria-hidden="true"><use href="#i-karma" /></svg>Karma</h3>
+							<p>Four grey survivors wander the map. What you do to them sticks.</p>
+							<ul>
+								<li>Ghoul kill <b>+1</b>, killing a peaceful survivor <b>−25</b></li>
+								<li>At <b>20+</b>, each survivor hands you one can per day</li>
+								<li>At <b>−25</b> or less they turn raider and attack on sight</li>
+							</ul>
+						</article>
+						<article>
+							<h3><svg class="ic" aria-hidden="true"><use href="#i-trap" /></svg>Traps</h3>
+							<p>Spike traps bite anything hunting you that steps on them.</p>
+							<ul>
+								<li><b>20 damage</b> every half second: two bites per ghoul</li>
+								<li>Each bite wears the trap by 10 of its 100 hp</li>
+								<li>You can walk over your own</li>
+							</ul>
+						</article>
+						<article>
+							<h3><svg class="ic" aria-hidden="true"><use href="#i-cap" /></svg>Caps</h3>
+							<p>Bottle caps are the only money. They are banked when the run ends, however it ends.</p>
+							<ul>
+								<li>Town crates: <b>3–8</b>, plus cans, cloth and iron</li>
+								<li>Ghouls 1–3, survivors 5</li>
+								<li>Spend them on cosmetics</li>
+							</ul>
+						</article>
+						<article>
+							<h3><svg class="ic" aria-hidden="true"><use href="#i-rank" /></svg>Ranks</h3>
+							<p>Every run adds its score to your xp. Ranks never drop.</p>
+							<table id="ranks"></table>
+						</article>
+					</div>
+				</section>
+
+				<section id="board">
+					<h2><svg class="ic" aria-hidden="true"><use href="#i-trophy" /></svg>Leaderboard</h2>
+					<p class="sub">Top 10 runs on this device.</p>
+					<table id="board-table"></table>
+				</section>
+
+				<section id="clans">
+					<h2><svg class="ic" aria-hidden="true"><use href="#i-flag" /></svg>Clans</h2>
+					<p class="sub">A tag in front of your name. Clan xp is the sum of its survivors on this device.</p>
+					<form id="clan-form" autocomplete="off">
+						<label>Tag (2–5 letters)<input id="clan-tag" maxlength="5" pattern="[A-Za-z0-9]{2,5}" /></label>
+						<button class="btn small" type="submit">Join</button>
+						<button class="btn alt small" type="button" id="clan-leave">Leave</button>
+					</form>
+					<table id="clan-table"></table>
+				</section>
+			</main>
+
+			<footer>
+				<a href="../">← All games</a>
+				<span>Areno v0.1 · progress is saved in this browser</span>
+			</footer>
+		</div>
+
+		<div id="game" hidden>
+			<canvas id="view"></canvas>
+			<div id="hud-top">
+				<span><svg class="ic" aria-hidden="true"><use href="#i-moon" /></svg><b id="t-day"></b></span>
+				<span><svg class="ic" aria-hidden="true"><use href="#i-cap" /></svg><b id="t-caps">0</b></span>
+				<span><svg class="ic" aria-hidden="true"><use href="#i-karma" /></svg><b id="t-karma">0</b></span>
+				<span><svg class="ic" aria-hidden="true"><use href="#i-trophy" /></svg><b id="t-score">0</b></span>
+				<button id="quit" type="button">Quit</button>
+			</div>
+			<div id="bars">
+				<div id="bar-hp" class="bar hp"><svg class="ic" aria-hidden="true"><use href="#i-heart" /></svg><i></i></div>
+				<div id="bar-food" class="bar food"><svg class="ic" aria-hidden="true"><use href="#i-can" /></svg><i></i></div>
+				<div id="bar-warm" class="bar warm"><svg class="ic" aria-hidden="true"><use href="#i-fire" /></svg><i></i></div>
+				<div id="bar-rad" class="bar rad"><svg class="ic" aria-hidden="true"><use href="#i-rad" /></svg><i></i></div>
+				<div id="bar-stam" class="bar stam"><svg class="ic" aria-hidden="true"><use href="#i-bolt" /></svg><i></i></div>
+			</div>
+			<div id="res">
+				<span><svg class="ic" aria-hidden="true"><use href="#i-wood" /></svg><b id="r-wood">0</b></span>
+				<span><svg class="ic" aria-hidden="true"><use href="#i-stone" /></svg><b id="r-stone">0</b></span>
+				<span><svg class="ic" aria-hidden="true"><use href="#i-iron" /></svg><b id="r-iron">0</b></span>
+				<span><svg class="ic" aria-hidden="true"><use href="#i-cloth" /></svg><b id="r-cloth">0</b></span>
+			</div>
+			<div id="craft">
+				<button id="craft-toggle" type="button"><svg class="ic" aria-hidden="true"><use href="#i-hammer" /></svg>Craft</button>
+				<div id="craft-list"></div>
+			</div>
+			<div id="hotbar"></div>
+			<div id="feed"></div>
+			<div id="over" hidden>
+				<div class="panel">
+					<p class="eyebrow">Run over</p>
+					<h2 id="o-cause">Dead</h2>
+					<ul class="stats">
+						<li><svg class="ic" aria-hidden="true"><use href="#i-trophy" /></svg>score <b id="o-score"></b></li>
+						<li><svg class="ic" aria-hidden="true"><use href="#i-moon" /></svg>day <b id="o-days"></b></li>
+						<li><svg class="ic" aria-hidden="true"><use href="#i-skull" /></svg>ghouls <b id="o-kills"></b></li>
+						<li><svg class="ic" aria-hidden="true"><use href="#i-cap" /></svg>caps <b id="o-caps"></b></li>
+						<li><svg class="ic" aria-hidden="true"><use href="#i-karma" /></svg>karma <b id="o-karma"></b></li>
+					</ul>
+					<p class="fine" id="o-note"></p>
+					<div class="cta">
+						<button id="again" class="btn" type="button">Play again</button>
+						<button id="menu" class="btn alt" type="button">Menu</button>
+					</div>
+				</div>
+			</div>
+		</div>
+		<script type="module" src="./main.ts"></script>
+	</body>
+</html>

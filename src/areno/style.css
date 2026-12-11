@@ -1,0 +1,981 @@
+/* Areno：荒れ地のくすんだ緑に、さびた金のリンクと明るい緑のボタン。影は使わず、角は5px。 */
+
+:root {
+	color-scheme: dark;
+	--bg: #38513d;
+	--panel: #2f4534;
+	--deep: #263a2b;
+	--line: #324048;
+	--green: #48b941;
+	--gold: #bcb33e;
+	--slate: #535b60;
+	--text: #d8d6b9;
+	--mute: #9aa890;
+	--ink: #1f2a22;
+}
+
+* {
+	box-sizing: border-box;
+}
+
+html {
+	scroll-behavior: smooth;
+	scroll-padding-top: 50px;
+}
+
+body {
+	margin: 0;
+	background: var(--bg);
+	color: var(--text);
+	font:
+		13px / 1.45 "Viga",
+		"Arial Narrow",
+		system-ui,
+		sans-serif;
+}
+
+body.playing {
+	overflow: hidden;
+	overscroll-behavior: none;
+	touch-action: none;
+	user-select: none;
+	-webkit-user-select: none;
+}
+
+:is(#site, #game, #over, #acct-in, #acct-out)[hidden] {
+	display: none;
+}
+
+a {
+	color: var(--gold);
+	text-decoration: none;
+}
+
+a:hover {
+	color: #d8cf5a;
+}
+
+:focus-visible {
+	outline: 2px solid var(--gold);
+	outline-offset: 2px;
+}
+
+.ic {
+	width: 1.25em;
+	height: 1.25em;
+	fill: currentColor;
+	vertical-align: -0.25em;
+	flex: none;
+}
+
+h1,
+h2,
+h3,
+p,
+ul {
+	margin: 0;
+}
+
+ul {
+	padding: 0;
+	list-style: none;
+}
+
+b {
+	font-weight: 400;
+	color: #f1eecf;
+}
+
+/* ───────── ボタン・札 ───────── */
+
+.btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 40px;
+	padding: 0 20px;
+	border: 0;
+	border-radius: 5px;
+	background: var(--green);
+	color: var(--line);
+	font: inherit;
+	font-size: 16px;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	cursor: pointer;
+}
+
+.btn:hover {
+	background: #5acb52;
+	color: var(--line);
+}
+
+.btn.alt {
+	background: var(--bg);
+	color: var(--green);
+	border: 1px solid var(--line);
+}
+
+.btn.alt:hover {
+	background: #40604a;
+}
+
+.btn.small {
+	min-height: 32px;
+	padding: 0 12px;
+	font-size: 12px;
+}
+
+.btn:disabled {
+	background: var(--line);
+	color: var(--slate);
+	cursor: default;
+}
+
+.badge {
+	display: inline-flex;
+	align-items: center;
+	gap: 3px;
+	padding: 1px 7px;
+	border-radius: 5px;
+	background: var(--line);
+	color: var(--text);
+	font-size: 11px;
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+}
+
+.badge.gold {
+	background: var(--gold);
+	color: var(--ink);
+}
+
+.eyebrow {
+	color: var(--gold);
+	font-size: 11px;
+	text-transform: uppercase;
+	letter-spacing: 0.1em;
+}
+
+.fine,
+.sub {
+	color: var(--mute);
+	font-size: 12px;
+}
+
+.panel {
+	background: var(--panel);
+	border: 1px solid var(--line);
+	border-radius: 5px;
+	padding: 14px;
+}
+
+/* ───────── 上のバー ───────── */
+
+.top {
+	position: sticky;
+	top: 0;
+	z-index: 5;
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	padding: 6px 16px;
+	background: var(--deep);
+	border-bottom: 1px solid var(--line);
+}
+
+.brand {
+	font-size: 20px;
+	letter-spacing: 0.08em;
+	line-height: 1;
+}
+
+.brand small {
+	display: block;
+	color: var(--mute);
+	font-size: 9px;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+}
+
+.top nav {
+	display: flex;
+	gap: 4px;
+	flex: 1;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+
+.top nav a,
+.who {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	padding: 7px 10px;
+	border-radius: 5px;
+	white-space: nowrap;
+	text-transform: uppercase;
+	font-size: 12px;
+	letter-spacing: 0.04em;
+}
+
+.top nav a:hover,
+.who:hover {
+	background: var(--bg);
+}
+
+.who {
+	border: 1px solid var(--line);
+	color: var(--text);
+}
+
+/* ───────── 本文 ───────── */
+
+main {
+	max-width: 1060px;
+	margin: 0 auto;
+	padding: 16px;
+	display: grid;
+	gap: 26px;
+}
+
+main > section > h2 {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-size: 18px;
+	font-weight: 400;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	color: var(--gold);
+	padding-bottom: 6px;
+	border-bottom: 1px solid var(--line);
+	margin-bottom: 6px;
+}
+
+.sub {
+	margin-bottom: 10px;
+}
+
+.hero {
+	display: grid;
+	grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+	gap: 10px;
+}
+
+.play {
+	display: grid;
+	gap: 10px;
+	align-content: start;
+}
+
+.play h1 {
+	font-size: 30px;
+	font-weight: 400;
+	line-height: 1.08;
+	color: #f1eecf;
+	text-wrap: balance;
+}
+
+.play > p:not(.eyebrow):not(.fine) {
+	max-width: 54ch;
+	font-size: 14px;
+}
+
+.cta {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+}
+
+.play .cta .btn:first-child {
+	min-height: 50px;
+	padding: 0 34px;
+	font-size: 20px;
+}
+
+.play .cta .btn.alt {
+	min-height: 50px;
+}
+
+.tags {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 5px;
+}
+
+.tags li {
+	padding: 2px 8px;
+	border-radius: 5px;
+	background: var(--deep);
+	color: var(--mute);
+	font-size: 11px;
+	text-transform: uppercase;
+}
+
+.pack {
+	display: grid;
+	grid-template-columns: repeat(8, minmax(0, 52px));
+	gap: 5px;
+}
+
+.slot {
+	position: relative;
+	aspect-ratio: 1;
+	display: grid;
+	place-items: center;
+	background: var(--deep);
+	border: 1px solid var(--line);
+	border-radius: 5px;
+	color: var(--gold);
+}
+
+.slot .ic {
+	width: 58%;
+	height: 58%;
+}
+
+.slot.dim {
+	color: var(--slate);
+}
+
+.slot i {
+	position: absolute;
+	right: 4px;
+	bottom: 1px;
+	font-style: normal;
+	font-size: 11px;
+	color: var(--text);
+}
+
+.side {
+	display: grid;
+	gap: 10px;
+	align-content: start;
+}
+
+.side h2 {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 14px;
+	font-weight: 400;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	color: var(--gold);
+	margin-bottom: 8px;
+}
+
+.tabs {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 4px;
+	margin-bottom: 8px;
+}
+
+.tabs button {
+	padding: 6px;
+	border: 1px solid var(--line);
+	border-radius: 5px;
+	background: var(--deep);
+	color: var(--mute);
+	font: inherit;
+	text-transform: uppercase;
+	cursor: pointer;
+}
+
+.tabs button.on {
+	background: var(--bg);
+	color: var(--green);
+}
+
+form {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: end;
+	gap: 6px;
+	margin-bottom: 8px;
+}
+
+label {
+	display: grid;
+	gap: 3px;
+	flex: 1;
+	min-width: 130px;
+	color: var(--mute);
+	font-size: 11px;
+	text-transform: uppercase;
+}
+
+input {
+	width: 100%;
+	height: 32px;
+	padding: 0 8px;
+	border: 1px solid var(--line);
+	border-radius: 5px;
+	background: var(--deep);
+	color: var(--text);
+	font: inherit;
+	font-size: 14px;
+}
+
+.idline {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px;
+	font-size: 17px;
+	margin-bottom: 6px;
+}
+
+.stats {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 5px;
+	margin-bottom: 6px;
+}
+
+.stats li {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	padding: 3px 8px;
+	background: var(--deep);
+	border-radius: 5px;
+	color: var(--mute);
+}
+
+.stats .ic {
+	color: var(--gold);
+}
+
+#acct-in .btn {
+	margin-top: 8px;
+}
+
+.log .ver {
+	margin-bottom: 6px;
+}
+
+.log li {
+	position: relative;
+	padding-left: 12px;
+	color: var(--mute);
+}
+
+.log li::before,
+.guide li::before {
+	content: "";
+	position: absolute;
+	left: 0;
+	top: 0.6em;
+	width: 5px;
+	height: 5px;
+	background: var(--green);
+}
+
+/* ───────── スキン ───────── */
+
+.skins {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+	gap: 10px;
+}
+
+.skin {
+	display: grid;
+	justify-items: center;
+	gap: 5px;
+	padding: 10px;
+	background: var(--panel);
+	border: 1px solid var(--line);
+	border-radius: 5px;
+}
+
+.skin.on {
+	border-color: var(--gold);
+}
+
+.skin canvas {
+	width: 64px;
+	height: 64px;
+	background: var(--deep);
+	border-radius: 5px;
+}
+
+.skin .btn {
+	width: 100%;
+}
+
+/* ───────── 遊び方 ───────── */
+
+.guide {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+	gap: 10px;
+}
+
+.guide article {
+	padding: 10px 12px;
+	background: var(--panel);
+	border: 1px solid var(--line);
+	border-radius: 5px;
+}
+
+.guide .wide {
+	grid-column: 1 / -1;
+}
+
+.guide h3 {
+	display: flex;
+	align-items: center;
+	gap: 7px;
+	font-size: 15px;
+	font-weight: 400;
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+	color: #f1eecf;
+	margin-bottom: 4px;
+}
+
+.guide h3 .ic {
+	width: 22px;
+	height: 22px;
+	color: var(--gold);
+}
+
+.guide p {
+	margin-bottom: 5px;
+}
+
+.guide li {
+	position: relative;
+	padding-left: 12px;
+	color: var(--mute);
+}
+
+table {
+	width: 100%;
+	border-collapse: collapse;
+	font-variant-numeric: tabular-nums;
+}
+
+th,
+td {
+	padding: 4px 8px;
+	text-align: left;
+	border-bottom: 1px solid var(--line);
+}
+
+th {
+	font-weight: 400;
+	font-size: 11px;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	color: var(--mute);
+}
+
+td .ic {
+	margin-right: 6px;
+	color: var(--gold);
+}
+
+tr.me td {
+	color: var(--green);
+}
+
+tr.empty td {
+	color: var(--mute);
+}
+
+#board-table,
+#clan-table {
+	background: var(--panel);
+	border: 1px solid var(--line);
+	border-radius: 5px;
+}
+
+#board-table td:first-child {
+	width: 3em;
+	color: var(--gold);
+}
+
+#clan-form {
+	max-width: 420px;
+}
+
+.wide {
+	overflow-x: auto;
+}
+
+footer {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: 8px;
+	max-width: 1060px;
+	margin: 0 auto;
+	padding: 14px 16px 30px;
+	color: var(--mute);
+	font-size: 12px;
+	border-top: 1px solid var(--line);
+}
+
+@media (max-width: 760px) {
+	.hero {
+		grid-template-columns: 1fr;
+	}
+
+	.play h1 {
+		font-size: 24px;
+	}
+
+	.brand small {
+		display: none;
+	}
+
+	.top {
+		gap: 8px;
+		padding: 6px 10px;
+	}
+
+	.who span {
+		display: none;
+	}
+}
+
+/* ───────── 本編の画面 ───────── */
+
+#game {
+	position: fixed;
+	inset: 0;
+	background: #262f24;
+}
+
+#view {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	touch-action: none;
+	cursor: crosshair;
+}
+
+#hud-top,
+#bars,
+#res,
+#craft,
+#hotbar,
+#feed {
+	position: absolute;
+	z-index: 1;
+}
+
+#hud-top {
+	top: calc(8px + env(safe-area-inset-top));
+	left: 50%;
+	transform: translateX(-50%);
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	white-space: nowrap;
+}
+
+#hud-top span,
+#res span {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	padding: 3px 8px;
+	background: #263a2be6;
+	border: 1px solid var(--line);
+	border-radius: 5px;
+}
+
+#hud-top .ic,
+#res .ic {
+	color: var(--gold);
+}
+
+#quit {
+	padding: 4px 8px;
+	border: 1px solid var(--line);
+	border-radius: 5px;
+	background: #263a2be6;
+	color: var(--mute);
+	font: inherit;
+	cursor: pointer;
+}
+
+#bars {
+	left: calc(8px + env(safe-area-inset-left));
+	bottom: calc(8px + env(safe-area-inset-bottom));
+	display: grid;
+	gap: 3px;
+	width: 170px;
+	pointer-events: none;
+}
+
+.bar {
+	--v: 100%;
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	height: 18px;
+	padding-left: 3px;
+	background: #263a2be6;
+	border: 1px solid var(--line);
+	border-radius: 5px;
+	overflow: hidden;
+}
+
+.bar .ic {
+	position: relative;
+	z-index: 1;
+	width: 13px;
+	height: 13px;
+	color: var(--ink);
+}
+
+.bar i {
+	position: absolute;
+	inset: 0;
+	width: var(--v);
+	background: var(--c);
+}
+
+.bar.hp {
+	--c: #c0392b;
+}
+
+.bar.food {
+	--c: #c98a35;
+}
+
+.bar.warm {
+	--c: #d9632c;
+}
+
+.bar.rad {
+	--c: #bcb33e;
+}
+
+.bar.stam {
+	--c: #48b941;
+}
+
+.bar .ic {
+	color: #f1eecf;
+}
+
+.bar.low {
+	border-color: #e0584a;
+}
+
+#res {
+	left: calc(8px + env(safe-area-inset-left));
+	top: calc(8px + env(safe-area-inset-top));
+	display: grid;
+	gap: 3px;
+}
+
+#craft {
+	right: calc(8px + env(safe-area-inset-right));
+	top: calc(8px + env(safe-area-inset-top));
+	width: 190px;
+	display: grid;
+	gap: 3px;
+}
+
+#craft-toggle {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	padding: 5px;
+	border: 1px solid var(--line);
+	border-radius: 5px;
+	background: #263a2be6;
+	color: var(--gold);
+	font: inherit;
+	text-transform: uppercase;
+	cursor: pointer;
+}
+
+#craft-list {
+	display: none;
+	gap: 3px;
+}
+
+#craft.open #craft-list {
+	display: grid;
+}
+
+#craft-list button {
+	display: flex;
+	align-items: center;
+	gap: 7px;
+	padding: 4px 7px;
+	border: 1px solid var(--line);
+	border-radius: 5px;
+	background: #263a2be6;
+	color: var(--green);
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+
+#craft-list .ic {
+	width: 20px;
+	height: 20px;
+}
+
+#craft-list span {
+	display: grid;
+	line-height: 1.2;
+}
+
+#craft-list b {
+	color: inherit;
+}
+
+#craft-list i {
+	font-style: normal;
+	font-size: 10px;
+	color: var(--mute);
+}
+
+#craft-list button.none {
+	color: var(--slate);
+}
+
+#craft-list button.owned {
+	color: var(--gold);
+	cursor: default;
+}
+
+#hotbar {
+	left: 50%;
+	bottom: calc(8px + env(safe-area-inset-bottom));
+	transform: translateX(-50%);
+	display: flex;
+	gap: 4px;
+}
+
+#hotbar button {
+	position: relative;
+	width: 46px;
+	height: 46px;
+	padding: 0;
+	border: 1px solid var(--line);
+	border-radius: 5px;
+	background: #263a2be6;
+	color: var(--gold);
+	font: inherit;
+	cursor: pointer;
+}
+
+#hotbar .ic {
+	width: 24px;
+	height: 24px;
+}
+
+#hotbar kbd {
+	position: absolute;
+	left: 3px;
+	top: 0;
+	font: inherit;
+	font-size: 10px;
+	color: var(--mute);
+}
+
+#hotbar b {
+	position: absolute;
+	right: 4px;
+	bottom: 0;
+	font-size: 11px;
+}
+
+#hotbar button.none {
+	color: var(--slate);
+}
+
+#hotbar button.none b {
+	color: var(--slate);
+}
+
+#feed {
+	left: 50%;
+	bottom: calc(66px + env(safe-area-inset-bottom));
+	transform: translateX(-50%);
+	display: grid;
+	gap: 2px;
+	justify-items: center;
+	pointer-events: none;
+	width: max-content;
+	max-width: 92vw;
+}
+
+#feed p {
+	padding: 2px 9px;
+	background: #1f2a22cc;
+	border-radius: 5px;
+	text-align: center;
+}
+
+#over {
+	position: absolute;
+	inset: 0;
+	z-index: 2;
+	display: grid;
+	place-items: center;
+	padding: 16px;
+	background: #1f2a22cc;
+}
+
+#over .panel {
+	display: grid;
+	gap: 10px;
+	width: min(400px, 100%);
+}
+
+#over h2 {
+	font-size: 24px;
+	font-weight: 400;
+	color: #f1eecf;
+}
+
+@media (max-width: 760px) {
+	#bars {
+		bottom: calc(62px + env(safe-area-inset-bottom));
+		width: 120px;
+	}
+
+	#hotbar button {
+		width: 42px;
+		height: 42px;
+	}
+
+	#craft {
+		width: 160px;
+	}
+
+	#hud-top {
+		top: auto;
+		bottom: calc(180px + env(safe-area-inset-bottom));
+		left: calc(8px + env(safe-area-inset-left));
+		transform: none;
+		flex-direction: column;
+		align-items: stretch;
+	}
+
+	#feed {
+		bottom: calc(112px + env(safe-area-inset-bottom));
+		left: auto;
+		right: 8px;
+		transform: none;
+		max-width: 60vw;
+		justify-items: end;
+	}
+}
