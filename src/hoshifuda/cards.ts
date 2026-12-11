@@ -564,7 +564,7 @@ const list: CardDef[] = [
 		atk: 2,
 		hp: 1,
 		icon: "🐶",
-		text: "召喚時：1/1の「子オオカミ」を出す",
+		text: "召喚時：1/1の「コボルト」を出す",
 		play: (g, c) => void g.summon(c.side, "t_pup"),
 	},
 	{
@@ -2307,7 +2307,7 @@ const list: CardDef[] = [
 	},
 	{
 		id: "t_pup",
-		name: "子オオカミ",
+		name: "コボルト",
 		cls: "neutral",
 		type: "unit",
 		cost: 1,

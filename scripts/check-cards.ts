@@ -144,8 +144,6 @@ if (bad.length) {
 }
 // 絵：カードごとに専用の絵があり、別のカードと同じ絵をつかっていないこと
 // （ユニットは public/hoshifuda/card/*.webp、特技・武器は public/hoshifuda/spell/*.svg）
-// ART_WAIT：別の素材に差しかえるまで、同じ絵をつかっているユニット（差しかえたら消す）
-const ART_WAIT = new Set(["t_pup"]);
 const artBad: string[] = [];
 const artBy = new Map<string, string>();
 for (const c of Object.values(CARDS)) {
@@ -157,9 +155,7 @@ for (const c of Object.values(CARDS)) {
 	}
 	const h = createHash("md5").update(readFileSync(f)).digest("hex");
 	const same = artBy.get(h);
-	if (same && ART_WAIT.has(c.id))
-		console.log(`絵の差しかえ待ち：${c.id}（${c.name}）が ${same} と同じ絵`);
-	else if (same) artBad.push(`${c.id}（${c.name}）：${same} と同じ絵`);
+	if (same) artBad.push(`${c.id}（${c.name}）：${same} と同じ絵`);
 	else artBy.set(h, `${c.id}（${c.name}）`);
 }
 if (artBad.length) {
