@@ -920,3 +920,17 @@ penta・auto3・spread の振り方を比べた（30分・16回ずつ）。auto3
 | 0/0/0/7/7/7/5/7 | 410k・11 | 416k・8 |
 
 auto3 を 0/0/0/7/7/7/5/7 にした。penta と spread はいまの振り方がいちばんか、ぶれの中。
+
+### 設定を変えたあとの24回（2026-12-12）
+
+| 戦車 | 最高 / 記録 | 落ちるまで | 1分の点 |
+| --- | --- | --- | --- |
+| rocketeer | 1.91m / 1.83m | 20.3分 | 17.4k |
+| auto3 | 2.10m / 1.06m | 24.9分 | 18.7k |
+| overseer | 2.76m / 1.84m | 43.7分 | 17.0k |
+| spread | 1.89m / 3.46m | 19.6分 | 23.8k |
+| penta | 1.62m / 2.91m | 17.7分 | 23.9k |
+| destroyer | 827k / 1.45m | 15.4分 | 19.4k |
+
+rocketeer・auto3・overseer が記録を超え、1回でも記録を超えたのは48戦車のうち39。
+残りは hybrid・annihilator・penta・spread・fighter・triangle・destroyer・factory・overlord の9。
