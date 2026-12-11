@@ -106,8 +106,9 @@ export const TIERS: TierDef[] = [
 export const LEGEND_TIER = TIERS.length - 1;
 /** 各ランクの段（3→2→1の順に上がる） */
 export const SUBS = 3;
-/** この連勝から星が1つ多くもらえる（ダイヤモンドまで） */
-export const STREAK_BONUS = 3;
+/** 連勝ボーナスの星（ダイヤモンドまで）。2連勝目から+1、4連勝目から+2 */
+export const streakBonus = (streak: number): number =>
+	streak >= 4 ? 2 : streak >= 2 ? 1 : 0;
 
 export interface Rank {
 	tier: number;
@@ -434,7 +435,7 @@ export const applyRank = (p: Profile, win: boolean): RankResult => {
 	}
 	if (win) {
 		r.streak++;
-		const gain = 1 + (r.streak >= STREAK_BONUS ? 1 : 0);
+		const gain = 1 + streakBonus(r.streak);
 		for (let k = 0; k < gain && r.tier < LEGEND_TIER; k++) {
 			r.stars++;
 			res.delta++;

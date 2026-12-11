@@ -42,6 +42,7 @@ import {
 	rankLabel,
 	saveProfile,
 	starterDeck,
+	streakBonus,
 	TIERS,
 	WIN_GOLD,
 } from "./save";
@@ -476,6 +477,7 @@ const unitHtml = (
 	const marks = unitMarksHtml(d, u);
 	return `<div class="${cls}" ${ref} style="--cc:${clsColor(d)};--bob:${(i * 0.37) % 1}s">
 		<span class="u-art">${artImg(u.id, "u-img")}</span>
+		${u.frozen ? '<span class="u-ice" aria-hidden="true"></span>' : ""}${u.poisoned ? `<span class="u-poison" aria-hidden="true">${"<i></i>".repeat(7)}</span>` : ""}
 		<span class="u-name">${esc(d.name)}</span>
 		<span class="u-marks">${marks}</span>
 		<span class="u-atk${u.atk > (d.atk ?? 0) ? " up" : ""}">${u.atk}</span>
@@ -747,10 +749,9 @@ const startDrag = (e: PointerEvent, begin: () => boolean | undefined) => {
 		const under = document.elementsFromPoint(ev.clientX, ev.clientY);
 		// 手札の上ではなしたら使わない（手札をなぞって見ているだけ）
 		const onHandArea = under[0]?.closest?.("#board .hand");
-		const el = (onHandArea ? [] : under)
-			.find((x) => (x as HTMLElement).dataset?.s !== undefined) as
-			| HTMLElement
-			| undefined;
+		const el = (onHandArea ? [] : under).find(
+			(x) => (x as HTMLElement).dataset?.s !== undefined,
+		) as HTMLElement | undefined;
 		if (el) {
 			const r = { s: Number(el.dataset.s) as Side, i: Number(el.dataset.i) };
 			const { refs, slots } = currentTargets();
@@ -1830,7 +1831,7 @@ const gameOver = async () => {
 			<div class="rk-info">
 				<b class="rk-name">${rankLabel(res.after)}</b>
 				${resultStars(res)}
-				<small>${res.delta > 0 ? `星+${res.delta}` : res.delta < 0 ? "星-1" : ""}</small>
+				<small>${res.delta > 0 ? `星+${res.delta}` : res.delta < 0 ? "星-1" : ""}${streakBonus(res.after.streak) > 0 && res.delta > 0 ? `<span class="rk-streak">${res.after.streak}連勝ボーナス 星+${streakBonus(res.after.streak)}</span>` : ""}</small>
 			</div>
 		</div>
 		${tierUp ? `<p class="tier-up" style="--tc:${TIERS[res.after.tier].color}">ランクアップ！${TIERS[res.after.tier].name}<small>報酬：${res.reward.gold}G・パック券${res.reward.tickets}枚</small></p>` : res.up ? `<p class="tier-up sub">段が上がった！</p>` : res.down ? `<p class="tier-down">段が下がった…</p>` : ""}`

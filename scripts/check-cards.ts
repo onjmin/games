@@ -9,7 +9,9 @@
 // 速攻の0.5点ぶんは見のがす。
 // 系統（kin）：トークン以外のユニットは系統が必須で、系統ごとの特徴（cards.ts の KIN）をもつこと。
 
-import { CARD_LIST, KIN } from "../src/hoshifuda/cards.ts";
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
+import { CARD_LIST, CARDS, KIN } from "../src/hoshifuda/cards.ts";
 import type { CardDef } from "../src/hoshifuda/engine.ts";
 
 const KW_PT: Record<string, number> = { haste: 1.5, metal: 2, double: 2 };
@@ -138,6 +140,38 @@ if (bad.length) {
 	console.error(
 		"数字や効果を直す。マナレシオをわざと外すときだけ ratioOk に理由を書く（基準は src/hoshifuda/RESEARCH.md）",
 	);
+	process.exit(1);
+}
+// 絵：カードごとに専用の絵があり、別のカードと同じ絵をつかっていないこと
+// （ユニットは public/hoshifuda/card/*.webp、特技・武器は public/hoshifuda/spell/*.svg）
+// ART_WAIT：別の素材に差しかえるまで、同じ絵をつかっているユニット（差しかえたら消す）
+const ART_WAIT = new Set([
+	"as_baku",
+	"as_stargazer",
+	"t_twin",
+	"t_pup",
+	"t_wolf",
+	"t_boneknight",
+]);
+const artBad: string[] = [];
+const artBy = new Map<string, string>();
+for (const c of Object.values(CARDS)) {
+	if (c.art) continue;
+	const f = `public/hoshifuda/${c.type === "unit" ? `card/${c.id}.webp` : `spell/${c.id}.svg`}`;
+	if (!existsSync(f)) {
+		artBad.push(`${c.id}（${c.name}）：絵がない（${f}）`);
+		continue;
+	}
+	const h = createHash("md5").update(readFileSync(f)).digest("hex");
+	const same = artBy.get(h);
+	if (same && ART_WAIT.has(c.id))
+		console.log(`絵の差しかえ待ち：${c.id}（${c.name}）が ${same} と同じ絵`);
+	else if (same) artBad.push(`${c.id}（${c.name}）：${same} と同じ絵`);
+	else artBy.set(h, `${c.id}（${c.name}）`);
+}
+if (artBad.length) {
+	console.error("絵がない・ほかのカードと同じ絵のカード：");
+	for (const b of artBad) console.error(`  ${b}`);
 	process.exit(1);
 }
 const byKin = new Map<string, string[]>();

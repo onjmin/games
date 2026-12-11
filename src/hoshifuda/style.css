@@ -878,6 +878,172 @@ select {
 .unit.frozen .u-name::before {
 	content: "❄ ";
 }
+/* こおっている：ユニットを氷塊にとじこめる */
+.unit.frozen .u-img {
+	animation: none;
+	filter: drop-shadow(0 3px 2px #000a) saturate(0.5) brightness(1.1)
+		hue-rotate(-15deg);
+}
+.u-ice {
+	position: absolute;
+	inset: -4px;
+	border-radius: 12px;
+	pointer-events: none;
+	background:
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.75' stroke-width='1.2'%3E%3Cpath d='M0,30L28,18L46,40L72,22L100,34M28,18L22,0M46,40L40,70L0,82M46,40L78,62L100,58M72,22L80,0M40,70L62,100M78,62L70,100'/%3E%3C/g%3E%3Cg fill='%23ffffff' fill-opacity='.28'%3E%3Cpath d='M28,18L46,40L72,22L80,0L22,0Z'/%3E%3Cpath d='M46,40L78,62L70,100L62,100L40,70Z'/%3E%3C/g%3E%3C/svg%3E")
+		center / 100% 100%,
+		linear-gradient(160deg, #f2fdffd8, #9ee0ff8c 38%, #4fa8e880 70%, #dff7ffc8);
+	border: 2px solid #f2fdff;
+	box-shadow:
+		0 0 10px #8ad8ffcc,
+		inset 0 0 12px #ffffffcc,
+		inset 0 -6px 10px #2a78c088;
+	animation: ice-in 0.4s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.u-ice::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	background: linear-gradient(
+		115deg,
+		transparent 38%,
+		#ffffffaa 48%,
+		transparent 58%
+	);
+	background-size: 300% 100%;
+	animation: ice-shine 3.2s ease-in-out infinite;
+}
+.u-ice::after {
+	content: "";
+	position: absolute;
+	left: 6%;
+	right: 6%;
+	top: 100%;
+	height: 11px;
+	background: linear-gradient(#e8fbff, #7cc8f0);
+	clip-path: polygon(
+		0 0,
+		100% 0,
+		96% 50%,
+		90% 0,
+		82% 90%,
+		74% 0,
+		64% 60%,
+		55% 0,
+		47% 100%,
+		38% 0,
+		30% 55%,
+		22% 0,
+		13% 85%,
+		6% 0,
+		3% 45%
+	);
+	filter: drop-shadow(0 1px 1px #0006);
+}
+@keyframes ice-in {
+	from {
+		transform: scale(1.25);
+		opacity: 0;
+	}
+}
+@keyframes ice-shine {
+	from {
+		background-position: 150% 0;
+	}
+	60%,
+	to {
+		background-position: -50% 0;
+	}
+}
+/* 毒状態：カードの上で毒が泡立つ */
+.u-poison {
+	position: absolute;
+	inset: 0;
+	border-radius: 9px;
+	overflow: hidden;
+	pointer-events: none;
+	background:
+		radial-gradient(ellipse 70% 22% at 50% 100%, #7ae03ae0, transparent),
+		linear-gradient(to top, #5ac02a99, #3a8a1a44 35%, transparent 65%);
+}
+.u-poison i {
+	position: absolute;
+	bottom: -6px;
+	left: var(--x);
+	width: var(--s);
+	height: var(--s);
+	border-radius: 50%;
+	background: radial-gradient(circle at 35% 30%, #f4ffd8, #9ae850 40%, #3c8a1c);
+	border: 1px solid #2a6010;
+	box-shadow: 0 0 6px #b4ff60;
+	animation: poison-bubble var(--d) ease-in infinite;
+	animation-delay: var(--w);
+	opacity: 0;
+}
+.u-poison i:nth-child(1) {
+	--x: 6%;
+	--s: 13px;
+	--d: 1.9s;
+	--w: 0s;
+}
+.u-poison i:nth-child(2) {
+	--x: 24%;
+	--s: 9px;
+	--d: 1.5s;
+	--w: -0.6s;
+}
+.u-poison i:nth-child(3) {
+	--x: 40%;
+	--s: 15px;
+	--d: 2.2s;
+	--w: -1.1s;
+}
+.u-poison i:nth-child(4) {
+	--x: 58%;
+	--s: 10px;
+	--d: 1.7s;
+	--w: -0.3s;
+}
+.u-poison i:nth-child(5) {
+	--x: 70%;
+	--s: 14px;
+	--d: 2s;
+	--w: -1.4s;
+}
+.u-poison i:nth-child(6) {
+	--x: 84%;
+	--s: 9px;
+	--d: 1.6s;
+	--w: -0.9s;
+}
+.u-poison i:nth-child(7) {
+	--x: 50%;
+	--s: 8px;
+	--d: 1.4s;
+	--w: -0.2s;
+}
+@keyframes poison-bubble {
+	0% {
+		transform: translateY(0) scale(0.4);
+		opacity: 0;
+	}
+	15% {
+		opacity: 1;
+	}
+	78% {
+		transform: translateY(-58px) scale(1);
+		opacity: 1;
+	}
+	90% {
+		transform: translateY(-62px) scale(1.5);
+		opacity: 0.5;
+	}
+	100% {
+		transform: translateY(-63px) scale(1.8);
+		opacity: 0;
+	}
+}
 .unit.silenced {
 	filter: grayscale(0.7);
 }
@@ -1020,13 +1186,6 @@ select {
 	--fr: #eef3fb;
 	--fr2: #6c7a96;
 }
-.card.r-SR {
-	--fr: #ffe08a;
-	--fr2: #7a3cc0;
-	box-shadow:
-		0 3px 0 #0008,
-		0 0 8px #c77dff88;
-}
 .card.r-LR {
 	background: linear-gradient(
 		115deg,
@@ -1049,6 +1208,103 @@ select {
 		background-position: 300% 0;
 	}
 }
+/* レア度ごとの装飾（N は地味、R・SR・LR の順に豪華にする） */
+.card.r-N {
+	--fr: #7c808c;
+	--fr2: #44474f;
+}
+.card.r-R {
+	box-shadow:
+		0 3px 0 #0008,
+		inset 0 0 0 1px #ffffffaa;
+}
+.card.r-SR {
+	--fr: #fff0a8;
+	--fr2: #b8781c;
+	box-shadow:
+		0 3px 0 #0008,
+		0 0 9px #c77dffaa,
+		inset 0 0 0 1px #fff8d8;
+}
+/* SR・LR：四辺のまんなかの飾り玉 */
+.card.r-SR::after,
+.card.r-LR::after {
+	content: "";
+	position: absolute;
+	inset: -2px;
+	z-index: 3;
+	pointer-events: none;
+	--orn: #ffe48a;
+	background:
+		radial-gradient(circle, var(--orn) 2.4px, #7a4a10 3.2px, transparent 3.6px)
+		50% 0 / 9px 9px no-repeat,
+		radial-gradient(circle, var(--orn) 2.4px, #7a4a10 3.2px, transparent 3.6px)
+		0 50% / 9px 9px no-repeat,
+		radial-gradient(circle, var(--orn) 2.4px, #7a4a10 3.2px, transparent 3.6px)
+		100% 50% / 9px 9px no-repeat,
+		radial-gradient(circle, var(--orn) 2.4px, #7a4a10 3.2px, transparent 3.6px)
+		50% 100% / 9px 9px no-repeat;
+}
+.card.r-LR::after {
+	--orn: #fff;
+	filter: drop-shadow(0 0 2px #ff9ad9) drop-shadow(0 0 3px #ffd76a);
+}
+/* SR：絵の上をときどき光が走る */
+.r-SR :is(.c-art, .bc-art)::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	box-shadow: inset 0 0 0 1px #ffe48a99;
+	border-radius: inherit;
+	background:
+		linear-gradient(115deg, transparent 40%, #fff6c877 50%, transparent 60%)
+		150% 0 / 300% 100% no-repeat;
+	animation: sr-shine 4s ease-in-out infinite;
+}
+@keyframes sr-shine {
+	0%,
+	55% {
+		background-position: 150% 0;
+	}
+	100% {
+		background-position: -50% 0;
+	}
+}
+/* LR：金のふちと、絵の上でまたたく星 */
+.card.r-LR {
+	box-shadow:
+		0 3px 0 #0008,
+		0 0 12px #ffd76acc,
+		0 0 22px #ff9ad966;
+}
+.r-LR :is(.c-art, .bc-art) {
+	box-shadow:
+		inset 0 0 0 1px #fff6c8,
+		inset 0 0 10px #ffd76a88;
+}
+.r-LR :is(.c-art, .bc-art)::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background:
+		radial-gradient(circle at 18% 22%, #fff 0 1.2px, transparent 2.5px),
+		radial-gradient(circle at 80% 16%, #fff7c0 0 1.5px, transparent 3px),
+		radial-gradient(circle at 70% 58%, #fff 0 1px, transparent 2.2px),
+		radial-gradient(circle at 28% 66%, #ffe0f4 0 1.3px, transparent 2.6px),
+		radial-gradient(circle at 52% 34%, #e0f6ff 0 1px, transparent 2.2px);
+	animation: lr-twinkle 1.8s ease-in-out infinite alternate;
+}
+@keyframes lr-twinkle {
+	from {
+		opacity: 0.25;
+	}
+	to {
+		opacity: 1;
+	}
+}
+
 .c-art {
 	position: absolute;
 	inset: 3px;
@@ -2162,6 +2418,12 @@ select {
 @media (prefers-reduced-motion: reduce) {
 	.mote,
 	.u-img,
+	.r-SR .c-art::after,
+	.r-SR .bc-art::after,
+	.r-LR .c-art::after,
+	.r-LR .bc-art::after,
+	.u-ice::before,
+	.u-poison i,
 	.l-ring,
 	.card.r-LR,
 	.hb-rays,
@@ -2412,6 +2674,12 @@ select {
 .rk-info small {
 	font-size: 0.72rem;
 	opacity: 0.8;
+}
+.rk-streak {
+	display: block;
+	color: #ffd76a;
+	font-weight: bold;
+	text-shadow: 0 0 6px #ff9a2a;
 }
 .rk-name {
 	font-size: 1.3rem;
@@ -3719,34 +3987,9 @@ select {
 	color: inherit;
 }
 
-/* 特技・武器の絵（アイコン） */
-.art-icon {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	line-height: 1;
-	filter: drop-shadow(0 2px 2px #000b);
-}
 .c-art,
 .bc-art {
 	container-type: size;
-}
-.c-img.art-icon {
-	font-size: min(50cqh, 62cqw);
-}
-.bc-img.art-icon {
-	font-size: min(70cqh, 60cqw);
-}
-.w-img.art-icon {
-	font-size: 15px;
-}
-.dc-img.art-icon {
-	font-size: 22px;
-}
-.ca-img.art-icon {
-	width: auto;
-	font-size: min(24vh, 170px);
-	margin: 0;
 }
 
 /* 場のユニットの中身（タップで出す） */
