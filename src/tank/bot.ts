@@ -1155,7 +1155,9 @@ const LEGEND_PLAY: Record<string, Partial<Master>> = {
 	},
 	assassin: { style: "normal" },
 	// 大砲とレンジャーは、格上から離れはじめる距離を広げると落ちにくい（LEGEND.md）
-	destroyer: { style: "normal", tune: { shy: 1400 } },
+	// Destroyer と Spread Shot は間合いを広げると落ちにくい（LEGEND.md）
+	destroyer: { style: "normal", dist: 800, tune: { shy: 1400 } },
+	spread: { dist: 650 },
 	rocketeer: { tune: { shy: 1400 } },
 	ranger: { tune: { shy: 1400 } },
 	// 大砲のレジェンドは体当たりの強さと弾の速さに振る。ドローンが当たっても早く消せて、

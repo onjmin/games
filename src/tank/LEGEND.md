@@ -881,3 +881,16 @@ destroyer の挑む設定、rocketeer のふつうの撃ち合いも変わらな
 上の6戦車は記録を超えた。8回のときと合わせて、1回でも記録を超えたのは48戦車のうち36。
 残りは hybrid・annihilator・rocketeer・overseer・penta・spread・fighter・triangle・auto3・destroyer・factory・overlord の12。
 hybrid と annihilator はふつうの撃ち合いにして最高が 333k → 1.42m、280k → 1.79m になった。
+
+### spread と destroyer は間合いを広げる（2026-12-12）
+
+間合いを変えて比べた（30分・16回ずつ、平均・落ちた数）:
+
+| 戦車 | いままで | 650 | 800 | 950 |
+| --- | --- | --- | --- | --- |
+| spread（450） | 488k・11 | 509k・8 | 401k・12 | 382k・11 |
+| destroyer（380） | 261k・14 | 298k・13 | 380k・12 | 395k・13 |
+| rocketeer（420） | 197k・11 | 180k・13 | 132k・12 | 170k・11 |
+
+spread は別の種でも 650 で落ちた数が 14 → 8（平均 397k → 500k）。spread を650、destroyer を800にした。
+rocketeer は広げると点が落ちる。penta・auto3（300・650・挑む設定）、triangle・fighter（800）は変わらないか悪くなった。
