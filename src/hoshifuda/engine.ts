@@ -92,10 +92,15 @@ export interface Ctx {
 
 export type Effect = (g: Game, c: Ctx) => void;
 
+/** 拡張パック（そのパックからだけ出るカード） */
+export type CardSet = "inmu" | "cookie";
+
 export interface CardDef {
 	id: string;
 	name: string;
 	cls: Cls | "neutral";
+	/** 拡張パックのカード。ないものは基本の「星札パック」から出る */
+	set?: CardSet;
 	type: "unit" | "spell" | "weapon";
 	cost: number;
 	atk?: number;

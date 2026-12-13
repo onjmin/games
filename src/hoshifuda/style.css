@@ -4439,3 +4439,36 @@ select {
 	background: #c0394f;
 	border-color: #ff9aa8;
 }
+
+/* ───────── 拡張パック（ショップのパックえらびと表紙の色） ───────── */
+.pack-tabs {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 6px;
+}
+.pack-tabs .chip {
+	--lc: #ffd76a;
+	color: #fff;
+	padding: 4px 12px;
+}
+.bk-inmu .bk-front {
+	background:
+		repeating-linear-gradient(45deg, #ffffff06 0 4px, transparent 4px 8px),
+		radial-gradient(circle at 50% 42%, #3a7a3a, #1a3a1c 60%, #0a1a0c);
+}
+.bk-inmu .bk-medal {
+	background: radial-gradient(circle, #6ab86a, #12301a);
+}
+.bk-cookie .bk-front {
+	background:
+		repeating-linear-gradient(45deg, #ffffff06 0 4px, transparent 4px 8px),
+		radial-gradient(circle at 50% 42%, #c0603a, #6a2a14 60%, #2a0e06);
+}
+.bk-cookie .bk-medal {
+	background: radial-gradient(circle, #f0a060, #4a1c08);
+}
+.bk-cookie .bk-title {
+	font-size: calc(var(--bw) * 0.09);
+	letter-spacing: 0.05em;
+}

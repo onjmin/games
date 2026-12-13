@@ -10,12 +10,14 @@ import * as fx from "./fx";
 import {
 	CHARGE_MAX,
 	canFree,
-	collectible,
 	openPack,
 	PACK_PRICE,
 	PACK_SIZE,
+	PACKS,
+	type PackKind,
 	type Profile,
 	type Pull,
+	packCards,
 	RARITY_NAME,
 	RARITY_ORDER,
 	RATES,
@@ -41,17 +43,24 @@ const best = (pack: Pull[]): Rarity =>
 		"N",
 	);
 
-/** 本（表紙はレジェンドレアの絵をはめこんだ金の装丁） */
-const bookHtml = (heroId: string, extra = ""): string => `
-	<div class="book ${extra}">
+/** 本の表紙の文字（パックごと） */
+const COVER: Record<PackKind, { title: string; sub: string }> = {
+	base: { title: "星札", sub: "STAR CARDS" },
+	inmu: { title: "淫夢", sub: "INMU EXPANSION" },
+	cookie: { title: "クッキー☆", sub: "COOKIE EXPANSION" },
+};
+
+/** 本（表紙はレジェンドレアの絵をはめこんだ金の装丁。拡張パックは色がちがう） */
+const bookHtml = (heroId: string, kind: PackKind, extra = ""): string => `
+	<div class="book bk-${kind} ${extra}">
 		<div class="bk-back"></div>
 		<div class="bk-pages"></div>
 		<div class="bk-cover">
 			<div class="bk-front">
 				<span class="bk-corner c1"></span><span class="bk-corner c2"></span><span class="bk-corner c3"></span><span class="bk-corner c4"></span>
 				<span class="bk-medal"><img src="${bigArtUrl(card(heroId))}" alt="" draggable="false"></span>
-				<span class="bk-title">星札</span>
-				<span class="bk-sub">STAR CARDS</span>
+				<span class="bk-title">${COVER[kind].title}</span>
+				<span class="bk-sub">${COVER[kind].sub}</span>
 			</div>
 			<div class="bk-inside"></div>
 		</div>
@@ -71,9 +80,17 @@ export const renderShop = (
 	save: () => void,
 	back: () => void,
 ): void => {
-	const legends = collectible().filter((d) => d.legend);
-	const hero = legends[Math.floor(Math.random() * legends.length)].id;
+	let kind: PackKind = "base";
+	/** パックごとの表紙の絵（そのパックのレジェンドレアからえらぶ） */
+	const heroes = Object.fromEntries(
+		PACKS.map((p) => {
+			const l = packCards(p.kind).filter((d) => d.legend);
+			return [p.kind, l[Math.floor(Math.random() * l.length)].id];
+		}),
+	) as Record<PackKind, string>;
 	const draw = () => {
+		const hero = heroes[kind];
+		const pk = PACKS.find((p) => p.kind === kind) ?? PACKS[0];
 		const left = CHARGE_MAX - prof.charge;
 		const free = canFree(prof);
 		app.innerHTML = `<div class="shop">
@@ -83,8 +100,9 @@ export const renderShop = (
 				<span class="money">${coin}<b>${prof.gold}</b>G</span>
 				<span class="money"><i class="tk-ic"></i><b>${prof.tickets}</b>枚</span>
 			</header>
-			<div class="shop-book">${bookHtml(hero, "idle")}<div class="bk-shadow"></div></div>
-			<p class="pack-name">星札パック<small>1パック${PACK_SIZE}枚（6枚目はレア以上）</small></p>
+			<div class="pack-tabs">${PACKS.map((p) => `<button class="chip${p.kind === kind ? " on" : ""}" data-pk="${p.kind}">${esc(p.name)}</button>`).join("")}</div>
+			<div class="shop-book">${bookHtml(hero, kind, "idle")}<div class="bk-shadow"></div></div>
+			<p class="pack-name">${esc(pk.name)}<small>${esc(pk.desc)}。1パック${PACK_SIZE}枚（6枚目はレア以上）</small></p>
 			<div class="charge${left <= 1 ? " full" : ""}">
 				<span class="ch-label">レジェンドレアチャージ</span>
 				<span class="gauge"><i style="width:${((prof.charge / (CHARGE_MAX - 1)) * 100).toFixed(1)}%"></i></span>
@@ -109,11 +127,11 @@ export const renderShop = (
 			else if (pay === "ticket") prof.tickets--;
 			else prof.gold -= PACK_PRICE * n;
 			// さきに中身をきめて保存する（開封のとちゅうで閉じてもカードはのこる）
-			const packs = Array.from({ length: n }, () => openPack(prof));
+			const packs = Array.from({ length: n }, () => openPack(prof, kind));
 			save();
 			warmArt(packs.flat().map((p) => p.id));
 			se.coin();
-			void openSeq(app, packs, hero).then(draw);
+			void openSeq(app, packs, hero, kind).then(draw);
 		};
 		const on = (id: string, f: () => void) => {
 			const b = q(id);
@@ -123,18 +141,24 @@ export const renderShop = (
 		on("#tk", () => buy(1, "ticket"));
 		on("#one", () => buy(1, "gold"));
 		on("#ten", () => buy(10, "gold"));
-		on("#rates", () => showRates(app));
+		on("#rates", () => showRates(app, kind));
+		for (const b of app.querySelectorAll<HTMLElement>("[data-pk]"))
+			b.onclick = () => {
+				kind = b.dataset.pk as PackKind;
+				se.pick();
+				draw();
+			};
 	};
 	draw();
 };
 
 /** 提供割合 */
-const showRates = (app: HTMLElement) => {
+const showRates = (app: HTMLElement, kind: PackKind) => {
 	const ov = app.querySelector("#overlay") as HTMLElement;
-	const all = collectible();
+	const all = packCards(kind);
 	const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 	ov.innerHTML = `<div class="modal rates">
-		<h2>提供割合</h2>
+		<h2>提供割合（${esc(PACKS.find((p) => p.kind === kind)?.name ?? "")}）</h2>
 		<table>
 			<tr><th></th><th>1〜5枚目</th><th>6枚目</th><th>種類</th></tr>
 			${RARITY_ORDER.slice()
@@ -145,7 +169,7 @@ const showRates = (app: HTMLElement) => {
 				)
 				.join("")}
 		</table>
-		<p class="small">レジェンドレアが${CHARGE_MAX - 1}パック続けて出なかったときは、次のパックで必ず1枚出ます。</p>
+		<p class="small">レジェンドレアが${CHARGE_MAX - 1}パック続けて出なかったときは、次のパックで必ず1枚出ます（チャージはパックの種類によらず共通）。</p>
 		<h3>レジェンドレア</h3>
 		<div class="rate-cards">${all
 			.filter((d) => d.legend)
@@ -213,6 +237,7 @@ const openSeq = async (
 	app: HTMLElement,
 	packs: Pull[][],
 	hero: string,
+	kind: PackKind,
 ): Promise<void> => {
 	const root = document.createElement("div");
 	root.className = "opening";
@@ -254,7 +279,7 @@ const openSeq = async (
 		bottom.innerHTML = "";
 
 		// ① 本がうかぶ
-		stage.innerHTML = `<div class="op-book">${bookHtml(hero)}<div class="bk-sparkles">${Array.from({ length: 10 }, (_, k) => `<i style="--k:${k}"></i>`).join("")}</div></div><p class="op-touch">タッチで開く</p>`;
+		stage.innerHTML = `<div class="op-book">${bookHtml(hero, kind)}<div class="bk-sparkles">${Array.from({ length: 10 }, (_, k) => `<i style="--k:${k}"></i>`).join("")}</div></div><p class="op-touch">タッチで開く</p>`;
 		const opBook = stage.querySelector(".op-book") as HTMLElement;
 		const book = stage.querySelector(".book") as HTMLElement;
 		await anim(

@@ -2,7 +2,13 @@
 // 画面にかかわらない計算だけを置く（パックの中身・錬金石・ランクの上がり下がり・おまかせデッキ）。
 
 import { CARD_LIST, DECKS } from "./cards";
-import { type CardDef, type Cls, card, type Rarity } from "./engine";
+import {
+	type CardDef,
+	type CardSet,
+	type Cls,
+	card,
+	type Rarity,
+} from "./engine";
 
 export const RARITY_NAME: Record<Rarity, string> = {
 	N: "ノーマル",
@@ -27,6 +33,25 @@ export const RATES: Record<"normal" | "sure", Record<Rarity, number>> = {
 };
 
 export const collectible = (): CardDef[] => CARD_LIST.filter((d) => !d.token);
+
+/** カードパックの種類。base は拡張パックでないカード（set なし）が出る */
+export type PackKind = "base" | CardSet;
+export const PACKS: { kind: PackKind; name: string; desc: string }[] = [
+	{ kind: "base", name: "星札パック", desc: "基本のカードが出る" },
+	{
+		kind: "inmu",
+		name: "淫夢拡張パック",
+		desc: "迫真空手部・Acceed三銃士・COAT四天王・GO などが出る",
+	},
+	{
+		kind: "cookie",
+		name: "クッキー☆拡張パック",
+		desc: "RU・UDK・ALC・DIYUSI・KNN などが出る",
+	},
+];
+/** そのパックから出るカード */
+export const packCards = (kind: PackKind): CardDef[] =>
+	collectible().filter((d) => (d.set ?? "base") === kind);
 export const maxCopies = (d: CardDef): number => (d.legend ? 1 : 2);
 
 // ───────── 錬金石（分解と生成） ─────────
@@ -199,7 +224,7 @@ const OLD_RECORD_KEY = "hoshifuda:record";
 /** はじめの持ちもの：ノーマル2枚ずつ・レア1枚ずつ */
 const starter = (): Record<string, number> => {
 	const c: Record<string, number> = {};
-	for (const d of collectible()) {
+	for (const d of packCards("base")) {
 		if (d.rarity === "N") c[d.id] = 2;
 		else if (d.rarity === "R") c[d.id] = 1;
 	}
@@ -380,10 +405,10 @@ const roll = (table: Record<Rarity, number>): Rarity => {
 	return "N";
 };
 
-/** 1パックあける（記録もかきかえる） */
-export const openPack = (p: Profile): Pull[] => {
+/** 1パックあける（記録もかきかえる）。レジェンドレア・チャージはパックの種類によらず共通 */
+export const openPack = (p: Profile, kind: PackKind = "base"): Pull[] => {
 	const force = p.charge >= CHARGE_MAX - 1;
-	const list = collectible();
+	const list = packCards(kind);
 	const out: Pull[] = [];
 	for (let k = 0; k < PACK_SIZE; k++) {
 		const sure = k === PACK_SIZE - 1;
