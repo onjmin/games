@@ -1,6 +1,6 @@
 // カードパック：ショップと開封の演出。
 // 開封の流れはもとのゲームをまねた（くわしくは RESEARCH.md）：
-// 星空にうかぶ金の本→「タッチで開く」→本がまわってひらき、光と玉があふれる→
+// 星空にうかぶカードパック→「タッチであける」→パックがふるえて上の帯がやぶれ、光と玉があふれる→
 // 「1パック目」の光の柱→裏むきの6枚が六角形にならぶ（レアほど裏の光がつよい）→タッチで1枚ずつめくる。
 // レジェンドレアはめくると光がまわり、キャラの絵のカットインが入る。
 
@@ -44,27 +44,47 @@ const best = (pack: Pull[]): Rarity =>
 		"N",
 	);
 
-/** 本の表紙の文字（パックごと） */
-const COVER: Record<PackKind, { title: string; sub: string }> = {
-	base: { title: "星札", sub: "STAR CARDS" },
-	inmu: { title: "淫夢", sub: "INMU EXPANSION" },
-	cookie: { title: "クッキー☆", sub: "COOKIE EXPANSION" },
+/** パックの表紙の文字（パックごと） */
+const COVER: Record<
+	PackKind,
+	{ title: string; kicker: string; code: string; sub: string }
+> = {
+	base: {
+		title: "星札",
+		kicker: "基本パック",
+		code: "BASE",
+		sub: "STAR CARDS",
+	},
+	inmu: {
+		title: "淫夢",
+		kicker: "拡張パック 第1弾",
+		code: "EX-01",
+		sub: "INMU EXPANSION",
+	},
+	cookie: {
+		title: "クッキー☆",
+		kicker: "拡張パック 第2弾",
+		code: "EX-02",
+		sub: "COOKIE EXPANSION",
+	},
 };
 
-/** 本（表紙はレジェンドレアの絵をはめこんだ金の装丁。拡張パックは色がちがう） */
-const bookHtml = (heroId: string, kind: PackKind, extra = ""): string => `
-	<div class="book bk-${kind} ${extra}">
-		<div class="bk-back"></div>
-		<div class="bk-pages"></div>
-		<div class="bk-cover">
-			<div class="bk-front">
-				<span class="bk-corner c1"></span><span class="bk-corner c2"></span><span class="bk-corner c3"></span><span class="bk-corner c4"></span>
-				<span class="bk-medal"><img src="${bigArtUrl(card(heroId))}" alt="" draggable="false"></span>
-				<span class="bk-title">${COVER[kind].title}</span>
-				<span class="bk-sub">${COVER[kind].sub}</span>
-			</div>
-			<div class="bk-inside"></div>
+/**
+ * カードパック（ホイルの袋）。上のギザギザの帯（.pk-top）を開封でやぶる。
+ * 表は、そのパックのレジェンドレアの絵・パック名・枚数・ホロの光
+ */
+const packHtml = (heroId: string, kind: PackKind, extra = ""): string => `
+	<div class="pack pk-${kind} ${extra}">
+		<div class="pk-body">
+			<div class="pk-rays"></div>
+			<img class="pk-hero" src="${bigArtUrl(card(heroId))}" alt="" draggable="false">
+			<div class="pk-head"><span class="pk-logo">星札デュエル</span><span class="pk-code">${COVER[kind].code}</span></div>
+			<div class="pk-title"><small>${COVER[kind].kicker}</small><b>${COVER[kind].title}</b><i>${COVER[kind].sub}</i></div>
+			<div class="pk-foot"><span>1パック${PACK_SIZE}枚入り</span><span class="pk-lr">★★★ LR 封入</span></div>
+			<div class="pk-holo"></div>
 		</div>
+		<div class="pk-top"><i class="pk-zz t"></i><span class="pk-cut">✂ ここからあける</span></div>
+		<div class="pk-light"></div>
 	</div>`;
 
 const skyHtml = (n: number): string =>
@@ -102,7 +122,7 @@ export const renderShop = (
 				<span class="money"><i class="tk-ic"></i><b>${prof.tickets}</b>枚</span>
 			</header>
 			<div class="pack-tabs">${PACKS.map((p) => `<button class="chip${p.kind === kind ? " on" : ""}" data-pk="${p.kind}">${esc(p.name)}</button>`).join("")}</div>
-			<div class="shop-book">${bookHtml(hero, kind, "idle")}<div class="bk-shadow"></div></div>
+			<div class="shop-book">${packHtml(hero, kind, "idle")}<div class="bk-shadow"></div></div>
 			<p class="pack-name">${esc(pk.name)}<small>${esc(pk.desc)}。1パック${PACK_SIZE}枚（6枚目はレア以上）</small></p>
 			<div class="charge${left <= 1 ? " full" : ""}">
 				<span class="ch-label">レジェンドレアチャージ</span>
@@ -279,10 +299,10 @@ const openSeq = async (
 		rays.classList.remove("on");
 		bottom.innerHTML = "";
 
-		// ① 本がうかぶ
-		stage.innerHTML = `<div class="op-book">${bookHtml(hero, kind)}<div class="bk-sparkles">${Array.from({ length: 10 }, (_, k) => `<i style="--k:${k}"></i>`).join("")}</div></div><p class="op-touch">タッチで開く</p>`;
+		// ① パックがうかぶ
+		stage.innerHTML = `<div class="op-book">${packHtml(hero, kind)}<div class="bk-sparkles">${Array.from({ length: 10 }, (_, k) => `<i style="--k:${k}"></i>`).join("")}</div></div><p class="op-touch">タッチであける</p>`;
 		const opBook = stage.querySelector(".op-book") as HTMLElement;
-		const book = stage.querySelector(".book") as HTMLElement;
+		const book = stage.querySelector(".pack") as HTMLElement;
 		await anim(
 			opBook,
 			[
@@ -296,29 +316,41 @@ const openSeq = async (
 		await waitTap(stage);
 		if (skipped) break;
 
-		// ② まわってひらく
+		// ② ふるえて、上の帯をやぶる
 		(stage.querySelector(".op-touch") as HTMLElement).remove();
 		opBook.classList.remove("float");
 		se.whoosh();
 		await anim(
 			book,
 			[
-				{ transform: "rotateY(0deg) scale(1)" },
-				{ transform: "rotateY(720deg) scale(1.15)" },
+				{ transform: "rotate(0) scale(1)" },
+				{ transform: "rotate(-4deg) scale(1.04)" },
+				{ transform: "rotate(4deg) scale(1.06)" },
+				{ transform: "rotate(-3deg) scale(1.08)" },
+				{ transform: "rotate(2deg) scale(1.1)" },
+				{ transform: "rotate(0) scale(1.1)" },
 			],
-			760,
-			{ easing: "cubic-bezier(.5,0,.3,1)" },
+			520,
+			{ easing: "linear" },
 		);
-		book.style.transform = "rotateY(720deg) scale(1.15)";
-		const cover = book.querySelector(".bk-cover") as HTMLElement;
+		book.style.transform = "scale(1.1)";
+		const tear = book.querySelector(".pk-top") as HTMLElement;
 		book.style.setProperty("--lc", color);
 		book.classList.add("lit");
 		(top === "LR" ? se.legend : top === "SR" ? se.buff : se.reveal)();
 		await anim(
-			cover,
-			[{ transform: "rotateY(0deg)" }, { transform: "rotateY(-165deg)" }],
-			420,
-			{ easing: "cubic-bezier(.3,.7,.4,1)" },
+			tear,
+			[
+				{ transform: "none", opacity: 1 },
+				{
+					transform: "translate(25%, -30%) rotate(14deg)",
+					opacity: 1,
+					offset: 0.35,
+				},
+				{ transform: "translate(140%, -120%) rotate(40deg)", opacity: 0 },
+			],
+			480,
+			{ easing: "cubic-bezier(.3,.6,.4,1)" },
 		);
 		const c = fx.center(book);
 		fx.screenFlash(top === "N" || top === "R" ? "#fff" : color, 420, 0.75);
