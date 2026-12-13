@@ -4465,16 +4465,111 @@ select {
 	position: absolute;
 	inset: 0;
 }
+/* 3体のキャラ：まんなかが大きく手前、左右は小さくうしろで外を向く */
 .pk-hero {
 	position: absolute;
-	left: 50%;
-	bottom: 13%;
-	height: 58%;
-	max-width: 125%;
-	translate: -50% 0;
 	object-fit: contain;
-	filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 10px var(--ac))
-		drop-shadow(0 6px 8px #000b);
+	pointer-events: none;
+}
+.pk-hero.c {
+	left: 50%;
+	bottom: 8%;
+	height: 57%;
+	max-width: 70%;
+	z-index: 1;
+	translate: -50% 0;
+	filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff)
+		drop-shadow(0 0 12px var(--ac)) drop-shadow(0 8px 10px #000c);
+	animation: herobreath 4s ease-in-out infinite;
+}
+@keyframes herobreath {
+	50% {
+		transform: translateY(-2%) scale(1.02);
+	}
+}
+.pk-hero.l,
+.pk-hero.r {
+	bottom: 11%;
+	height: 47%;
+	max-width: 58%;
+	filter: brightness(0.92) drop-shadow(0 0 1px #fff)
+		drop-shadow(0 0 7px var(--ac)) drop-shadow(0 6px 8px #000c);
+}
+.pk-hero.l {
+	left: -3%;
+	rotate: -6deg;
+}
+.pk-hero.r {
+	right: -3%;
+	rotate: 6deg;
+	transform: scaleX(-1);
+}
+/* うしろで回る光 */
+.pk-rays {
+	position: absolute;
+	left: 50%;
+	top: 58%;
+	width: 260%;
+	aspect-ratio: 1;
+	translate: -50% -50%;
+	background: repeating-conic-gradient(
+		color-mix(in srgb, var(--ac) 55%, transparent) 0 5deg,
+		transparent 5deg 14deg
+	);
+	-webkit-mask-image: radial-gradient(circle, #000 4%, transparent 42%);
+	mask-image: radial-gradient(circle, #000 4%, transparent 42%);
+	animation: spin 26s linear infinite;
+	mix-blend-mode: screen;
+}
+/* まんなかのキャラのうしろの光と、足もとの暗がり */
+.pk-glow {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background:
+		radial-gradient(
+			ellipse 30% 30% at 50% 55%,
+			#fff8,
+			color-mix(in srgb, var(--ac) 50%, transparent) 40%,
+			transparent 75%
+		),
+		linear-gradient(transparent 62%, #000b);
+	mix-blend-mode: normal;
+}
+/* きらめき */
+.pk-spark {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	pointer-events: none;
+	background:
+		radial-gradient(circle at 18% 40%, #fff 0 1.5px, transparent 3px),
+		radial-gradient(circle at 82% 34%, #fff 0 2px, transparent 4px),
+		radial-gradient(circle at 70% 70%, #fff 0 1.5px, transparent 3px),
+		radial-gradient(circle at 30% 76%, #fff 0 1px, transparent 2.5px),
+		radial-gradient(circle at 55% 30%, #fff 0 1px, transparent 2.5px),
+		conic-gradient(
+			from 45deg at 82% 34%,
+			transparent 0 85deg,
+			#fff9 88deg 92deg,
+			transparent 95deg 175deg,
+			#fff9 178deg 182deg,
+			transparent 185deg 265deg,
+			#fff9 268deg 272deg,
+			transparent 275deg 355deg,
+			#fff9 358deg 2deg,
+			transparent 5deg
+		);
+	-webkit-mask-image:
+		radial-gradient(circle at 82% 34%, #000 0 14%, transparent 15%),
+		linear-gradient(#000, #000);
+	animation: twinkle 2.2s ease-in-out infinite;
+	mix-blend-mode: screen;
+}
+@keyframes twinkle {
+	50% {
+		opacity: 0.35;
+	}
 }
 /* ロゴ */
 .pk-logo {
@@ -4482,7 +4577,7 @@ select {
 	top: 3%;
 	left: 0;
 	right: 0;
-	z-index: 1;
+	z-index: 2;
 	display: flex;
 	flex-direction: column;
 	align-items: center;
@@ -4536,8 +4631,8 @@ select {
 .pk-burst {
 	position: absolute;
 	right: 4%;
-	top: 37%;
-	z-index: 1;
+	top: 30%;
+	z-index: 2;
 	width: calc(var(--pw) * 0.24);
 	aspect-ratio: 1;
 	display: flex;
@@ -4585,7 +4680,7 @@ select {
 	left: 0;
 	right: 0;
 	bottom: 2%;
-	z-index: 1;
+	z-index: 2;
 	display: flex;
 	justify-content: space-between;
 	padding: 3px 7%;
@@ -4838,7 +4933,7 @@ select {
 	color: #fff;
 	background: linear-gradient(90deg, transparent, #ff4fa3 15% 85%, transparent);
 }
-.pk-cookie .pk-hero {
+.pk-cookie .pk-hero.c {
 	filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 3px #fff)
 		drop-shadow(0 6px 8px #0007);
 }

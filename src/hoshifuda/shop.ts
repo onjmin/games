@@ -4,7 +4,7 @@
 // 「1パック目」の光の柱→裏むきの6枚が六角形にならぶ（レアほど裏の光がつよい）→タッチで1枚ずつめくる。
 // レジェンドレアはめくると光がまわり、キャラの絵のカットインが入る。
 
-import { artImg, bigArtUrl, warmArt } from "./art";
+import { artImg, artUrl, bigArtUrl, warmArt } from "./art";
 import { card, type Rarity } from "./engine";
 import * as fx from "./fx";
 import {
@@ -44,10 +44,13 @@ const best = (pack: Pull[]): Rarity =>
 		"N",
 	);
 
-/** パックの表紙（パックごとに色・柄・ロゴ・顔になるキャラがちがう） */
+/**
+ * パックの表紙（パックごとに色・柄・ロゴ・キャラがちがう）。
+ * cast は [まんなか, 左, 右]。基本パックはレジェンドレアから3体えらぶ
+ */
 const COVER: Record<
 	PackKind,
-	{ logo: string; kicker: string; code: string; tag: string; hero?: string }
+	{ logo: string; kicker: string; code: string; tag: string; cast?: string[] }
 > = {
 	base: {
 		logo: "星札",
@@ -60,28 +63,37 @@ const COVER: Record<
 		kicker: "MIDSUMMER NIGHT",
 		code: "EX-01",
 		tag: "拡張パック 第1弾",
-		hero: "im_yajuu",
+		cast: ["im_yajuu", "im_mur", "im_kmr"],
 	},
 	cookie: {
 		logo: "クッキー☆",
 		kicker: "COOKIE PARTY",
 		code: "EX-02",
 		tag: "拡張パック 第2弾",
-		hero: "ck_knn",
+		cast: ["ck_knn", "ck_alc", "ck_rrm"],
 	},
 };
 
 /**
  * カードパック（上下をギザギザに圧着したホイルの袋）。開封では上の圧着（.pk-crimp.t）をやぶる。
- * 表はパックごとの柄（.pk-bg）・顔のキャラ・ロゴ・枚数のバッジ・ホロの光
+ * 表：パックごとの柄（.pk-bg）・回る光・3体のキャラ（まんなかが大きく、左右はうしろ）・ロゴ・枚数のバッジ・きらめき・ホロ
  */
-const packHtml = (heroId: string, kind: PackKind, extra = ""): string => {
+const packHtml = (cast: string[], kind: PackKind, extra = ""): string => {
 	const c = COVER[kind];
+	const [mid, left, right] = cast;
+	const img = (id: string, cls: string) =>
+		id
+			? `<img class="pk-hero ${cls}" src="${cls === "c" ? bigArtUrl(card(id)) : artUrl(id)}" alt="" draggable="false">`
+			: "";
 	return `
 	<div class="pack pk-${kind} ${extra}">
 		<div class="pk-face">
 			<div class="pk-bg"></div>
-			<img class="pk-hero" src="${bigArtUrl(card(c.hero ?? heroId))}" alt="" draggable="false">
+			<div class="pk-rays"></div>
+			${img(left, "l")}${img(right, "r")}
+			<div class="pk-glow"></div>
+			${img(mid, "c")}
+			<div class="pk-spark"></div>
 			<div class="pk-logo"><small>星札デュエル</small><b>${c.logo}</b><i>${c.kicker}</i></div>
 			<div class="pk-burst"><b>${PACK_SIZE}</b>枚入</div>
 			<div class="pk-set"><span>${c.code}</span><span>${c.tag}</span></div>
@@ -109,13 +121,16 @@ export const renderShop = (
 	back: () => void,
 ): void => {
 	let kind: PackKind = "base";
-	/** パックごとの表紙の絵（そのパックのレジェンドレアからえらぶ） */
+	/** パックごとの表紙のキャラ（基本パックはレジェンドレアから3体） */
 	const heroes = Object.fromEntries(
 		PACKS.map((p) => {
-			const l = packCards(p.kind).filter((d) => d.legend);
-			return [p.kind, l[Math.floor(Math.random() * l.length)].id];
+			const l = packCards(p.kind)
+				.filter((d) => d.legend)
+				.map((d) => d.id)
+				.sort(() => Math.random() - 0.5);
+			return [p.kind, COVER[p.kind].cast ?? l.slice(0, 3)];
 		}),
-	) as Record<PackKind, string>;
+	) as Record<PackKind, string[]>;
 	const draw = () => {
 		const hero = heroes[kind];
 		const pk = PACKS.find((p) => p.kind === kind) ?? PACKS[0];
@@ -264,7 +279,7 @@ const layout = (
 const openSeq = async (
 	app: HTMLElement,
 	packs: Pull[][],
-	hero: string,
+	hero: string[],
 	kind: PackKind,
 ): Promise<void> => {
 	const root = document.createElement("div");
