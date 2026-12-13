@@ -9,7 +9,6 @@ import { card, type Rarity } from "./engine";
 import * as fx from "./fx";
 import {
 	CHARGE_MAX,
-	canFree,
 	openPack,
 	PACK_PRICE,
 	PACK_SIZE,
@@ -22,12 +21,12 @@ import {
 	RARITY_NAME,
 	RARITY_ORDER,
 	RATES,
-	today,
+	ticketName,
 } from "./save";
 import { se } from "./sound";
 import { bigCardHtml, cardHtml, clsColor, esc } from "./view";
 
-type Pay = "free" | "gold" | "ticket";
+type Pay = "gold" | "ticket";
 
 /** レアリティごとの光の色 */
 const GLOW: Record<Rarity, string> = {
@@ -135,13 +134,12 @@ export const renderShop = (
 		const hero = heroes[kind];
 		const pk = PACKS.find((p) => p.kind === kind) ?? PACKS[0];
 		const left = CHARGE_MAX - prof.charge;
-		const free = canFree(prof);
 		app.innerHTML = `<div class="shop">
 			${skyHtml(50)}
 			<header class="shop-top">
 				<button class="mini" id="back">◀ ホーム</button>
 				<span class="money">${coin}<b>${prof.gold}</b>G</span>
-				<span class="money"><i class="tk-ic"></i><b>${prof.tickets}</b>枚</span>
+				<span class="money" title="${esc(ticketName(kind))}"><i class="tk-ic"></i><b>${prof.tickets[kind]}</b>枚</span>
 			</header>
 			<div class="pack-tabs">${PACKS.map((p) => `<button class="chip${p.kind === kind ? " on" : ""}" data-pk="${p.kind}">${esc(p.name)}</button>`).join("")}</div>
 			<div class="shop-book">${packHtml(hero, kind, "idle")}<div class="bk-shadow"></div></div>
@@ -152,12 +150,7 @@ export const renderShop = (
 				<small>${left <= 1 ? "次のパックでレジェンドレア確定" : `あと${left}パックでレジェンドレア確定`}</small>
 			</div>
 			<div class="buy">
-				${
-					free
-						? `<button class="buy-btn free" id="free"><b>無料で1パック</b><small>1日1回</small></button>`
-						: `<button class="buy-btn" disabled><b>無料パック</b><small>明日また引けます</small></button>`
-				}
-				${prof.tickets > 0 ? `<button class="buy-btn tk" id="tk"><b>パック券で1パック</b><small>のこり${prof.tickets}枚</small></button>` : ""}
+				${prof.tickets[kind] > 0 ? `<button class="buy-btn tk" id="tk"><b>無料チケットで1パック</b><small>${esc(ticketName(kind))} のこり${prof.tickets[kind]}枚</small></button>` : ""}
 				<button class="buy-btn" id="one"${prof.gold < PACK_PRICE ? " disabled" : ""}><b>1パック</b><small>${coin}${PACK_PRICE}G</small></button>
 				<button class="buy-btn ten" id="ten"${prof.gold < PACK_PRICE * 10 ? " disabled" : ""}><b>10パック</b><small>${coin}${PACK_PRICE * 10}G</small></button>
 			</div>
@@ -166,8 +159,7 @@ export const renderShop = (
 		const q = (s: string) => app.querySelector(s) as HTMLElement | null;
 		(q("#back") as HTMLElement).onclick = back;
 		const buy = (n: number, pay: Pay) => {
-			if (pay === "free") prof.freeDay = today();
-			else if (pay === "ticket") prof.tickets--;
+			if (pay === "ticket") prof.tickets[kind]--;
 			else prof.gold -= PACK_PRICE * n;
 			// さきに中身をきめて保存する（開封のとちゅうで閉じてもカードはのこる）
 			const packs = Array.from({ length: n }, () => openPack(prof, kind));
@@ -180,7 +172,6 @@ export const renderShop = (
 			const b = q(id);
 			if (b) b.onclick = f;
 		};
-		on("#free", () => buy(1, "free"));
 		on("#tk", () => buy(1, "ticket"));
 		on("#one", () => buy(1, "gold"));
 		on("#ten", () => buy(10, "gold"));

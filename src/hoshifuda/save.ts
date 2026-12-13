@@ -64,6 +64,23 @@ export const PACKS: { kind: PackKind; name: string; desc: string }[] = [
 	},
 ];
 /** そのパックから出るカード */
+/** パックごとの無料チケットの枚数 */
+export type Tickets = Record<PackKind, number>;
+const noTickets = (): Tickets => ({ base: 0, inmu: 0, cookie: 0 });
+/** 「○○無料チケット」 */
+export const ticketName = (kind: PackKind): string =>
+	`${PACKS.find((p) => p.kind === kind)?.name ?? ""}無料チケット`;
+export const ticketTotal = (t: Tickets): number =>
+	Object.values(t).reduce((a, b) => a + b, 0);
+/** ランクが上がったときのチケット：星札パックをランクの数だけ、拡張パックを1枚ずつ */
+const rankTickets = (tier: number): Tickets => ({
+	base: tier,
+	inmu: 1,
+	cookie: 1,
+});
+/** はじめに配るチケット（拡張パックを1枚ずつ） */
+const GIFT: Tickets = { base: 0, inmu: 1, cookie: 1 };
+
 export const packCards = (kind: PackKind): CardDef[] =>
 	collectible().filter((d) => (d.set ?? "base") === kind);
 export const maxCopies = (d: CardDef): number => (d.legend ? 1 : 2);
@@ -117,6 +134,18 @@ export const dismantleExtra = (
 };
 
 /** 1枚生成する */
+/** 引換券で1枚もらう（デッキに入れられる数まで持っているカードには使えない） */
+export const canRedeem = (p: Profile, id: string): boolean => {
+	const d = card(id);
+	return alchemyOk(d) && p.vouchers > 0 && owned(p, id) < maxCopies(d);
+};
+export const redeem = (p: Profile, id: string): boolean => {
+	if (!canRedeem(p, id)) return false;
+	p.vouchers--;
+	p.coll[id] = owned(p, id) + 1;
+	return true;
+};
+
 export const craft = (p: Profile, id: string): boolean => {
 	const d = card(id);
 	const cost = CRAFT[d.rarity ?? "N"];
@@ -143,6 +172,8 @@ export const TIERS: TierDef[] = [
 	{ name: "レジェンド", color: "#ff7ad9", stars: 0 },
 ];
 export const LEGEND_TIER = TIERS.length - 1;
+/** このランク（プラチナ）から上に上がるたびに引換券を1枚 */
+export const VOUCHER_TIER = 3;
 /** 各ランクの段（3→2→1の順に上がる） */
 export const SUBS = 3;
 /** 連勝ボーナスの星（ダイヤモンドまで）。2連勝目から+1、4連勝目から+2 */
@@ -180,7 +211,7 @@ export interface RankResult {
 	down: boolean;
 	/** 新しいランク（ブロンズ→シルバーなど）になった */
 	tierUp: boolean;
-	reward: { gold: number; tickets: number };
+	reward: { gold: number; tickets: Tickets; vouchers: number };
 }
 
 // ───────── 記録 ─────────
@@ -190,8 +221,10 @@ export interface Profile {
 	gold: number;
 	/** 錬金石（カードを分解するとたまり、カードの生成につかう） */
 	stones: number;
-	/** パック券（ランクが上がるともらえる） */
-	tickets: number;
+	/** パックごとの無料チケット（ランクが上がるともらえる。はじめに拡張パックのぶんを1枚ずつ配る） */
+	tickets: Tickets;
+	/** 引換券（好きなカード1枚と交換できる。プラチナ・ダイヤモンド・レジェンドに上がったときと、レジェンドで10勝ごとにもらえる） */
+	vouchers: number;
 	/** 持っている枚数 */
 	coll: Record<string, number>;
 	/** リーダーごとのデッキ */
@@ -202,6 +235,7 @@ export interface Profile {
 	/** いちばん高かったランク */
 	best: number;
 	/** 無料パックをひいた日（YYYY-MM-DD） */
+	/** ログインボーナスをもらった日 */
 	freeDay: string;
 	/** レジェンドレアが出ないままあけたパックの数 */
 	charge: number;
@@ -215,8 +249,8 @@ export interface Profile {
 }
 
 const KEY = "hoshifuda:profile";
-/** はじめの持ちものの版。魔剣士・商人・盗賊を足したときに2、戦士と占い師のカードを足したときに3にした */
-const STARTER_V = 3;
+/** はじめの持ちものの版。魔剣士・商人・盗賊を足したときに2、戦士と占い師のカードを足したときに3、拡張パックの無料チケットを配ったときに4にした */
+const STARTER_V = 4;
 /** 職業の整理で名前（ID）がかわったカード */
 const RENAMED: Record<string, string> = {
 	bt_pup: "n_pup",
@@ -255,7 +289,8 @@ const fresh = (): Profile => ({
 	v: 1,
 	gold: 300,
 	stones: 0,
-	tickets: 0,
+	tickets: { ...GIFT },
+	vouchers: 0,
 	coll: starter(),
 	decks: {},
 	rank: { tier: 0, sub: SUBS, stars: 0, streak: 0, legendWins: 0 },
@@ -282,6 +317,12 @@ const migrate = (p: Profile): void => {
 	for (const id of Object.keys(p.coll))
 		if (!CARD_LIST.some((d) => d.id === id)) delete p.coll[id];
 	// 新しい職業のカードなど、はじめの持ちものにたりないぶんを配る
+	// パック券（どのパックにも使えた）は星札パックの無料チケットにする
+	const old = p.tickets as unknown;
+	if (typeof old === "number") p.tickets = { ...noTickets(), base: old };
+	p.tickets = { ...noTickets(), ...p.tickets };
+	if ((p.starterV ?? 1) < 4)
+		for (const k of Object.keys(GIFT) as PackKind[]) p.tickets[k] += GIFT[k];
 	if ((p.starterV ?? 1) < STARTER_V) {
 		for (const [id, n] of Object.entries(starter()))
 			if ((p.coll[id] ?? 0) < n) {
@@ -331,7 +372,20 @@ export const today = (): string => {
 	const d = new Date();
 	return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
-export const canFree = (p: Profile): boolean => p.freeDay !== today();
+/**
+ * ログインボーナス：1日1回、パックの無料チケットを1枚。どのパックかは日ごとに
+ * 星札→淫夢→クッキー☆の順にかわる。もらえたらそのパック、もうもらっていたら null
+ */
+export const loginBonus = (p: Profile): PackKind | null => {
+	const t = today();
+	if (p.freeDay === t) return null;
+	p.freeDay = t;
+	const [y, m, d] = t.split("-").map(Number);
+	const day = Math.round(Date.UTC(y, m - 1, d) / 86400000);
+	const kind = PACKS[day % PACKS.length].kind;
+	p.tickets[kind]++;
+	return kind;
+};
 
 // ───────── デッキ ─────────
 
@@ -472,10 +526,16 @@ export const applyRank = (p: Profile, win: boolean): RankResult => {
 		up: false,
 		down: false,
 		tierUp: false,
-		reward: { gold: 0, tickets: 0 },
+		reward: { gold: 0, tickets: noTickets(), vouchers: 0 },
 	};
 	if (r.tier >= LEGEND_TIER) {
-		if (win) r.legendWins++;
+		if (win) {
+			r.legendWins++;
+			if (r.legendWins % 10 === 0) {
+				res.reward.vouchers++;
+				p.vouchers++;
+			}
+		}
 		return res;
 	}
 	if (win) {
@@ -488,7 +548,10 @@ export const applyRank = (p: Profile, win: boolean): RankResult => {
 				res.up = true;
 				if (promote(r)) {
 					res.tierUp = true;
-					res.reward.tickets += r.tier;
+					if (r.tier >= VOUCHER_TIER) res.reward.vouchers++;
+					const t = rankTickets(r.tier);
+					for (const k of Object.keys(t) as PackKind[])
+						res.reward.tickets[k] += t[k];
 					res.reward.gold += 200 * r.tier;
 				}
 			}
@@ -508,6 +571,8 @@ export const applyRank = (p: Profile, win: boolean): RankResult => {
 	}
 	p.best = Math.max(p.best, r.tier);
 	p.gold += res.reward.gold;
-	p.tickets += res.reward.tickets;
+	p.vouchers += res.reward.vouchers;
+	for (const k of Object.keys(res.reward.tickets) as PackKind[])
+		p.tickets[k] += res.reward.tickets[k];
 	return res;
 };

@@ -4996,3 +4996,76 @@ select {
 .wk-detail .wk-voice {
 	margin-top: 8px;
 }
+
+/* 引換券：金色の券 */
+.vc-ic {
+	display: inline-block;
+	position: relative;
+	flex: none;
+	width: 20px;
+	height: 13px;
+	border-radius: 3px;
+	background: linear-gradient(135deg, #fff3b0, #ffb23e 60%, #e07a1f);
+	border: 1px solid #fff;
+	box-shadow: 0 0 6px #ffcf4c;
+}
+.vc-ic::before {
+	content: "★";
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-items: center;
+	font-size: 9px;
+	color: #fff;
+}
+.dd-vc .dd-redeem {
+	background: linear-gradient(#ffd75e, #e69a1f);
+	color: #3a2300;
+}
+.dd-vc .dd-redeem.warn {
+	background: linear-gradient(#ff8a5e, #d8451f);
+	color: #fff;
+}
+
+/* ログインボーナス */
+.login-bonus {
+	z-index: 30;
+}
+.lb-box {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 10px;
+	padding: 22px 28px;
+	border-radius: 16px;
+	background: linear-gradient(#2b2350, #171330);
+	border: 2px solid #ffcf4c;
+	box-shadow: 0 0 30px #ffcf4c66;
+	text-align: center;
+	animation: lbpop 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+}
+.lb-box > b {
+	font-size: 1.3rem;
+	color: #ffcf4c;
+	letter-spacing: 0.1em;
+}
+.lb-box p {
+	margin: 0;
+	font-size: 1rem;
+	opacity: 1;
+}
+.lb-box small {
+	opacity: 0.75;
+}
+.tk-ic.big {
+	width: 72px;
+	height: 46px;
+	border-radius: 8px;
+	box-shadow: 0 0 20px #9fe8ff;
+}
+@keyframes lbpop {
+	from {
+		transform: scale(0.6);
+		opacity: 0;
+	}
+}

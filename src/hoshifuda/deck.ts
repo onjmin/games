@@ -9,6 +9,7 @@ import {
 	alchemyOk,
 	autoBuild,
 	CRAFT,
+	canRedeem,
 	collectible,
 	craft,
 	DECK_SIZE,
@@ -23,6 +24,7 @@ import {
 	playDeck,
 	RARITY_LABEL,
 	RARITY_NAME,
+	redeem,
 	room,
 	sortCards,
 } from "./save";
@@ -407,6 +409,8 @@ export const renderDeck = (
 
 	/** 分解の「もう一度押す」を待っているカード */
 	let sure = "";
+	/** 引換券の「もう一度押す」を待っているカード */
+	let sureV = "";
 
 	/** カードの詳しい中身（タップで出す）。ここでも入れる・外す・分解・生成 */
 	const detail = (id: string, msg = "") => {
@@ -414,6 +418,7 @@ export const renderDeck = (
 		const r = d.rarity ?? "N";
 		const alc = alchemyOk(d);
 		if (sure !== id) sure = "";
+		if (sureV !== id) sureV = "";
 		const ov = app.querySelector("#overlay") as HTMLElement;
 		const first = !ov.querySelector(".dk-detail");
 		const n = countOf(id);
@@ -447,12 +452,37 @@ export const renderDeck = (
 			</div>`
 					: ""
 			}
+			${
+				prof.vouchers > 0 && alc
+					? `<div class="dd-btns dd-vc">
+				<button class="btn dd-redeem${sureV === id ? " warn" : ""}" ${canRedeem(prof, id) ? "" : "disabled"}>${sureV === id ? "本当に交換" : "引換券でもらう"}<small>のこり${prof.vouchers}枚</small></button>
+			</div>`
+					: ""
+			}
 			<p class="dd-close">まわりをタッチで戻る</p>
 		</div>`;
 		const root = ov.firstElementChild as HTMLElement;
+		const rd = root.querySelector(".dd-redeem") as HTMLElement | null;
+		if (rd)
+			rd.onclick = () => {
+				// 引換券は貴重なので、もう一度押してから使う
+				if (sureV !== id) {
+					sureV = id;
+					se.pick();
+					detail(id, `引換券を1枚使って${esc(d.name)}をもらう？`);
+					return;
+				}
+				sureV = "";
+				if (!redeem(prof, id)) return;
+				se.buff();
+				save();
+				refresh(id);
+				detail(id, `引換券で${esc(d.name)}をもらった`);
+			};
 		root.onclick = (e) => {
 			if ((e.target as HTMLElement).closest(".dd-main,.dd-btns")) return;
 			sure = "";
+			sureV = "";
 			ov.innerHTML = "";
 		};
 		if (alc) {

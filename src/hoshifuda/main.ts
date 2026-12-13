@@ -31,11 +31,12 @@ import * as fx from "./fx";
 import { BATTLE_BGM, legendBgm, TITLE_BGM, voices } from "./music";
 import {
 	applyRank,
-	canFree,
 	cpuFor,
 	DECK_SIZE,
 	LEGEND_TIER,
 	loadProfile,
+	loginBonus,
+	PACKS,
 	playDeck,
 	type Rank,
 	type RankResult,
@@ -44,6 +45,8 @@ import {
 	starterDeck,
 	streakBonus,
 	TIERS,
+	ticketName,
+	ticketTotal,
 	WIN_GOLD,
 } from "./save";
 import { renderShop } from "./shop";
@@ -135,11 +138,33 @@ const starsHtml = (r: Rank): string => {
 };
 
 const moneyHtml = () =>
-	`<span class="money"><i class="coin-ic"></i><b>${prof.gold}</b>G</span><span class="money"><i class="tk-ic"></i><b>${prof.tickets}</b>枚</span>`;
+	`<span class="money"><i class="coin-ic"></i><b>${prof.gold}</b>G</span><span class="money" title="パックの無料チケット"><i class="tk-ic"></i><b>${ticketTotal(prof.tickets)}</b>枚</span>${prof.vouchers ? `<span class="money" title="引換券（好きなカード1枚と交換）"><i class="vc-ic"></i><b>${prof.vouchers}</b>枚</span>` : ""}`;
 
 const LEGENDS = CARD_LIST.filter((d) => d.legend);
 /** 効果で出てくるカード（山札に入らない） */
 const TOKEN_IDS = CARD_LIST.filter((d) => d.token).map((d) => d.id);
+
+/** ログインボーナス（1日1回、パックの無料チケット） */
+const showLoginBonus = () => {
+	const kind = loginBonus(prof);
+	if (!kind) return;
+	saveProf();
+	const ov = app.querySelector("#overlay") as HTMLElement;
+	ov.innerHTML = `<div class="op-detail login-bonus">
+		<div class="lb-box">
+			<b>ログインボーナス</b>
+			<i class="tk-ic big"></i>
+			<p>${esc(ticketName(kind))}を1枚もらった</p>
+			<small>ショップで無料で1パック引けます。明日はちがうパックのチケット</small>
+		</div>
+		<p class="dd-close">タッチで閉じる</p>
+	</div>`;
+	se.coin();
+	(ov.firstElementChild as HTMLElement).onclick = () => {
+		ov.innerHTML = "";
+		showHome();
+	};
+};
 
 const showHome = () => {
 	matchId++;
@@ -165,7 +190,7 @@ const showHome = () => {
 		${useDeckHtml()}
 		<button class="big-btn" id="rank">ランクマッチ<small>相手：CPU（${LEVEL_NAME[cpu.level]}）・勝利で${WIN_GOLD.rank}G</small></button>
 		<div class="home-grid">
-			<button class="tile" id="shop"><span class="tile-ic">📖</span>カードパック${canFree(prof) ? `<i class="badge">無料</i>` : ""}</button>
+			<button class="tile" id="shop"><span class="tile-ic">📖</span>カードパック${ticketTotal(prof.tickets) ? `<i class="badge">無料</i>` : ""}</button>
 			<button class="tile" id="deck"><span class="tile-ic">🃏</span>デッキ${prof.fresh.length ? `<i class="badge new">NEW</i>` : ""}</button>
 			<button class="tile" id="free"><span class="tile-ic">⚔️</span>フリー対戦</button>
 			<button class="tile" id="wiki"><span class="tile-ic">📜</span>図鑑・ルール</button>
@@ -189,6 +214,7 @@ const showHome = () => {
 	};
 	q("#free").onclick = pickFree;
 	q("#usedeck").onclick = openDeck;
+	showLoginBonus();
 	q("#shop").onclick = () => renderShop(app, prof, saveProf, showHome);
 	q("#deck").onclick = openDeck;
 	q("#wiki").onclick = () => renderWiki(app, showHome);
@@ -1873,7 +1899,26 @@ const gameOver = async () => {
 				<small>${res.delta > 0 ? `星+${res.delta}` : res.delta < 0 ? "星-1" : ""}${streakBonus(res.after.streak) > 0 && res.delta > 0 ? `<span class="rk-streak">${res.after.streak}連勝ボーナス 星+${streakBonus(res.after.streak)}</span>` : ""}</small>
 			</div>
 		</div>
-		${tierUp ? `<p class="tier-up" style="--tc:${TIERS[res.after.tier].color}">ランクアップ！${TIERS[res.after.tier].name}<small>報酬：${res.reward.gold}G・パック券${res.reward.tickets}枚</small></p>` : res.up ? `<p class="tier-up sub">段が上がった！</p>` : res.down ? `<p class="tier-down">段が下がった…</p>` : ""}`
+		${
+			tierUp
+				? `<p class="tier-up" style="--tc:${TIERS[res.after.tier].color}">ランクアップ！${TIERS[res.after.tier].name}<small>報酬：${res.reward.gold}G・${PACKS.filter(
+						(p) => res.reward.tickets[p.kind],
+					)
+						.map(
+							(p) =>
+								`${esc(ticketName(p.kind))}${res.reward.tickets[p.kind]}枚`,
+						)
+						.join(
+							"・",
+						)}${res.reward.vouchers ? `・引換券${res.reward.vouchers}枚` : ""}</small></p>`
+				: res.reward.vouchers
+					? `<p class="tier-up sub">レジェンドで${res.after.legendWins}勝！<small>報酬：引換券${res.reward.vouchers}枚</small></p>`
+					: res.up
+						? `<p class="tier-up sub">段が上がった！</p>`
+						: res.down
+							? `<p class="tier-down">段が下がった…</p>`
+							: ""
+		}`
 		: "";
 	ov.innerHTML = `<div class="modal result ${win ? "win" : w === 2 ? "draw" : "lose"}">
 		${win ? `<div class="rays"></div>` : ""}
