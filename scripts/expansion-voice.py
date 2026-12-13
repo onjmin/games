@@ -154,7 +154,7 @@ VOICE = [
     ("t_ck_knn", "death", "クッキー☆/クッキー☆音声スターターパック/KNN姉貴/さよならばいばい.wav"),
     ("ck_sik", "summon", "Pandora's Box/クッキー☆/YUH姉貴/02. ひわいな言葉枠/にゅにゅSIKでしゅ(エコー).wav"),
     ("ck_alc", "summon", "クッキー☆/クッキー☆音声スターターパック/NYN姉貴/アリス・マーガトロイドよ！.wav"),
-    ("ck_diyusi", "summon", "Pandora's Box/クッキー☆/NYN姉貴/だいようせい.wav"),
+    ("ck_diyusi", "summon", "Pandora's Box/クッキー☆/★クッキー☆/0075大妖精「あっ！・・・どっ、どうも」.wav"),
     ("ck_spark", "summon", "Pandora's Box/クッキー☆/★クッキー☆☆1期/MZ/マスタースパーク！.wav"),
     ("ck_rest", "summon", "Pandora's Box/クッキー☆/☆未整理/休憩の日.wav"),
     ("im_yajuu", "effect", "淫夢/簡易版BB・音声スターターパック/迫真空手部feat.遠野/音声/野獣先輩/王道インタビューYJ/やりますね！.mp3"),
