@@ -57,6 +57,13 @@ ART = {
     "t_ck_knn": f"{CK}/KNN/KNN_63i.png",
     "ck_alc": f"{CK}/HNS/HNS_70i.png",
 }
+# ニコニコ静画から落とした素材（D:/音MAD素材/AI/ に置いた）。「道路標識☆」杉苔さん im9957633。
+# 1枚に標識がならんでいるので、(左, 上, 右, 下) の割合で切りぬく
+SIGN = f"{M}/AI/クッキー☆/標識/im9957633_道路標識☆_杉苔.png"
+ART["t_ck_stop"] = (SIGN, (0.515, 0.62, 0.616, 0.765))
+ART["t_ck_rock"] = (SIGN, (0.482, 0.211, 0.592, 0.39))
+ART["t_ck_closed"] = (SIGN, (0.012, 0.746, 0.127, 0.923))
+
 LEGEND = {"im_yajuu", "im_go", "ck_knn", "ck_alc"}
 # 上から何割を使うか（立ち絵の上半身だけにしたいもの）
 TOP = {"im_cyclops": 0.5}
@@ -85,8 +92,15 @@ def key_out(im: Image.Image) -> Image.Image:
     return im
 
 
-def make(cid: str, src: str, size: int) -> Image.Image:
-    im = key_out(Image.open(src))
+def make(cid: str, src, size: int) -> Image.Image:
+    if isinstance(src, tuple):
+        src, (l, t, r, b) = src
+        im = Image.open(src).convert("RGBA")
+        w, h = im.size
+        im = im.crop((int(l * w), int(t * h), int(r * w), int(b * h)))
+    else:
+        im = Image.open(src)
+    im = key_out(im)
     bbox = im.getchannel("A").getbbox()
     if bbox:
         im = im.crop(bbox)
