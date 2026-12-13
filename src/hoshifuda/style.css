@@ -4858,3 +4858,25 @@ select {
 .pk-cookie .pk-crimp.t span {
 	color: #a0105a;
 }
+
+/* マスタースパーク：太い光の帯 */
+.beam {
+	position: fixed;
+	height: 200px;
+	margin-top: -100px;
+	transform-origin: 0 50%;
+	pointer-events: none;
+	z-index: 40;
+	border-radius: 100px;
+	background: linear-gradient(
+		#0000,
+		color-mix(in srgb, var(--bc) 60%, transparent) 15%,
+		#fff 38% 62%,
+		color-mix(in srgb, var(--bc) 60%, transparent) 85%,
+		#0000
+	);
+	box-shadow:
+		0 0 40px var(--bc),
+		0 0 90px #7ef;
+	mix-blend-mode: screen;
+}

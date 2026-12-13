@@ -233,4 +233,5 @@ export const VOICES: Record<string, CardVoice> = {
 	ck_diyusi: { summon: "ck_diyusi-summon.mp3" },
 	ck_spark: { summon: "ck_spark-summon.mp3" },
 	ck_rest: { summon: "ck_rest-summon.mp3" },
+	im_karate: { summon: "im_karate-summon.mp3" },
 };

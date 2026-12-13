@@ -297,6 +297,100 @@ export const bolt = (p: Pt, color = "#fffbe0"): void => {
 	void done(a).then(() => d.remove());
 };
 
+/** 太いビーム（マスタースパーク）。from から to へ、画面をつらぬく光の帯 */
+export const beam = async (
+	from: Pt,
+	to: Pt,
+	color = "#ffe14a",
+): Promise<void> => {
+	const d = div("beam");
+	const dx = to.x - from.x;
+	const dy = to.y - from.y;
+	const len =
+		Math.hypot(dx, dy) + Math.max(window.innerWidth, window.innerHeight);
+	d.style.left = `${from.x}px`;
+	d.style.top = `${from.y}px`;
+	d.style.width = `${len}px`;
+	d.style.setProperty("--bc", color);
+	d.style.setProperty("--ang", `${Math.atan2(dy, dx)}rad`);
+	const a = anim(
+		d,
+		[
+			{ opacity: 0, transform: "rotate(var(--ang)) scaleY(.05) scaleX(.2)" },
+			{
+				opacity: 1,
+				transform: "rotate(var(--ang)) scaleY(1.15) scaleX(1)",
+				offset: 0.14,
+			},
+			{
+				opacity: 1,
+				transform: "rotate(var(--ang)) scaleY(.9) scaleX(1)",
+				offset: 0.3,
+			},
+			{
+				opacity: 1,
+				transform: "rotate(var(--ang)) scaleY(1.1) scaleX(1)",
+				offset: 0.5,
+			},
+			{
+				opacity: 1,
+				transform: "rotate(var(--ang)) scaleY(.95) scaleX(1)",
+				offset: 0.7,
+			},
+			{ opacity: 0, transform: "rotate(var(--ang)) scaleY(.05) scaleX(1)" },
+		],
+		1000,
+	);
+	screenFlash(color, 500, 0.55);
+	shake(document.body, 10, 700);
+	for (let k = 0; k < 4; k++)
+		setTimeout(
+			() => {
+				const t = k / 4;
+				burst(
+					{
+						x: from.x + dx * (0.4 + t * 0.6),
+						y: from.y + dy * (0.4 + t * 0.6),
+					},
+					{
+						n: 18,
+						chars: ["★", "✦"],
+						colors: [color, "#fff", "#7ef"],
+						speed: [140, 380],
+						gravity: 0,
+						dur: 700,
+						size: [8, 16],
+					},
+				);
+			},
+			ms(120 + k * 140),
+		);
+	await done(a);
+	d.remove();
+};
+
+/** 連打の拳（迫真空手）。to のまわりで衝撃がつづく */
+export const punches = async (to: Pt, color = "#ff4c4c"): Promise<void> => {
+	for (let k = 0; k < 6; k++) {
+		const p = {
+			x: to.x + (Math.random() - 0.5) * 60,
+			y: to.y + (Math.random() - 0.5) * 50,
+		};
+		ring(p, k % 2 ? "#fff" : color, 70 + k * 10, 260);
+		burst(p, {
+			n: 8,
+			chars: ["✊", "💥"],
+			colors: [color, "#fff"],
+			speed: [80, 220],
+			gravity: 0,
+			dur: 420,
+			size: [12, 20],
+		});
+		await wait(90);
+	}
+	screenFlash(color, 260, 0.3);
+};
+
 // ───────── ゴースト（描きなおしをまたぐ動き） ─────────
 
 /** 要素の写しを同じ場所に置く */

@@ -136,6 +136,8 @@ export interface CardDef {
 	ratioOk?: string;
 	/** オリカの絵・大きな絵・召喚ボイス（外部URLか data: URI） */
 	art?: string;
+	/** レジェンドレアにかかわるカード（レジェンドレアが出すトークン・特技）。レジェンドレアと同じカットインと演出 */
+	cutin?: boolean;
 	bigArt?: string;
 	voice?: string;
 }

@@ -1090,6 +1090,30 @@ const play = async (evs: Ev[]): Promise<void> => {
 				const tgt = e.target ? ptOf(e.target) : null;
 				if (d.type !== "unit" && d.voice) playVoice(d.voice);
 				if (d.type !== "unit") summonVoice(d.id);
+				if (d.type === "spell" && d.cutin) {
+					// レジェンドレアにかかわる特技：カットインと専用の演出
+					se.whoosh();
+					setTimeout(se.legend, fx.ms(270));
+					await fx.summonCutin(
+						artImg(d.id, "ca-img", true),
+						esc(d.name),
+						`${esc(cardText(d))}　★レジェンドの力`,
+						clsColor(d),
+						fieldCenterY(e.target ? e.target.s : ((1 - e.side) as Side)),
+						true,
+					);
+					const aim = tgt ?? ptOf({ s: (1 - e.side) as Side, i: -1 });
+					const leader = ptOf({ s: e.side, i: -1 });
+					if (aim && leader) {
+						if (d.id === "ck_spark") {
+							se.big();
+							await fx.beam(leader, aim);
+						} else {
+							se.hit();
+							await fx.punches(aim);
+						}
+					}
+				}
 				if (e.side === 0) {
 					const handEl = document.querySelector(`#board [data-h="${e.h}"]`);
 					if (d.type === "unit") {
@@ -1150,15 +1174,15 @@ const play = async (evs: Ev[]): Promise<void> => {
 				const c = clsColor(d);
 				if (e.hand && d.voice) playVoice(d.voice);
 				summonVoice(d.id, e.snap, e.ref);
-				if ((e.hand || e.cheat) && d.legend) {
-					// レジェンドレアだけキャラの絵がすべりこむカットイン
+				if (((e.hand || e.cheat) && d.legend) || d.cutin) {
+					// レジェンドレア（とそれにかかわるトークン）だけキャラの絵がすべりこむカットイン
 					el.style.visibility = "hidden";
 					se.whoosh();
 					setTimeout(se.legend, fx.ms(270));
 					await fx.summonCutin(
 						artImg(d.id, "ca-img", true),
 						esc(d.name),
-						`${d.atk} / ${d.hp}　★レジェンドレア`,
+						`${d.atk} / ${d.hp}　${d.legend ? "★レジェンドレア" : "★レジェンドの力"}`,
 						c,
 						fieldCenterY(e.ref.s),
 						true,

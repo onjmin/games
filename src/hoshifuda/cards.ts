@@ -2380,6 +2380,7 @@ const list: CardDef[] = [
 	},
 	{
 		id: "im_karate",
+		cutin: true,
 		name: "迫真空手",
 		set: "inmu",
 		cls: "bt",
@@ -2733,6 +2734,7 @@ const list: CardDef[] = [
 	},
 	{
 		id: "ck_spark",
+		cutin: true,
 		name: "マスタースパーク☆",
 		set: "cookie",
 		cls: "mg",
@@ -2914,6 +2916,7 @@ const list: CardDef[] = [
 	},
 	{
 		id: "t_ck_knn",
+		cutin: true,
 		name: "生き返ったKNN姉貴",
 		set: "cookie",
 		cls: "bt",
@@ -2995,6 +2998,7 @@ const list: CardDef[] = [
 	},
 	{
 		id: "t_wolf",
+		cutin: true,
 		name: "人狼",
 		cls: "neutral",
 		type: "unit",
