@@ -225,6 +225,8 @@ export interface Profile {
 	tickets: Tickets;
 	/** 引換券（好きなカード1枚と交換できる。プラチナ・ダイヤモンド・レジェンドに上がったときと、レジェンドで10勝ごとにもらえる） */
 	vouchers: number;
+	/** クリアしたストーリーの章（story.ts の chapterKey） */
+	story: string[];
 	/** 持っている枚数 */
 	coll: Record<string, number>;
 	/** リーダーごとのデッキ */
@@ -291,6 +293,7 @@ const fresh = (): Profile => ({
 	stones: 0,
 	tickets: { ...GIFT },
 	vouchers: 0,
+	story: [],
 	coll: starter(),
 	decks: {},
 	rank: { tier: 0, sub: SUBS, stars: 0, streak: 0, legendWins: 0 },

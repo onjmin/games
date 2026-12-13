@@ -8,7 +8,7 @@
 import "./style.css";
 import { bgm, isMuted, setMuted, unlockAudio } from "../shared/audio";
 import { chooseAction, chooseMulligan, LEVEL_NAME, type Level } from "./ai";
-import { artImg, bigArtUrl, leaderUrl, warmArt } from "./art";
+import { artImg, artUrl, bigArtUrl, leaderUrl, warmArt } from "./art";
 import { CARD_LIST, DECKS, LEADERS, leaderOf, SKILLS } from "./cards";
 import type { CustomHost } from "./custom";
 import { renderDeck } from "./deck";
@@ -51,6 +51,15 @@ import {
 } from "./save";
 import { renderShop } from "./shop";
 import { se } from "./sound";
+import {
+	chapterOf,
+	giveReward,
+	playScene,
+	renderStory,
+	rewardText,
+	type StoryRun,
+	storyDeck,
+} from "./story";
 import {
 	bigCardHtml,
 	cardHtml,
@@ -144,6 +153,26 @@ const LEGENDS = CARD_LIST.filter((d) => d.legend);
 /** 効果で出てくるカード（山札に入らない） */
 const TOKEN_IDS = CARD_LIST.filter((d) => d.token).map((d) => d.id);
 
+/** ストーリーの画面（st があればその筋の章の一覧から） */
+const openStory = (st?: StoryRun) => {
+	matchId++;
+	fx.clearFx();
+	bgm(TITLE_BGM, voices(TITLE_BGM));
+	renderStory(
+		app,
+		prof,
+		showHome,
+		(r) => {
+			// 対戦の前の会話
+			warmArt([chapterOf(r).foe]);
+			void playScene(app, chapterOf(r).before, mainCls()).then(
+				() => void startMatch(false, undefined, r),
+			);
+		},
+		st && { story: st.story.id, plot: st.plot.id },
+	);
+};
+
 /** ログインボーナス（1日1回、パックの無料チケット） */
 const showLoginBonus = () => {
 	const kind = loginBonus(prof);
@@ -192,6 +221,7 @@ const showHome = () => {
 		<div class="home-grid">
 			<button class="tile" id="shop"><span class="tile-ic">📖</span>カードパック${ticketTotal(prof.tickets) ? `<i class="badge">無料</i>` : ""}</button>
 			<button class="tile" id="deck"><span class="tile-ic">🃏</span>デッキ${prof.fresh.length ? `<i class="badge new">NEW</i>` : ""}</button>
+			<button class="tile" id="story"><span class="tile-ic">📕</span>ストーリー</button>
 			<button class="tile" id="free"><span class="tile-ic">⚔️</span>フリー対戦</button>
 			<button class="tile" id="wiki"><span class="tile-ic">📜</span>図鑑・ルール</button>
 		</div>
@@ -213,6 +243,7 @@ const showHome = () => {
 		void startMatch(true);
 	};
 	q("#free").onclick = pickFree;
+	q("#story").onclick = () => openStory();
 	q("#usedeck").onclick = openDeck;
 	showLoginBonus();
 	q("#shop").onclick = () => renderShop(app, prof, saveProf, showHome);
@@ -336,6 +367,8 @@ let auto = false;
 let cpuCls: Cls = "mg";
 /** ランクマッチか（フリー対戦なら星はうごかない） */
 let ranked = false;
+/** ストーリーの対戦（敵はその章のキャラ） */
+let storyRun: StoryRun | undefined;
 /** 対戦ごとにふえる番号（こうさん・やりなおしのあと、前の対戦の演出やCPUが動かないように） */
 let matchId = 0;
 /** さいごに描いたMP・HP・テンション（へった／ふえたところだけ動かす） */
@@ -379,14 +412,20 @@ const putInHand = (game: Game, ids: string[]) => {
 	}
 };
 
-const startMatch = async (rk: boolean, test?: TestRun) => {
+const startMatch = async (rk: boolean, test?: TestRun, st?: StoryRun) => {
 	matchId++;
 	peek = null;
 	const my = matchId;
 	ranked = rk;
 	testRun = test;
+	storyRun = st;
 	let cpuDeck: string[];
-	if (rk) {
+	if (st) {
+		const ch = chapterOf(st);
+		cpuCls = ch.cls;
+		level = ch.level;
+		cpuDeck = storyDeck(ch);
+	} else if (rk) {
 		// ランクが上がるほどCPUがかしこく、デッキも完成形になる
 		const c = cpuFor(prof.rank);
 		cpuCls = randomCls();
@@ -545,13 +584,13 @@ const barHtml = (s: Side, tgt: boolean, acts: Action[]): string => {
 		: "";
 	const leader = `<div class="leader${tgt ? " tgt" : ""}${ready ? " ready" : ""}${sel ? " sel" : ""}${p.tempAtk > 0 ? " fired" : ""}" data-s="${s}" data-i="-1" style="--lc:${l.color}">
 		<span class="l-ring"></span>
-		<span class="l-face c-${p.cls}"><img class="l-img" src="${leaderUrl(p.cls)}" alt="" draggable="false"></span>
+		<span class="l-face c-${p.cls}"><img class="l-img${s === 1 && storyRun ? " foe" : ""}" src="${s === 1 && storyRun ? artUrl(chapterOf(storyRun).foe) : leaderUrl(p.cls)}" alt="" draggable="false"></span>
 		<span class="l-hp${hpCls}">${Math.max(0, p.hp)}</span>
 		${atk > 0 ? `<span class="l-atk">${atk}</span>` : ""}
 		${p.weapon ? `<span class="l-weapon" title="${esc(card(p.weapon.id).name)}">${artImg(p.weapon.id, "w-img")}<b>${p.weapon.dur}</b></span>` : ""}
 	</div>`;
 	const stats = `<div class="stats">
-		<div class="who">${s === 0 ? "あなた" : "CPU"}　${l.job} ${l.name} ${wall}</div>
+		<div class="who">${s === 0 ? "あなた" : "CPU"}　${l.job} ${s === 1 && storyRun ? esc(card(chapterOf(storyRun).foe).name) : l.name} ${wall}</div>
 		<div class="mana"><span>MP ${p.mana}/${p.maxMana}</span>${gems}</div>
 		<div class="tension${p.tension >= MAX_TENSION ? " full" : ""}"><span>テンション</span>${tens}</div>
 	</div>
@@ -1642,7 +1681,7 @@ const vsIntro = async () => {
 	const me = leaderOf(g.p[0].cls);
 	const op = leaderOf(g.p[1].cls);
 	ov.innerHTML = `<div class="vs">
-		<div class="vs-side vs-op" style="--lc:${op.color}"><img class="vs-img" src="${leaderUrl(op.cls)}" alt=""><span class="vs-name">${op.job}<b>${op.name}</b></span><span class="vs-who">CPU（${LEVEL_NAME[level]}）</span>${ranked ? `<span class="vs-rank">${rankLabel(prof.rank)}</span>` : ""}</div>
+		<div class="vs-side vs-op" style="--lc:${op.color}"><img class="vs-img${storyRun ? " foe" : ""}" src="${storyRun ? artUrl(chapterOf(storyRun).foe) : leaderUrl(op.cls)}" alt=""><span class="vs-name">${op.job}<b>${storyRun ? esc(card(chapterOf(storyRun).foe).name) : op.name}</b></span><span class="vs-who">${storyRun ? `${esc(storyRun.plot.title)} 第${storyRun.index + 1}話` : `CPU（${LEVEL_NAME[level]}）`}</span>${ranked ? `<span class="vs-rank">${rankLabel(prof.rank)}</span>` : ""}</div>
 		<div class="vs-side vs-me" style="--lc:${me.color}"><img class="vs-img" src="${leaderUrl(me.cls)}" alt=""><span class="vs-name">${me.job}<b>${me.name}</b></span><span class="vs-who">あなた</span></div>
 		<div class="vs-text">VS</div>
 	</div>`;
@@ -1878,6 +1917,9 @@ const gameOver = async () => {
 	const gold = win ? (ranked ? WIN_GOLD.rank : WIN_GOLD.free) : 0;
 	prof.gold += gold;
 	const res = ranked && w !== 2 ? applyRank(prof, win) : null;
+	const st = storyRun;
+	const sReward =
+		st && win ? giveReward(prof, st.story, st.plot, st.index) : null;
 	saveProf();
 	bgm(null);
 	// 負けた側のリーダーがくだける
@@ -1923,11 +1965,17 @@ const gameOver = async () => {
 	ov.innerHTML = `<div class="modal result ${win ? "win" : w === 2 ? "draw" : "lose"}">
 		${win ? `<div class="rays"></div>` : ""}
 		<h2>${w === 2 ? "引き分け" : win ? "勝利！" : "敗北…"}</h2>
-		<p>${ranked ? "ランクマッチ" : "フリー対戦"}・${leaderOf(g.p[0].cls).job} vs ${leaderOf(cpuCls).job}（${LEVEL_NAME[level]}）・${Math.ceil(g.turn / 2)}ターン</p>
+		<p>${st ? `${esc(st.story.title)}「${esc(st.plot.title)}」第${st.index + 1}話` : ranked ? "ランクマッチ" : "フリー対戦"}・${leaderOf(g.p[0].cls).job} vs ${leaderOf(cpuCls).job}（${LEVEL_NAME[level]}）・${Math.ceil(g.turn / 2)}ターン</p>
 		${rankBlock}
 		${gold ? `<p class="gold-get"><i class="coin-ic"></i>+${gold}G</p>` : ""}
-		<button class="big-btn" id="again">次の対戦</button>
-		<button class="btn" id="home">ホームへ</button>
+		${sReward && st ? `<p class="tier-up sub">はじめてのクリア！<small>報酬：${esc(rewardText(st.story, sReward))}</small></p>` : ""}
+		${
+			st
+				? win
+					? `<button class="big-btn" id="story-next">つづきへ</button>`
+					: `<button class="big-btn" id="again">もう一度</button><button class="btn" id="story-back">ストーリーへ</button>`
+				: `<button class="big-btn" id="again">次の対戦</button><button class="btn" id="home">ホームへ</button>`
+		}
 	</div>`;
 	const h = ov.querySelector("h2") as HTMLElement;
 	h.animate(
@@ -2000,9 +2048,21 @@ const gameOver = async () => {
 			}
 		}, fx.ms(900));
 	}
-	(ov.querySelector("#again") as HTMLElement).onclick = () =>
-		void startMatch(ranked, testRun);
-	(ov.querySelector("#home") as HTMLElement).onclick = showHome;
+	const on = (sel: string, f: () => void) => {
+		const b = ov.querySelector(sel) as HTMLElement | null;
+		if (b) b.onclick = f;
+	};
+	on("#again", () => void startMatch(ranked, testRun, st));
+	on("#home", showHome);
+	on("#story-back", () => openStory(st));
+	on("#story-next", () => {
+		if (!st) return;
+		// 勝ったあとの会話を見てから、ストーリーの画面へもどる
+		ov.innerHTML = "";
+		void playScene(app, chapterOf(st).after, g.p[0].cls).then(() =>
+			openStory(st),
+		);
+	});
 };
 
 // オリカは開発サーバー（pnpm dev）のときだけ読みこむ。ビルドには入らない

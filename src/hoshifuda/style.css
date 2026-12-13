@@ -5069,3 +5069,202 @@ select {
 		opacity: 0;
 	}
 }
+
+/* ストーリー：敵のキャラの顔（リーダーの枠に入れる） */
+.l-face .l-img.foe,
+.l-face.c-mg .l-img.foe {
+	width: 120%;
+	left: -10%;
+	top: -4%;
+}
+.vs-img.foe {
+	max-width: 60vw;
+	object-fit: contain;
+}
+
+/* ストーリーの画面 */
+.story {
+	height: 100%;
+	overflow-y: auto;
+	padding: 8px 10px 24px;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+.st-top {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+.st-top h2 {
+	margin: 0;
+	font-size: 1.2rem;
+}
+.st-title {
+	margin: 4px 0 0;
+	font-size: 1.2rem;
+	color: var(--gold, #ffcf4c);
+}
+.st-desc {
+	margin: 0;
+	opacity: 0.8;
+	font-size: 0.85rem;
+}
+.st-plots,
+.st-chs {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+.st-plot,
+.st-ch {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	width: 100%;
+	padding: 8px 10px;
+	border-radius: 12px;
+	border: 1px solid #ffffff30;
+	background: linear-gradient(100deg, #2b2350, #1a1633);
+	color: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+.st-plot img,
+.st-ch img {
+	width: 64px;
+	height: 64px;
+	object-fit: contain;
+	flex: none;
+	filter: drop-shadow(0 2px 3px #000a);
+}
+.st-plot span,
+.st-ch-t {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	flex: 1;
+	min-width: 0;
+}
+.st-plot b,
+.st-ch-t b {
+	font-size: 1rem;
+}
+.st-plot small {
+	opacity: 0.75;
+}
+.st-plot i,
+.st-ch-t i {
+	font-style: normal;
+	font-size: 0.75rem;
+	color: var(--lc, #ffcf4c);
+}
+.st-plot.done,
+.st-ch.done {
+	border-color: #ffcf4c88;
+}
+.st-ch {
+	border-left: 4px solid var(--lc);
+}
+.st-ch-r {
+	font-size: 0.72rem;
+	max-width: 38%;
+	text-align: right;
+	opacity: 0.85;
+}
+.st-ch.done .st-ch-r {
+	color: #ffcf4c;
+}
+.st-ch.locked {
+	opacity: 0.45;
+	cursor: default;
+}
+.st-ch.locked img {
+	filter: brightness(0);
+}
+
+/* 会話 */
+.scene {
+	position: fixed;
+	inset: 0;
+	z-index: 40;
+	display: flex;
+	flex-direction: column;
+	justify-content: flex-end;
+	background: linear-gradient(#0008, #000d);
+	cursor: pointer;
+}
+.sc-stage {
+	flex: 1;
+	display: flex;
+	align-items: flex-end;
+	justify-content: center;
+	overflow: hidden;
+}
+.sc-face {
+	max-height: 58vh;
+	max-width: 80vw;
+	object-fit: contain;
+	filter: drop-shadow(0 0 14px #fff6) drop-shadow(0 8px 10px #000);
+	animation: scin 0.25s ease-out;
+}
+.sc-face.me {
+	max-height: 40vh;
+}
+@keyframes scin {
+	from {
+		transform: translateY(16px);
+		opacity: 0;
+	}
+}
+.sc-box {
+	position: relative;
+	margin: 0 10px 14px;
+	padding: 14px 16px 22px;
+	min-height: 96px;
+	border-radius: 14px;
+	background: #120f26ee;
+	border: 2px solid #ffcf4c99;
+}
+.sc-box.narr {
+	border-color: #ffffff40;
+	font-style: italic;
+}
+.sc-name {
+	position: absolute;
+	top: -14px;
+	left: 14px;
+	padding: 2px 12px;
+	border-radius: 8px;
+	background: #ffcf4c;
+	color: #2a1a00;
+	font-size: 0.9rem;
+}
+.sc-box p {
+	margin: 4px 0 0;
+	font-size: 1rem;
+	line-height: 1.5;
+}
+.sc-next {
+	position: absolute;
+	right: 14px;
+	bottom: 6px;
+	font-size: 0.8rem;
+	animation: twinkle 1s ease-in-out infinite;
+}
+.sc-skip {
+	position: absolute;
+	top: 10px;
+	right: 10px;
+}
+.scene {
+	align-items: center;
+}
+.scene .sc-stage,
+.scene .sc-box {
+	width: min(100% - 20px, 560px);
+	box-sizing: border-box;
+}
+.sc-name {
+	width: fit-content;
+}
