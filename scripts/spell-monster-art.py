@@ -1,11 +1,16 @@
 """特技・武器の絵を「無料モンスター素材屋」の素材から作る。
 
-素材サイトの 256/512px の透過PNG（id.png）を置いたフォルダを引数にわたす：
-    python scripts/spell-monster-art.py <素材フォルダ>
+合うモンスターがいない特技は、J. W. Bjerk さんの「Painterly Spell Icons」part 1〜4
+（OpenGameArt・CC-BY 3.0）のアイコンを使う。
+
+    python scripts/spell-monster-art.py <モンスター素材フォルダ> <アイコンのzipを展開したフォルダ>
+
+モンスター素材フォルダには素材サイトの 256/512px の透過PNG（<モンスターid>.png）を置く。
 public/hoshifuda/card/<カードid>.webp（256px）に書き出す。
 ユニットで使っているモンスターは選ばない（同じ絵は check-cards.ts がはじく）。
 """
 
+import glob
 import os
 import sys
 
@@ -39,6 +44,34 @@ ART = {
     "t_salve": "cauldron_beast",  # きずぐすり
 }
 
+# カードid → Painterly Spell Icons のファイル名（いちばん強い段階の絵）
+ICON = {
+    "sw_slash": "slice-orange-3.png",  # 鎌爪の斬撃
+    "sw_warcry": "haste-fire-3.png",  # 三管のつのぶえ
+    "sw_execute": "slice-sky-3.png",  # 首狩りの一閃
+    "sw_fang": "enchant-red-3.png",  # ヴァンパイアの細剣
+    "sw_whet": "enchant-orange-3.png",  # 刃研ぎの砥石
+    "sw_chronicle": "runes-orange-3.png",  # 戦記の書
+    "mg_icebolt": "ice-sky-3.png",  # 霜の刃
+    "mg_blizzard": "needles-sky-3.png",  # 氷雨
+    "mc_scale": "runes-royal-3.png",  # 市の天秤
+    "th_trap": "shielding-eerie-3.png",  # トラばさみ
+    "as_crystal": "light-magenta-3.png",  # 黒曜の水晶
+    "as_fate": "runes-blue-3.png",  # 運命の羅針盤
+    "as_flood": "fog-magenta-3.png",  # あふれる夢
+    "bt_jab": "explosion-orange-3.png",  # はやての拳
+    "bt_focus": "light-air-fire-3.png",  # 気合いため
+    "bt_kick": "wind-red-3.png",  # 旋風脚
+    "bt_finisher": "fire-arrows-3.png",  # 百裂拳
+    "mk_howl": "wild-eerie-3.png",  # 人狼の遠吠え
+    "t_ki": "fireball-sky-3.png",  # 気功弾
+    "t_palm": "air-burst-air-3.png",  # 掌底
+    "t_breath": "wind-grasp-air-3.png",  # 息吹
+    "t_anvil": "explosion-red-3.png",  # 鍛えの金床
+    "t_firefruit": "fireball-red-3.png",  # 火の実
+    "t_bell": "protect-sky-3.png",  # 守りの鈴
+}
+
 SIZE, PAD = 256, 5
 OUT = os.path.join(os.path.dirname(__file__), "..", "public", "hoshifuda", "card")
 
@@ -59,4 +92,8 @@ if __name__ == "__main__":
     src_dir = sys.argv[1]
     for cid, mid in ART.items():
         make(os.path.join(src_dir, mid + ".png")).save(os.path.join(OUT, cid + ".webp"), "WEBP", quality=88, method=6)
+        print(cid)
+    files = {os.path.basename(p): p for p in glob.glob(os.path.join(glob.escape(sys.argv[2]), "**", "*.png"), recursive=True) if "MACOSX" not in p}
+    for cid, name in ICON.items():
+        Image.open(files[name]).convert("RGB").resize((SIZE, SIZE), Image.LANCZOS).save(os.path.join(OUT, cid + ".webp"), "WEBP", quality=88, method=6)
         print(cid)

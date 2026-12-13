@@ -3569,34 +3569,3 @@ export const DECKS: Record<Cls, string[]> = {
 		"n_vampire",
 	],
 };
-
-/**
- * 特技・武器で、素材の絵（public/hoshifuda/card/<id>.webp）があるもの。
- * scripts/spell-monster-art.py で作る。ないものは前の手描きの絵（spell/<id>.svg）
- */
-export const SPELL_WEBP: ReadonlySet<string> = new Set([
-	"sw_steel",
-	"sw_great",
-	"sw_sweep",
-	"mg_tome",
-	"mg_fireball",
-	"mg_storm",
-	"mg_meteor",
-	"mg_inferno",
-	"pr_light",
-	"pr_holyshield",
-	"pr_purify",
-	"pr_bless",
-	"pr_judgement",
-	"pr_doom",
-	"mk_spark",
-	"mk_offering",
-	"mk_bats",
-	"mk_gate",
-	"mc_feed",
-	"th_hand",
-	"as_omen",
-	"as_collapse",
-	"t_knife",
-	"t_salve",
-]);

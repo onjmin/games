@@ -35,7 +35,9 @@ Vite のマルチページ構成で、`src/` がルートです。各ソフト�
 
 ## 素材の方針
 
-- 絵はコードで描く（`src/shared/pixel.ts`）。効果音はその場で合成し、BGM は手書きの MML を @onjmin/dtm で鳴らす（星札デュエルとふわふわポムの効果音は RPGEN の素材）。
+- 絵はコードで描く（`src/shared/pixel.ts`）。効果音はその場で合成し、BGM は手書きの MML を @onjmin/dtm で鳴らす（特技・武器のカードの絵は、モンスター素材と、J. W. Bjerk（eleazzaar）さんの [Painterly Spell Icons](https://opengameart.org/content/painterly-spell-icons-part-1)（part 1〜4、[CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/)、[www.jwbjerk.com/art](http://www.jwbjerk.com/art)）を縮小したもの（`scripts/spell-monster-art.py`）。
+
+星札デュエルとふわふわポムの効果音は RPGEN の素材）。
 - ダウンロードした素材を使うときは `public/<id>/` に置き、下の「素材提供」に出どころとライセンスを書く。
 - CDN の直リンクは使わない。
 

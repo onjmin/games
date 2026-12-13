@@ -1,22 +1,18 @@
 // カードとリーダーの絵（public/hoshifuda/ に置いた WebP）。
 // 絵は「無料モンスター素材屋」の素材を切りぬき・縮小したもの（利用条件は public/hoshifuda/MONSTER_MATERIAL_README.txt・READMEの「素材提供」）。
-// 特技と武器も、合うモンスターがいれば素材の絵（scripts/spell-monster-art.py）。まだのものは手描きの絵（public/hoshifuda/spell/*.svg）。
+// 特技と武器は、合うモンスターの絵か「Painterly Spell Icons」のアイコン（scripts/spell-monster-art.py）。
 // 別のカードに同じ絵はつかわない（scripts/check-cards.ts が調べる）。
 
-import { CARDS, SPELL_WEBP } from "./cards";
+import { CARDS } from "./cards";
 import { type CardDef, type Cls, card } from "./engine";
 
 const BASE = `${import.meta.env.BASE_URL}hoshifuda/`;
 
-/** カードの絵（ユニットは256pxのWebP、特技・武器はSVG） */
+/** カードの絵（256pxのWebP） */
 export const artUrl = (id: string): string => {
 	const d = CARDS[id];
 	if (d?.art) return d.art;
-	// 拡張パックのカードは特技も素材の絵（WebP）
-	if (d?.set || SPELL_WEBP.has(id)) return `${BASE}card/${id}.webp`;
-	return d && d.type !== "unit"
-		? `${BASE}spell/${id}.svg`
-		: `${BASE}card/${id}.webp`;
+	return `${BASE}card/${id}.webp`;
 };
 /** 大きな絵（レジェンドレアは512px。カットイン・開封の見せ場） */
 export const bigArtUrl = (d: CardDef): string =>

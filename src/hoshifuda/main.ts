@@ -177,7 +177,7 @@ const showHome = () => {
 			<a class="btn" href="${import.meta.env.BASE_URL}">ソフト棚へ</a>
 			${import.meta.env.DEV ? `<button class="btn" id="custom">オリカ作成</button>` : ""}
 		</div>
-		<p class="credit">モンスター素材：<a href="https://xn--zckm7hwc3bw468bgeql23b.jp/" target="_blank" rel="noopener">無料モンスター素材屋 ～商用OKの敵キャラ立ち絵フリー素材～</a>／効果音：<a href="https://rpgen.org/" target="_blank" rel="noopener">RPGEN</a>／拡張パックの絵：淫夢アルティメットスターターパック2024・正規化済み汎用クッキー☆静画素材パック・道路標識☆（杉苔さん）</p>
+		<p class="credit">モンスター素材：<a href="https://xn--zckm7hwc3bw468bgeql23b.jp/" target="_blank" rel="noopener">無料モンスター素材屋 ～商用OKの敵キャラ立ち絵フリー素材～</a>／特技の絵：<a href="https://opengameart.org/content/painterly-spell-icons-part-1" target="_blank" rel="noopener">Painterly Spell Icons</a>（J. W. Bjerk・CC-BY 3.0）／効果音：<a href="https://rpgen.org/" target="_blank" rel="noopener">RPGEN</a>／拡張パックの絵：淫夢アルティメットスターターパック2024・正規化済み汎用クッキー☆静画素材パック・道路標識☆（杉苔さん）</p>
 	</div>
 	<div id="overlay"></div>`;
 	const q = (s: string) => app.querySelector(s) as HTMLElement;
