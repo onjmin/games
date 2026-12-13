@@ -1,0 +1,204 @@
+"""淫夢・クッキー☆拡張パックのキャラのボイスを作る。
+
+素材は D:/音MAD素材（「Pandora's Box」「クッキー☆音声スターターパック」「簡易版BB・音声スターターパック」）。
+無音を切り、音量をそろえ、長いものは5秒で切って public/hoshifuda/voice/<カードid>-<種類>.mp3 に書き出す。
+src/hoshifuda/voices.ts（どのカードにどのボイスがあるか）もここで書き出す。
+
+種類：summon（召喚）・attack（攻撃）・hurt（ダメージを受けた）・death（死亡）、
+ally:<id>／enemy:<id>（召喚したとき、その id のキャラが味方／敵の場にいたら召喚ボイスのかわりに鳴るかけあい）。
+かけあいは書いた順が優先（味方を先に見る）。
+
+    python scripts/expansion-voice.py
+"""
+
+import os
+import subprocess
+
+ROOT = "D:/音MAD素材"
+OUT = os.path.join(os.path.dirname(__file__), "..", "public", "hoshifuda", "voice")
+TS = os.path.join(os.path.dirname(__file__), "..", "src", "hoshifuda", "voices.ts")
+
+VOICE = [
+    ("im_yajuu", "summon", "淫夢/簡易版BB・音声スターターパック/迫真空手部feat.遠野/音声/野獣先輩/4章/いいよ！こいよ！.mp3"),
+    ("im_yajuu", "attack", "淫夢/簡易版BB・音声スターターパック/迫真空手部feat.遠野/音声/野獣先輩/空手部YJ/ほらほらほらほら.mp3"),
+    ("im_yajuu", "hurt", "Pandora's Box/淫夢/真夏の夜の淫夢 四章/野獣/ンアッー！.wav"),
+    ("im_yajuu", "death", "淫夢/簡易版BB・音声スターターパック/迫真空手部feat.遠野/音声/野獣先輩/空手部YJ/英会話部YJ/ぬわああん疲れたもう.mp3"),
+    ("im_yajuu", "ally:im_mur", "Pandora's Box/淫夢/空手部/野獣/野獣「MUR夜中腹減んないすか？」.wav"),
+    ("im_yajuu", "ally:im_kmr", "Pandora's Box/淫夢/空手部/野獣/野獣「気持ちいいか～KMR」.wav"),
+    ("im_mur", "summon", "Pandora's Box/淫夢/空手部/MUR/MUR「いいゾ～これ」.wav"),
+    ("im_mur", "attack", "Pandora's Box/淫夢/空手部準完全版/MUR/おらおらぁ！.wav"),
+    ("im_mur", "hurt", "Pandora's Box/淫夢/空手部/MUR/MUR「あっつー」.wav"),
+    ("im_mur", "ally:im_kmr", "Pandora's Box/淫夢/空手部/MUR/MUR「あっ、そうだ。おいKMRァ！」.wav"),
+    ("im_kmr", "summon", "Pandora's Box/淫夢/野獣大先輩音声素材/野獣大先輩より/KMR/KMRですけど.wav"),
+    ("im_kmr", "attack", "Pandora's Box/淫夢/超覚醒KMR/KMR/おら、なめてんじゃねえぞ.wav"),
+    ("im_kmr", "hurt", "Pandora's Box/淫夢/野獣大先輩音声素材/野獣大先輩より/KMR/あいたぁー.wav"),
+    ("im_kmr", "death", "Pandora's Box/淫夢/野獣大先輩音声素材/野獣大先輩より/KMR/だめぇ！.wav"),
+    ("im_kmr", "ally:im_yajuu", "Pandora's Box/淫夢/野獣大先輩音声素材/野獣大先輩より/KMR/先輩に関係ないじゃないですか.wav"),
+    ("im_tdn", "summon", "Pandora's Box/淫夢/真夏の夜の淫夢 一章/TDN/TDN「(おい)オナシャス！」.wav"),
+    ("im_tdn", "hurt", "Pandora's Box/淫夢/真夏の夜の淫夢 一章/TDN/TDN「アァッ！」.wav"),
+    ("im_tdn", "death", "Pandora's Box/淫夢/真夏の夜の淫夢 一章/TDN/TDN「アァァァ…」.wav"),
+    ("im_hide", "summon", "淫夢/簡易版BB・音声スターターパック/三銃士＋ひで/音声/ひで/であいたい！.mp3"),
+    ("im_hide", "attack", "淫夢/簡易版BB・音声スターターパック/三銃士＋ひで/音声/ひで/だらしねぇ！.mp3"),
+    ("im_hide", "hurt", "淫夢/簡易版BB・音声スターターパック/三銃士＋ひで/音声/ひで/低音（-10）/いたいんだよ！.wav"),
+    ("im_hide", "death", "淫夢/簡易版BB・音声スターターパック/三銃士＋ひで/音声/ひで/低音（-10）/あー逃れられない！.wav"),
+    ("im_hide", "enemy:im_ojisan", "Pandora's Box/淫夢/朴秀/ひで/ひで「おじさんやめちくり～」.wav"),
+    ("t_im_darkhide", "summon", "Pandora's Box/淫夢/朴秀/ひで/ひで「だらしねぇ！(レ)」.wav"),
+    ("t_im_darkhide", "hurt", "淫夢/簡易版BB・音声スターターパック/三銃士＋ひで/音声/ひで/あーもういったい.mp3"),
+    ("t_im_darkhide", "death", "淫夢/簡易版BB・音声スターターパック/三銃士＋ひで/音声/ひで/うわーやめてｱｰ.mp3"),
+    ("im_tnok", "summon", "Pandora's Box/淫夢/真夏の夜の淫夢 一章/TNOK/あくしろよ.wav"),
+    ("im_tnok", "attack", "Pandora's Box/淫夢/真夏の夜の淫夢 一章/TNOK/TNOK「おい」.wav"),
+    ("im_tnok", "ally:im_yajuu", "Pandora's Box/淫夢/真夏の夜の淫夢 一章/TNOK/TNOK「おいお前先輩のケツの中で出してやれよ」.wav"),
+    ("im_cyberz", "summon", "Pandora's Box/淫夢/超人サイバーZ/EMT/変身Z！.wav"),
+    ("im_cyberz", "attack", "Pandora's Box/淫夢/超人サイバーZ/怪人/この変態野郎.wav"),
+    ("im_cyberz", "hurt", "Pandora's Box/淫夢/超人サイバーZ/怪人の部下/イー！(虫の息).wav"),
+    ("im_cyberz", "death", "Pandora's Box/淫夢/超人サイバーZ/怪人の部下/あへぇ・・・.wav"),
+    ("im_kbtit", "summon", "Pandora's Box/淫夢/☆KBTIT詰め合わせ/ついに声のバランスさえ悪くなってしまったKBTIT/KBTIT/(8)ありがとナス！.wav"),
+    ("im_kbtit", "attack", "Pandora's Box/淫夢/☆KBTIT詰め合わせ/ホモ捨て山（KBTIT）/KBTIT/おらぁ！.wav"),
+    ("im_kbtit", "hurt", "Pandora's Box/淫夢/☆KBTIT詰め合わせ/闘病KBTIT ドラマCD FULL/KBTIT/あぁん！.wav"),
+    ("im_kbtit", "death", "Pandora's Box/淫夢/☆KBTIT詰め合わせ/ホモ捨て山（KBTIT）/少年/助けてぇ！！.wav"),
+    ("im_akys", "summon", "Pandora's Box/淫夢/AKYS詰め合わせ/AKYSのKRT/AKYS/AKYS「よし」.wav"),
+    ("im_akys", "attack", "淫夢/簡易版BB・音声スターターパック/迫真空手部feat.遠野/音声/AKYS/第5章「青少年更正施設」/オラオラオラ.mp3"),
+    ("im_ojisan", "summon", "淫夢/簡易版BB・音声スターターパック/三銃士＋ひで/音声/虐待おじさん/かわいい僕たちを犯して2/待たんかいゴルァ！.wav"),
+    ("im_ojisan", "attack", "淫夢/簡易版BB・音声スターターパック/三銃士＋ひで/音声/虐待おじさん/おじさん/ざけんじゃねぇよおら！.mp3"),
+    ("im_ojisan", "hurt", "Pandora's Box/淫夢/☆虐待おじさん詰め合わせ/プラネアール木更津スタジオ2作/ンッンッ！アッー！.wav"),
+    ("im_pinky", "summon", "Pandora's Box/淫夢/蟲戦士ヘルワーム/ピンキー（仮）/んふふふふ.wav"),
+    ("im_pinky", "death", "Pandora's Box/淫夢/蟲戦士ヘルワーム/ピンキー（仮）/ダメ、寝ないで ね？.wav"),
+    ("im_ondisk", "summon", "淫夢/簡易版BB・音声スターターパック/他/音声/ONDISK/ONDISK　これって･･･勲章ですよ～/ブラック企業　おめぇの為に何人死んだと思ってんだ？/おい、なんか言え.mp3"),
+    ("im_ondisk", "attack", "Pandora's Box/淫夢/☆ONDISK詰め合わせ/探検家ONDISK/待てよぉオイ！（サイコパス）.wav"),
+    ("im_ondisk", "hurt", "Pandora's Box/淫夢/☆ONDISK詰め合わせ/拡張パック/痛ッ！.wav"),
+    ("im_ondisk", "death", "Pandora's Box/淫夢/☆ONDISK詰め合わせ/拡張パック/負けましたホントに.wav"),
+    ("im_ondisk", "ally:im_mur", "Pandora's Box/淫夢/☆ONDISK詰め合わせ/探検家ONDISK/腹減ったなぁ…（MURリスペクト）.wav"),
+    ("im_ondisk", "enemy:im_kmr", "Pandora's Box/淫夢/☆ONDISK詰め合わせ/拡張パック/木村？.wav"),
+    ("im_hirano", "summon", "Pandora's Box/淫夢/☆平野源五郎詰め合わせ/緊縛の館/平野「オーナーの平野源五郎です」.wav"),
+    ("im_hirano", "attack", "Pandora's Box/淫夢/☆平野源五郎詰め合わせ/コンボ編/苦しいかオラ.wav"),
+    ("im_hirano", "hurt", "Pandora's Box/淫夢/☆平野源五郎詰め合わせ/悶絶平野/ヴァアー！アアッ….wav"),
+    ("im_hirano", "death", "Pandora's Box/淫夢/☆平野源五郎詰め合わせ/平野ツイキャス五郎/平野ツイキャス03/終わったんじゃな.wav"),
+    ("im_hirano", "ally:im_yajuu", "Pandora's Box/淫夢/☆平野源五郎詰め合わせ/平野ツイキャス五郎/平野ツイキャス17-9-10 - コピー/04/田所氏というのは野獣先輩の事なんじゃな.wav"),
+    ("im_hirano", "ally:im_kbtit", "Pandora's Box/淫夢/☆平野源五郎詰め合わせ/平野ツイキャス五郎/平野ツイキャス17-9-10 - コピー/04/拓也は生きているぞ.wav"),
+    ("im_hirano", "ally:im_hide", "Pandora's Box/淫夢/☆平野源五郎詰め合わせ/平野ツイキャス五郎/ポプテピピック/ひでもな・・・ゾンビだよあいつ.wav"),
+    ("im_hirano", "ally:im_pinky", "Pandora's Box/淫夢/☆平野源五郎詰め合わせ/平野ツイキャス五郎/平野ツイキャス17-9-10 - コピー/02/ピンキーを調べてみますぞ.wav"),
+    ("im_hirano", "enemy:im_go", "Pandora's Box/淫夢/☆平野源五郎詰め合わせ/平野ツイキャス五郎/平野ツイキャス17-9-10 - コピー/03/GO IS GOT.wav"),
+    ("im_hirano", "enemy:im_ojisan", "Pandora's Box/淫夢/☆平野源五郎詰め合わせ/平野ツイキャス五郎/ポプテピピック/おじさんだとォ！？お兄さんだﾙｫｫｫ！？.wav"),
+    ("im_go", "summon", "Pandora's Box/淫夢/Babylon Stage 53/25-GOです.wav"),
+    ("im_go", "attack", "Pandora's Box/淫夢/GO詰め合わせ/スカウト/GO/GO「オラァ」.wav"),
+    ("im_go", "hurt", "Pandora's Box/淫夢/GO詰め合わせ/PG79/イテイテイタイタ、イタ！.wav"),
+    ("im_go", "death", "Pandora's Box/淫夢/GO詰め合わせ/獲物たちの匂い 若・者・狩・り/ユウスケ/うん。じゃあね、バイバイ.wav"),
+    ("im_cyclops", "summon", "Pandora's Box/淫夢/サイクロップス先輩/サイクロップス先輩/ｲｷｿｲｷｿ.wav"),
+    ("im_cyclops", "hurt", "Pandora's Box/淫夢/サイクロップス先輩/サイクロップス先輩/アッ・・・.wav"),
+    ("ck_ri", "summon", "Pandora's Box/クッキー☆/RI姉貴/ダウナー・地声/RIです.wav"),
+    ("ck_ri", "hurt", "Pandora's Box/クッキー☆/RI姉貴/アッパー演技声/グアッ！.wav"),
+    ("ck_ri", "death", "Pandora's Box/クッキー☆/RI姉貴/アッパー演技声/気づいたらお墓行き.wav"),
+    ("ck_ri", "ally:ck_alc", "Pandora's Box/クッキー☆/★クッキー☆☆3期/RI姉貴/アリス、私達も行こうぜ？.wav"),
+    ("ck_ri", "ally:im_yajuu", "Pandora's Box/クッキー☆/RI姉貴/アッパー演技声/先輩！チョコレート、受け取ってください！.wav"),
+    ("ck_ri", "enemy:im_ojisan", "Pandora's Box/クッキー☆/RI姉貴/アッパー演技声/おじさん頭固いねー.wav"),
+    ("ck_bnkrg", "summon", "クッキー☆/クッキー☆音声スターターパック/BNKRG姉貴/24でーす.wav"),
+    ("ck_bnkrg", "attack", "Pandora's Box/クッキー☆/BNKRG姉貴/オラァ！.wav"),
+    ("ck_bnkrg", "hurt", "Pandora's Box/クッキー☆/BNKRG姉貴/BNKRG吸血編/いたかったって….wav"),
+    ("ck_bnkrg", "death", "クッキー☆/クッキー☆音声スターターパック/BNKRG姉貴/じゃあねばいばいまたね.wav"),
+    ("ck_azs", "summon", "Pandora's Box/クッキー☆/★クッキー☆☆2期/AZS姉貴/AZSです.wav"),
+    ("ck_azs", "attack", "Pandora's Box/クッキー☆/AZS姉貴/オッスおら悟空.wav"),
+    ("ck_azs", "death", "Pandora's Box/クッキー☆/AZS姉貴/ダメ？.wav"),
+    ("ck_azs", "ally:ck_alc", "Pandora's Box/クッキー☆/★クッキー☆☆2期/AZS姉貴/アリスの家に行って本借りて….wav"),
+    ("ck_ru", "summon", "Pandora's Box/クッキー☆/RU姉貴/ぼくRU.wav"),
+    ("ck_ru", "attack", "Pandora's Box/クッキー☆/RU姉貴/オーラオラオラー.wav"),
+    ("ck_ru", "hurt", "Pandora's Box/クッキー☆/RU姉貴/やめちくり.wav"),
+    ("ck_ru", "death", "Pandora's Box/クッキー☆/RU姉貴/ンアッー！って、ンアッー！.wav"),
+    ("ck_ru", "ally:ck_udk", "Pandora's Box/クッキー☆/RU姉貴/UDKとより戻そうよって・・・付き合ってねえから.wav"),
+    ("ck_ru", "enemy:ck_udk", "Pandora's Box/クッキー☆/RU姉貴/UDKに嫌われすぎんよー.wav"),
+    ("ck_ru", "ally:ck_alc", "Pandora's Box/クッキー☆/RU姉貴/ALCかわいいよね.wav"),
+    ("ck_ru", "ally:ck_sik", "Pandora's Box/クッキー☆/RU姉貴/東方で好きなキャラはねぇ息吹SIKさんだよ.wav"),
+    ("ck_ru", "ally:im_yajuu", "Pandora's Box/クッキー☆/RU姉貴/野獣先輩は人間の鑑.wav"),
+    ("ck_ru", "enemy:im_go", "Pandora's Box/クッキー☆/RU姉貴/GO is not GOD.wav"),
+    ("ck_udk", "summon", "Pandora's Box/クッキー☆/UDK姉貴/オイーッス.wav"),
+    ("ck_udk", "attack", "Pandora's Box/クッキー☆/UDK姉貴/やるかぁ！.wav"),
+    ("ck_udk", "hurt", "クッキー☆/クッキー☆音声スターターパック/UDK姉貴/痛て！痛て！痛ててて！.wav"),
+    ("ck_udk", "death", "Pandora's Box/クッキー☆/UDK姉貴/やってくれたなぁおい.wav"),
+    ("ck_udk", "enemy:ck_alc", "Pandora's Box/クッキー☆/UDK姉貴/えーっ？えーはぐれものアリス.wav"),
+    ("ck_nyn", "summon", "Pandora's Box/クッキー☆/NYN姉貴/仲よくしよ.wav"),
+    ("ck_nyn", "attack", "クッキー☆/クッキー☆音声スターターパック/NYN姉貴/お前ーぶっ殺すよ？逆に？.wav"),
+    ("ck_nyn", "hurt", "Pandora's Box/クッキー☆/NYN姉貴/ワアッー！.wav"),
+    ("ck_nyn", "death", "Pandora's Box/クッキー☆/NYN姉貴/だめ～.wav"),
+    ("ck_nyn", "ally:ck_icg", "クッキー☆/クッキー☆音声スターターパック/NYN姉貴/ICG食べたい！笑い。NYNたんICG食べたい！.wav"),
+    ("ck_nyn", "ally:ck_sik", "クッキー☆/クッキー☆音声スターターパック/NYN姉貴/SIKって誰だ萃香？.wav"),
+    ("ck_nyn", "enemy:ck_alc", "Pandora's Box/クッキー☆/NYN姉貴/アリスの嫌な所は・・・.wav"),
+    ("ck_nyn", "enemy:im_yajuu", "クッキー☆/クッキー☆音声スターターパック/NYN姉貴/ビーストって何？野獣？.wav"),
+    ("ck_mz", "summon", "Pandora's Box/クッキー☆/MZ姉貴/すわわっ！.wav"),
+    ("ck_mz", "attack", "Pandora's Box/クッキー☆/MZ姉貴/MZ姉貴 単品 生放送 音声素材/まーず 単品 2月24日 2枠目/じゃいくぞ.wav"),
+    ("ck_mz", "hurt", "Pandora's Box/クッキー☆/MZ姉貴/MZ姉貴 単品 生放送 音声素材/まーず 単品 2月24日 2枠目/やめて、やめて.wav"),
+    ("ck_mz", "death", "Pandora's Box/クッキー☆/MZ姉貴/MZ姉貴 単品 生放送 音声素材/まーず 単品 2月24日 1枠目/死んでくるゴメン.wav"),
+    ("ck_mz", "ally:ck_alc", "Pandora's Box/クッキー☆/MZ姉貴/MZ姉貴 単品 生放送 音声素材/まーず 1月2日放送 2枠目/やっぱアリスの作るブラウニーはうまいなー.wav"),
+    ("ck_mz", "enemy:ck_udk", "Pandora's Box/クッキー☆/MZ姉貴/MZ姉貴 単品 生放送 音声素材/まーず 単品 2月24日 1枠目/いや～それはあのUDKさんに失礼だから.wav"),
+    ("ck_icg", "summon", "Pandora's Box/クッキー☆/ICG姉貴/ICG姉貴こえ部分割/初めまして.wav"),
+    ("ck_icg", "attack", "Pandora's Box/クッキー☆/ICG姉貴/UDK役ICG姉貴 音声素材集/おいおい.wav"),
+    ("ck_icg", "death", "Pandora's Box/クッキー☆/ICG姉貴/UDK役ICG姉貴 音声素材集/ダメだ….wav"),
+    ("ck_icg", "enemy:ck_alc", "Pandora's Box/クッキー☆/ICG姉貴/UDK役ICG姉貴 音声素材集/なんだよアリス.wav"),
+    ("ck_snnn", "summon", "Pandora's Box/クッキー☆/★クッキー☆☆3期/SNNN姉貴/SNNNです.wav"),
+    ("ck_sz", "summon", "Pandora's Box/クッキー☆/SZ姉貴/SZと申します.wav"),
+    ("ck_sz", "attack", "Pandora's Box/クッキー☆/SZ姉貴/いっけぇ～！.wav"),
+    ("ck_sz", "hurt", "Pandora's Box/クッキー☆/SZ姉貴/痛ってぇ！.wav"),
+    ("ck_sz", "death", "Pandora's Box/クッキー☆/SZ姉貴/ツイキャス2/もうだめだわ.wav"),
+    ("ck_sz", "enemy:im_hide", "Pandora's Box/クッキー☆/SZ姉貴/ツイキャス2/うわぁーひでぇな.wav"),
+    ("ck_rrm", "summon", "クッキー☆/クッキー☆音声スターターパック/RRM姉貴/0008.その通りでございます。Exactly！.wav"),
+    ("ck_rrm", "attack", "クッキー☆/クッキー☆音声スターターパック/RRM姉貴/これでもくらえ！.wav"),
+    ("ck_rrm", "hurt", "クッキー☆/クッキー☆音声スターターパック/RRM姉貴/い、痛いよ.wav"),
+    ("ck_rrm", "death", "Pandora's Box/クッキー☆/RRM姉貴/るりまさん/124-4うわー！.wav"),
+    ("ck_rrm", "ally:ck_alc", "Pandora's Box/クッキー☆/RRM姉貴/るりまさん/105-4はいはい、よく来たねぇ、アリス。.wav"),
+    ("ck_rrm", "ally:im_yajuu", "Pandora's Box/クッキー☆/RRM姉貴/るりまさん/029-05先輩！アオイがお手伝いします！.wav"),
+    ("ck_knn", "summon", "Pandora's Box/クッキー☆/KNN姉貴/KNN姉貴赤髪の怨霊1/いきまーす.wav"),
+    ("ck_knn", "attack", "Pandora's Box/クッキー☆/KNN姉貴/KNN姉貴スマブラ実況/KNNスマブラ実況Part2/やばいわこれはぶっとぶわ.wav"),
+    ("ck_knn", "hurt", "Pandora's Box/クッキー☆/KNN姉貴/KNN姉貴スマブラ実況/KNNスマブラ実況Part2/いたいわ.wav"),
+    ("ck_knn", "death", "Pandora's Box/クッキー☆/KNN姉貴/母親委員会/死にました＾～.wav"),
+    ("ck_knn", "ally:im_go", "Pandora's Box/クッキー☆/KNN姉貴/KNN姉貴スマブラ実況/157.KNN姉貴「GO」(1).wav"),
+    ("t_ck_knn", "summon", "Pandora's Box/クッキー☆/KNN姉貴/KNN姉貴スマブラ実況/KNNスマブラ実況Part2/こいや.wav"),
+    ("t_ck_knn", "hurt", "Pandora's Box/クッキー☆/KNN姉貴/KNN姉貴スマブラ実況/KNNスマブラ実況Part2/いたぁい.wav"),
+    ("t_ck_knn", "death", "クッキー☆/クッキー☆音声スターターパック/KNN姉貴/さよならばいばい.wav"),
+    ("ck_sik", "summon", "Pandora's Box/クッキー☆/YUH姉貴/02. ひわいな言葉枠/にゅにゅSIKでしゅ(エコー).wav"),
+    ("ck_alc", "summon", "クッキー☆/クッキー☆音声スターターパック/NYN姉貴/アリス・マーガトロイドよ！.wav"),
+    ("ck_diyusi", "summon", "Pandora's Box/クッキー☆/NYN姉貴/だいようせい.wav"),
+    ("ck_spark", "summon", "Pandora's Box/クッキー☆/★クッキー☆☆1期/MZ/マスタースパーク！.wav"),
+    ("ck_rest", "summon", "Pandora's Box/クッキー☆/☆未整理/休憩の日.wav"),
+]
+
+FILTER = (
+    "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.03,"
+    "areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.08,areverse,"
+    "atrim=0:5,afade=t=out:st=4.8:d=0.2,loudnorm=I=-16:TP=-1.5:LRA=11"
+)
+
+
+def fname(cid: str, kind: str) -> str:
+    return f"{cid}-{kind.replace(':', '-')}.mp3"
+
+
+if __name__ == "__main__":
+    os.makedirs(OUT, exist_ok=True)
+    for cid, kind, src in VOICE:
+        subprocess.run(
+            ["ffmpeg", "-y", "-loglevel", "error", "-i", os.path.join(ROOT, src), "-af", FILTER,
+             "-ac", "1", "-ar", "44100", "-c:a", "libmp3lame", "-b:a", "64k", os.path.join(OUT, fname(cid, kind))],
+            check=True,
+        )
+    cards: dict[str, dict] = {}
+    for cid, kind, _ in VOICE:
+        c = cards.setdefault(cid, {"talk": []})
+        if ":" in kind:
+            side, to = kind.split(":")
+            c["talk"].append((side, to, fname(cid, kind)))
+        else:
+            c[kind] = fname(cid, kind)
+    lines = [
+        "// scripts/expansion-voice.py が書き出す（手で直さない）。",
+        "// 拡張パックのキャラのボイス（public/hoshifuda/voice/ のファイル名）。",
+        'import type { CardVoice } from "./voice";',
+        "",
+        "export const VOICES: Record<string, CardVoice> = {",
+    ]
+    for cid, c in cards.items():
+        parts = [f'{k}: "{c[k]}"' for k in ("summon", "attack", "hurt", "death") if k in c]
+        if c["talk"]:
+            talk = ", ".join(f'{{ side: "{s}", to: "{t}", file: "{f}" }}' for s, t, f in sorted(c["talk"], key=lambda x: x[0] != "ally"))
+            parts.append(f"talk: [{talk}]")
+        lines.append(f"\t{cid}: {{ {', '.join(parts)} }},")
+    lines.append("};")
+    open(TS, "w", encoding="utf-8", newline="\n").write("\n".join(lines) + "\n")
+    print(len(VOICE), "voices")

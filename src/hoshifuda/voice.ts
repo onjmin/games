@@ -1,0 +1,66 @@
+// 拡張パックのキャラのボイス（scripts/expansion-voice.py が src/hoshifuda/voices.ts と mp3 を作る）。
+// 召喚・攻撃・ダメージ・死亡で鳴る。召喚したとき、かけあいの相手が味方／敵の場にいれば
+// 召喚ボイスのかわりにかけあいのボイスを鳴らす（味方を先に見る。同じ側は書いた順）。
+// 鳴るのはいつも1つだけ：死亡 > 召喚・攻撃 > ダメージ の順で、鳴っている途中に弱いものが来たら鳴らさない。
+
+import { isMuted } from "../shared/audio";
+import type { Game, Ref } from "./engine";
+import { VOICES } from "./voices";
+
+export interface CardVoice {
+	summon?: string;
+	attack?: string;
+	hurt?: string;
+	death?: string;
+	talk?: { side: "ally" | "enemy"; to: string; file: string }[];
+}
+
+const BASE = `${import.meta.env.BASE_URL}hoshifuda/voice/`;
+/** トークンは元のキャラとして数える（生き返ったKNN姉貴・ダークネスひで） */
+const ALIAS: Record<string, string> = {
+	t_ck_knn: "ck_knn",
+	t_im_darkhide: "im_hide",
+};
+const who = (id: string) => ALIAS[id] ?? id;
+
+const PRIO = { hurt: 1, summon: 2, attack: 2, death: 3 } as const;
+let now: { a: HTMLAudioElement; p: number } | null = null;
+
+const say = (file: string | undefined, p: number) => {
+	if (!file || isMuted()) return;
+	if (now && !now.a.ended && !now.a.paused && p < now.p) return;
+	now?.a.pause();
+	const a = new Audio(BASE + file);
+	a.volume = 0.9;
+	a.play().catch(() => {});
+	now = { a, p };
+};
+
+const ids = (g: Game, s: number, skip = -1): Set<string> =>
+	new Set(g.p[s].field.flatMap((u, i) => (u && i !== skip ? [who(u.id)] : [])));
+
+/** 召喚（特技・武器は使ったとき）。g は召喚した直後の状態 */
+export const summonVoice = (id: string, g?: Game, ref?: Ref) => {
+	const v = VOICES[id];
+	if (!v) return;
+	let file = v.summon;
+	if (g && ref && v.talk) {
+		const ally = ids(g, ref.s, ref.i);
+		const enemy = ids(g, 1 - ref.s);
+		file =
+			v.talk.find((t) => (t.side === "ally" ? ally : enemy).has(t.to))?.file ??
+			file;
+	}
+	say(file, PRIO.summon);
+};
+
+export const unitVoice = (
+	id: string | undefined,
+	kind: "attack" | "hurt" | "death",
+) => {
+	if (id) say(VOICES[id]?.[kind], PRIO[kind]);
+};
+
+/** 場のユニットの id（リーダーなら undefined） */
+export const unitAt = (g: Game | undefined, r: Ref): string | undefined =>
+	r.i < 0 ? undefined : (g?.p[r.s].field[r.i]?.id ?? undefined);

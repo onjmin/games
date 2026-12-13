@@ -58,6 +58,7 @@ import {
 	unitMarksHtml,
 	unitPeekHtml,
 } from "./view";
+import { summonVoice, unitAt, unitVoice } from "./voice";
 import { renderWiki } from "./wiki";
 
 const app = document.querySelector("#app") as HTMLElement;
@@ -177,7 +178,7 @@ const showHome = () => {
 			<a class="btn" href="${import.meta.env.BASE_URL}">ソフト棚へ</a>
 			${import.meta.env.DEV ? `<button class="btn" id="custom">オリカ作成</button>` : ""}
 		</div>
-		<p class="credit">モンスター素材：<a href="https://xn--zckm7hwc3bw468bgeql23b.jp/" target="_blank" rel="noopener">無料モンスター素材屋 ～商用OKの敵キャラ立ち絵フリー素材～</a>／特技の絵：<a href="https://opengameart.org/content/painterly-spell-icons-part-1" target="_blank" rel="noopener">Painterly Spell Icons</a>（J. W. Bjerk・CC-BY 3.0）／効果音：<a href="https://rpgen.org/" target="_blank" rel="noopener">RPGEN</a>／拡張パックの絵：淫夢アルティメットスターターパック2024・正規化済み汎用クッキー☆静画素材パック・道路標識☆（杉苔さん）</p>
+		<p class="credit">モンスター素材：<a href="https://xn--zckm7hwc3bw468bgeql23b.jp/" target="_blank" rel="noopener">無料モンスター素材屋 ～商用OKの敵キャラ立ち絵フリー素材～</a>／特技の絵：<a href="https://opengameart.org/content/painterly-spell-icons-part-1" target="_blank" rel="noopener">Painterly Spell Icons</a>（J. W. Bjerk・CC-BY 3.0）／効果音：<a href="https://rpgen.org/" target="_blank" rel="noopener">RPGEN</a>／拡張パックの絵：淫夢アルティメットスターターパック2024・正規化済み汎用クッキー☆静画素材パック・道路標識☆（杉苔さん）／拡張パックのボイス：Pandora's Box・クッキー☆音声スターターパック・簡易版BB・音声スターターパック</p>
 	</div>
 	<div id="overlay"></div>`;
 	const q = (s: string) => app.querySelector(s) as HTMLElement;
@@ -1088,6 +1089,7 @@ const play = async (evs: Ev[]): Promise<void> => {
 				const d = card(e.id);
 				const tgt = e.target ? ptOf(e.target) : null;
 				if (d.type !== "unit" && d.voice) playVoice(d.voice);
+				if (d.type !== "unit") summonVoice(d.id);
 				if (e.side === 0) {
 					const handEl = document.querySelector(`#board [data-h="${e.h}"]`);
 					if (d.type === "unit") {
@@ -1144,6 +1146,7 @@ const play = async (evs: Ev[]): Promise<void> => {
 				const d = card(e.id);
 				const c = clsColor(d);
 				if (e.hand && d.voice) playVoice(d.voice);
+				summonVoice(d.id, e.snap, e.ref);
 				if ((e.hand || e.cheat) && d.legend) {
 					// レジェンドレアだけキャラの絵がすべりこむカットイン
 					el.style.visibility = "hidden";
@@ -1168,6 +1171,7 @@ const play = async (evs: Ev[]): Promise<void> => {
 				break;
 			}
 			case "attack": {
+				unitVoice(unitAt(e.snap, e.from), "attack");
 				const fromEl = elOf(e.from);
 				const toEl = elOf(e.to);
 				if (!fromEl || !toEl) break;
@@ -1194,6 +1198,8 @@ const play = async (evs: Ev[]): Promise<void> => {
 			case "poisoned": {
 				const hits = take(evs, i, HIT_KS) as Hit[];
 				i += hits.length - 1;
+				for (const h of hits)
+					if (h.k === "dmg") unitVoice(unitAt(h.snap, h.ref), "hurt");
 				show(hits[hits.length - 1]);
 				hits.forEach((h, k) => {
 					setTimeout(() => hitFx(h), fx.ms(k * 50));
@@ -1311,6 +1317,7 @@ const play = async (evs: Ev[]): Promise<void> => {
 			case "die": {
 				const ds = take(evs, i, ["die"]) as Of<"die">[];
 				i += ds.length - 1;
+				for (const d of ds) unitVoice(d.id, "death");
 				const ghosts = ds
 					.map((d) => {
 						const el = elOf(d.ref);
