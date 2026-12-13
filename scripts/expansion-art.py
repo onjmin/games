@@ -126,8 +126,9 @@ def make(cid: str, src, size: int) -> Image.Image:
     return canvas
 
 
-for cid, src in ART.items():
-    make(cid, src, 256).save(os.path.join(OUT, "card", f"{cid}.webp"), quality=85)
-    if cid in LEGEND:
-        make(cid, src, 512).save(os.path.join(OUT, "big", f"{cid}.webp"), quality=85)
-    print(cid)
+if __name__ == "__main__":
+    for cid, src in ART.items():
+        make(cid, src, 256).save(os.path.join(OUT, "card", f"{cid}.webp"), quality=85)
+        if cid in LEGEND:
+            make(cid, src, 512).save(os.path.join(OUT, "big", f"{cid}.webp"), quality=85)
+        print(cid)

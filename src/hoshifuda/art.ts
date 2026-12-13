@@ -17,6 +17,9 @@ export const artUrl = (id: string): string => {
 /** 大きな絵（レジェンドレアは512px。カットイン・開封の見せ場） */
 export const bigArtUrl = (d: CardDef): string =>
 	d.bigArt ?? d.art ?? (d.legend ? `${BASE}big/${d.id}.webp` : artUrl(d.id));
+/** ストーリーの立ち絵の表情ちがい（scripts/story-faces.py が作る） */
+export const faceUrl = (id: string, emo: string): string =>
+	`${BASE}face/${id}_${emo}.webp`;
 export const leaderUrl = (cls: Cls): string => `${BASE}leader/${cls}.webp`;
 
 /** 絵の <img> */

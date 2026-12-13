@@ -2,9 +2,10 @@
 // 章の前後に会話（せりふはキャラのボイスや有名な台詞から）。はじめてクリアした章だけ報酬がもらえる。
 // 対戦そのものは main.ts の startMatch（StoryRun を渡す）。
 
-import { artUrl, leaderUrl } from "./art";
+import { artUrl, faceUrl, leaderUrl } from "./art";
 import { DECKS, leaderOf } from "./cards";
 import { type Cls, card } from "./engine";
+import { FACES } from "./faces";
 import {
 	DECK_SIZE,
 	maxCopies,
@@ -17,7 +18,8 @@ import { esc } from "./view";
 
 /**
  * せりふ。who はカードid（絵と名前を出す。"id:別名" で名前だけかえる）・"me"（あなた）・""（ナレーション）。
- * fx は演出（空白区切り）：shake 画面がゆれる・flash 白く光る・dark 暗くなる・black 立ち絵を黒くする
+ * fx は演出と表情（空白区切り）：shake 画面がゆれる・flash 白く光る・dark 暗くなる・black 立ち絵を黒くする。
+ * 表情は joy 喜び・angry 怒り・shock 驚き・sad 悲しみ・evil 悪い顔（その絵がなければふだんの絵）
  */
 export type Line = [who: string, text: string, fx?: string];
 
@@ -117,25 +119,30 @@ export const STORIES: Story[] = [
 						deck: ["im_kmr", "im_karate", "im_inmukun", "im_tdn"],
 						before: [
 							["", "迫真空手部。きょうの練習も、やっと終わった。"],
-							["im_kmr", "疲れました…"],
+							["im_kmr", "疲れました…", "sad"],
 							[
 								"im_mur",
 								"KMR、それよりカードやろうぜ。新しいパック買ったんだゾ",
+								"joy",
 							],
-							["im_kmr", "えぇ…部室でカードはまずいですよ、MUR先輩"],
-							["im_mur", "じゃあKMRが相手な。負けたら罰ゲームだゾ"],
+							["im_kmr", "えぇ…部室でカードはまずいですよ、MUR先輩", "sad"],
+							["im_mur", "じゃあKMRが相手な。負けたら罰ゲームだゾ", "joy"],
 							[
 								"im_kmr",
 								"なんで僕が…。あ、ちょうどいいところに。代わりにやってくれませんか？",
 							],
-							["im_mur", "おっ、いいゾ～これ。お前ら二人でやれ"],
-							["im_kmr", "えっ、結局僕もやるんですか！？", "shake"],
+							["im_mur", "おっ、いいゾ～これ。お前ら二人でやれ", "joy"],
+							["im_kmr", "えっ、結局僕もやるんですか！？", "shake shock"],
 						],
 						after: [
-							["im_kmr", "やめてくれよ…（絶望）"],
-							["im_mur", "KMRの罰ゲームは…そうだな、ラーメンおごりだゾ"],
-							["im_kmr", "さっきと話がちがうじゃないですか！", "shake"],
-							["im_mur", "それにしても強いな、お前。…よし、次はおれが相手だゾ"],
+							["im_kmr", "やめてくれよ…（絶望）", "sad"],
+							["im_mur", "KMRの罰ゲームは…そうだな、ラーメンおごりだゾ", "joy"],
+							["im_kmr", "さっきと話がちがうじゃないですか！", "shake angry"],
+							[
+								"im_mur",
+								"それにしても強いな、お前。…よし、次はおれが相手だゾ",
+								"joy",
+							],
 						],
 					},
 					{
@@ -147,19 +154,24 @@ export const STORIES: Story[] = [
 						before: [
 							["", "その夜。屋台のラーメン屋の前。"],
 							["im_mur", "夜中腹減んないすか？"],
-							["im_kmr", "さっき食べたばっかりじゃないですか"],
-							["im_mur", "カードやると腹減るんだゾ。…あっ、そうだ（唐突）"],
-							["im_mur", "負けたほうが替え玉おごり。いいゾ～これ"],
-							["im_kmr", "この人、罰ゲームのことしか考えてない…"],
+							["im_kmr", "さっき食べたばっかりじゃないですか", "sad"],
+							[
+								"im_mur",
+								"カードやると腹減るんだゾ。…あっ、そうだ（唐突）",
+								"shock",
+							],
+							["im_mur", "負けたほうが替え玉おごり。いいゾ～これ", "joy"],
+							["im_kmr", "この人、罰ゲームのことしか考えてない…", "sad"],
 						],
 						after: [
-							["im_mur", "…………"],
-							["im_kmr", "MUR先輩が、だまった…？"],
+							["im_mur", "…………", "shock"],
+							["im_kmr", "MUR先輩が、だまった…？", "shock"],
 							["im_mur", "おまえ、なかなかやるじゃん。…先輩に会わせてやるゾ"],
 							["im_mur", "先輩の家、屋上あるんだゾ。そこで待ってるって"],
 							[
 								"im_kmr",
 								"ほんとに行くんですか…？ あの家、なんか嫌な予感がするんですけど",
+								"sad",
 							],
 						],
 					},
@@ -174,22 +186,31 @@ export const STORIES: Story[] = [
 							[
 								"im_yajuu",
 								"まずうちさぁ、屋上あんだけど…デッキ、やってかない？",
+								"evil",
 							],
-							["im_kmr", "あっ、いいっすねぇ～（棒）"],
-							["im_yajuu", "アイスティーしかなかったんだけど、いいかな？"],
+							["im_kmr", "あっ、いいっすねぇ～（棒）", "joy"],
+							[
+								"im_yajuu",
+								"アイスティーしかなかったんだけど、いいかな？",
+								"evil",
+							],
 							["me", "（……なにか、入っている気がする）"],
-							["im_mur", "飲まないのか？ 先輩のアイスティー、うまいゾ"],
+							["im_mur", "飲まないのか？ 先輩のアイスティー、うまいゾ", "joy"],
 							["im_yajuu", "ん、どうした？ …じゃあ、カードで決めようか"],
-							["im_yajuu", "見とけよ見とけよ～", "shake"],
+							["im_yajuu", "見とけよ見とけよ～", "shake evil"],
 						],
 						after: [
-							["im_yajuu", "ぬわああん疲れたもおおおん"],
-							["im_kmr", "か、勝った…先輩に勝ちましたよ！"],
+							["im_yajuu", "ぬわああん疲れたもおおおん", "angry"],
+							["im_kmr", "か、勝った…先輩に勝ちましたよ！", "joy"],
 							["", "そのとき、屋上のドアがゆっくりと開いた。", "dark"],
-							["im_akys", "……騒がしいな"],
-							["im_mur", "し、師範！？", "shake"],
+							["im_akys", "……騒がしいな", "angry"],
+							["im_mur", "し、師範！？", "shake shock"],
 							["im_yajuu", "やべぇよ…やべぇよ…"],
-							["im_akys", "お前か。うちの部員をかわいがってくれたのは"],
+							[
+								"im_akys",
+								"お前か。うちの部員をかわいがってくれたのは",
+								"angry",
+							],
 						],
 					},
 					{
@@ -201,18 +222,22 @@ export const STORIES: Story[] = [
 						before: [
 							["im_akys", "迫真空手部の師範、AKYSだ"],
 							["im_kmr", "師範は部でいちばん強いんです。カードも…"],
-							["im_akys", "エンジン全開！", "flash"],
-							["im_mur", "師範が本気だゾ…"],
-							["im_akys", "カスが効かねえんだよ（無敵）。かかってこい"],
+							["im_akys", "エンジン全開！", "flash angry"],
+							["im_mur", "師範が本気だゾ…", "shock"],
+							[
+								"im_akys",
+								"カスが効かねえんだよ（無敵）。かかってこい",
+								"angry",
+							],
 						],
 						after: [
 							["im_akys", "……ふっ"],
 							["im_akys", "いい拳…いや、いいデッキだ"],
-							["im_yajuu", "師範が笑った…！"],
+							["im_yajuu", "師範が笑った…！", "shock"],
 							["im_akys", "今日からお前も部員だ。迫真カード部のな"],
-							["im_kmr", "カード部…？ 空手部じゃないんですか？"],
-							["im_mur", "細かいことはいいんだゾ。打ち上げはラーメンな"],
-							["im_kmr", "だから、おごりは僕なんですか！？", "shake"],
+							["im_kmr", "カード部…？ 空手部じゃないんですか？", "shock"],
+							["im_mur", "細かいことはいいんだゾ。打ち上げはラーメンな", "joy"],
+							["im_kmr", "だから、おごりは僕なんですか！？", "shake angry"],
 							["", "迫真カード部、ここに結成。　―完―"],
 						],
 					},
@@ -235,7 +260,7 @@ export const STORIES: Story[] = [
 								"雨の夜。あなたの自転車が、黒塗りの高級車にぶつかった。",
 								"shake",
 							],
-							["im_tnok", "おい、コラ、降りろ。…どこ見て走っとんじゃ"],
+							["im_tnok", "おい、コラ、降りろ。…どこ見て走っとんじゃ", "angry"],
 							["me", "（まずい、こわい人だ…）"],
 							["im_tnok", "示談の条件はな、カードや。俺に勝ったら許したる"],
 							["im_tnok", "負けたら…わかっとるな？"],
@@ -318,21 +343,26 @@ export const STORIES: Story[] = [
 						before: [
 							["", "最上階。壁一面に、カードが額に入れて飾られている。"],
 							["im_hirano", "よく来たな"],
-							["im_hirano", "SMは芸術じゃ。そしてカードもまた、芸術じゃ"],
+							[
+								"im_hirano",
+								"SMは芸術じゃ。そしてカードもまた、芸術じゃ",
+								"evil",
+							],
 							[
 								"im_hirano",
 								"強いデュエリストを見つけては、こうして館に招いておる",
+								"evil",
 							],
 							["me", "（招く…？ さらってきたの間違いでは）"],
 							[
 								"im_hirano",
 								"わしのコレクションに加わるか、わしを倒すか。選ぶがよい",
-								"flash",
+								"flash angry",
 							],
 						],
 						after: [
-							["im_hirano", "終わったんじゃな…"],
-							["im_hirano", "……見事じゃ。わしの芸術を超えるとはのう"],
+							["im_hirano", "終わったんじゃな…", "shock"],
+							["im_hirano", "……見事じゃ。わしの芸術を超えるとはのう", "evil"],
 							["im_tnok", "オーナー、車は表に回しときました"],
 							["im_hirano", "送ってやりなさい。…丁重にな"],
 							["im_tnok", "自転車も直しといたで。…これで示談成立や"],
@@ -354,14 +384,14 @@ export const STORIES: Story[] = [
 						deck: ["im_hide", "im_inmukun", "im_tdn"],
 						before: [
 							["", "夏の公園。ベンチで少年がカードをならべている。"],
-							["im_hide", "であいたい！"],
+							["im_hide", "であいたい！", "joy"],
 							["me", "（……出会い？）"],
 							["im_hide", "あ、おじさんじゃないや。ねえ、カードできる？"],
 							["im_hide", "ぼく強いよ！ 見ててね！"],
 						],
 						after: [
-							["im_hide", "あー逃れられない！", "shake"],
-							["im_hide", "……うっ、うう……"],
+							["im_hide", "あー逃れられない！", "shake shock"],
+							["im_hide", "……うっ、うう……", "sad"],
 							[
 								"",
 								"少年が泣きだした。そこへ、地響きのような足音が近づいてくる。",
@@ -376,15 +406,19 @@ export const STORIES: Story[] = [
 						bg: "park",
 						deck: ["im_ojisan", "im_kbtit", "im_tdn"],
 						before: [
-							["im_ojisan", "待たんかいゴルァ！", "shake"],
-							["im_ojisan", "ひでを泣かせたのはお前か"],
-							["im_hide", "おじさん！ この人、すっごく強いんだよ"],
+							["im_ojisan", "待たんかいゴルァ！", "shake angry"],
+							["im_ojisan", "ひでを泣かせたのはお前か", "angry"],
+							["im_hide", "おじさん！ この人、すっごく強いんだよ", "shock"],
 							["im_ojisan", "ほう…ワシのひでを。工事してやらんとな"],
 						],
 						after: [
-							["im_ojisan", "工事完了です…（敗北）"],
+							["im_ojisan", "工事完了です…（敗北）", "sad"],
 							["im_ojisan", "…やるやんけ。ひで、帰るぞ"],
-							["im_hide", "でも、おじさん。あのことは言わなくていいの？"],
+							[
+								"im_hide",
+								"でも、おじさん。あのことは言わなくていいの？",
+								"sad",
+							],
 							[
 								"im_ojisan",
 								"……この公園の奥にな、『神』がおる。ワシらはその使いや",
@@ -414,7 +448,7 @@ export const STORIES: Story[] = [
 							],
 						],
 						after: [
-							["im_ondisk", "負けましたホントに"],
+							["im_ondisk", "負けましたホントに", "shock"],
 							["", "止まっていた時計が、ふたたび動きだした。"],
 							["im_ondisk", "神は試していたのだ。お前が、会うに値するかを"],
 							["im_ondisk", "光のほうへ行け。……GOが待っている"],
@@ -428,19 +462,20 @@ export const STORIES: Story[] = [
 						deck: ["im_go", "im_cyberz", "im_cyclops", "im_inmukun", "im_tdn"],
 						before: [
 							["", "まぶしい光の中に、男が立っていた。", "flash"],
-							["im_go", "あ＾～いいねぇ！"],
+							["im_go", "あ＾～いいねぇ！", "joy"],
 							["me", "（この人が…神？）"],
 							[
 								"im_go",
 								"ここまで来るなんて、すごいねぇ。ひでも葛城もONDISKも、みんなお前を見てたよ",
+								"joy",
 							],
-							["im_go", "うし、決まり！ 神のデッキで相手してやる"],
+							["im_go", "うし、決まり！ 神のデッキで相手してやる", "joy"],
 							["im_go", "おとなしくしろ！", "shake"],
 						],
 						after: [
 							["im_go", "行っちゃったよ…"],
-							["im_go", "……いや、行かせたのは俺か。いいねぇ、強い"],
-							["im_hide", "おにいさん、神さまに勝っちゃった！"],
+							["im_go", "……いや、行かせたのは俺か。いいねぇ、強い", "joy"],
+							["im_hide", "おにいさん、神さまに勝っちゃった！", "shock"],
 							["im_ojisan", "とんでもないやっちゃ…"],
 							["", "GO IS GOD。そしてあなたは、神に勝った。　―完―"],
 						],
@@ -470,19 +505,23 @@ export const STORIES: Story[] = [
 								"",
 								"幻想郷のはずれの神社。境内に「本日閉店」の札が下がっている。",
 							],
-							["ck_sik", "RIM～客かぁ？"],
+							["ck_sik", "RIM～客かぁ？", "joy"],
 							["me", "（閉店…？ 神社が？）"],
-							["ck_sik", "RUがね、もうお賽銭が入らないから閉めるんだって"],
+							[
+								"ck_sik",
+								"RUがね、もうお賽銭が入らないから閉めるんだって",
+								"sad",
+							],
 							[
 								"ck_sik",
 								"でも暇だから遊んでくのだ！ 淫夢之一太刀、受けてみろー！",
-								"shake",
+								"shake evil",
 							],
 						],
 						after: [
-							["ck_sik", "あっまい！ …じゃなくて、負けたのだ"],
-							["ck_sik", "おまえ強いなー。RUにも会わせてやるのだ"],
-							["ck_sik", "RU～！ 客だぞー！"],
+							["ck_sik", "あっまい！ …じゃなくて、負けたのだ", "sad"],
+							["ck_sik", "おまえ強いなー。RUにも会わせてやるのだ", "joy"],
+							["ck_sik", "RU～！ 客だぞー！", "joy"],
 						],
 					},
 					{
@@ -492,23 +531,24 @@ export const STORIES: Story[] = [
 						bg: "shrine",
 						deck: ["ck_ru", "ck_rest", "ck_ri"],
 						before: [
-							["ck_ru", "クォラ！ 閉店って書いてあるでしょ！", "shake"],
-							["ck_sik", "でもこいつ、強いのだ"],
+							["ck_ru", "クォラ！ 閉店って書いてあるでしょ！", "shake angry"],
+							["ck_sik", "でもこいつ、強いのだ", "joy"],
 							[
 								"ck_ru",
 								"……ふーん。じゃあ取引よ。あんたが勝ったら、店じまいはやめてあげる",
 							],
-							["ck_ru", "負けたらお賽銭、全部置いていきなさい"],
+							["ck_ru", "負けたらお賽銭、全部置いていきなさい", "angry"],
 							["ck_ru", "はいはい、九番茶でいいわね？ 飲んだら勝負よ"],
 						],
 						after: [
-							["ck_ru", "……今日もいい天気☆"],
-							["ck_sik", "ごまかしたのだ"],
+							["ck_ru", "……今日もいい天気☆", "joy"],
+							["ck_sik", "ごまかしたのだ", "evil"],
 							[
 								"ck_ru",
 								"わかったわよ、閉店はやめる。でもね、お金がないのは本当なの",
+								"sad",
 							],
-							["ck_ru", "UDKがツケを払ってないのよ。取り立ててきて"],
+							["ck_ru", "UDKがツケを払ってないのよ。取り立ててきて", "angry"],
 						],
 					},
 					{
@@ -519,22 +559,31 @@ export const STORIES: Story[] = [
 						deck: ["ck_udk", "ck_spark", "ck_icg"],
 						before: [
 							["", "魔法の森。UDKの家。"],
-							["ck_udk", "オイーッス"],
-							["ck_udk", "ツケ？ …忘れてたああああ！", "shake"],
-							["ck_udk", "いや、払う気はあるんだ。ただ今月はキノコ代がな…"],
+							["ck_udk", "オイーッス", "joy"],
+							["ck_udk", "ツケ？ …忘れてたああああ！", "shake shock"],
+							[
+								"ck_udk",
+								"いや、払う気はあるんだ。ただ今月はキノコ代がな…",
+								"sad",
+							],
 							[
 								"ck_udk",
 								"こうしよう。カードで勝ったらチャラ、負けたら倍払う。どうだ？",
+								"joy",
 							],
 							["me", "（なぜか条件が悪くなっている）"],
 						],
 						after: [
-							["ck_udk", "マスタースパーク☆…が、出なかった"],
+							["ck_udk", "マスタースパーク☆…が、出なかった", "sad"],
 							[
 								"ck_udk",
 								"しかたない、払うよ。…ところでさっき、ALCがブラウニーを持って神社に向かってたぞ",
 							],
-							["ck_udk", "あいつがお菓子を持ってくるときは…いや、なんでもない"],
+							[
+								"ck_udk",
+								"あいつがお菓子を持ってくるときは…いや、なんでもない",
+								"shock",
+							],
 							["", "神社のほうから、甘い匂いがただよってくる。", "dark"],
 						],
 					},
@@ -555,17 +604,17 @@ export const STORIES: Story[] = [
 							[
 								"ck_alc",
 								"あなたも食べるでしょ？ …食べないなら、カードで決めましょうか",
-								"dark",
+								"dark evil",
 							],
-							["ck_alc", "バカぁ！", "flash"],
+							["ck_alc", "バカぁ！", "flash evil"],
 						],
 						after: [
-							["ck_alc", "きゃ"],
-							["ck_alc", "……お粗末さまでした"],
-							["ck_ru", "う、うーん…あれ、あたし寝てた？"],
-							["ck_sik", "ブラウニー、すっごくおいしかったのだ…"],
-							["ck_alc", "じゃあ、RIMにもう一回"],
-							["ck_ru", "いらないわよ！", "shake"],
+							["ck_alc", "きゃ", "shock"],
+							["ck_alc", "……お粗末さまでした", "sad"],
+							["ck_ru", "う、うーん…あれ、あたし寝てた？", "shock"],
+							["ck_sik", "ブラウニー、すっごくおいしかったのだ…", "joy"],
+							["ck_alc", "じゃあ、RIMにもう一回", "joy"],
+							["ck_ru", "いらないわよ！", "shake angry"],
 							[
 								"",
 								"その日、神社は閉店しなかった。お賽銭箱には、UDKのツケが入っていた。　―完―",
@@ -590,23 +639,25 @@ export const STORIES: Story[] = [
 								"",
 								"クリスマスの夜。RIM一家の家では、パーティーの準備がすすんでいた。",
 							],
-							["ck_bnkrg", "BNKRG、行きます！", "shake"],
+							["ck_bnkrg", "BNKRG、行きます！", "shake joy"],
 							["me", "（いきなりクラッカーを向けられた）"],
 							[
 								"ck_bnkrg",
 								"メリークリスマス！ …っていうのは前置き。今夜はケーキ争奪戦なのよ",
+								"evil",
 							],
 							[
 								"ck_bnkrg",
 								"うちとUDK姉妹で、カードで勝ったほうがケーキ総取り。あんたはどっちの味方？",
 							],
-							["ck_bnkrg", "答えないなら、腕だめしよ！"],
+							["ck_bnkrg", "答えないなら、腕だめしよ！", "angry"],
 						],
 						after: [
-							["ck_bnkrg", "スッキリした！ …負けたけど"],
+							["ck_bnkrg", "スッキリした！ …負けたけど", "joy"],
 							[
 								"ck_bnkrg",
 								"あんた、UDK姉妹の助っ人になりなさいよ。そのほうが面白いし",
+								"evil",
 							],
 							["ck_bnkrg", "向こうの家にAZSがいるわ。ほら、行った行った"],
 						],
@@ -619,19 +670,20 @@ export const STORIES: Story[] = [
 						deck: ["ck_azs", "ck_nyn", "ck_ri"],
 						before: [
 							["", "UDK姉妹の家。こたつにみかんが山盛りになっている。"],
-							["ck_azs", "行ってやるぜ！ …あ、お客さん？"],
-							["ck_azs", "助っ人？ RIM一家のスパイじゃないだろうな"],
+							["ck_azs", "行ってやるぜ！ …あ、お客さん？", "joy"],
+							["ck_azs", "助っ人？ RIM一家のスパイじゃないだろうな", "angry"],
 							["ck_azs", "みかんでも食べながら、腕前を見せてもらうぜ"],
 						],
 						after: [
-							["ck_azs", "楽しかったぜ！ 文句なしの助っ人だ"],
+							["ck_azs", "楽しかったぜ！ 文句なしの助っ人だ", "joy"],
 							[
 								"ck_azs",
 								"これでうちの勝ちは決まりだな。ケーキはもうもらったも同然…",
+								"joy",
 							],
-							["ck_ri", "あ、あの…"],
+							["ck_ri", "あ、あの…", "sad"],
 							["ck_azs", "どうしたRI？"],
-							["ck_ri", "……なんでもないです"],
+							["ck_ri", "……なんでもないです", "sad"],
 						],
 					},
 					{
@@ -646,17 +698,17 @@ export const STORIES: Story[] = [
 							[
 								"ck_snnn",
 								"……って言いたいところだけど、大変なの。ケーキが消えたのよ",
-								"shake",
+								"shake shock",
 							],
-							["ck_azs", "なんだって！？"],
-							["ck_snnn", "とぼけないで。UDK姉妹が盗んだんでしょ"],
-							["ck_snnn", "返さないなら、力ずくでも吐かせるわ", "flash"],
+							["ck_azs", "なんだって！？", "angry"],
+							["ck_snnn", "とぼけないで。UDK姉妹が盗んだんでしょ", "angry"],
+							["ck_snnn", "返さないなら、力ずくでも吐かせるわ", "flash angry"],
 						],
 						after: [
-							["ck_snnn", "帰るわ私"],
-							["ck_azs", "待て待て！ うちは盗んでないって！"],
+							["ck_snnn", "帰るわ私", "sad"],
+							["ck_azs", "待て待て！ うちは盗んでないって！", "angry"],
 							["ck_snnn", "じゃあ誰が…"],
-							["ck_mz", "……すわわっ"],
+							["ck_mz", "……すわわっ", "shock"],
 							["", "全員の視線が、UDK姉妹の次女・MZに集まった。"],
 						],
 					},
@@ -667,19 +719,23 @@ export const STORIES: Story[] = [
 						bg: "xmas",
 						deck: ["ck_mz", "ck_spark", "ck_udk", "ck_icg", "ck_ri"],
 						before: [
-							["ck_mz", "ち、ちがうよ！ わたしじゃないよ！"],
-							["ck_azs", "MZ、口のまわりにクリームついてるぜ"],
-							["ck_mz", "！！", "shake"],
-							["ck_mz", "……こうなったら、ポケモンたちで口封じしてやる！"],
-							["ck_snnn", "開き直ったわね…"],
-							["ck_mz", "マスタースパークで締めるぜ！", "flash"],
+							["ck_mz", "ち、ちがうよ！ わたしじゃないよ！", "shock"],
+							["ck_azs", "MZ、口のまわりにクリームついてるぜ", "angry"],
+							["ck_mz", "！！", "shake shock"],
+							[
+								"ck_mz",
+								"……こうなったら、ポケモンたちで口封じしてやる！",
+								"angry",
+							],
+							["ck_snnn", "開き直ったわね…", "sad"],
+							["ck_mz", "マスタースパークで締めるぜ！", "flash angry"],
 						],
 						after: [
-							["ck_mz", "……ごめんなさい。ひと口だけのつもりだったの"],
-							["ck_ri", "ほんとは、わたしもひと口もらいました…"],
-							["ck_azs", "RIまで！？", "shake"],
-							["ck_snnn", "もういいわ。…どうせ半分残ってるんでしょ"],
-							["ck_bnkrg", "じゃあ、みんなで分けよっか！"],
+							["ck_mz", "……ごめんなさい。ひと口だけのつもりだったの", "sad"],
+							["ck_ri", "ほんとは、わたしもひと口もらいました…", "sad"],
+							["ck_azs", "RIまで！？", "shake angry"],
+							["ck_snnn", "もういいわ。…どうせ半分残ってるんでしょ", "joy"],
+							["ck_bnkrg", "じゃあ、みんなで分けよっか！", "joy"],
 							[
 								"",
 								"ケーキは全員で分けると、ひと口ずつしかなかった。メリークリスマス。　―完―",
@@ -701,15 +757,15 @@ export const STORIES: Story[] = [
 						deck: ["ck_icg", "ck_udk"],
 						before: [
 							["", "クッキー☆最強決定戦。会場は熱気に包まれていた。"],
-							["ck_icg", "きゃぴっ☆"],
+							["ck_icg", "きゃぴっ☆", "joy"],
 							[
 								"ck_icg",
 								"一回戦の相手はわたし。体は弱いけど、念動力ならだれにも負けないんだから",
 							],
-							["ck_icg", "……ごほっ、ごほっ。だ、大丈夫、はじめましょ"],
+							["ck_icg", "……ごほっ、ごほっ。だ、大丈夫、はじめましょ", "sad"],
 						],
 						after: [
-							["ck_icg", "ダメだ…"],
+							["ck_icg", "ダメだ…", "sad"],
 							[
 								"ck_icg",
 								"つ、次はNYNちゃんよ。あの子、見た目よりずっと強いから",
@@ -724,12 +780,16 @@ export const STORIES: Story[] = [
 						deck: ["ck_nyn", "ck_azs", "ck_ri"],
 						before: [
 							["", "二回戦。お菓子屋のエプロンをつけた店員がやってきた。"],
-							["ck_nyn", "仲よくしよ"],
+							["ck_nyn", "仲よくしよ", "joy"],
 							["me", "（本当に強いのか…？）"],
-							["ck_nyn", "……なんてね。お店の宣伝もかねて、勝たせてもらうよ"],
+							[
+								"ck_nyn",
+								"……なんてね。お店の宣伝もかねて、勝たせてもらうよ",
+								"evil",
+							],
 						],
 						after: [
-							["ck_nyn", "…負けちゃった。ねえ、気をつけて。次の相手は"],
+							["ck_nyn", "…負けちゃった。ねえ、気をつけて。次の相手は", "sad"],
 							["", "そのとき、会場の照明が落ちた。", "dark"],
 							["", "チェーンソーの音が、近づいてくる。", "shake"],
 						],
@@ -741,17 +801,22 @@ export const STORIES: Story[] = [
 						bg: "dark",
 						deck: ["ck_sz", "ck_bnkrg", "ck_diyusi"],
 						before: [
-							["ck_sz", "やるか～"],
-							["ck_nyn", "ひぃっ！ SZ姉貴だ！"],
+							["ck_sz", "やるか～", "evil"],
+							["ck_nyn", "ひぃっ！ SZ姉貴だ！", "shock"],
 							[
 								"ck_sz",
 								"大会なんてどうでもいいのよ。強いやつを全員倒せば、私がてっぺん",
+								"evil",
 							],
-							["ck_sz", "この私が…負けるわけないでしょ", "flash"],
+							["ck_sz", "この私が…負けるわけないでしょ", "flash evil"],
 						],
 						after: [
-							["ck_sz", "もうだめだわ"],
-							["ck_sz", "……でもね、私を雇ったのは主催者よ。あんたをつぶせって"],
+							["ck_sz", "もうだめだわ", "shock"],
+							[
+								"ck_sz",
+								"……でもね、私を雇ったのは主催者よ。あんたをつぶせって",
+								"angry",
+							],
 							["me", "（主催者…？）"],
 							["ck_sz", "決勝で待ってるのは、あんたの知ってるKNN姉貴じゃない"],
 						],
@@ -764,10 +829,11 @@ export const STORIES: Story[] = [
 						deck: ["ck_rrm", "ck_diyusi", "ck_ri"],
 						before: [
 							["", "決勝の前。控室にRRM姉貴がいた。"],
-							["ck_rrm", "その通りでございます。Exactly！"],
+							["ck_rrm", "その通りでございます。Exactly！", "evil"],
 							[
 								"ck_rrm",
 								"主催者の正体……占いで見えております。KNN姉貴の姿をした、偽物",
+								"sad",
 							],
 							[
 								"ck_rrm",
@@ -775,7 +841,7 @@ export const STORIES: Story[] = [
 							],
 						],
 						after: [
-							["ck_rrm", "……未来が、変わりましたね"],
+							["ck_rrm", "……未来が、変わりましたね", "joy"],
 							[
 								"ck_rrm",
 								"お行きなさい。本物のKNN姉貴は、この会場のどこかにいます",
@@ -795,24 +861,25 @@ export const STORIES: Story[] = [
 								"決勝のリング。そこに立っていたのは、黒い道着のKNN姉貴だった。",
 								"dark",
 							],
-							["ck_knn:黒KNN", "はいはーい", "black"],
+							["ck_knn:黒KNN", "はいはーい", "black evil"],
 							[
 								"ck_knn:黒KNN",
 								"ここまで来たんだ。主催者として、わたしが相手をしてあげる",
 								"black",
 							],
 							["ck_knn:黒KNN", "てっぺんはひとつ。わたしだけでいいの", "black"],
-							["ck_knn:黒KNN", "いきまーす！", "black flash"],
+							["ck_knn:黒KNN", "いきまーす！", "black flash angry"],
 						],
 						after: [
-							["ck_knn:黒KNN", "……ばかな", "black"],
+							["ck_knn:黒KNN", "……ばかな", "black shock"],
 							["", "黒い道着が崩れ落ち、霧のように消えた。", "flash"],
-							["ck_knn", "あぁ＾～生き返るわぁ＾～"],
+							["ck_knn", "あぁ＾～生き返るわぁ＾～", "joy"],
 							["me", "（本物のKNN姉貴…！）"],
-							["ck_knn", "閉じこめられてたのよ。助かったわ、ありがとね"],
+							["ck_knn", "閉じこめられてたのよ。助かったわ、ありがとね", "joy"],
 							[
 								"ck_knn",
 								"…で、優勝はあんた。でも次は、わたしと本気でやりましょ",
+								"evil",
 							],
 							[
 								"",
@@ -893,9 +960,20 @@ export const chapterOf = (r: StoryRun): Chapter => r.plot.chapters[r.index];
 
 // ───────── 会話 ─────────
 
+const EMOS = ["joy", "angry", "shock", "sad", "evil"];
+
+/** 表情つきの立ち絵（その表情の絵がなければ norm、それもなければカードの絵） */
+const faceOf = (id: string, fx: string): string => {
+	const emo = fx.split(" ").find((x) => EMOS.includes(x));
+	if (emo && FACES.has(`${id}_${emo}`)) return faceUrl(id, emo);
+	if (FACES.has(`${id}_norm`)) return faceUrl(id, "norm");
+	return artUrl(id);
+};
+
 const speaker = (
 	who: string,
 	myCls: Cls,
+	fx = "",
 ): { key: string; name: string; group: string; img: string } => {
 	if (who === "me")
 		return { key: "me", name: "あなた", group: "", img: leaderUrl(myCls) };
@@ -905,7 +983,7 @@ const speaker = (
 		key: who,
 		name: alias ?? card(id).name,
 		group: alias ? "" : (GROUP[id] ?? ""),
-		img: artUrl(id),
+		img: faceOf(id, fx),
 	};
 };
 
@@ -966,7 +1044,7 @@ export const playScene = (
 		};
 		const show = () => {
 			const [who, text, fx = ""] = lines[k];
-			const sp = speaker(who, myCls);
+			const sp = speaker(who, myCls, fx);
 			// 立ち絵：話す人がいなければ空いているほう（なければ話していないほう）に立たせる
 			if (sp.img) {
 				let i = slots.indexOf(sp.key);
@@ -977,6 +1055,17 @@ export const playScene = (
 					slots[i] = sp.key;
 					faces[i].src = sp.img;
 					faces[i].className = `sc-face ${i ? "r" : "l"} in`;
+				} else if (!faces[i].src.endsWith(sp.img)) {
+					// 表情がかわった：小さくはねる
+					faces[i].src = sp.img;
+					faces[i].animate(
+						[
+							{ translate: "0 0" },
+							{ translate: "0 -10px" },
+							{ translate: "0 0" },
+						],
+						{ duration: 220 },
+					);
 				}
 				last = i;
 				faces.forEach((f, j) => {
