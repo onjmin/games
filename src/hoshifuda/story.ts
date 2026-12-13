@@ -15,8 +15,57 @@ import {
 import { se } from "./sound";
 import { esc } from "./view";
 
-/** せりふ。who はカードid（絵と名前を出す）・"me"（あなた）・""（ナレーション） */
-export type Line = [who: string, text: string];
+/**
+ * せりふ。who はカードid（絵と名前を出す。"id:別名" で名前だけかえる）・"me"（あなた）・""（ナレーション）。
+ * fx は演出（空白区切り）：shake 画面がゆれる・flash 白く光る・dark 暗くなる・black 立ち絵を黒くする
+ */
+export type Line = [who: string, text: string, fx?: string];
+
+/** 会話の背景（CSS の .bg-○○） */
+export type Bg =
+	| "dojo"
+	| "night"
+	| "rooftop"
+	| "rain"
+	| "mansion"
+	| "park"
+	| "forest"
+	| "light"
+	| "shrine"
+	| "xmas"
+	| "room"
+	| "arena"
+	| "dark";
+
+/** 名前の横に出す所属 */
+const GROUP: Record<string, string> = {
+	im_kmr: "迫真空手部",
+	im_mur: "迫真空手部",
+	im_yajuu: "迫真空手部",
+	im_akys: "迫真空手部 師範",
+	im_tnok: "黒塗りの高級車",
+	im_pinky: "COAT四天王",
+	im_kbtit: "Acceed三銃士",
+	im_hirano: "館のオーナー",
+	im_hide: "公園の少年",
+	im_ojisan: "Acceed三銃士",
+	im_ondisk: "神の使い",
+	im_go: "神",
+	ck_sik: "RIM一家",
+	ck_ru: "RIM一家",
+	ck_knn: "RIM一家",
+	ck_snnn: "RIM一家",
+	ck_bnkrg: "RIM一家",
+	ck_rrm: "占い師",
+	ck_udk: "UDK姉妹",
+	ck_mz: "UDK姉妹",
+	ck_azs: "UDK姉妹",
+	ck_ri: "UDK姉妹",
+	ck_alc: "ALC一派",
+	ck_icg: "ALC一派",
+	ck_nyn: "お菓子屋",
+	ck_sz: "殺人鬼",
+};
 
 export interface Chapter {
 	/** 敵のキャラ（カードid。絵と名前に使う） */
@@ -24,6 +73,10 @@ export interface Chapter {
 	cls: Cls;
 	/** CPU のかしこさ（0 よわい・1 ふつう・2 つよい） */
 	level: 0 | 1 | 2;
+	/** 対戦で出す名前（カードの名前とちがうとき） */
+	foeName?: string;
+	/** 会話の背景 */
+	bg: Bg;
 	/** 敵のデッキの軸（2枚ずつ。レジェンドレアは1枚）。のこりはその職業の標準デッキでうめる */
 	deck: string[];
 	before: Line[];
@@ -54,64 +107,113 @@ export const STORIES: Story[] = [
 			{
 				id: "karate",
 				title: "迫真カード部",
-				desc: "部活帰りの後輩たちと、先輩の家でカード大会。",
+				desc: "空手部の帰り道、なぜかカードで勝負することに。屋上で待つのは先輩と、そして…",
 				chapters: [
 					{
 						foe: "im_kmr",
 						cls: "bt",
 						level: 0,
+						bg: "dojo",
 						deck: ["im_kmr", "im_karate", "im_inmukun", "im_tdn"],
 						before: [
-							["", "空手部の練習が終わった帰り道。"],
+							["", "迫真空手部。きょうの練習も、やっと終わった。"],
+							["im_kmr", "疲れました…"],
+							[
+								"im_mur",
+								"KMR、それよりカードやろうぜ。新しいパック買ったんだゾ",
+							],
+							["im_kmr", "えぇ…部室でカードはまずいですよ、MUR先輩"],
+							["im_mur", "じゃあKMRが相手な。負けたら罰ゲームだゾ"],
 							[
 								"im_kmr",
-								"疲れました…。先輩たち、今日は家でカードやるって言ってましたよ",
+								"なんで僕が…。あ、ちょうどいいところに。代わりにやってくれませんか？",
 							],
-							["im_kmr", "えっ、僕もやるんですか？ …じゃあ一戦だけですよ"],
+							["im_mur", "おっ、いいゾ～これ。お前ら二人でやれ"],
+							["im_kmr", "えっ、結局僕もやるんですか！？", "shake"],
 						],
 						after: [
 							["im_kmr", "やめてくれよ…（絶望）"],
-							["im_kmr", "MUR先輩が先に行って待ってます"],
+							["im_mur", "KMRの罰ゲームは…そうだな、ラーメンおごりだゾ"],
+							["im_kmr", "さっきと話がちがうじゃないですか！", "shake"],
+							["im_mur", "それにしても強いな、お前。…よし、次はおれが相手だゾ"],
 						],
 					},
 					{
 						foe: "im_mur",
 						cls: "bt",
 						level: 1,
+						bg: "night",
 						deck: ["im_mur", "im_kmr", "im_karate", "im_bb"],
 						before: [
+							["", "その夜。屋台のラーメン屋の前。"],
 							["im_mur", "夜中腹減んないすか？"],
-							["im_mur", "この辺にうまいラーメン屋の屋台、来てるらしいんすよ"],
-							["im_mur", "負けたほうがおごり。いいゾ～これ"],
+							["im_kmr", "さっき食べたばっかりじゃないですか"],
+							["im_mur", "カードやると腹減るんだゾ。…あっ、そうだ（唐突）"],
+							["im_mur", "負けたほうが替え玉おごり。いいゾ～これ"],
+							["im_kmr", "この人、罰ゲームのことしか考えてない…"],
 						],
 						after: [
-							["im_mur", "あっ、そうだ（唐突）"],
-							["im_mur", "先輩が屋上で待ってるゾ。デッキ持ってこいって"],
+							["im_mur", "…………"],
+							["im_kmr", "MUR先輩が、だまった…？"],
+							["im_mur", "おまえ、なかなかやるじゃん。…先輩に会わせてやるゾ"],
+							["im_mur", "先輩の家、屋上あるんだゾ。そこで待ってるって"],
+							[
+								"im_kmr",
+								"ほんとに行くんですか…？ あの家、なんか嫌な予感がするんですけど",
+							],
 						],
 					},
 					{
 						foe: "im_yajuu",
 						cls: "bt",
 						level: 2,
-						deck: [
-							"im_yajuu",
-							"im_mur",
-							"im_kmr",
-							"im_akys",
-							"im_karate",
-							"im_bb",
-						],
+						bg: "rooftop",
+						deck: ["im_yajuu", "im_mur", "im_kmr", "im_karate", "im_bb"],
 						before: [
+							["", "閑静な住宅街。先輩の家の屋上。"],
 							[
 								"im_yajuu",
 								"まずうちさぁ、屋上あんだけど…デッキ、やってかない？",
 							],
-							["me", "（アイスティーが出てきた…）"],
-							["im_yajuu", "見とけよ見とけよ～"],
+							["im_kmr", "あっ、いいっすねぇ～（棒）"],
+							["im_yajuu", "アイスティーしかなかったんだけど、いいかな？"],
+							["me", "（……なにか、入っている気がする）"],
+							["im_mur", "飲まないのか？ 先輩のアイスティー、うまいゾ"],
+							["im_yajuu", "ん、どうした？ …じゃあ、カードで決めようか"],
+							["im_yajuu", "見とけよ見とけよ～", "shake"],
 						],
 						after: [
 							["im_yajuu", "ぬわああん疲れたもおおおん"],
-							["im_yajuu", "やりますねぇ！ 空手部の看板、持ってけよ"],
+							["im_kmr", "か、勝った…先輩に勝ちましたよ！"],
+							["", "そのとき、屋上のドアがゆっくりと開いた。", "dark"],
+							["im_akys", "……騒がしいな"],
+							["im_mur", "し、師範！？", "shake"],
+							["im_yajuu", "やべぇよ…やべぇよ…"],
+							["im_akys", "お前か。うちの部員をかわいがってくれたのは"],
+						],
+					},
+					{
+						foe: "im_akys",
+						cls: "bt",
+						level: 2,
+						bg: "rooftop",
+						deck: ["im_akys", "im_karate", "im_mur", "im_kmr", "im_bb"],
+						before: [
+							["im_akys", "迫真空手部の師範、AKYSだ"],
+							["im_kmr", "師範は部でいちばん強いんです。カードも…"],
+							["im_akys", "エンジン全開！", "flash"],
+							["im_mur", "師範が本気だゾ…"],
+							["im_akys", "カスが効かねえんだよ（無敵）。かかってこい"],
+						],
+						after: [
+							["im_akys", "……ふっ"],
+							["im_akys", "いい拳…いや、いいデッキだ"],
+							["im_yajuu", "師範が笑った…！"],
+							["im_akys", "今日からお前も部員だ。迫真カード部のな"],
+							["im_kmr", "カード部…？ 空手部じゃないんですか？"],
+							["im_mur", "細かいことはいいんだゾ。打ち上げはラーメンな"],
+							["im_kmr", "だから、おごりは僕なんですか！？", "shake"],
+							["", "迫真カード部、ここに結成。　―完―"],
 						],
 					},
 				],
@@ -119,37 +221,93 @@ export const STORIES: Story[] = [
 			{
 				id: "hirano",
 				title: "平野源五郎の館",
-				desc: "道に迷ってたどりついた館。オーナーはカードの達人らしい。",
+				desc: "雨の夜、黒塗りの高級車にぶつかった。それがすべてのはじまりだった。",
 				chapters: [
+					{
+						foe: "im_tnok",
+						cls: "th",
+						level: 0,
+						bg: "rain",
+						deck: ["im_tnok", "im_inmukun", "im_tdn"],
+						before: [
+							[
+								"",
+								"雨の夜。あなたの自転車が、黒塗りの高級車にぶつかった。",
+								"shake",
+							],
+							["im_tnok", "おい、コラ、降りろ。…どこ見て走っとんじゃ"],
+							["me", "（まずい、こわい人だ…）"],
+							["im_tnok", "示談の条件はな、カードや。俺に勝ったら許したる"],
+							["im_tnok", "負けたら…わかっとるな？"],
+						],
+						after: [
+							["im_tnok", "……なんやと"],
+							["im_tnok", "しゃあない。約束や、帰ってええ"],
+							["im_tnok", "…いや、待て。その腕、オーナーが欲しがるかもしれん"],
+							["", "あなたは目隠しをされ、車に乗せられた。", "dark"],
+						],
+					},
 					{
 						foe: "im_pinky",
 						cls: "th",
-						level: 0,
+						level: 1,
+						bg: "mansion",
 						deck: ["im_pinky", "im_tnok", "im_inmukun"],
 						before: [
-							["", "道に迷ったあなたは、大きな館にたどりついた。"],
+							["", "目を開けると、そこは大きな洋館だった。"],
 							["im_pinky", "んふふ、何寝てんの？"],
-							["im_pinky", "この館に入りたいなら、カードで勝ってからね"],
+							["me", "（ここは…どこ？）"],
+							[
+								"im_pinky",
+								"ようこそ、平野源五郎の館へ。ここはね、強い人しか出られないの",
+							],
+							[
+								"im_pinky",
+								"わたしはCOAT四天王の紅一点。…一撃で終わらせてあげる",
+							],
 						],
 						after: [
-							["im_pinky", "ダメ、寝ないで ね？ …奥でオーナーが待ってるわ"],
+							["im_pinky", "ダメ、寝ないで ね？"],
+							[
+								"im_pinky",
+								"…わたしの負け。でも安心しないで。上の階にはもっとヤバいのがいるから",
+							],
 						],
 					},
 					{
 						foe: "im_kbtit",
 						cls: "sw",
 						level: 1,
+						bg: "mansion",
 						deck: ["im_kbtit", "im_ojisan", "im_tdn"],
 						before: [
+							["", "二階。廊下の奥から、鼻歌が聞こえる。"],
 							["im_kbtit", "おーいい姿だぜぇ！"],
-							["im_kbtit", "お前、館の客か？ 俺のデッキを見せてやるよ"],
+							[
+								"im_kbtit",
+								"お前が噂の客か。オーナーに会わせる前に、俺が品定めしてやるよ",
+							],
+							["im_kbtit", "依頼の品はなんでも用意する……それが三銃士の仕事だ"],
+							["me", "（三銃士…？）"],
+							["im_kbtit", "さあ、楽しませてくれよ"],
 						],
-						after: [["im_kbtit", "ありがとナス！ …オーナーはこの上だ"]],
+						after: [
+							["im_kbtit", "ありがとナス！"],
+							["im_kbtit", "…気に入ったぜ。だがな、ひとつ教えてやる"],
+							[
+								"im_kbtit",
+								"お前をここに連れてきた黒塗りの車。あれもオーナーの差し金だ",
+								"shake",
+							],
+							["me", "（最初から…仕組まれていた！？）"],
+							["im_kbtit", "真相が知りたきゃ、最上階へ行きな"],
+						],
 					},
 					{
 						foe: "im_hirano",
 						cls: "mc",
 						level: 2,
+						bg: "mansion",
 						deck: [
 							"im_hirano",
 							"im_cyclops",
@@ -158,16 +316,27 @@ export const STORIES: Story[] = [
 							"im_tdn",
 						],
 						before: [
-							["im_hirano", "SMは芸術じゃ"],
-							["im_hirano", "わしの館に来たからには、ただでは帰さんぞ"],
-							["im_hirano", "依頼があれば何でもするぞ。カードでな"],
+							["", "最上階。壁一面に、カードが額に入れて飾られている。"],
+							["im_hirano", "よく来たな"],
+							["im_hirano", "SMは芸術じゃ。そしてカードもまた、芸術じゃ"],
+							[
+								"im_hirano",
+								"強いデュエリストを見つけては、こうして館に招いておる",
+							],
+							["me", "（招く…？ さらってきたの間違いでは）"],
+							[
+								"im_hirano",
+								"わしのコレクションに加わるか、わしを倒すか。選ぶがよい",
+								"flash",
+							],
 						],
 						after: [
 							["im_hirano", "終わったんじゃな…"],
-							[
-								"im_hirano",
-								"また来なさい。今度はもっと手ごわいデッキを組んでおく",
-							],
+							["im_hirano", "……見事じゃ。わしの芸術を超えるとはのう"],
+							["im_tnok", "オーナー、車は表に回しときました"],
+							["im_hirano", "送ってやりなさい。…丁重にな"],
+							["im_tnok", "自転車も直しといたで。…これで示談成立や"],
+							["", "雨はやんでいた。　―完―"],
 						],
 					},
 				],
@@ -175,58 +344,105 @@ export const STORIES: Story[] = [
 			{
 				id: "go",
 				title: "GO IS GOD",
-				desc: "夏の公園から、神のいる場所へ。",
+				desc: "夏の公園で泣かせてしまった少年。その奥には『神』がいた。",
 				chapters: [
 					{
 						foe: "im_hide",
 						cls: "mk",
 						level: 0,
+						bg: "park",
 						deck: ["im_hide", "im_inmukun", "im_tdn"],
 						before: [
-							["", "夏の公園。少年がひとり、カードをならべている。"],
+							["", "夏の公園。ベンチで少年がカードをならべている。"],
 							["im_hide", "であいたい！"],
-							["im_hide", "おじさんじゃないなら、カードで勝負だ！"],
+							["me", "（……出会い？）"],
+							["im_hide", "あ、おじさんじゃないや。ねえ、カードできる？"],
+							["im_hide", "ぼく強いよ！ 見ててね！"],
 						],
-						after: [["im_hide", "あー逃れられない！"]],
+						after: [
+							["im_hide", "あー逃れられない！", "shake"],
+							["im_hide", "……うっ、うう……"],
+							[
+								"",
+								"少年が泣きだした。そこへ、地響きのような足音が近づいてくる。",
+								"dark",
+							],
+						],
 					},
 					{
 						foe: "im_ojisan",
 						cls: "sw",
 						level: 1,
+						bg: "park",
 						deck: ["im_ojisan", "im_kbtit", "im_tdn"],
 						before: [
-							["im_ojisan", "待たんかいゴルァ！"],
+							["im_ojisan", "待たんかいゴルァ！", "shake"],
 							["im_ojisan", "ひでを泣かせたのはお前か"],
+							["im_hide", "おじさん！ この人、すっごく強いんだよ"],
+							["im_ojisan", "ほう…ワシのひでを。工事してやらんとな"],
 						],
-						after: [["im_ojisan", "…なかなかやるやんけ。この先に神がおる"]],
+						after: [
+							["im_ojisan", "工事完了です…（敗北）"],
+							["im_ojisan", "…やるやんけ。ひで、帰るぞ"],
+							["im_hide", "でも、おじさん。あのことは言わなくていいの？"],
+							[
+								"im_ojisan",
+								"……この公園の奥にな、『神』がおる。ワシらはその使いや",
+							],
+							["me", "（神…？）"],
+						],
 					},
 					{
 						foe: "im_ondisk",
 						cls: "mg",
 						level: 1,
+						bg: "forest",
 						deck: ["im_ondisk", "im_cyclops", "im_cyberz"],
 						before: [
+							["", "公園の奥。時計の針が、止まっている。", "dark"],
 							["im_ondisk", "おい、なんか言え"],
-							["im_ondisk", "神に会いたいなら、俺を倒してからにしろ"],
+							["me", "（いつの間に後ろに…！）"],
+							["im_ondisk", "時間を止めて待っていた。神のもとへは行かせん"],
+							[
+								"im_ondisk",
+								"神はな、すべてを見ている。お前がひでに勝ったことも、葛城に勝ったことも",
+							],
+							[
+								"im_ondisk",
+								"…止まった時の中で、カードを引けるのは俺だけだ",
+								"flash",
+							],
 						],
 						after: [
 							["im_ondisk", "負けましたホントに"],
-							["im_ondisk", "神は…光の中にいる"],
+							["", "止まっていた時計が、ふたたび動きだした。"],
+							["im_ondisk", "神は試していたのだ。お前が、会うに値するかを"],
+							["im_ondisk", "光のほうへ行け。……GOが待っている"],
 						],
 					},
 					{
 						foe: "im_go",
 						cls: "pr",
 						level: 2,
+						bg: "light",
 						deck: ["im_go", "im_cyberz", "im_cyclops", "im_inmukun", "im_tdn"],
 						before: [
+							["", "まぶしい光の中に、男が立っていた。", "flash"],
 							["im_go", "あ＾～いいねぇ！"],
-							["im_go", "ここまで来るなんて、すごいねぇ"],
+							["me", "（この人が…神？）"],
+							[
+								"im_go",
+								"ここまで来るなんて、すごいねぇ。ひでも葛城もONDISKも、みんなお前を見てたよ",
+							],
 							["im_go", "うし、決まり！ 神のデッキで相手してやる"],
+							["im_go", "おとなしくしろ！", "shake"],
 						],
 						after: [
 							["im_go", "行っちゃったよ…"],
-							["", "GO IS GOD。その意味を、あなたはまだ知らない。"],
+							["im_go", "……いや、行かせたのは俺か。いいねぇ、強い"],
+							["im_hide", "おにいさん、神さまに勝っちゃった！"],
+							["im_ojisan", "とんでもないやっちゃ…"],
+							["", "GO IS GOD。そしてあなたは、神に勝った。　―完―"],
 						],
 					},
 				],
@@ -241,187 +457,367 @@ export const STORIES: Story[] = [
 			{
 				id: "shrine",
 				title: "神社閉店の日",
-				desc: "今日は休憩の日。神社にはお茶とお菓子をねらう客ばかり。",
+				desc: "お賽銭が入らず、神社が閉店するらしい。そこへブラウニーの甘い匂いが…",
 				chapters: [
 					{
 						foe: "ck_sik",
 						cls: "sw",
 						level: 0,
+						bg: "shrine",
 						deck: ["ck_sik", "ck_ri", "ck_diyusi"],
 						before: [
-							["", "幻想郷のはずれにある神社。今日は休憩の日らしい。"],
+							[
+								"",
+								"幻想郷のはずれの神社。境内に「本日閉店」の札が下がっている。",
+							],
 							["ck_sik", "RIM～客かぁ？"],
-							["ck_sik", "お茶の前に、ちょっと遊んでいくのだ"],
+							["me", "（閉店…？ 神社が？）"],
+							["ck_sik", "RUがね、もうお賽銭が入らないから閉めるんだって"],
+							[
+								"ck_sik",
+								"でも暇だから遊んでくのだ！ 淫夢之一太刀、受けてみろー！",
+								"shake",
+							],
 						],
-						after: [["ck_sik", "あっまい！ …RUなら奥でお茶を飲んでるよ"]],
+						after: [
+							["ck_sik", "あっまい！ …じゃなくて、負けたのだ"],
+							["ck_sik", "おまえ強いなー。RUにも会わせてやるのだ"],
+							["ck_sik", "RU～！ 客だぞー！"],
+						],
 					},
 					{
 						foe: "ck_ru",
 						cls: "pr",
 						level: 1,
+						bg: "shrine",
 						deck: ["ck_ru", "ck_rest", "ck_ri"],
 						before: [
-							["ck_ru", "休憩中よ。クォラ！"],
+							["ck_ru", "クォラ！ 閉店って書いてあるでしょ！", "shake"],
+							["ck_sik", "でもこいつ、強いのだ"],
+							[
+								"ck_ru",
+								"……ふーん。じゃあ取引よ。あんたが勝ったら、店じまいはやめてあげる",
+							],
+							["ck_ru", "負けたらお賽銭、全部置いていきなさい"],
 							["ck_ru", "はいはい、九番茶でいいわね？ 飲んだら勝負よ"],
 						],
 						after: [
-							["ck_ru", "ぷはー☆ 今日もいいペンキだったわ"],
-							["ck_ru", "UDKがホワイトデーのお返しを忘れてるの。取ってきて"],
+							["ck_ru", "……今日もいい天気☆"],
+							["ck_sik", "ごまかしたのだ"],
+							[
+								"ck_ru",
+								"わかったわよ、閉店はやめる。でもね、お金がないのは本当なの",
+							],
+							["ck_ru", "UDKがツケを払ってないのよ。取り立ててきて"],
 						],
 					},
 					{
 						foe: "ck_udk",
 						cls: "mg",
 						level: 1,
+						bg: "forest",
 						deck: ["ck_udk", "ck_spark", "ck_icg"],
 						before: [
+							["", "魔法の森。UDKの家。"],
 							["ck_udk", "オイーッス"],
-							["ck_udk", "ホワイトデー？ ごめん、忘れてた"],
-							["ck_udk", "もう少しだけ待っていてくれないか。…その前に一戦だ"],
+							["ck_udk", "ツケ？ …忘れてたああああ！", "shake"],
+							["ck_udk", "いや、払う気はあるんだ。ただ今月はキノコ代がな…"],
+							[
+								"ck_udk",
+								"こうしよう。カードで勝ったらチャラ、負けたら倍払う。どうだ？",
+							],
+							["me", "（なぜか条件が悪くなっている）"],
 						],
-						after: [["ck_udk", "では諸君、サラダバー！"]],
+						after: [
+							["ck_udk", "マスタースパーク☆…が、出なかった"],
+							[
+								"ck_udk",
+								"しかたない、払うよ。…ところでさっき、ALCがブラウニーを持って神社に向かってたぞ",
+							],
+							["ck_udk", "あいつがお菓子を持ってくるときは…いや、なんでもない"],
+							["", "神社のほうから、甘い匂いがただよってくる。", "dark"],
+						],
 					},
 					{
 						foe: "ck_alc",
 						cls: "mk",
 						level: 2,
+						bg: "shrine",
 						deck: ["ck_alc", "ck_ri", "ck_mz", "ck_diyusi"],
 						before: [
+							["", "神社に戻ると、RUとSIKが縁側で倒れていた。", "shake"],
 							["ck_alc", "SIKこんにちは、よかったらこれどう？"],
+							["me", "（SIKはもう倒れている…！）"],
 							[
 								"ck_alc",
-								"ブラウニーを焼いてきたの。でも、勝った人にしかあげないわ",
+								"ブラウニーを焼いてきたの。みんな、おいしくて眠っちゃったみたい",
 							],
+							[
+								"ck_alc",
+								"あなたも食べるでしょ？ …食べないなら、カードで決めましょうか",
+								"dark",
+							],
+							["ck_alc", "バカぁ！", "flash"],
 						],
 						after: [
-							["ck_alc", "お粗末さまでした"],
-							["", "こうして神社閉店の日は、ブラウニーとともに暮れていった。"],
+							["ck_alc", "きゃ"],
+							["ck_alc", "……お粗末さまでした"],
+							["ck_ru", "う、うーん…あれ、あたし寝てた？"],
+							["ck_sik", "ブラウニー、すっごくおいしかったのだ…"],
+							["ck_alc", "じゃあ、RIMにもう一回"],
+							["ck_ru", "いらないわよ！", "shake"],
+							[
+								"",
+								"その日、神社は閉店しなかった。お賽銭箱には、UDKのツケが入っていた。　―完―",
+							],
 						],
 					},
 				],
 			},
 			{
 				id: "xmas",
-				title: "東方クリスマス",
-				desc: "ヴォイスドラマの収録の夜。役者たちとカードで勝負。",
+				title: "ケーキ争奪クリスマス",
+				desc: "クリスマスケーキをかけて、RIM一家とUDK姉妹がカードで勝負。ところがケーキが消えて…",
 				chapters: [
 					{
 						foe: "ck_bnkrg",
 						cls: "th",
 						level: 0,
+						bg: "xmas",
 						deck: ["ck_bnkrg", "ck_ri"],
 						before: [
-							["", "クリスマスの夜。ヴォイスドラマの収録がはじまる。"],
-							["ck_bnkrg", "BNKRG、行きます！"],
-							["ck_bnkrg", "台本どおり、まずはカードで勝負よ"],
+							[
+								"",
+								"クリスマスの夜。RIM一家の家では、パーティーの準備がすすんでいた。",
+							],
+							["ck_bnkrg", "BNKRG、行きます！", "shake"],
+							["me", "（いきなりクラッカーを向けられた）"],
+							[
+								"ck_bnkrg",
+								"メリークリスマス！ …っていうのは前置き。今夜はケーキ争奪戦なのよ",
+							],
+							[
+								"ck_bnkrg",
+								"うちとUDK姉妹で、カードで勝ったほうがケーキ総取り。あんたはどっちの味方？",
+							],
+							["ck_bnkrg", "答えないなら、腕だめしよ！"],
 						],
-						after: [["ck_bnkrg", "スッキリした！ …次の出番は魔理沙役ね"]],
+						after: [
+							["ck_bnkrg", "スッキリした！ …負けたけど"],
+							[
+								"ck_bnkrg",
+								"あんた、UDK姉妹の助っ人になりなさいよ。そのほうが面白いし",
+							],
+							["ck_bnkrg", "向こうの家にAZSがいるわ。ほら、行った行った"],
+						],
 					},
 					{
 						foe: "ck_azs",
 						cls: "mc",
 						level: 1,
+						bg: "room",
 						deck: ["ck_azs", "ck_nyn", "ck_ri"],
 						before: [
-							["ck_azs", "行ってやるぜ！"],
-							["ck_azs", "細かいことは気にすんな！ 楽しんだもん勝ちだぜ"],
+							["", "UDK姉妹の家。こたつにみかんが山盛りになっている。"],
+							["ck_azs", "行ってやるぜ！ …あ、お客さん？"],
+							["ck_azs", "助っ人？ RIM一家のスパイじゃないだろうな"],
+							["ck_azs", "みかんでも食べながら、腕前を見せてもらうぜ"],
 						],
-						after: [["ck_azs", "楽しかったぜ。来年もよろしくな"]],
+						after: [
+							["ck_azs", "楽しかったぜ！ 文句なしの助っ人だ"],
+							[
+								"ck_azs",
+								"これでうちの勝ちは決まりだな。ケーキはもうもらったも同然…",
+							],
+							["ck_ri", "あ、あの…"],
+							["ck_azs", "どうしたRI？"],
+							["ck_ri", "……なんでもないです"],
+						],
 					},
 					{
 						foe: "ck_snnn",
 						cls: "mg",
 						level: 1,
+						bg: "xmas",
 						deck: ["ck_snnn", "ck_ri"],
 						before: [
+							["", "決戦の場。RIM一家の長女、SNNNが待っていた。"],
 							["ck_snnn", "ほっときなさいよ"],
 							[
 								"ck_snnn",
-								"…雪降ってるし、寒いんだけど。さっさと終わらせるわよ",
+								"……って言いたいところだけど、大変なの。ケーキが消えたのよ",
+								"shake",
 							],
+							["ck_azs", "なんだって！？"],
+							["ck_snnn", "とぼけないで。UDK姉妹が盗んだんでしょ"],
+							["ck_snnn", "返さないなら、力ずくでも吐かせるわ", "flash"],
 						],
-						after: [["ck_snnn", "帰るわ私"]],
+						after: [
+							["ck_snnn", "帰るわ私"],
+							["ck_azs", "待て待て！ うちは盗んでないって！"],
+							["ck_snnn", "じゃあ誰が…"],
+							["ck_mz", "……すわわっ"],
+							["", "全員の視線が、UDK姉妹の次女・MZに集まった。"],
+						],
 					},
 					{
 						foe: "ck_mz",
 						cls: "mg",
 						level: 2,
+						bg: "xmas",
 						deck: ["ck_mz", "ck_spark", "ck_udk", "ck_icg", "ck_ri"],
 						before: [
-							["ck_mz", "すわわっ！"],
-							[
-								"ck_mz",
-								"さいごのシーンは私の出番だ。マスタースパークで締めるぜ",
-							],
+							["ck_mz", "ち、ちがうよ！ わたしじゃないよ！"],
+							["ck_azs", "MZ、口のまわりにクリームついてるぜ"],
+							["ck_mz", "！！", "shake"],
+							["ck_mz", "……こうなったら、ポケモンたちで口封じしてやる！"],
+							["ck_snnn", "開き直ったわね…"],
+							["ck_mz", "マスタースパークで締めるぜ！", "flash"],
 						],
 						after: [
-							["ck_mz", "やっぱアリスの作るブラウニーはうまいなー"],
-							["", "メリークリスマス。収録はぶじに終わった。"],
+							["ck_mz", "……ごめんなさい。ひと口だけのつもりだったの"],
+							["ck_ri", "ほんとは、わたしもひと口もらいました…"],
+							["ck_azs", "RIまで！？", "shake"],
+							["ck_snnn", "もういいわ。…どうせ半分残ってるんでしょ"],
+							["ck_bnkrg", "じゃあ、みんなで分けよっか！"],
+							[
+								"",
+								"ケーキは全員で分けると、ひと口ずつしかなかった。メリークリスマス。　―完―",
+							],
 						],
 					},
 				],
 			},
 			{
 				id: "top",
-				title: "クッキー☆業界のてっぺん",
-				desc: "声の役者たちが集まる業界。そのてっぺんにいるのは…",
+				title: "最強はだれだ",
+				desc: "クッキー☆最強決定戦。勝ちあがった先、決勝のリングに立っていたのは…",
 				chapters: [
 					{
 						foe: "ck_icg",
 						cls: "mg",
 						level: 0,
+						bg: "arena",
 						deck: ["ck_icg", "ck_udk"],
 						before: [
+							["", "クッキー☆最強決定戦。会場は熱気に包まれていた。"],
 							["ck_icg", "きゃぴっ☆"],
-							["ck_icg", "てっぺんを目指すなら、まずは私を倒してからね"],
+							[
+								"ck_icg",
+								"一回戦の相手はわたし。体は弱いけど、念動力ならだれにも負けないんだから",
+							],
+							["ck_icg", "……ごほっ、ごほっ。だ、大丈夫、はじめましょ"],
 						],
-						after: [["ck_icg", "ダメだ…"]],
+						after: [
+							["ck_icg", "ダメだ…"],
+							[
+								"ck_icg",
+								"つ、次はNYNちゃんよ。あの子、見た目よりずっと強いから",
+							],
+						],
 					},
 					{
 						foe: "ck_nyn",
 						cls: "mc",
 						level: 1,
+						bg: "arena",
 						deck: ["ck_nyn", "ck_azs", "ck_ri"],
 						before: [
+							["", "二回戦。お菓子屋のエプロンをつけた店員がやってきた。"],
 							["ck_nyn", "仲よくしよ"],
-							["ck_nyn", "…なんてね。勝負は本気でいくよ"],
+							["me", "（本当に強いのか…？）"],
+							["ck_nyn", "……なんてね。お店の宣伝もかねて、勝たせてもらうよ"],
 						],
-						after: [["ck_nyn", "なかなかやるじゃん。この先はもっと強いよ"]],
+						after: [
+							["ck_nyn", "…負けちゃった。ねえ、気をつけて。次の相手は"],
+							["", "そのとき、会場の照明が落ちた。", "dark"],
+							["", "チェーンソーの音が、近づいてくる。", "shake"],
+						],
 					},
 					{
 						foe: "ck_sz",
 						cls: "th",
 						level: 1,
+						bg: "dark",
 						deck: ["ck_sz", "ck_bnkrg", "ck_diyusi"],
 						before: [
 							["ck_sz", "やるか～"],
-							["ck_sz", "この私が…負けるわけないでしょ"],
+							["ck_nyn", "ひぃっ！ SZ姉貴だ！"],
+							[
+								"ck_sz",
+								"大会なんてどうでもいいのよ。強いやつを全員倒せば、私がてっぺん",
+							],
+							["ck_sz", "この私が…負けるわけないでしょ", "flash"],
 						],
-						after: [["ck_sz", "もうだめだわ"]],
+						after: [
+							["ck_sz", "もうだめだわ"],
+							["ck_sz", "……でもね、私を雇ったのは主催者よ。あんたをつぶせって"],
+							["me", "（主催者…？）"],
+							["ck_sz", "決勝で待ってるのは、あんたの知ってるKNN姉貴じゃない"],
+						],
 					},
 					{
 						foe: "ck_rrm",
 						cls: "as",
 						level: 2,
+						bg: "room",
 						deck: ["ck_rrm", "ck_diyusi", "ck_ri"],
 						before: [
+							["", "決勝の前。控室にRRM姉貴がいた。"],
 							["ck_rrm", "その通りでございます。Exactly！"],
-							["ck_rrm", "業界のてっぺんにいるのは、あの方です"],
+							[
+								"ck_rrm",
+								"主催者の正体……占いで見えております。KNN姉貴の姿をした、偽物",
+							],
+							[
+								"ck_rrm",
+								"それでも挑むというのなら。わたくしの占いを超えてごらんなさい",
+							],
 						],
-						after: [["ck_rrm", "…お行きなさい。KNN姉貴がお待ちです"]],
+						after: [
+							["ck_rrm", "……未来が、変わりましたね"],
+							[
+								"ck_rrm",
+								"お行きなさい。本物のKNN姉貴は、この会場のどこかにいます",
+							],
+						],
 					},
 					{
 						foe: "ck_knn",
+						foeName: "黒KNN",
 						cls: "bt",
 						level: 2,
+						bg: "dark",
 						deck: ["ck_knn", "ck_mz", "ck_ri", "ck_diyusi"],
 						before: [
-							["ck_knn", "はいはーい"],
-							["ck_knn", "ここまで来たんだ。いきまーす！"],
+							[
+								"",
+								"決勝のリング。そこに立っていたのは、黒い道着のKNN姉貴だった。",
+								"dark",
+							],
+							["ck_knn:黒KNN", "はいはーい", "black"],
+							[
+								"ck_knn:黒KNN",
+								"ここまで来たんだ。主催者として、わたしが相手をしてあげる",
+								"black",
+							],
+							["ck_knn:黒KNN", "てっぺんはひとつ。わたしだけでいいの", "black"],
+							["ck_knn:黒KNN", "いきまーす！", "black flash"],
 						],
 						after: [
-							["ck_knn", "死にました＾～"],
-							["ck_knn", "…なんてね。また遊びに来てよ"],
+							["ck_knn:黒KNN", "……ばかな", "black"],
+							["", "黒い道着が崩れ落ち、霧のように消えた。", "flash"],
+							["ck_knn", "あぁ＾～生き返るわぁ＾～"],
+							["me", "（本物のKNN姉貴…！）"],
+							["ck_knn", "閉じこめられてたのよ。助かったわ、ありがとね"],
+							[
+								"ck_knn",
+								"…で、優勝はあんた。でも次は、わたしと本気でやりましょ",
+							],
+							[
+								"",
+								"クッキー☆最強決定戦、優勝。けれど本当のてっぺんは、まだ先にある。　―完―",
+							],
 						],
 					},
 				],
@@ -497,52 +893,156 @@ export const chapterOf = (r: StoryRun): Chapter => r.plot.chapters[r.index];
 
 // ───────── 会話 ─────────
 
-const speaker = (who: string, myCls: Cls): { name: string; img: string } =>
-	who === "me"
-		? { name: "あなた", img: leaderUrl(myCls) }
-		: who
-			? { name: card(who).name, img: artUrl(who) }
-			: { name: "", img: "" };
+const speaker = (
+	who: string,
+	myCls: Cls,
+): { key: string; name: string; group: string; img: string } => {
+	if (who === "me")
+		return { key: "me", name: "あなた", group: "", img: leaderUrl(myCls) };
+	if (!who) return { key: "", name: "", group: "", img: "" };
+	const [id, alias] = who.split(":");
+	return {
+		key: who,
+		name: alias ?? card(id).name,
+		group: alias ? "" : (GROUP[id] ?? ""),
+		img: artUrl(id),
+	};
+};
 
-/** 会話を1行ずつ見せる（タッチで次へ。スキップもできる） */
+/** 敵の名前（対戦の画面に出す） */
+export const foeName = (ch: Chapter): string => ch.foeName ?? card(ch.foe).name;
+
+/**
+ * 会話を1行ずつ見せる（ノベルゲーム風）。背景の上に左右2人まで立ち、話している人だけ明るい。
+ * 文字は1字ずつ出る。タッチで次へ（とちゅうなら全文を出す）。AUTO で自動送り、スキップもできる
+ */
 export const playScene = (
 	root: HTMLElement,
 	lines: Line[],
 	myCls: Cls,
+	bg: Bg = "room",
 ): Promise<void> =>
 	new Promise((done) => {
 		if (!lines.length) return done();
-		let k = 0;
+		let k = -1;
+		let auto = false;
+		let typing = 0;
+		let full = true;
+		let next = 0;
+		const slots: [string, string] = ["", ""];
+		let last = 0;
 		const box = document.createElement("div");
-		box.className = "scene";
+		box.className = `scene bg-${bg}`;
+		box.innerHTML = `
+			<div class="sc-bg"></div>
+			<div class="sc-stage"><img class="sc-face l" alt=""><img class="sc-face r" alt=""></div>
+			<div class="sc-flash"></div>
+			<div class="sc-box">
+				<div class="sc-head"><b class="nv-name"></b><small class="nv-group"></small></div>
+				<p class="sc-text"></p>
+				<span class="sc-next">▼</span>
+			</div>
+			<div class="sc-btns"><button class="mini sc-auto">AUTO</button><button class="mini sc-skip">スキップ ▶▶</button></div>`;
 		root.appendChild(box);
+		const $ = (sel: string) => box.querySelector(sel) as HTMLElement;
+		const faces = [$(".sc-face.l"), $(".sc-face.r")] as HTMLImageElement[];
 		const end = () => {
+			clearInterval(typing);
+			clearTimeout(next);
 			box.remove();
 			done();
 		};
-		const show = () => {
-			const [who, text] = lines[k];
-			const sp = speaker(who, myCls);
-			box.innerHTML = `
-				<div class="sc-stage">${sp.img ? `<img class="sc-face${who === "me" ? " me" : ""}" src="${sp.img}" alt="">` : ""}</div>
-				<div class="sc-box${who ? "" : " narr"}">
-					${sp.name ? `<b class="sc-name">${esc(sp.name)}</b>` : ""}
-					<p>${esc(text)}</p>
-					<span class="sc-next">▼</span>
-				</div>
-				<button class="mini sc-skip">スキップ ▶▶</button>`;
-			(box.querySelector(".sc-skip") as HTMLElement).onclick = (e) => {
-				e.stopPropagation();
-				end();
-			};
+		const schedule = () => {
+			clearTimeout(next);
+			if (auto && full)
+				next = window.setTimeout(advance, 900 + lines[k][1].length * 60);
 		};
-		box.onclick = () => {
-			se.pick();
+		const finish = () => {
+			clearInterval(typing);
+			$(".sc-text").textContent = lines[k][1];
+			full = true;
+			box.classList.add("full");
+			schedule();
+		};
+		const show = () => {
+			const [who, text, fx = ""] = lines[k];
+			const sp = speaker(who, myCls);
+			// 立ち絵：話す人がいなければ空いているほう（なければ話していないほう）に立たせる
+			if (sp.img) {
+				let i = slots.indexOf(sp.key);
+				if (i < 0) {
+					// あいている枠（あなたは左、ほかは右から）。なければ直前に話していないほう
+					const pref = who === "me" ? 0 : 1;
+					i = !slots[pref] ? pref : !slots[1 - pref] ? 1 - pref : 1 - last;
+					slots[i] = sp.key;
+					faces[i].src = sp.img;
+					faces[i].className = `sc-face ${i ? "r" : "l"} in`;
+				}
+				last = i;
+				faces.forEach((f, j) => {
+					f.classList.toggle("on", j === i);
+					f.classList.toggle("off", j !== i && slots[j] !== "");
+					f.classList.toggle("black", j === i && fx.includes("black"));
+					f.hidden = slots[j] === "";
+				});
+			} else for (const f of faces) f.classList.remove("on");
+			box.classList.toggle("narr", !who);
+			box.classList.toggle("dark", fx.includes("dark"));
+			$(".nv-name").textContent = sp.name;
+			$(".nv-name").hidden = !sp.name;
+			$(".nv-group").textContent = sp.group;
+			// 1字ずつ
+			const t = $(".sc-text");
+			t.textContent = "";
+			full = false;
+			box.classList.remove("full");
+			let n = 0;
+			clearInterval(typing);
+			typing = window.setInterval(() => {
+				n++;
+				t.textContent = text.slice(0, n);
+				if (n >= text.length) finish();
+			}, 28);
+			if (fx.includes("shake")) {
+				se.slam();
+				box.animate(
+					[
+						{ transform: "translate(0,0)" },
+						{ transform: "translate(-10px,6px)" },
+						{ transform: "translate(9px,-6px)" },
+						{ transform: "translate(-6px,3px)" },
+						{ transform: "translate(0,0)" },
+					],
+					{ duration: 320 },
+				);
+			}
+			if (fx.includes("flash"))
+				$(".sc-flash").animate([{ opacity: 0.95 }, { opacity: 0 }], {
+					duration: 600,
+					easing: "ease-out",
+				});
+		};
+		const advance = () => {
+			if (!full) return finish();
 			k++;
 			if (k >= lines.length) end();
 			else show();
 		};
-		show();
+		$(".sc-skip").onclick = (e) => {
+			e.stopPropagation();
+			end();
+		};
+		$(".sc-auto").onclick = (e) => {
+			e.stopPropagation();
+			auto = !auto;
+			$(".sc-auto").classList.toggle("on", auto);
+			schedule();
+		};
+		box.onclick = () => {
+			se.pick();
+			advance();
+		};
+		advance();
 	});
 
 // ───────── 画面 ─────────
@@ -576,7 +1076,7 @@ export const renderStory = (
 						const l = leaderOf(ch.cls);
 						return `<button class="st-ch${done ? " done" : ""}${open ? "" : " locked"}" data-i="${i}" ${open ? "" : "disabled"} style="--lc:${l.color}">
 							<img src="${artUrl(ch.foe)}" alt="">
-							<span class="st-ch-t"><small>第${i + 1}話${i === plot.chapters.length - 1 ? "・さいご" : ""}</small><b>${open ? esc(card(ch.foe).name) : "？？？"}</b><i>${l.job}・${["よわい", "ふつう", "つよい"][ch.level]}</i></span>
+							<span class="st-ch-t"><small>第${i + 1}話${i === plot.chapters.length - 1 ? "・さいご" : ""}</small><b>${open ? esc(foeName(ch)) : "？？？"}</b><i>${l.job}・${["よわい", "ふつう", "つよい"][ch.level]}</i></span>
 							<span class="st-ch-r">${done ? "クリア済み" : `報酬：${esc(rewardText(s, rewardOf(plot, i)))}`}</span>
 						</button>`;
 					})

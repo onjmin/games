@@ -55,6 +55,7 @@ import { renderShop } from "./shop";
 import { se } from "./sound";
 import {
 	chapterOf,
+	foeName,
 	giveReward,
 	playScene,
 	renderStory,
@@ -167,7 +168,7 @@ const openStory = (st?: StoryRun) => {
 		(r) => {
 			// 対戦の前の会話
 			warmArt([chapterOf(r).foe]);
-			void playScene(app, chapterOf(r).before, mainCls()).then(
+			void playScene(app, chapterOf(r).before, mainCls(), chapterOf(r).bg).then(
 				() => void startMatch(false, undefined, r),
 			);
 		},
@@ -688,7 +689,7 @@ const barHtml = (s: Side, tgt: boolean, acts: Action[]): string => {
 		${p.weapon ? `<span class="l-weapon" title="${esc(card(p.weapon.id).name)}">${artImg(p.weapon.id, "w-img")}<b>${p.weapon.dur}</b></span>` : ""}
 	</div>`;
 	const stats = `<div class="stats">
-		<div class="who">${s === 0 ? "あなた" : "CPU"}　${l.job} ${s === 1 && storyRun ? esc(card(chapterOf(storyRun).foe).name) : l.name} ${wall}</div>
+		<div class="who">${s === 0 ? "あなた" : "CPU"}　${l.job} ${s === 1 && storyRun ? esc(foeName(chapterOf(storyRun))) : l.name} ${wall}</div>
 		<div class="mana"><span>MP ${p.mana}/${p.maxMana}</span>${gems}</div>
 		<div class="tension${p.tension >= MAX_TENSION ? " full" : ""}"><span>テンション</span>${tens}</div>
 	</div>
@@ -1779,7 +1780,7 @@ const vsIntro = async () => {
 	const me = leaderOf(g.p[0].cls);
 	const op = leaderOf(g.p[1].cls);
 	ov.innerHTML = `<div class="vs">
-		<div class="vs-side vs-op" style="--lc:${op.color}"><img class="vs-img${storyRun ? " foe" : ""}" src="${storyRun ? artUrl(chapterOf(storyRun).foe) : leaderUrl(op.cls)}" alt=""><span class="vs-name">${op.job}<b>${storyRun ? esc(card(chapterOf(storyRun).foe).name) : op.name}</b></span><span class="vs-who">${storyRun ? `${esc(storyRun.plot.title)} 第${storyRun.index + 1}話` : `CPU（${LEVEL_NAME[level]}）`}</span>${ranked ? `<span class="vs-rank">${rankLabel(prof.rank)}</span>` : ""}</div>
+		<div class="vs-side vs-op" style="--lc:${op.color}"><img class="vs-img${storyRun ? " foe" : ""}" src="${storyRun ? artUrl(chapterOf(storyRun).foe) : leaderUrl(op.cls)}" alt=""><span class="vs-name">${op.job}<b>${storyRun ? esc(foeName(chapterOf(storyRun))) : op.name}</b></span><span class="vs-who">${storyRun ? `${esc(storyRun.plot.title)} 第${storyRun.index + 1}話` : `CPU（${LEVEL_NAME[level]}）`}</span>${ranked ? `<span class="vs-rank">${rankLabel(prof.rank)}</span>` : ""}</div>
 		<div class="vs-side vs-me" style="--lc:${me.color}"><img class="vs-img" src="${leaderUrl(me.cls)}" alt=""><span class="vs-name">${me.job}<b>${me.name}</b></span><span class="vs-who">あなた</span></div>
 		<div class="vs-text">VS</div>
 	</div>`;
@@ -2157,8 +2158,8 @@ const gameOver = async () => {
 		if (!st) return;
 		// 勝ったあとの会話を見てから、ストーリーの画面へもどる
 		ov.innerHTML = "";
-		void playScene(app, chapterOf(st).after, g.p[0].cls).then(() =>
-			openStory(st),
+		void playScene(app, chapterOf(st).after, g.p[0].cls, chapterOf(st).bg).then(
+			() => openStory(st),
 		);
 	});
 };

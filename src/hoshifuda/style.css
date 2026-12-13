@@ -5141,89 +5141,249 @@ select {
 }
 
 /* 会話 */
+/* ストーリーの会話（ノベルゲーム風）：背景・左右の立ち絵・下の文章 */
 .scene {
 	position: fixed;
 	inset: 0;
 	z-index: 40;
+	overflow: hidden;
 	display: flex;
 	flex-direction: column;
-	justify-content: flex-end;
-	background: linear-gradient(#0008, #000d);
 	cursor: pointer;
+	background: #000;
+	animation: lbfade 0.3s ease-out;
+}
+.sc-bg {
+	position: absolute;
+	inset: 0;
+	transition: filter 0.5s;
+}
+.scene.dark .sc-bg {
+	filter: brightness(0.35) saturate(0.6);
 }
 .sc-stage {
+	position: relative;
 	flex: 1;
-	display: flex;
-	align-items: flex-end;
-	justify-content: center;
-	overflow: hidden;
+	width: 100%;
+	max-width: 900px;
+	margin: 0 auto;
+	pointer-events: none;
 }
 .sc-face {
-	max-height: 58vh;
-	max-width: 80vw;
+	position: absolute;
+	bottom: 0;
+	height: calc(100% - 50px);
+	max-width: 60%;
 	object-fit: contain;
-	filter: drop-shadow(0 0 14px #fff6) drop-shadow(0 8px 10px #000);
-	animation: scin 0.25s ease-out;
+	object-position: bottom;
+	filter: drop-shadow(0 6px 10px #000c);
+	transition:
+		filter 0.25s,
+		transform 0.25s;
 }
-.sc-face.me {
-	max-height: 40vh;
+.sc-face.l {
+	left: 2%;
+}
+.sc-face.r {
+	right: 2%;
+}
+.sc-face.in {
+	animation: scin 0.3s ease-out;
+}
+.sc-face.off {
+	filter: brightness(0.45) drop-shadow(0 6px 10px #000c);
+	transform: scale(0.96);
+}
+.sc-face.on {
+	transform: scale(1.02);
+}
+.sc-face.black {
+	filter: brightness(0.12) drop-shadow(0 0 14px #b0003a);
 }
 @keyframes scin {
 	from {
-		transform: translateY(16px);
+		transform: translateY(24px);
 		opacity: 0;
 	}
 }
+.sc-flash {
+	position: absolute;
+	inset: 0;
+	background: #fff;
+	opacity: 0;
+	pointer-events: none;
+}
 .sc-box {
 	position: relative;
-	margin: 0 10px 14px;
-	padding: 14px 16px 22px;
-	min-height: 96px;
-	border-radius: 14px;
-	background: #120f26ee;
-	border: 2px solid #ffcf4c99;
+	min-height: 28%;
+	padding: 18px max(16px, calc(50% - 420px)) 28px;
+	box-sizing: border-box;
+	background: linear-gradient(#1a2238d0, #0c1222f2 40%);
+	border-top: 1px solid #ffffff30;
 }
-.sc-box.narr {
-	border-color: #ffffff40;
-	font-style: italic;
+.sc-head {
+	display: flex;
+	align-items: baseline;
+	gap: 10px;
+	padding-bottom: 6px;
+	margin-bottom: 8px;
+	border-bottom: 1px solid #ffffff40;
+	min-height: 1.6em;
 }
-.sc-name {
-	position: absolute;
-	top: -14px;
-	left: 14px;
-	padding: 2px 12px;
-	border-radius: 8px;
-	background: #ffcf4c;
-	color: #2a1a00;
+.nv-name {
+	font-size: 1.35rem;
+	letter-spacing: 0.04em;
+	text-shadow: 0 2px 4px #000;
+}
+.nv-group {
+	color: #6cc8ff;
+	font-weight: bold;
 	font-size: 0.9rem;
 }
-.sc-box p {
-	margin: 4px 0 0;
-	font-size: 1rem;
-	line-height: 1.5;
+.scene.narr .sc-head {
+	visibility: hidden;
+}
+.scene.narr .sc-text {
+	font-style: italic;
+	color: #e6e0c8;
+}
+.sc-text {
+	margin: 0;
+	font-size: 1.05rem;
+	line-height: 1.7;
+	min-height: 3.4em;
+	text-shadow: 0 1px 2px #000;
 }
 .sc-next {
 	position: absolute;
-	right: 14px;
-	bottom: 6px;
-	font-size: 0.8rem;
+	right: max(20px, calc(50% - 410px));
+	bottom: 10px;
+	color: #6cc8ff;
+	opacity: 0;
+}
+.scene.full .sc-next {
+	opacity: 1;
 	animation: twinkle 1s ease-in-out infinite;
 }
-.sc-skip {
+.sc-btns {
 	position: absolute;
 	top: 10px;
 	right: 10px;
+	display: flex;
+	gap: 6px;
 }
-.scene {
-	align-items: center;
+.sc-btns .mini {
+	font-style: italic;
+	font-weight: bold;
 }
-.scene .sc-stage,
-.scene .sc-box {
-	width: min(100% - 20px, 560px);
-	box-sizing: border-box;
+.sc-auto.on {
+	background: #ffcf4c;
+	color: #2a1a00;
 }
-.sc-name {
-	width: fit-content;
+
+/* 背景（場所ごと。絵の素材がないので図形で描く） */
+.bg-room .sc-bg {
+	background:
+		linear-gradient(#0000 62%, #6b4a32 62%, #4a3020),
+		linear-gradient(90deg, #0000 34%, #bfe2ff 34% 66%, #0000 66%) 0 12% / 100%
+		40% no-repeat,
+		linear-gradient(#efe2c8, #d8c4a0);
+}
+.bg-dojo .sc-bg {
+	background:
+		repeating-linear-gradient(90deg, #c9a46a 0 60px, #b8935a 60px 62px) 0 70% /
+		100% 30% no-repeat,
+		repeating-linear-gradient(90deg, #f4ecd8 0 80px, #6b4a32 80px 86px) 0 0 /
+		100% 70% no-repeat;
+}
+.bg-night .sc-bg {
+	background:
+		radial-gradient(circle at 70% 55%, #ffb34088 0, #0000 18%),
+		linear-gradient(#0000 70%, #22202a 70%),
+		radial-gradient(1px 1px at 20% 20%, #fff, #0000),
+		radial-gradient(1px 1px at 60% 12%, #fff, #0000),
+		linear-gradient(#060a22, #1c2050);
+}
+.bg-rooftop .sc-bg {
+	background:
+		repeating-linear-gradient(90deg, #8a96a6 0 4px, #0000 4px 40px) 0 62% / 100%
+		8% no-repeat,
+		linear-gradient(#0000 68%, #9aa4ae 68%, #7c8692),
+		linear-gradient(#3e8ee0, #a8d8ff 68%);
+}
+.bg-rain .sc-bg {
+	background:
+		repeating-linear-gradient(105deg, #ffffff22 0 1px, #0000 1px 14px),
+		linear-gradient(#0000 72%, #1a1c22 72%), linear-gradient(#1c2230, #3a4252);
+}
+.bg-mansion .sc-bg {
+	background:
+		radial-gradient(ellipse at 50% 18%, #ffd27a66, #0000 30%),
+		linear-gradient(#0000 70%, #5a1020 70%, #3a0812),
+		repeating-linear-gradient(90deg, #3a2218 0 90px, #2a1610 90px 96px);
+}
+.bg-park .sc-bg {
+	background:
+		radial-gradient(ellipse 30% 22% at 18% 46%, #3d8a3a, #0000),
+		radial-gradient(ellipse 30% 22% at 82% 42%, #3d8a3a, #0000),
+		linear-gradient(#0000 64%, #c9b27a 64%, #b09860),
+		linear-gradient(#5fb4ff, #d6f0ff 64%);
+}
+.bg-forest .sc-bg {
+	background:
+		repeating-linear-gradient(
+			90deg,
+			#0000 0 70px,
+			#2a1c12 70px 84px,
+			#0000 84px 150px
+		),
+		linear-gradient(#0000 70%, #1f3a1a 70%), linear-gradient(#0e2a18, #2e5a2a);
+}
+.bg-light .sc-bg {
+	background:
+		repeating-conic-gradient(
+			from 0deg at 50% 40%,
+			#fff6 0 6deg,
+			#0000 6deg 18deg
+		),
+		radial-gradient(circle at 50% 40%, #fff, #ffe9a8 30%, #d8a840 80%);
+}
+.bg-shrine .sc-bg {
+	background:
+		linear-gradient(#0000 30%, #c8302a 30% 34%, #0000 34%) 50% 0 / 60% 100%
+		no-repeat,
+		linear-gradient(
+			90deg,
+			#0000 22%,
+			#c8302a 22% 25%,
+			#0000 25% 75%,
+			#c8302a 75% 78%,
+			#0000 78%
+		)
+		50% 0 / 60% 100% no-repeat,
+		linear-gradient(#0000 68%, #d8ccb0 68%, #b8a888),
+		linear-gradient(#ffb0c8, #ffe6d0 68%);
+}
+.bg-xmas .sc-bg {
+	background:
+		radial-gradient(2px 2px at 15% 20%, #fff, #0000),
+		radial-gradient(2px 2px at 45% 35%, #fff, #0000),
+		radial-gradient(2px 2px at 75% 15%, #fff, #0000),
+		radial-gradient(2px 2px at 88% 40%, #fff, #0000),
+		linear-gradient(#0000 68%, #e8eef8 68%),
+		linear-gradient(#0a1a3a, #2a3a6a 68%);
+}
+.bg-arena .sc-bg {
+	background:
+		radial-gradient(ellipse at 30% 0, #fff8, #0000 40%),
+		radial-gradient(ellipse at 70% 0, #fff8, #0000 40%),
+		linear-gradient(#0000 66%, #3a3a46 66%, #1a1a22),
+		linear-gradient(#20102e, #4a2050 66%);
+}
+.bg-dark .sc-bg {
+	background:
+		radial-gradient(ellipse at 50% 70%, #6a001888, #0000 60%),
+		linear-gradient(#050208, #1a0610);
 }
 
 /* ログインボーナス：7日分の枠・今日の枠にスタンプ・案内役のリーダー */
