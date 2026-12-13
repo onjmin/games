@@ -110,6 +110,7 @@ const build = (tempo: number, tracks: Track[], gainDb = 0): string => {
 // |--------|----------|----------------|--------|
 // | 対戦   | -37.4    | -28.1 dBFS     | +14.4  |
 // | タイトル | -33.2  | -25.6 dBFS     | +10.2  |
+// レジェンドレアのテーマ（下）は測っていない。同じ楽器の曲にあわせて、ヴァイオリンの曲は +13〜14、フルートの曲は +10 にしてある。
 
 /** 和音を8分で刻む（8分休みをはさんで n 回） */
 const stab = (chord: string, n: number): string => `${chord}8r8`.repeat(n);
@@ -343,3 +344,312 @@ export const checkBars = (mml: string): string[] => {
 	}
 	return out;
 };
+
+// ───────── レジェンドレアのテーマ ─────────
+// レジェンドレアを出すと、その試合の BGM がそのカードのテーマに変わる（後から出たレジェンドレアのテーマで上書き）。
+// 系統の近いレジェンドレアは同じテーマを使う。どれも 8 小節で、旋律・伴奏・低音・持続音の4声。
+// 伴奏と低音は和音の表（構成音3つ）から作る。1小節に和音が2つのときは半分ずつ。
+
+/** 和音：根音・第3音・第5音（オクターブなし） */
+type Ch = [string, string, string];
+const CH: Record<string, Ch> = {
+	C: ["c", "e", "g"],
+	Cm: ["c", "e-", "g"],
+	C7: ["c", "e", "b-"],
+	D: ["d", "f+", "a"],
+	Dm: ["d", "f", "a"],
+	E: ["e", "g+", "b"],
+	Em: ["e", "g", "b"],
+	F: ["f", "a", "c"],
+	Fm: ["f", "a-", "c"],
+	"F#": ["f+", "a+", "c+"],
+	"F#m": ["f+", "a", "c+"],
+	G: ["g", "b", "d"],
+	G7: ["g", "b", "f"],
+	Gm: ["g", "b-", "d"],
+	Ab: ["a-", "c", "e-"],
+	A: ["a", "c+", "e"],
+	Am: ["a", "c", "e"],
+	Bb: ["b-", "d", "f"],
+	B: ["b", "d+", "f+"],
+	B7: ["b", "d+", "a"],
+	Bm: ["b", "d", "f+"],
+};
+
+/** 伴奏の型。arp：分散和音（8分）・stab：和音を刻む・drive：低音を8分で刻む */
+type Acc = "arp" | "stab";
+type Bass = "drive" | "half" | "march";
+
+/** 和音1つぶん（1小節の 1/n）の伴奏 */
+const accOf = (c: Ch, n: number, kind: Acc): string => {
+	const [r, t, f] = c;
+	if (kind === "stab") return stab(`[o4${r}${t}${f}]`, 4 / n);
+	const up = [
+		`o4${r}`,
+		`o4${t}`,
+		`o4${f}`,
+		`o5${r}`,
+		`o4${f}`,
+		`o4${t}`,
+		`o4${r}`,
+		`o4${t}`,
+	];
+	return up
+		.slice(0, 8 / n)
+		.map((x) => `${x}8`)
+		.join("");
+};
+const bassOf = (c: Ch, n: number, kind: Bass): string => {
+	const [r, , f] = c;
+	if (kind === "half") return n === 1 ? `o2${r}2${f}2` : `o2${r}2`;
+	if (kind === "march")
+		return n === 1 ? `o2${r}4${f}4${r}4${f}4` : `o2${r}4${f}4`;
+	const d = [r, r, f, r, `o3${r}`, `o2${r}`, f, r].map((x) =>
+		x.startsWith("o") ? `${x}8` : `${x}8`,
+	);
+	return `o2${d.slice(0, 8 / n).join("")}`;
+};
+const padOf = (c: Ch, n: number): string =>
+	`[o4${c.join("")}]${n === 1 ? 1 : 2}`;
+
+const theme = (o: {
+	tempo: number;
+	lead: string;
+	leadV: number;
+	melody: string[];
+	chords: string[][];
+	acc: Acc;
+	bass: Bass;
+	gainDb: number;
+}): string => {
+	const per = (f: (c: Ch, n: number) => string) =>
+		o.chords.map((cs) => cs.map((c) => f(CH[c], cs.length)).join(""));
+	return build(
+		o.tempo,
+		[
+			{ inst: o.lead, v: o.leadV, rev: 36, eqhi: -3, bars: o.melody },
+			{
+				inst: o.acc === "arp" ? "Orchestral Harp" : "Harpsichord",
+				v: o.acc === "arp" ? 44 : 34,
+				rev: 28,
+				eqhi: -5,
+				bars: per((c, n) => accOf(c, n, o.acc)),
+			},
+			{
+				inst: "Cello",
+				v: 80,
+				rev: 20,
+				eqhi: -6,
+				bars: per((c, n) => bassOf(c, n, o.bass)),
+			},
+			{
+				inst: "String Ensemble 1",
+				v: 34,
+				rev: 50,
+				eqhi: -6,
+				bars: per(padOf),
+			},
+		],
+		o.gainDb,
+	);
+};
+
+/** 竜：ハ短調・150BPM。低音が8分で押しよせる */
+const DRAGON = theme({
+	tempo: 150,
+	lead: "Violin",
+	leadV: 92,
+	melody: [
+		"o5c4.d8e-4g4",
+		"o5c2.o4b8o5d8",
+		"o5e-4.f8a-4o6c4",
+		"o5b2g4d4",
+		"o5a-4.g8f4c4",
+		"o5g4.a-8g4e-4",
+		"o5a-4o6c4o5b-4d4",
+		"o5b8o6c8d8e-8d4o5b4",
+	],
+	chords: [["Cm"], ["Cm"], ["Ab"], ["G"], ["Fm"], ["Cm"], ["Ab", "Bb"], ["G7"]],
+	acc: "stab",
+	bass: "drive",
+	gainDb: 14,
+});
+
+/** 聖獣：ニ長調・108BPM。フルートとハープでおごそかに */
+const HOLY = theme({
+	tempo: 108,
+	lead: "Flute",
+	leadV: 82,
+	melody: [
+		"o5a4.f+8d4a4",
+		"o6c+4.o5b8a4e4",
+		"o5f+4b4o6d4.o5b8",
+		"o5a4.g+8f+2",
+		"o5g4b4o6d4e4",
+		"o6f+2.e8d8",
+		"o6e4d4c+4o5e4",
+		"o6d2.r4",
+	],
+	chords: [["D"], ["A"], ["Bm"], ["F#m"], ["G"], ["D"], ["Em", "A"], ["D"]],
+	acc: "arp",
+	bass: "half",
+	gainDb: 10,
+});
+
+/** 武人：ホ短調・132BPM の行進曲。付点のリズム */
+const WARRIOR = theme({
+	tempo: 132,
+	lead: "Violin",
+	leadV: 92,
+	melody: [
+		"o5e8.e16e8.f+16g4e4",
+		"o5f+8.f+16f+8.a16d4o4a4",
+		"o5e8.e16g8.e16c4o4g4",
+		"o4b8.o5d+16f+8.d+16o4b2",
+		"o5e8.g16b8.g16e4b4",
+		"o5a4.g8e4c4",
+		"o5c8.e16g8.e16f+8.d+16o4b8.o5d+16",
+		"o5e2.r4",
+	],
+	chords: [["Em"], ["D"], ["C"], ["B"], ["Em"], ["Am"], ["C", "B7"], ["Em"]],
+	acc: "stab",
+	bass: "march",
+	gainDb: 14,
+});
+
+/** 魔導：ニ短調・100BPM。ハープの分散和音にフルート */
+const ARCANE = theme({
+	tempo: 100,
+	lead: "Flute",
+	leadV: 82,
+	melody: [
+		"o5d2f4a4",
+		"o5b-2.a8g8",
+		"o5g4.a8b-4d4",
+		"o5c+2.e4",
+		"o5f4e8d8a4o6d4",
+		"o6d4.c8o5b-4f4",
+		"o5g4b-4a4c+4",
+		"o5d1",
+	],
+	chords: [["Dm"], ["Bb"], ["Gm"], ["A"], ["Dm"], ["Bb"], ["Gm", "A"], ["Dm"]],
+	acc: "arp",
+	bass: "half",
+	gainDb: 10,
+});
+
+/** 魔獣・亡者：ロ短調・126BPM。暗くうねる */
+const DARK = theme({
+	tempo: 126,
+	lead: "Violin",
+	leadV: 90,
+	melody: [
+		"o5b4.a+8b4f+4",
+		"o5g4.f+8e4d4",
+		"o5e4g4b4o6d4",
+		"o6c+4.o5b8a+2",
+		"o5b8o6c+8d8e8f+4d4",
+		"o6g4.f+8e4d4",
+		"o6e4d4c+4o5a+4",
+		"o5b2.r4",
+	],
+	chords: [["Bm"], ["G"], ["Em"], ["F#"], ["Bm"], ["G"], ["Em", "F#"], ["Bm"]],
+	acc: "arp",
+	bass: "drive",
+	gainDb: 13,
+});
+
+/** 野獣先輩：ヘ長調・160BPM。はずむ行進 */
+const YAJUU = theme({
+	tempo: 160,
+	lead: "Violin",
+	leadV: 92,
+	melody: [
+		"o5f8a8o6c8o5a8f4c4",
+		"o5e8g8o6c8o5g8e4c4",
+		"o5d8f8a8o6d8c4o5a4",
+		"o5b-4d4c4e4",
+		"o5f8g8a8b-8o6c4o5a4",
+		"o5g4.a8b-4d4",
+		"o5e8g8b-8o6c8o5b-4g4",
+		"o5f2.r4",
+	],
+	chords: [["F"], ["C"], ["Dm"], ["Bb", "C"], ["F"], ["Gm"], ["C7"], ["F"]],
+	acc: "stab",
+	bass: "march",
+	gainDb: 14,
+});
+
+/** GO：イ短調・152BPM。低音が走りつづける */
+const GO = theme({
+	tempo: 152,
+	lead: "Violin",
+	leadV: 92,
+	melody: [
+		"o5a8a8o6c8o5a8e8a8o6e4",
+		"o6f4.e8c4o5a4",
+		"o5g8b8o6d8o5b8g4d4",
+		"o5g+4.a8b4e4",
+		"o5a8o6c8e8a8g4e4",
+		"o6f4.e8d4o5a4",
+		"o6c4o5a4b4g+4",
+		"o5a2.r4",
+	],
+	chords: [["Am"], ["F"], ["G"], ["E"], ["Am"], ["Dm"], ["F", "E"], ["Am"]],
+	acc: "stab",
+	bass: "drive",
+	gainDb: 14,
+});
+
+/** クッキー☆：ハ長調・168BPM。フルートとハープで明るく */
+const COOKIE = theme({
+	tempo: 168,
+	lead: "Flute",
+	leadV: 84,
+	melody: [
+		"o6c8e8g8e8c4o5g4",
+		"o5b8o6d8g8d8o5b4g4",
+		"o6c8e8a8e8c4o5a4",
+		"o5a8o6c8f8c8o5a4f4",
+		"o6e4.d8c4o5g4",
+		"o6f4d4g4f4",
+		"o6f8e8d8c8d8e8f8d8",
+		"o6c2.r4",
+	],
+	chords: [["C"], ["G"], ["Am"], ["F"], ["C"], ["Dm", "G"], ["F", "G"], ["C"]],
+	acc: "arp",
+	bass: "march",
+	gainDb: 10,
+});
+
+/** レジェンドレアごとのテーマ（ないものは竜のテーマ） */
+const LEGEND_BGM: Record<string, string> = {
+	n_firedrake: DRAGON,
+	n_blackdrake: DRAGON,
+	n_hydra: DRAGON,
+	n_serpent: DRAGON,
+	mk_dragon: DRAGON,
+	n_phoenix: HOLY,
+	pr_seraph: HOLY,
+	pr_tiger: HOLY,
+	as_starlord: HOLY,
+	as_zhuque: HOLY,
+	n_wolfking: WARRIOR,
+	sw_master: WARRIOR,
+	sw_dullahan: WARRIOR,
+	bt_tengu: WARRIOR,
+	bt_ettin: WARRIOR,
+	mc_elephant: WARRIOR,
+	mg_archmage: ARCANE,
+	mg_djinn: ARCANE,
+	as_stargazer: ARCANE,
+	mk_lord: DARK,
+	mc_chimera: DARK,
+	th_manticore: DARK,
+	th_nue: DARK,
+	im_yajuu: YAJUU,
+	im_go: GO,
+	ck_knn: COOKIE,
+	ck_alc: COOKIE,
+};
+export const legendBgm = (id: string): string => LEGEND_BGM[id] ?? DRAGON;

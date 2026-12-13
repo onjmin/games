@@ -28,7 +28,7 @@ import {
 	type Unit,
 } from "./engine";
 import * as fx from "./fx";
-import { BATTLE_BGM, TITLE_BGM, voices } from "./music";
+import { BATTLE_BGM, legendBgm, TITLE_BGM, voices } from "./music";
 import {
 	applyRank,
 	canFree,
@@ -1174,6 +1174,11 @@ const play = async (evs: Ev[]): Promise<void> => {
 				const c = clsColor(d);
 				if (e.hand && d.voice) playVoice(d.voice);
 				summonVoice(d.id, e.snap, e.ref);
+				if (d.legend) {
+					// レジェンドレアが出たら、試合の BGM をそのテーマに（後から出たほうで上書き）
+					const m = legendBgm(d.id);
+					bgm(m, voices(m));
+				}
 				if (((e.hand || e.cheat) && d.legend) || d.cutin) {
 					// レジェンドレア（とそれにかかわるトークン）だけキャラの絵がすべりこむカットイン
 					el.style.visibility = "hidden";
