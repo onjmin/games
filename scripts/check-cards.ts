@@ -11,7 +11,7 @@
 
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
-import { CARD_LIST, CARDS, KIN } from "../src/hoshifuda/cards.ts";
+import { CARD_LIST, CARDS, KIN, SPELL_WEBP } from "../src/hoshifuda/cards.ts";
 import type { CardDef } from "../src/hoshifuda/engine.ts";
 
 const KW_PT: Record<string, number> = { haste: 1.5, metal: 2, double: 2 };
@@ -148,7 +148,7 @@ const artBad: string[] = [];
 const artBy = new Map<string, string>();
 for (const c of Object.values(CARDS)) {
 	if (c.art) continue;
-	const f = `public/hoshifuda/${c.type === "unit" || c.set ? `card/${c.id}.webp` : `spell/${c.id}.svg`}`;
+	const f = `public/hoshifuda/${c.type === "unit" || c.set || SPELL_WEBP.has(c.id) ? `card/${c.id}.webp` : `spell/${c.id}.svg`}`;
 	if (!existsSync(f)) {
 		artBad.push(`${c.id}（${c.name}）：絵がない（${f}）`);
 		continue;
