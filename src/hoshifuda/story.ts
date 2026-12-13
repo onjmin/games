@@ -245,7 +245,7 @@ export const STORIES: Story[] = [
 				chapters: [
 					{
 						foe: "ck_sik",
-						cls: "mk",
+						cls: "sw",
 						level: 0,
 						deck: ["ck_sik", "ck_ri", "ck_diyusi"],
 						before: [
@@ -285,7 +285,7 @@ export const STORIES: Story[] = [
 						foe: "ck_alc",
 						cls: "mk",
 						level: 2,
-						deck: ["ck_alc", "ck_sik", "ck_ri", "ck_mz", "ck_diyusi"],
+						deck: ["ck_alc", "ck_ri", "ck_mz", "ck_diyusi"],
 						before: [
 							["ck_alc", "SIKこんにちは、よかったらこれどう？"],
 							[
@@ -330,7 +330,7 @@ export const STORIES: Story[] = [
 					},
 					{
 						foe: "ck_snnn",
-						cls: "sw",
+						cls: "mg",
 						level: 1,
 						deck: ["ck_snnn", "ck_ri"],
 						before: [
