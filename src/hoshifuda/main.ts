@@ -58,7 +58,7 @@ import {
 	unitMarksHtml,
 	unitPeekHtml,
 } from "./view";
-import { summonVoice, unitAt, unitVoice } from "./voice";
+import { effectVoice, summonVoice, unitAt, unitVoice } from "./voice";
 import { renderWiki } from "./wiki";
 
 const app = document.querySelector("#app") as HTMLElement;
@@ -1139,6 +1139,9 @@ const play = async (evs: Ev[]): Promise<void> => {
 				}
 				break;
 			}
+			case "trig":
+				effectVoice(e.id);
+				break;
 			case "summon": {
 				show(e);
 				const el = elOf(e.ref);

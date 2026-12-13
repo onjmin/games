@@ -1,6 +1,7 @@
 // 拡張パックのキャラのボイス（scripts/expansion-voice.py が src/hoshifuda/voices.ts と mp3 を作る）。
 // 召喚・攻撃・ダメージ・死亡で鳴る。召喚したとき、かけあいの相手が味方／敵の場にいれば
 // 召喚ボイスのかわりにかけあいのボイスを鳴らす（味方を先に見る。同じ側は書いた順）。
+// 効果が起きたとき（召喚時・死亡時など）は、そのあとに効果の台詞。
 // 鳴るのはいつも1つだけ：死亡 > 召喚・攻撃 > ダメージ の順で、鳴っている途中に弱いものが来たら鳴らさない。
 
 import { isMuted } from "../shared/audio";
@@ -12,6 +13,7 @@ export interface CardVoice {
 	attack?: string;
 	hurt?: string;
 	death?: string;
+	effect?: string;
 	talk?: { side: "ally" | "enemy"; to: string; file: string }[];
 }
 
@@ -25,6 +27,8 @@ const who = (id: string) => ALIAS[id] ?? id;
 
 const PRIO = { hurt: 1, summon: 2, attack: 2, death: 3 } as const;
 let now: { a: HTMLAudioElement; p: number } | null = null;
+/** 効果の台詞は、鳴っているボイスが終わってから鳴らす（待つのは1つだけ） */
+let next: string | null = null;
 
 const say = (file: string | undefined, p: number) => {
 	if (!file || isMuted()) return;
@@ -33,7 +37,20 @@ const say = (file: string | undefined, p: number) => {
 	const a = new Audio(BASE + file);
 	a.volume = 0.9;
 	a.play().catch(() => {});
+	a.addEventListener("ended", () => {
+		const f = next;
+		next = null;
+		if (f && now?.a === a) say(f, PRIO.summon);
+	});
 	now = { a, p };
+};
+
+/** 効果が起きたときの台詞（召喚ボイスなどのあとに鳴る） */
+export const effectVoice = (id: string) => {
+	const f = VOICES[id]?.effect;
+	if (!f || isMuted()) return;
+	if (now && !now.a.ended && !now.a.paused) next = f;
+	else say(f, PRIO.summon);
 };
 
 const ids = (g: Game, s: number, skip = -1): Set<string> =>

@@ -210,6 +210,8 @@ export type Ev = (
 			target?: Ref;
 	  }
 	| { k: "summon"; ref: Ref; id: string; hand: boolean; cheat?: boolean }
+	/** ユニットの効果（召喚時・死亡時・攻撃時・特技を使うたび・ターンのはじめ／おわり）が起きた */
+	| { k: "trig"; side: Side; id: string }
 	/** max：最大MPがふえた（でなければこのターンのMP） */
 	| { k: "mana"; side: Side; n: number; max: boolean }
 	/** 手札にカードが加わった（from：deck＝相手の山札からぬすんだ・hand＝相手の手札からうばった） */
@@ -614,6 +616,7 @@ export class Game {
 		for (const { u, i } of list) {
 			if (!u || u.hp <= 0 || this.p[s].field[i] !== u) continue;
 			this.source = u.id;
+			this.ev({ k: "trig", side: s, id: u.id });
 			card(u.id)[key]?.(this, { side: s, uid: u.uid, slot: i });
 			if (this.winner !== null) return;
 		}
@@ -635,8 +638,10 @@ export class Game {
 			const u = this.makeUnit(d.id);
 			p.field[slot] = u;
 			this.ev({ k: "summon", ref: { s, i: slot }, id: d.id, hand: true });
-			if (d.play && (!d.target || target))
+			if (d.play && (!d.target || target)) {
+				this.ev({ k: "trig", side: s, id: d.id });
 				d.play(this, { side: s, uid: u.uid, slot, target });
+			}
 		} else if (d.type === "weapon") {
 			this.equip(s, d.id);
 			d.play?.(this, { side: s, target });
@@ -658,6 +663,7 @@ export class Game {
 			if (this.winner !== null) return;
 			if (!u || u.hp <= 0 || this.p[s].field[i] !== u) continue;
 			this.source = u.id;
+			this.ev({ k: "trig", side: s, id: u.id });
 			card(u.id).onSpell?.(this, { side: s, uid: u.uid, slot: i });
 			this.resolve();
 		}
@@ -712,6 +718,8 @@ export class Game {
 			if (!u || !this.canUnitAttack(s, from)) return;
 			u.attacks++;
 			u.kw = u.kw.filter((k) => k !== "stealth");
+			if (!u.silenced && card(u.id).onAttack)
+				this.ev({ k: "trig", side: s, id: u.id });
 			if (!u.silenced)
 				card(u.id).onAttack?.(this, {
 					side: s,
@@ -1024,6 +1032,7 @@ export class Game {
 			for (const d of dead) {
 				if (d.u.silenced) continue;
 				this.source = d.u.id;
+				if (card(d.u.id).death) this.ev({ k: "trig", side: d.s, id: d.u.id });
 				card(d.u.id).death?.(this, { side: d.s, slot: d.i });
 			}
 		}

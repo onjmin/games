@@ -4,7 +4,7 @@
 無音を切り、音量をそろえ、長いものは5秒で切って public/hoshifuda/voice/<カードid>-<種類>.mp3 に書き出す。
 src/hoshifuda/voices.ts（どのカードにどのボイスがあるか）もここで書き出す。
 
-種類：summon（召喚）・attack（攻撃）・hurt（ダメージを受けた）・death（死亡）、
+種類：summon（召喚）・attack（攻撃）・hurt（ダメージを受けた）・death（死亡）・effect（効果が起きた）、
 ally:<id>／enemy:<id>（召喚したとき、その id のキャラが味方／敵の場にいたら召喚ボイスのかわりに鳴るかけあい）。
 かけあいは書いた順が優先（味方を先に見る）。
 
@@ -157,6 +157,27 @@ VOICE = [
     ("ck_diyusi", "summon", "Pandora's Box/クッキー☆/NYN姉貴/だいようせい.wav"),
     ("ck_spark", "summon", "Pandora's Box/クッキー☆/★クッキー☆☆1期/MZ/マスタースパーク！.wav"),
     ("ck_rest", "summon", "Pandora's Box/クッキー☆/☆未整理/休憩の日.wav"),
+    ("im_yajuu", "effect", "淫夢/簡易版BB・音声スターターパック/迫真空手部feat.遠野/音声/野獣先輩/王道インタビューYJ/やりますね！.mp3"),
+    ("im_mur", "effect", "Pandora's Box/淫夢/空手部準完全版/MUR/あっそうだ(唐突).wav"),
+    ("im_kmr", "effect", "Pandora's Box/淫夢/野獣大先輩音声素材/野獣大先輩より/KMR/あはっ.wav"),
+    ("im_hide", "effect", "淫夢/簡易版BB・音声スターターパック/三銃士＋ひで/音声/ひで/あー逃れられない！（高音）.wav"),
+    ("im_tnok", "effect", "Pandora's Box/淫夢/真夏の夜の淫夢 一章/TNOK/TNOK「おらあくしろよ」.wav"),
+    ("im_cyclops", "effect", "Pandora's Box/淫夢/サイクロップス先輩/サイクロップス先輩/ｲｷｿ.wav"),
+    ("im_kbtit", "effect", "Pandora's Box/淫夢/☆KBTIT詰め合わせ/KBTITのポイテーロ調教/通常版シリーズ/2.屋外その1（ムチ/KBTIT/(1)おら叫べ！.wav"),
+    ("im_ojisan", "effect", "Pandora's Box/淫夢/☆虐待おじさん詰め合わせ/プラネアール木更津スタジオ2作/待たんかいオイ.wav"),
+    ("im_pinky", "effect", "Pandora's Box/淫夢/蟲戦士ヘルワーム/ピンキー（仮）/んふふ、何寝てんの.wav"),
+    ("im_ondisk", "effect", "淫夢/簡易版BB・音声スターターパック/他/音声/ONDISK/ONDISK　これって･･･勲章ですよ～/ブラック企業　おめぇの為に何人死んだと思ってんだ？/あせるなって.mp3"),
+    ("im_hirano", "effect", "Pandora's Box/淫夢/☆平野源五郎詰め合わせ/平野ツイキャス五郎/平野ツイキャス01/依頼があれば何でもするぞ(ヒットマン平野).wav"),
+    ("im_go", "effect", "Pandora's Box/淫夢/GO詰め合わせ/スカウト/GO/GO「いいねぇ」.wav"),
+    ("ck_azs", "effect", "Pandora's Box/クッキー☆/★クッキー☆☆2期/AZS姉貴/さあな.wav"),
+    ("ck_ru", "effect", "Pandora's Box/クッキー☆/RU姉貴/かしこまり.wav"),
+    ("ck_udk", "effect", "Pandora's Box/クッキー☆/UDK姉貴/がおー.wav"),
+    ("ck_nyn", "effect", "Pandora's Box/クッキー☆/NYN姉貴/あります.wav"),
+    ("ck_mz", "effect", "Pandora's Box/クッキー☆/MZ姉貴/MZ姉貴 単品 生放送 音声素材/まーず 単品 2月24日 2枠目/がんばれ.wav"),
+    ("ck_icg", "effect", "Pandora's Box/クッキー☆/ICG姉貴/UDK役ICG姉貴 音声素材集/ほらな.wav"),
+    ("ck_sz", "effect", "Pandora's Box/クッキー☆/SZ姉貴/ツイキャス2/記憶を消す.wav"),
+    ("ck_rrm", "effect", "Pandora's Box/クッキー☆/RRM姉貴/るりまさん/117-7花が咲いたー！.wav"),
+    ("ck_knn", "effect", "Pandora's Box/クッキー☆/KNN姉貴/母親委員会/く～ら～せ.wav"),
 ]
 
 FILTER = (
@@ -194,7 +215,7 @@ if __name__ == "__main__":
         "export const VOICES: Record<string, CardVoice> = {",
     ]
     for cid, c in cards.items():
-        parts = [f'{k}: "{c[k]}"' for k in ("summon", "attack", "hurt", "death") if k in c]
+        parts = [f'{k}: "{c[k]}"' for k in ("summon", "attack", "hurt", "death", "effect") if k in c]
         if c["talk"]:
             talk = ", ".join(f'{{ side: "{s}", to: "{t}", file: "{f}" }}' for s, t, f in sorted(c["talk"], key=lambda x: x[0] != "ally"))
             parts.append(f"talk: [{talk}]")

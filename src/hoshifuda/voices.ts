@@ -8,6 +8,7 @@ export const VOICES: Record<string, CardVoice> = {
 		attack: "im_yajuu-attack.mp3",
 		hurt: "im_yajuu-hurt.mp3",
 		death: "im_yajuu-death.mp3",
+		effect: "im_yajuu-effect.mp3",
 		talk: [
 			{ side: "ally", to: "im_mur", file: "im_yajuu-ally-im_mur.mp3" },
 			{ side: "ally", to: "im_kmr", file: "im_yajuu-ally-im_kmr.mp3" },
@@ -17,6 +18,7 @@ export const VOICES: Record<string, CardVoice> = {
 		summon: "im_mur-summon.mp3",
 		attack: "im_mur-attack.mp3",
 		hurt: "im_mur-hurt.mp3",
+		effect: "im_mur-effect.mp3",
 		talk: [{ side: "ally", to: "im_kmr", file: "im_mur-ally-im_kmr.mp3" }],
 	},
 	im_kmr: {
@@ -24,6 +26,7 @@ export const VOICES: Record<string, CardVoice> = {
 		attack: "im_kmr-attack.mp3",
 		hurt: "im_kmr-hurt.mp3",
 		death: "im_kmr-death.mp3",
+		effect: "im_kmr-effect.mp3",
 		talk: [{ side: "ally", to: "im_yajuu", file: "im_kmr-ally-im_yajuu.mp3" }],
 	},
 	im_tdn: {
@@ -36,6 +39,7 @@ export const VOICES: Record<string, CardVoice> = {
 		attack: "im_hide-attack.mp3",
 		hurt: "im_hide-hurt.mp3",
 		death: "im_hide-death.mp3",
+		effect: "im_hide-effect.mp3",
 		talk: [
 			{ side: "enemy", to: "im_ojisan", file: "im_hide-enemy-im_ojisan.mp3" },
 		],
@@ -48,6 +52,7 @@ export const VOICES: Record<string, CardVoice> = {
 	im_tnok: {
 		summon: "im_tnok-summon.mp3",
 		attack: "im_tnok-attack.mp3",
+		effect: "im_tnok-effect.mp3",
 		talk: [{ side: "ally", to: "im_yajuu", file: "im_tnok-ally-im_yajuu.mp3" }],
 	},
 	im_cyberz: {
@@ -61,19 +66,26 @@ export const VOICES: Record<string, CardVoice> = {
 		attack: "im_kbtit-attack.mp3",
 		hurt: "im_kbtit-hurt.mp3",
 		death: "im_kbtit-death.mp3",
+		effect: "im_kbtit-effect.mp3",
 	},
 	im_akys: { summon: "im_akys-summon.mp3", attack: "im_akys-attack.mp3" },
 	im_ojisan: {
 		summon: "im_ojisan-summon.mp3",
 		attack: "im_ojisan-attack.mp3",
 		hurt: "im_ojisan-hurt.mp3",
+		effect: "im_ojisan-effect.mp3",
 	},
-	im_pinky: { summon: "im_pinky-summon.mp3", death: "im_pinky-death.mp3" },
+	im_pinky: {
+		summon: "im_pinky-summon.mp3",
+		death: "im_pinky-death.mp3",
+		effect: "im_pinky-effect.mp3",
+	},
 	im_ondisk: {
 		summon: "im_ondisk-summon.mp3",
 		attack: "im_ondisk-attack.mp3",
 		hurt: "im_ondisk-hurt.mp3",
 		death: "im_ondisk-death.mp3",
+		effect: "im_ondisk-effect.mp3",
 		talk: [
 			{ side: "ally", to: "im_mur", file: "im_ondisk-ally-im_mur.mp3" },
 			{ side: "enemy", to: "im_kmr", file: "im_ondisk-enemy-im_kmr.mp3" },
@@ -84,6 +96,7 @@ export const VOICES: Record<string, CardVoice> = {
 		attack: "im_hirano-attack.mp3",
 		hurt: "im_hirano-hurt.mp3",
 		death: "im_hirano-death.mp3",
+		effect: "im_hirano-effect.mp3",
 		talk: [
 			{ side: "ally", to: "im_yajuu", file: "im_hirano-ally-im_yajuu.mp3" },
 			{ side: "ally", to: "im_kbtit", file: "im_hirano-ally-im_kbtit.mp3" },
@@ -98,8 +111,13 @@ export const VOICES: Record<string, CardVoice> = {
 		attack: "im_go-attack.mp3",
 		hurt: "im_go-hurt.mp3",
 		death: "im_go-death.mp3",
+		effect: "im_go-effect.mp3",
 	},
-	im_cyclops: { summon: "im_cyclops-summon.mp3", hurt: "im_cyclops-hurt.mp3" },
+	im_cyclops: {
+		summon: "im_cyclops-summon.mp3",
+		hurt: "im_cyclops-hurt.mp3",
+		effect: "im_cyclops-effect.mp3",
+	},
 	ck_ri: {
 		summon: "ck_ri-summon.mp3",
 		hurt: "ck_ri-hurt.mp3",
@@ -120,6 +138,7 @@ export const VOICES: Record<string, CardVoice> = {
 		summon: "ck_azs-summon.mp3",
 		attack: "ck_azs-attack.mp3",
 		death: "ck_azs-death.mp3",
+		effect: "ck_azs-effect.mp3",
 		talk: [{ side: "ally", to: "ck_alc", file: "ck_azs-ally-ck_alc.mp3" }],
 	},
 	ck_ru: {
@@ -127,6 +146,7 @@ export const VOICES: Record<string, CardVoice> = {
 		attack: "ck_ru-attack.mp3",
 		hurt: "ck_ru-hurt.mp3",
 		death: "ck_ru-death.mp3",
+		effect: "ck_ru-effect.mp3",
 		talk: [
 			{ side: "ally", to: "ck_udk", file: "ck_ru-ally-ck_udk.mp3" },
 			{ side: "ally", to: "ck_alc", file: "ck_ru-ally-ck_alc.mp3" },
@@ -141,6 +161,7 @@ export const VOICES: Record<string, CardVoice> = {
 		attack: "ck_udk-attack.mp3",
 		hurt: "ck_udk-hurt.mp3",
 		death: "ck_udk-death.mp3",
+		effect: "ck_udk-effect.mp3",
 		talk: [{ side: "enemy", to: "ck_alc", file: "ck_udk-enemy-ck_alc.mp3" }],
 	},
 	ck_nyn: {
@@ -148,6 +169,7 @@ export const VOICES: Record<string, CardVoice> = {
 		attack: "ck_nyn-attack.mp3",
 		hurt: "ck_nyn-hurt.mp3",
 		death: "ck_nyn-death.mp3",
+		effect: "ck_nyn-effect.mp3",
 		talk: [
 			{ side: "ally", to: "ck_icg", file: "ck_nyn-ally-ck_icg.mp3" },
 			{ side: "ally", to: "ck_sik", file: "ck_nyn-ally-ck_sik.mp3" },
@@ -160,6 +182,7 @@ export const VOICES: Record<string, CardVoice> = {
 		attack: "ck_mz-attack.mp3",
 		hurt: "ck_mz-hurt.mp3",
 		death: "ck_mz-death.mp3",
+		effect: "ck_mz-effect.mp3",
 		talk: [
 			{ side: "ally", to: "ck_alc", file: "ck_mz-ally-ck_alc.mp3" },
 			{ side: "enemy", to: "ck_udk", file: "ck_mz-enemy-ck_udk.mp3" },
@@ -169,6 +192,7 @@ export const VOICES: Record<string, CardVoice> = {
 		summon: "ck_icg-summon.mp3",
 		attack: "ck_icg-attack.mp3",
 		death: "ck_icg-death.mp3",
+		effect: "ck_icg-effect.mp3",
 		talk: [{ side: "enemy", to: "ck_alc", file: "ck_icg-enemy-ck_alc.mp3" }],
 	},
 	ck_snnn: { summon: "ck_snnn-summon.mp3" },
@@ -177,6 +201,7 @@ export const VOICES: Record<string, CardVoice> = {
 		attack: "ck_sz-attack.mp3",
 		hurt: "ck_sz-hurt.mp3",
 		death: "ck_sz-death.mp3",
+		effect: "ck_sz-effect.mp3",
 		talk: [{ side: "enemy", to: "im_hide", file: "ck_sz-enemy-im_hide.mp3" }],
 	},
 	ck_rrm: {
@@ -184,6 +209,7 @@ export const VOICES: Record<string, CardVoice> = {
 		attack: "ck_rrm-attack.mp3",
 		hurt: "ck_rrm-hurt.mp3",
 		death: "ck_rrm-death.mp3",
+		effect: "ck_rrm-effect.mp3",
 		talk: [
 			{ side: "ally", to: "ck_alc", file: "ck_rrm-ally-ck_alc.mp3" },
 			{ side: "ally", to: "im_yajuu", file: "ck_rrm-ally-im_yajuu.mp3" },
@@ -194,6 +220,7 @@ export const VOICES: Record<string, CardVoice> = {
 		attack: "ck_knn-attack.mp3",
 		hurt: "ck_knn-hurt.mp3",
 		death: "ck_knn-death.mp3",
+		effect: "ck_knn-effect.mp3",
 		talk: [{ side: "ally", to: "im_go", file: "ck_knn-ally-im_go.mp3" }],
 	},
 	t_ck_knn: {
