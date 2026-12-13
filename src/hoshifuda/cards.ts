@@ -3134,14 +3134,14 @@ const list: CardDef[] = [
 
 for (const d of list) d.legend = d.rarity === "LR";
 
-/** 拡張パックで素材の絵がないカード（交通標識・刀）の絵：アイコンを光の輪にのせて描いた SVG */
+/** 拡張パックで素材の絵がないカード（交通標識）の絵：アイコンを光の輪にのせて描いた SVG */
 const SET_GLOW: Record<string, string> = { inmu: "#7ee07e", cookie: "#ffb060" };
 const iconArt = (d: CardDef): string => {
 	const c = SET_GLOW[d.set ?? ""] ?? "#ffffff";
 	const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><defs><radialGradient id="g"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".55" stop-color="${c}" stop-opacity=".2"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient></defs><circle cx="128" cy="122" r="120" fill="url(#g)"/><text x="128" y="128" font-size="136" text-anchor="middle" dominant-baseline="central">${d.icon}</text></svg>`;
 	return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 };
-const NO_ART = new Set(["t_im_katana", ...SIGNS]);
+const NO_ART = new Set(SIGNS);
 for (const d of list) if (NO_ART.has(d.id)) d.art = iconArt(d);
 
 /**

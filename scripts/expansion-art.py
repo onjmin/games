@@ -31,6 +31,7 @@ ART = {
     "im_kbtit": f"{INM}/一軍その４/タクヤさんまとめ/タクヤさん素材/KBTIT_にやり-removebg-preview_kao.png",
     "im_bb": f"{INM}/【INM】オブジェクト/アクシード三銃士・カーリー関係/061966bc.jpg",
     "im_akys": f"{INM}/一軍その２/AKYSまとめ/AKYS素材/茶碗の欠片兄貴式新素材/[スーツYシャツAKYSa1]/Yシャツa 俯くa1.png",
+    "t_im_katana": f"{INM}/一軍その４/おじさんまとめ/おじさん素材/刀おじさん/刀１.png",
     "im_ojisan": f"{INM}/一軍その４/おじさんまとめ/おじさん素材/虐待おじさん_立ち.png",
     "im_pinky": f"{INM}/一軍その２/ピンキーまとめ/ピンキー素材/化け物ピンキー.jpg",
     "im_ondisk": f"{INM}/一軍その２/ONDISKまとめ/ONDISK素材/立ち姿ONDISK.png",
