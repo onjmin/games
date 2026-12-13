@@ -2626,7 +2626,8 @@ const list: CardDef[] = [
 	},
 
 	// ───────────── クッキー☆拡張パック（set: "cookie"。カードパックの「クッキー☆拡張パック」からだけ出る） ─────────────
-	// キャラの役どころは research/battle-cookie-inmu.md（バトルクッキー☆での扱い）にあわせた
+	// キャラの役どころは research/battle-cookie-inmu.md（バトルクッキー☆での扱い）にあわせた。
+	// 絵は静画素材パックに顔のあるキャラだけ（scripts/expansion-art.py）。ALC は HNS姉貴の絵
 	{
 		id: "ck_sik",
 		name: "SIK",
@@ -2643,8 +2644,8 @@ const list: CardDef[] = [
 		death: draw(1),
 	},
 	{
-		id: "ck_rma",
-		name: "RMA",
+		id: "ck_ri",
+		name: "RI姉貴",
 		set: "cookie",
 		cls: "neutral",
 		type: "unit",
@@ -2653,11 +2654,11 @@ const list: CardDef[] = [
 		rarity: "N",
 		atk: 1,
 		hp: 2,
-		icon: "🌑",
+		icon: "🐑",
 	},
 	{
-		id: "ck_crn",
-		name: "CRN",
+		id: "ck_bnkrg",
+		name: "BNKRG姉貴",
 		set: "cookie",
 		cls: "th",
 		type: "unit",
@@ -2667,7 +2668,7 @@ const list: CardDef[] = [
 		atk: 2,
 		hp: 1,
 		kw: ["haste"],
-		icon: "🪖",
+		icon: "🔫",
 	},
 	{
 		id: "ck_azs",
@@ -2759,8 +2760,8 @@ const list: CardDef[] = [
 		play: (g, c) => giveItem(g, c, 2),
 	},
 	{
-		id: "ck_hsi",
-		name: "HSI姉貴",
+		id: "ck_mz",
+		name: "MZ姉貴",
 		set: "cookie",
 		cls: "neutral",
 		type: "unit",
@@ -2768,10 +2769,11 @@ const list: CardDef[] = [
 		cost: 3,
 		rarity: "R",
 		atk: 2,
-		hp: 2,
-		icon: "🐰",
-		text: "召喚時：「偽物だがいいやつそうなHSIさん」（2/1）を出す",
-		play: (g, c) => void g.summon(c.side, "t_ck_fakehsi"),
+		hp: 3,
+		icon: "🧙",
+		target: "allyUnit",
+		text: "召喚時：味方ユニット1体に+1/+1",
+		play: buffTarget(1, 1),
 	},
 	{
 		id: "ck_icg",
@@ -2792,8 +2794,8 @@ const list: CardDef[] = [
 		},
 	},
 	{
-		id: "ck_hayakuchi",
-		name: "早口おばさん",
+		id: "ck_snnn",
+		name: "SNNN姉貴",
 		set: "cookie",
 		cls: "sw",
 		type: "unit",
@@ -2803,7 +2805,7 @@ const list: CardDef[] = [
 		atk: 3,
 		hp: 6,
 		kw: ["taunt"],
-		icon: "☂️",
+		icon: "🪄",
 		target: "enemyUnit",
 		text: "召喚時：敵ユニット1体に2ダメージ",
 		play: dmgTarget(2),
@@ -2829,8 +2831,8 @@ const list: CardDef[] = [
 		},
 	},
 	{
-		id: "ck_nel",
-		name: "NEL姉貴",
+		id: "ck_rrm",
+		name: "RRM姉貴",
 		set: "cookie",
 		cls: "as",
 		type: "unit",
@@ -2839,7 +2841,7 @@ const list: CardDef[] = [
 		rarity: "SR",
 		atk: 3,
 		hp: 4,
-		icon: "🎀",
+		icon: "💔",
 		text: "召喚時：占い（敵ユニット全員に2ダメージ／味方ユニット全員に+1/+1）",
 		play: (g, c) =>
 			g.fortune(
@@ -2909,18 +2911,6 @@ const list: CardDef[] = [
 			const me = self(g, c);
 			if (me && n) g.buff(me, n, n);
 		},
-	},
-	{
-		id: "t_ck_fakehsi",
-		name: "偽物だがいいやつそうなHSIさん",
-		set: "cookie",
-		cls: "neutral",
-		type: "unit",
-		cost: 2,
-		atk: 2,
-		hp: 1,
-		icon: "🙂",
-		token: true,
 	},
 	{
 		id: "t_ck_knn",
@@ -3144,14 +3134,15 @@ const list: CardDef[] = [
 
 for (const d of list) d.legend = d.rarity === "LR";
 
-/** 拡張パックのカードの絵：アイコンを光の輪にのせて描いた SVG（素材がないので絵はこれで描く） */
+/** 拡張パックで素材の絵がないカード（交通標識・刀）の絵：アイコンを光の輪にのせて描いた SVG */
 const SET_GLOW: Record<string, string> = { inmu: "#7ee07e", cookie: "#ffb060" };
 const iconArt = (d: CardDef): string => {
 	const c = SET_GLOW[d.set ?? ""] ?? "#ffffff";
 	const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><defs><radialGradient id="g"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".55" stop-color="${c}" stop-opacity=".2"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient></defs><circle cx="128" cy="122" r="120" fill="url(#g)"/><text x="128" y="128" font-size="136" text-anchor="middle" dominant-baseline="central">${d.icon}</text></svg>`;
 	return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 };
-for (const d of list) if (d.set && !d.art) d.art = iconArt(d);
+const NO_ART = new Set(["t_im_katana", ...SIGNS]);
+for (const d of list) if (NO_ART.has(d.id)) d.art = iconArt(d);
 
 /**
  * 系統：見た目の似たモンスターは、同じ特徴をもたせる（ライバルズのオーク＝貫通のような系譜）。

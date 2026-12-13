@@ -232,6 +232,12 @@ const RENAMED: Record<string, string> = {
 	bt_alpha: "mc_fox",
 	bt_griffin: "mc_griffin",
 	n_shade: "th_shade",
+	// 拡張パックで、静画素材のないキャラを素材のあるキャラにかえた
+	ck_rma: "ck_ri",
+	ck_crn: "ck_bnkrg",
+	ck_hsi: "ck_mz",
+	ck_hayakuchi: "ck_snnn",
+	ck_nel: "ck_rrm",
 };
 const OLD_RECORD_KEY = "hoshifuda:record";
 

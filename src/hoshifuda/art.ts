@@ -12,6 +12,8 @@ const BASE = `${import.meta.env.BASE_URL}hoshifuda/`;
 export const artUrl = (id: string): string => {
 	const d = CARDS[id];
 	if (d?.art) return d.art;
+	// 拡張パックのカードは特技も素材の絵（WebP）
+	if (d?.set) return `${BASE}card/${id}.webp`;
 	return d && d.type !== "unit"
 		? `${BASE}spell/${id}.svg`
 		: `${BASE}card/${id}.webp`;

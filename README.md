@@ -108,6 +108,8 @@ pnpm format     # Biome で整形
 
 モンスター素材：[無料モンスター素材屋 ～商用OKの敵キャラ立ち絵フリー素材～](https://xn--zckm7hwc3bw468bgeql23b.jp)
 
+淫夢拡張パック・クッキー☆拡張パックのカードの絵（`im_*`・`ck_*`・`t_im_*`・`t_ck_*`）は、「淫夢アルティメットスターターパック2024ver1.1」と「正規化済み汎用クッキー☆静画素材パック」の画像を切り抜いて縮小したもの（`scripts/expansion-art.py`）。
+
 星札デュエルとふわふわポムの効果音（`public/hoshifuda/se/`・`public/pom/se/`）は [RPGEN](https://rpgen.org/) の素材です。
 
 ほかの絵・曲・効果音はこのリポジトリのオリジナルです。

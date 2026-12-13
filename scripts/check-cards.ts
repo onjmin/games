@@ -143,12 +143,12 @@ if (bad.length) {
 	process.exit(1);
 }
 // 絵：カードごとに専用の絵があり、別のカードと同じ絵をつかっていないこと
-// （ユニットは public/hoshifuda/card/*.webp、特技・武器は public/hoshifuda/spell/*.svg）
+// （ユニットと拡張パックのカードは public/hoshifuda/card/*.webp、特技・武器は public/hoshifuda/spell/*.svg）
 const artBad: string[] = [];
 const artBy = new Map<string, string>();
 for (const c of Object.values(CARDS)) {
 	if (c.art) continue;
-	const f = `public/hoshifuda/${c.type === "unit" ? `card/${c.id}.webp` : `spell/${c.id}.svg`}`;
+	const f = `public/hoshifuda/${c.type === "unit" || c.set ? `card/${c.id}.webp` : `spell/${c.id}.svg`}`;
 	if (!existsSync(f)) {
 		artBad.push(`${c.id}（${c.name}）：絵がない（${f}）`);
 		continue;
