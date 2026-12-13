@@ -2633,7 +2633,7 @@ const list: CardDef[] = [
 		id: "ck_sik",
 		name: "SIK",
 		set: "cookie",
-		cls: "neutral",
+		cls: "mk",
 		type: "unit",
 		kin: "none",
 		cost: 1,

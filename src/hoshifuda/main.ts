@@ -34,9 +34,11 @@ import {
 	cpuFor,
 	DECK_SIZE,
 	LEGEND_TIER,
+	LOGIN_REWARDS,
 	loadProfile,
 	loginBonus,
 	PACKS,
+	type PackKind,
 	playDeck,
 	type Rank,
 	type RankResult,
@@ -173,25 +175,121 @@ const openStory = (st?: StoryRun) => {
 	);
 };
 
-/** ログインボーナス（1日1回、パックの無料チケット） */
+/** ログインボーナスのチケットの絵（パックごとの色。n は枚数） */
+const ticketHtml = (kind: PackKind, n: number, big = false) =>
+	`<span class="lb-tk pk-${kind}${big ? " big" : ""}"><i>FREE</i><b>${esc(PACK_SHORT[kind])}</b><em>×${n}</em></span>`;
+const PACK_SHORT: Record<PackKind, string> = {
+	base: "星札",
+	inmu: "淫夢",
+	cookie: "クッキー☆",
+};
+
+/**
+ * ログインボーナス（1日1回、パックの無料チケット）。7日分の枠をならべ、今日の枠にスタンプを押す。
+ * 案内役は使用デッキのリーダー。タッチで閉じる（スキップで演出をとばす）
+ */
 const showLoginBonus = () => {
-	const kind = loginBonus(prof);
-	if (!kind) return;
+	const day = loginBonus(prof);
+	if (day === null) return;
 	saveProf();
+	const r = LOGIN_REWARDS[day];
+	const guide = leaderOf(mainCls());
 	const ov = app.querySelector("#overlay") as HTMLElement;
-	ov.innerHTML = `<div class="op-detail login-bonus">
-		<div class="lb-box">
-			<b>ログインボーナス</b>
-			<i class="tk-ic big"></i>
-			<p>${esc(ticketName(kind))}を1枚もらった</p>
-			<small>ショップで無料で1パック引けます。明日はちがうパックのチケット</small>
+	ov.innerHTML = `<div class="login-bonus">
+		<button class="mini lb-skip">スキップ ▶▶</button>
+		<div class="lb-panel">
+			<div class="lb-head"><b>ログインボーナス</b><small>毎日もらえる パック無料チケット</small></div>
+			<div class="lb-days">${LOGIN_REWARDS.map(
+				(
+					x,
+					i,
+				) => `<div class="lb-day${i < day ? " past" : ""}${i === day ? " now" : ""}${i === LOGIN_REWARDS.length - 1 ? " last" : ""}" style="--k:${i}">
+					<span class="lb-dn">${i + 1}日目</span>
+					${ticketHtml(x.kind, x.n)}
+					<span class="lb-n">${x.n}枚</span>
+					${i < day ? `<span class="lb-stamp">済</span>` : ""}
+				</div>`,
+			).join("")}</div>
 		</div>
-		<p class="dd-close">タッチで閉じる</p>
+		<div class="lb-talk">
+			<img class="lb-guide" src="${leaderUrl(guide.cls)}" alt="">
+			<div class="lb-msg"><b class="lb-name">${esc(guide.name)}</b><p>毎日ログインすると、パックの無料チケットがもらえます！</p></div>
+		</div>
+		<p class="lb-close">タッチで閉じる</p>
 	</div>`;
-	se.coin();
-	(ov.firstElementChild as HTMLElement).onclick = () => {
+	const root = ov.firstElementChild as HTMLElement;
+	const now = root.querySelector(".lb-day.now") as HTMLElement;
+	const msg = root.querySelector(".lb-msg p") as HTMLElement;
+	let stamped = false;
+	let timer = 0;
+	const stamp = () => {
+		if (stamped) return;
+		stamped = true;
+		clearTimeout(timer);
+		const st = document.createElement("span");
+		st.className = "lb-stamp get";
+		st.textContent = "GET";
+		now.appendChild(st);
+		st.animate(
+			[
+				{ transform: "rotate(-14deg) scale(3)", opacity: 0 },
+				{ transform: "rotate(-14deg) scale(.9)", opacity: 1, offset: 0.7 },
+				{ transform: "rotate(-14deg) scale(1)", opacity: 1 },
+			],
+			{ duration: 320, easing: "ease-in", fill: "both" },
+		);
+		se.slam();
+		setTimeout(() => {
+			fx.shake(now, 6, 260);
+			const c = fx.center(now);
+			fx.ring(c, "#ffcf4c", 120, 500);
+			fx.burst(c, {
+				n: 28,
+				chars: ["★", "✦"],
+				colors: ["#ffd76a", "#fff", "#9fe8ff"],
+				speed: [100, 280],
+				gravity: 160,
+				dur: 1100,
+				size: [6, 12],
+			});
+			se.coin();
+			// もらったチケットを大きく見せる
+			const big = document.createElement("div");
+			big.className = "lb-get";
+			big.innerHTML = `${ticketHtml(r.kind, r.n, true)}<p>${esc(ticketName(r.kind))}<br><b>${r.n}枚</b> GET！</p>`;
+			root.appendChild(big);
+			big.animate(
+				[
+					{
+						transform: "translate(-50%,-50%) scale(.3) rotate(-20deg)",
+						opacity: 0,
+					},
+					{
+						transform: "translate(-50%,-50%) scale(1.1) rotate(4deg)",
+						opacity: 1,
+						offset: 0.7,
+					},
+					{ transform: "translate(-50%,-50%) scale(1) rotate(0)", opacity: 1 },
+				],
+				{ duration: 480, easing: "cubic-bezier(.2,.9,.3,1.3)", fill: "both" },
+			);
+			msg.textContent = `今日は「${ticketName(r.kind)}」を${r.n}枚プレゼント！ ショップで1パック引いてみてくださいね。`;
+			root.classList.add("done");
+		}, 260);
+	};
+	timer = window.setTimeout(stamp, fx.ms(1100));
+	const close = () => {
 		ov.innerHTML = "";
 		showHome();
+	};
+	(root.querySelector(".lb-skip") as HTMLElement).onclick = (e) => {
+		e.stopPropagation();
+		close();
+	};
+	root.onclick = () => {
+		// 演出のとちゅうならスタンプまで進め、押したあとなら閉じる
+		if (!stamped) stamp();
+		else if (root.classList.contains("done")) close();
 	};
 };
 

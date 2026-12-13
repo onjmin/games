@@ -78,8 +78,6 @@ const rankTickets = (tier: number): Tickets => ({
 	inmu: 1,
 	cookie: 1,
 });
-/** はじめに配るチケット（拡張パックを1枚ずつ） */
-const GIFT: Tickets = { base: 0, inmu: 1, cookie: 1 };
 
 export const packCards = (kind: PackKind): CardDef[] =>
 	collectible().filter((d) => (d.set ?? "base") === kind);
@@ -221,12 +219,14 @@ export interface Profile {
 	gold: number;
 	/** 錬金石（カードを分解するとたまり、カードの生成につかう） */
 	stones: number;
-	/** パックごとの無料チケット（ランクが上がるともらえる。はじめに拡張パックのぶんを1枚ずつ配る） */
+	/** パックごとの無料チケット（ログインボーナスで1日1枚・ランクが上がったとき・ストーリーの報酬でもらえる） */
 	tickets: Tickets;
 	/** 引換券（好きなカード1枚と交換できる。プラチナ・ダイヤモンド・レジェンドに上がったときと、レジェンドで10勝ごとにもらえる） */
 	vouchers: number;
 	/** クリアしたストーリーの章（story.ts の chapterKey） */
 	story: string[];
+	/** ログインボーナスをもらった日数 */
+	loginDays: number;
 	/** 持っている枚数 */
 	coll: Record<string, number>;
 	/** リーダーごとのデッキ */
@@ -251,7 +251,7 @@ export interface Profile {
 }
 
 const KEY = "hoshifuda:profile";
-/** はじめの持ちものの版。魔剣士・商人・盗賊を足したときに2、戦士と占い師のカードを足したときに3、拡張パックの無料チケットを配ったときに4にした */
+/** はじめの持ちものの版。魔剣士・商人・盗賊を足したときに2、戦士と占い師のカードを足したときに3、無料チケットをパック別にしたときに4にした */
 const STARTER_V = 4;
 /** 職業の整理で名前（ID）がかわったカード */
 const RENAMED: Record<string, string> = {
@@ -291,9 +291,10 @@ const fresh = (): Profile => ({
 	v: 1,
 	gold: 300,
 	stones: 0,
-	tickets: { ...GIFT },
+	tickets: noTickets(),
 	vouchers: 0,
 	story: [],
+	loginDays: 0,
 	coll: starter(),
 	decks: {},
 	rank: { tier: 0, sub: SUBS, stars: 0, streak: 0, legendWins: 0 },
@@ -324,8 +325,6 @@ const migrate = (p: Profile): void => {
 	const old = p.tickets as unknown;
 	if (typeof old === "number") p.tickets = { ...noTickets(), base: old };
 	p.tickets = { ...noTickets(), ...p.tickets };
-	if ((p.starterV ?? 1) < 4)
-		for (const k of Object.keys(GIFT) as PackKind[]) p.tickets[k] += GIFT[k];
 	if ((p.starterV ?? 1) < STARTER_V) {
 		for (const [id, n] of Object.entries(starter()))
 			if ((p.coll[id] ?? 0) < n) {
@@ -375,19 +374,30 @@ export const today = (): string => {
 	const d = new Date();
 	return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
+/** ログインボーナスの7日分（7日目のつぎは1日目にもどる）。1日1枚 */
+export const LOGIN_REWARDS: { kind: PackKind; n: number }[] = [
+	{ kind: "base", n: 1 },
+	{ kind: "inmu", n: 1 },
+	{ kind: "cookie", n: 1 },
+	{ kind: "base", n: 1 },
+	{ kind: "inmu", n: 1 },
+	{ kind: "cookie", n: 1 },
+	{ kind: "base", n: 1 },
+];
+
 /**
- * ログインボーナス：1日1回、パックの無料チケットを1枚。どのパックかは日ごとに
- * 星札→淫夢→クッキー☆の順にかわる。もらえたらそのパック、もうもらっていたら null
+ * ログインボーナス：1日1回、パックの無料チケット。ログインした日数で LOGIN_REWARDS をめぐる。
+ * もらえたら何日目（0から）か、もうもらっていたら null
  */
-export const loginBonus = (p: Profile): PackKind | null => {
+export const loginBonus = (p: Profile): number | null => {
 	const t = today();
 	if (p.freeDay === t) return null;
 	p.freeDay = t;
-	const [y, m, d] = t.split("-").map(Number);
-	const day = Math.round(Date.UTC(y, m - 1, d) / 86400000);
-	const kind = PACKS[day % PACKS.length].kind;
-	p.tickets[kind]++;
-	return kind;
+	const day = p.loginDays % LOGIN_REWARDS.length;
+	p.loginDays++;
+	const r = LOGIN_REWARDS[day];
+	p.tickets[r.kind] += r.n;
+	return day;
 };
 
 // ───────── デッキ ─────────

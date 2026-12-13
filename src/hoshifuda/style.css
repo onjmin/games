@@ -5027,49 +5027,6 @@ select {
 	color: #fff;
 }
 
-/* ログインボーナス */
-.login-bonus {
-	z-index: 30;
-}
-.lb-box {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	gap: 10px;
-	padding: 22px 28px;
-	border-radius: 16px;
-	background: linear-gradient(#2b2350, #171330);
-	border: 2px solid #ffcf4c;
-	box-shadow: 0 0 30px #ffcf4c66;
-	text-align: center;
-	animation: lbpop 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.3);
-}
-.lb-box > b {
-	font-size: 1.3rem;
-	color: #ffcf4c;
-	letter-spacing: 0.1em;
-}
-.lb-box p {
-	margin: 0;
-	font-size: 1rem;
-	opacity: 1;
-}
-.lb-box small {
-	opacity: 0.75;
-}
-.tk-ic.big {
-	width: 72px;
-	height: 46px;
-	border-radius: 8px;
-	box-shadow: 0 0 20px #9fe8ff;
-}
-@keyframes lbpop {
-	from {
-		transform: scale(0.6);
-		opacity: 0;
-	}
-}
-
 /* ストーリー：敵のキャラの顔（リーダーの枠に入れる） */
 .l-face .l-img.foe,
 .l-face.c-mg .l-img.foe {
@@ -5267,4 +5224,317 @@ select {
 }
 .sc-name {
 	width: fit-content;
+}
+
+/* ログインボーナス：7日分の枠・今日の枠にスタンプ・案内役のリーダー */
+.login-bonus {
+	position: fixed;
+	inset: 0;
+	z-index: 30;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 10px;
+	padding: 12px;
+	background: radial-gradient(circle at 50% 35%, #3b2d7acc, #0a0818ee 70%);
+	cursor: pointer;
+	animation: lbfade 0.3s ease-out;
+}
+@keyframes lbfade {
+	from {
+		opacity: 0;
+	}
+}
+.lb-skip {
+	position: absolute;
+	top: 10px;
+	right: 10px;
+}
+.lb-panel {
+	width: min(100%, 520px);
+	padding: 14px 12px 16px;
+	border-radius: 18px;
+	background:
+		repeating-linear-gradient(45deg, #ffffff08 0 10px, transparent 10px 20px),
+		linear-gradient(#5aa7e8, #2c5fb3);
+	border: 3px solid #ffe28a;
+	box-shadow:
+		0 0 0 3px #7a4a10,
+		0 10px 30px #000a,
+		inset 0 0 20px #fff4;
+	animation: lbdrop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+@keyframes lbdrop {
+	from {
+		transform: translateY(-40px) scale(0.9);
+		opacity: 0;
+	}
+}
+.lb-head {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	margin: -34px 0 10px;
+}
+.lb-head b {
+	padding: 4px 22px;
+	border-radius: 999px;
+	font-size: 1.35rem;
+	letter-spacing: 0.08em;
+	color: #fff;
+	background: linear-gradient(#ffb02e, #e0661a);
+	border: 3px solid #fff3b0;
+	-webkit-text-stroke: 1px #7a3000;
+	text-shadow: 0 2px 0 #7a3000;
+	box-shadow: 0 4px 10px #0008;
+}
+.lb-head small {
+	margin-top: 6px;
+	font-weight: bold;
+	color: #fff;
+	text-shadow: 0 1px 2px #0009;
+}
+.lb-days {
+	display: grid;
+	grid-template-columns: repeat(4, 1fr);
+	gap: 8px;
+}
+.lb-day {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 4px;
+	padding: 6px 4px 6px;
+	border-radius: 10px;
+	background: #1d1638;
+	border: 2px solid #ffffff40;
+	animation: lbslot 0.35s calc(0.25s + var(--k) * 0.06s) both
+		cubic-bezier(0.2, 0.9, 0.3, 1.3);
+}
+@keyframes lbslot {
+	from {
+		transform: scale(0.6);
+		opacity: 0;
+	}
+}
+.lb-day.last {
+	grid-column: span 2;
+}
+.lb-dn {
+	font-size: 0.72rem;
+	font-weight: bold;
+	color: #ffe28a;
+}
+.lb-n {
+	font-size: 0.8rem;
+	font-weight: bold;
+}
+.lb-day.past {
+	filter: brightness(0.6);
+}
+.lb-day.now {
+	border-color: #ffe28a;
+	box-shadow:
+		0 0 0 2px #ffb02e,
+		0 0 18px #ffe28a;
+	animation:
+		lbslot 0.35s calc(0.25s + var(--k) * 0.06s) both
+		cubic-bezier(0.2, 0.9, 0.3, 1.3),
+		lbnow 0.9s 0.8s ease-in-out infinite alternate;
+}
+@keyframes lbnow {
+	to {
+		box-shadow:
+			0 0 0 2px #ffb02e,
+			0 0 30px #fff3b0;
+	}
+}
+.lb-stamp {
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	margin: -22px 0 0 -22px;
+	width: 44px;
+	height: 44px;
+	display: grid;
+	place-items: center;
+	border-radius: 50%;
+	border: 3px solid #e2372f;
+	color: #e2372f;
+	font-weight: 900;
+	font-size: 1rem;
+	background: #fff8;
+	transform: rotate(-14deg);
+	pointer-events: none;
+}
+.lb-stamp.get {
+	width: 58px;
+	height: 58px;
+	margin: -29px 0 0 -29px;
+	font-size: 1.05rem;
+	background: #fffc;
+}
+
+/* チケットの絵（両はしに切れこみのある券） */
+.lb-tk {
+	--a: #ffd76a;
+	--b: #c9851e;
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	width: 62px;
+	height: 38px;
+	border-radius: 5px;
+	background:
+		radial-gradient(circle at 0 50%, transparent 5px, #0000 5.5px),
+		linear-gradient(135deg, var(--a), var(--b));
+	-webkit-mask:
+		radial-gradient(circle 5px at 0 50%, #0000 98%, #000) left / 51% 100%
+		no-repeat,
+		radial-gradient(circle 5px at 100% 50%, #0000 98%, #000) right / 51% 100%
+		no-repeat;
+	mask:
+		radial-gradient(circle 5px at 0 50%, #0000 98%, #000) left / 51% 100%
+		no-repeat,
+		radial-gradient(circle 5px at 100% 50%, #0000 98%, #000) right / 51% 100%
+		no-repeat;
+	color: #fff;
+	line-height: 1;
+	text-shadow: 0 1px 2px #0008;
+	box-shadow: inset 0 0 0 2px #fff6;
+}
+.lb-tk::before {
+	content: "";
+	position: absolute;
+	inset: 3px 7px;
+	border: 1px dashed #fff9;
+	border-radius: 3px;
+}
+.lb-tk i {
+	font-style: normal;
+	font-size: 0.5rem;
+	letter-spacing: 0.12em;
+	opacity: 0.9;
+}
+.lb-tk b {
+	font-size: 0.72rem;
+	white-space: nowrap;
+}
+.lb-tk em {
+	position: absolute;
+	right: 6px;
+	bottom: 2px;
+	font-style: normal;
+	font-size: 0.5rem;
+}
+.lb-tk.pk-base {
+	--a: #ffd76a;
+	--b: #2a3f9a;
+}
+.lb-tk.pk-inmu {
+	--a: #ff6a8a;
+	--b: #4a1660;
+}
+.lb-tk.pk-cookie {
+	--a: #ffb3e0;
+	--b: #6ac8ff;
+}
+.lb-tk.big {
+	width: 180px;
+	height: 108px;
+	border-radius: 12px;
+}
+.lb-tk.big i {
+	font-size: 0.9rem;
+}
+.lb-tk.big b {
+	font-size: 1.5rem;
+}
+.lb-tk.big em {
+	font-size: 0.9rem;
+	right: 14px;
+	bottom: 8px;
+}
+.lb-get {
+	position: fixed;
+	left: 50%;
+	top: 42%;
+	z-index: 31;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 8px;
+	padding: 18px 30px 16px;
+	border-radius: 16px;
+	background:
+		repeating-conic-gradient(#ffe28a22 0 10deg, #0000 10deg 20deg),
+		radial-gradient(#3b2d7a, #120f26);
+	border: 3px solid #ffe28a;
+	box-shadow:
+		0 0 0 3px #7a4a10,
+		0 0 40px #ffe28a99;
+	pointer-events: none;
+}
+.lb-get p {
+	margin: 0;
+	text-align: center;
+	font-weight: bold;
+	text-shadow: 0 2px 4px #000;
+}
+.lb-get p b {
+	font-size: 1.4rem;
+	color: #ffe28a;
+}
+
+/* 案内役 */
+.lb-talk {
+	position: relative;
+	width: min(100%, 520px);
+	display: flex;
+	align-items: flex-end;
+	gap: 6px;
+	animation: lbfade 0.4s 0.4s both;
+}
+.lb-guide {
+	width: 92px;
+	height: 110px;
+	object-fit: contain;
+	object-position: bottom;
+	filter: drop-shadow(0 4px 6px #000a);
+}
+.lb-msg {
+	position: relative;
+	flex: 1;
+	padding: 16px 14px 12px;
+	border-radius: 12px;
+	background: #120f26f0;
+	border: 2px solid #ffe28a;
+}
+.lb-name {
+	position: absolute;
+	top: -12px;
+	left: 12px;
+	padding: 1px 10px;
+	border-radius: 6px;
+	background: #ffe28a;
+	color: #3a2300;
+	font-size: 0.8rem;
+}
+.lb-msg p {
+	margin: 0;
+	font-size: 0.9rem;
+	line-height: 1.5;
+}
+.lb-close {
+	margin: 0;
+	font-size: 0.8rem;
+	opacity: 0;
+	transition: opacity 0.3s;
+}
+.login-bonus.done .lb-close {
+	opacity: 0.8;
 }

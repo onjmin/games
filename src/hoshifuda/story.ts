@@ -245,9 +245,9 @@ export const STORIES: Story[] = [
 				chapters: [
 					{
 						foe: "ck_sik",
-						cls: "pr",
+						cls: "mk",
 						level: 0,
-						deck: ["ck_sik", "ck_rest", "ck_ri"],
+						deck: ["ck_sik", "ck_ri", "ck_diyusi"],
 						before: [
 							["", "幻想郷のはずれにある神社。今日は休憩の日らしい。"],
 							["ck_sik", "RIM～客かぁ？"],
@@ -259,7 +259,7 @@ export const STORIES: Story[] = [
 						foe: "ck_ru",
 						cls: "pr",
 						level: 1,
-						deck: ["ck_ru", "ck_rest", "ck_sik", "ck_ri"],
+						deck: ["ck_ru", "ck_rest", "ck_ri"],
 						before: [
 							["ck_ru", "休憩中よ。クォラ！"],
 							["ck_ru", "はいはい、九番茶でいいわね？ 飲んだら勝負よ"],
@@ -309,7 +309,7 @@ export const STORIES: Story[] = [
 						foe: "ck_bnkrg",
 						cls: "th",
 						level: 0,
-						deck: ["ck_bnkrg", "ck_ri", "ck_sik"],
+						deck: ["ck_bnkrg", "ck_ri"],
 						before: [
 							["", "クリスマスの夜。ヴォイスドラマの収録がはじまる。"],
 							["ck_bnkrg", "BNKRG、行きます！"],
@@ -332,7 +332,7 @@ export const STORIES: Story[] = [
 						foe: "ck_snnn",
 						cls: "sw",
 						level: 1,
-						deck: ["ck_snnn", "ck_ri", "ck_sik"],
+						deck: ["ck_snnn", "ck_ri"],
 						before: [
 							["ck_snnn", "ほっときなさいよ"],
 							[
@@ -370,7 +370,7 @@ export const STORIES: Story[] = [
 						foe: "ck_icg",
 						cls: "mg",
 						level: 0,
-						deck: ["ck_icg", "ck_udk", "ck_sik"],
+						deck: ["ck_icg", "ck_udk"],
 						before: [
 							["ck_icg", "きゃぴっ☆"],
 							["ck_icg", "てっぺんを目指すなら、まずは私を倒してからね"],
@@ -403,7 +403,7 @@ export const STORIES: Story[] = [
 						foe: "ck_rrm",
 						cls: "as",
 						level: 2,
-						deck: ["ck_rrm", "ck_diyusi", "ck_ri", "ck_sik"],
+						deck: ["ck_rrm", "ck_diyusi", "ck_ri"],
 						before: [
 							["ck_rrm", "その通りでございます。Exactly！"],
 							["ck_rrm", "業界のてっぺんにいるのは、あの方です"],
@@ -414,7 +414,7 @@ export const STORIES: Story[] = [
 						foe: "ck_knn",
 						cls: "bt",
 						level: 2,
-						deck: ["ck_knn", "ck_mz", "ck_ri", "ck_sik", "ck_diyusi"],
+						deck: ["ck_knn", "ck_mz", "ck_ri", "ck_diyusi"],
 						before: [
 							["ck_knn", "はいはーい"],
 							["ck_knn", "ここまで来たんだ。いきまーす！"],
