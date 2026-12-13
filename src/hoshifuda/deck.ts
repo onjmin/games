@@ -113,6 +113,7 @@ export const renderDeck = (
 		const own = owned(prof, d.id);
 		return `<div class="dk-cell${own ? "" : " lack"}" data-id="${d.id}">
 			${cardHtml(d)}
+			${own ? `<span class="cell-own">x${own}</span>` : ""}
 			${own ? `<button class="cell-add" aria-label="入れる">＋</button>` : ""}
 			<span class="cell-tag"></span>
 			${fresh.has(d.id) ? `<span class="oc-new">NEW</span>` : ""}

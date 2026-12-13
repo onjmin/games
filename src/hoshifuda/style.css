@@ -4587,3 +4587,21 @@ select {
 	--fr: #ffc43c;
 	box-shadow: 0 0 6px #ffd76a;
 }
+
+/* 持っている枚数（デッキ画面のカードの左端） */
+.cell-own {
+	position: absolute;
+	top: 30px;
+	left: -6px;
+	z-index: 4;
+	padding: 1px 4px;
+	border-radius: 6px;
+	border: 1px solid #ffffffaa;
+	background: #000d;
+	color: #fff;
+	font-size: 0.7rem;
+	font-weight: bold;
+	line-height: 1.2;
+	box-shadow: 0 2px 0 #0008;
+	pointer-events: none;
+}
