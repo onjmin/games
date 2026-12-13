@@ -4425,34 +4425,18 @@ select {
 	pointer-events: none;
 }
 
-/* ───────── カードパック（ホイルの袋。ショップと開封） ───────── */
+/* ───────── カードパック（上下を圧着したホイルの袋。ショップと開封） ───────── */
 .pack {
 	--pw: 160px;
-	--ph: calc(var(--pw) * 1.45);
-	--c1: #3a66e0;
-	--c2: #16287a;
-	--c3: #080f30;
+	--ph: calc(var(--pw) * 1.62);
+	--cr: calc(var(--ph) * 0.075);
 	--ac: #ffd76a;
+	--edge: #c99a2e;
 	position: relative;
 	width: var(--pw);
 	height: var(--ph);
 	transform-style: preserve-3d;
-	filter: drop-shadow(0 16px 18px #000b);
-}
-.pack.pk-inmu {
-	--c1: #3f9a48;
-	--c2: #17451f;
-	--c3: #06170a;
-	--ac: #b8ff7a;
-}
-.pack.pk-cookie {
-	--c1: #f08a3c;
-	--c2: #8a2e10;
-	--c3: #2a0b04;
-	--ac: #ffe08a;
-}
-.shop-book .pack {
-	--pw: min(48vw, 30vh, 205px);
+	filter: drop-shadow(0 18px 18px #000c);
 }
 .pack.idle {
 	animation: packidle 6s ease-in-out infinite;
@@ -4460,90 +4444,42 @@ select {
 @keyframes packidle {
 	0%,
 	100% {
-		transform: rotateY(-18deg) rotateX(6deg);
+		transform: rotateY(-16deg) rotateX(5deg);
 	}
 	50% {
 		transform: rotateY(12deg) rotateX(2deg) translateY(-10px);
 	}
 }
-.pk-body,
-.pk-top {
-	position: absolute;
-	left: 0;
-	right: 0;
-	background:
-		linear-gradient(
-			90deg,
-			#0007,
-			#fff3 9%,
-			transparent 24%,
-			transparent 76%,
-			#fff2 91%,
-			#0008
-		),
-		linear-gradient(165deg, var(--c1), var(--c2) 55%, var(--c3));
+.shop-book .pack {
+	--pw: min(42vw, 26vh, 190px);
 }
-.pk-body {
-	top: 12%;
-	bottom: 0;
+/* 本体（ふくらんだ袋） */
+.pk-face {
+	position: absolute;
+	inset: var(--cr) 0;
 	overflow: hidden;
+	border-radius: 3px;
+	background: #111;
 }
-/* うしろでまわる光 */
-.pk-rays {
+.pk-bg {
 	position: absolute;
-	left: 50%;
-	top: 55%;
-	width: 240%;
-	aspect-ratio: 1;
-	translate: -50% -50%;
-	background: repeating-conic-gradient(
-		color-mix(in srgb, var(--ac) 45%, transparent) 0 7deg,
-		transparent 7deg 18deg
-	);
-	-webkit-mask-image: radial-gradient(circle, #000 5%, transparent 45%);
-	mask-image: radial-gradient(circle, #000 5%, transparent 45%);
-	animation: spin 24s linear infinite;
+	inset: 0;
 }
 .pk-hero {
 	position: absolute;
 	left: 50%;
-	bottom: 9%;
-	height: 60%;
-	max-width: 120%;
+	bottom: 13%;
+	height: 58%;
+	max-width: 125%;
 	translate: -50% 0;
 	object-fit: contain;
-	filter: drop-shadow(0 0 6px var(--ac)) drop-shadow(0 4px 6px #000a);
+	filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 10px var(--ac))
+		drop-shadow(0 6px 8px #000b);
 }
-.pk-head {
+/* ロゴ */
+.pk-logo {
 	position: absolute;
 	top: 3%;
-	left: 6%;
-	right: 6%;
-	display: flex;
-	justify-content: space-between;
-	align-items: center;
-	font-size: calc(var(--pw) * 0.065);
-	line-height: 1;
-}
-.pk-logo {
-	font-weight: bold;
-	letter-spacing: 0.08em;
-	color: var(--ac);
-	text-shadow:
-		0 1px 0 #000,
-		0 0 6px #0008;
-}
-.pk-code {
-	padding: 1px 4px;
-	border-radius: 3px;
-	background: #000a;
-	color: #fff;
-	font-size: 0.85em;
-	border: 1px solid var(--ac);
-}
-.pk-title {
-	position: absolute;
-	top: 11%;
 	left: 0;
 	right: 0;
 	z-index: 1;
@@ -4551,77 +4487,134 @@ select {
 	flex-direction: column;
 	align-items: center;
 	line-height: 1;
+	text-align: center;
 }
-.pk-title small {
-	padding: 2px 10px;
-	font-size: calc(var(--pw) * 0.06);
-	color: #1a1208;
-	background: linear-gradient(
-		90deg,
-		transparent,
-		var(--ac) 18% 82%,
-		transparent
-	);
+.pk-logo small {
+	font-size: calc(var(--pw) * 0.058);
 	font-weight: bold;
-	letter-spacing: 0.1em;
+	letter-spacing: 0.2em;
+	color: #fff;
+	text-shadow:
+		0 1px 0 #000,
+		0 0 4px #000;
 }
-.pk-title b {
-	margin-top: 3px;
-	font-size: calc(var(--pw) * 0.25);
-	letter-spacing: 0.06em;
-	background: linear-gradient(#fffbe8, var(--ac) 45%, #b07018 55%, #fff2b0);
+.pk-logo b {
+	margin-top: 1px;
+	font-size: calc(var(--pw) * 0.3);
+	font-weight: 900;
+	letter-spacing: 0.04em;
+	white-space: nowrap;
+	background: linear-gradient(
+		#fffef0 0 20%,
+		var(--ac) 46%,
+		var(--edge) 54%,
+		#fff6c0 80%
+	);
 	-webkit-background-clip: text;
 	background-clip: text;
 	color: transparent;
-	-webkit-text-stroke: calc(var(--pw) * 0.006) #2a1604;
-	filter: drop-shadow(0 2px 0 #000) drop-shadow(0 0 6px #0009);
+	-webkit-text-stroke: calc(var(--pw) * 0.008) #1a0d02;
+	filter: drop-shadow(0 calc(var(--pw) * 0.012) 0 #1a0d02)
+		drop-shadow(0 0 calc(var(--pw) * 0.02) #fff8) drop-shadow(0 3px 6px #000c);
 }
-.pk-cookie .pk-title b {
-	font-size: calc(var(--pw) * 0.17);
-	letter-spacing: 0;
-}
-.pk-title i {
+.pk-logo i {
 	margin-top: 2px;
+	padding: 1px 8px;
 	font-style: normal;
-	font-size: calc(var(--pw) * 0.045);
-	letter-spacing: 0.25em;
-	color: #fffc;
-	text-shadow: 0 1px 0 #000;
+	font-weight: bold;
+	font-size: calc(var(--pw) * 0.05);
+	letter-spacing: 0.3em;
+	color: #111;
+	background: linear-gradient(
+		90deg,
+		transparent,
+		var(--ac) 15% 85%,
+		transparent
+	);
 }
-.pk-foot {
+/* 枚数のバッジ（ギザギザの丸） */
+.pk-burst {
+	position: absolute;
+	right: 4%;
+	top: 37%;
+	z-index: 1;
+	width: calc(var(--pw) * 0.24);
+	aspect-ratio: 1;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	font-size: calc(var(--pw) * 0.045);
+	font-weight: bold;
+	line-height: 1;
+	color: #fff;
+	background: radial-gradient(circle, #ff5a3c 55%, #b81d0c);
+	clip-path: polygon(
+		50% 0,
+		61% 12%,
+		78% 7%,
+		80% 24%,
+		96% 30%,
+		88% 46%,
+		100% 60%,
+		85% 70%,
+		88% 88%,
+		70% 88%,
+		60% 100%,
+		47% 89%,
+		31% 98%,
+		26% 82%,
+		8% 82%,
+		13% 65%,
+		0 52%,
+		12% 40%,
+		5% 22%,
+		22% 18%,
+		28% 2%,
+		42% 10%
+	);
+	transform: rotate(12deg);
+	text-shadow: 0 1px 0 #6a0d02;
+}
+.pk-burst b {
+	font-size: calc(var(--pw) * 0.1);
+}
+/* 下の帯（セット番号） */
+.pk-set {
 	position: absolute;
 	left: 0;
 	right: 0;
-	bottom: 4%;
+	bottom: 2%;
 	z-index: 1;
 	display: flex;
 	justify-content: space-between;
 	padding: 3px 7%;
-	font-size: calc(var(--pw) * 0.058);
+	font-size: calc(var(--pw) * 0.055);
+	font-weight: bold;
 	color: #fff;
-	background: linear-gradient(90deg, #000c, #0006 50%, #000c);
-	border-block: 1px solid color-mix(in srgb, var(--ac) 60%, transparent);
+	background: linear-gradient(90deg, #000d, #0007 50%, #000d);
+	border-block: 1px solid var(--ac);
 }
-.pk-lr {
-	color: #ffd23c;
-	text-shadow: 0 0 4px #ffb43c;
+.pk-set span:first-child {
+	color: var(--ac);
+	letter-spacing: 0.08em;
 }
-/* ホロの光（にじ色が流れる） */
+/* ホロの光 */
 .pk-holo {
 	position: absolute;
 	inset: 0;
 	z-index: 2;
 	pointer-events: none;
 	background:
-		linear-gradient(115deg, transparent 30%, #ffffff66 45%, transparent 52%) 0 0
-		/ 250% 100%,
+		linear-gradient(115deg, transparent 32%, #ffffff70 45%, transparent 55%) 0 0
+		/ 260% 100%,
 		linear-gradient(
 			125deg,
-			#ff3ca022,
-			#3cf0ff22,
-			#fff03c22,
-			#ff3ca022,
-			#3cf0ff22
+			#ff3ca028,
+			#3cf0ff28,
+			#fff03c28,
+			#ff3ca028,
+			#3cf0ff28
 		)
 		0 0 / 300% 300%;
 	mix-blend-mode: screen;
@@ -4630,84 +4623,93 @@ select {
 @keyframes holo {
 	from {
 		background-position:
-			160% 0,
+			170% 0,
 			0 0;
 	}
 	to {
 		background-position:
-			-90% 0,
+			-100% 0,
 			100% 100%;
 	}
 }
-/* やぶる帯（上のギザギザとミシン目） */
-.pk-top {
-	top: 0;
-	height: 12%;
-	z-index: 1;
-	border-bottom: 2px dashed #ffffffaa;
-}
-.pk-top::before {
-	content: "";
+/* 袋のふくらみ（左右がまるく暗く、中ほどが光る） */
+.pk-pillow {
 	position: absolute;
-	inset: 0 0 18% 0;
-	background: repeating-linear-gradient(
-		90deg,
-		#ffffff26 0 2px,
-		#0000002a 2px 4px
-	);
-}
-.pk-cut {
-	position: absolute;
-	left: 6%;
-	bottom: 4%;
-	font-size: calc(var(--pw) * 0.05);
-	color: #fffd;
-	text-shadow: 0 1px 0 #000;
-}
-.pk-zz {
-	--s: calc(var(--pw) * 0.05);
-	position: absolute;
-	left: 0;
-	right: 0;
-	height: calc(var(--s) * 0.6);
-	background: inherit;
-}
-.pk-zz.t {
-	top: calc(var(--s) * -0.6 + 1px);
-	background: var(--c1);
-	-webkit-mask:
-		conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg)
-		50% / var(--s) 100%;
-	mask:
-		conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg)
-		50% / var(--s) 100%;
-}
-.pk-body::after {
-	content: "";
-	position: absolute;
-	left: 0;
-	right: 0;
-	bottom: 0;
-	height: 4%;
+	inset: 0;
 	z-index: 3;
+	pointer-events: none;
 	background:
-		repeating-linear-gradient(90deg, #ffffff26 0 2px, #0000002a 2px 4px),
-		var(--c3);
+		linear-gradient(
+			90deg,
+			#000a,
+			#0000 7%,
+			#fff3 13%,
+			#0000 22%,
+			#0000 80%,
+			#fff2 88%,
+			#0000 93%,
+			#000b
+		),
+		linear-gradient(#0006, #0000 6%, #0000 94%, #0007);
+}
+/* 上下の圧着（縦のすじとギザギザ） */
+.pk-crimp {
+	position: absolute;
+	left: 0;
+	right: 0;
+	height: calc(var(--cr) + 2px);
+	background:
+		repeating-linear-gradient(90deg, #ffffff40 0 1.5px, #0000003a 1.5px 3.5px),
+		linear-gradient(#fff6, transparent 40%, #0004),
+		linear-gradient(
+			90deg,
+			var(--edge),
+			#fff4c8 30%,
+			var(--edge) 60%,
+			#fff4c8 85%,
+			var(--edge)
+		);
+	--zz: calc(var(--pw) * 0.045);
+}
+.pk-crimp.t {
+	top: 0;
+	z-index: 4;
 	-webkit-mask:
 		conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) 50%
-		/ calc(var(--pw) * 0.05) 100%;
+		0 / var(--zz) 51% repeat-x,
+		linear-gradient(#000, #000) 0 100% / 100% 50% no-repeat;
 	mask:
 		conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) 50%
-		/ calc(var(--pw) * 0.05) 100%;
+		0 / var(--zz) 51% repeat-x,
+		linear-gradient(#000, #000) 0 100% / 100% 50% no-repeat;
+}
+.pk-crimp.t span {
+	position: absolute;
+	right: 5%;
+	bottom: 8%;
+	font-size: calc(var(--pw) * 0.045);
+	font-weight: bold;
+	color: #3a2604;
+}
+.pk-crimp.b {
+	bottom: 0;
+	-webkit-mask:
+		conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg)
+		50% 100% / var(--zz) 51% repeat-x,
+		linear-gradient(#000, #000) 0 0 / 100% 50% no-repeat;
+	mask:
+		conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg)
+		50% 100% / var(--zz) 51% repeat-x,
+		linear-gradient(#000, #000) 0 0 / 100% 50% no-repeat;
 }
 /* やぶったところからあふれる光 */
 .pk-light {
 	position: absolute;
 	left: -10%;
 	right: -10%;
-	top: 4%;
+	top: 2%;
 	height: 40%;
-	z-index: 4;
+	z-index: 5;
 	pointer-events: none;
 	opacity: 0;
 	background: radial-gradient(
@@ -4727,4 +4729,132 @@ select {
 		transform: scaleY(1.4);
 		transform-origin: top;
 	}
+}
+
+/* 星札（基本）：紺の夜空・金の星座・金のロゴ */
+.pk-base {
+	--ac: #ffd76a;
+	--edge: #b8862a;
+}
+.pk-base .pk-bg {
+	background:
+		radial-gradient(circle at 20% 30%, #fff 0 1px, transparent 2px),
+		radial-gradient(circle at 75% 22%, #fff 0 1.5px, transparent 2.5px),
+		radial-gradient(circle at 62% 60%, #ffe9a0 0 1px, transparent 2px),
+		radial-gradient(circle at 12% 70%, #fff 0 1px, transparent 2px),
+		radial-gradient(circle at 88% 78%, #ffe9a0 0 1.5px, transparent 2.5px),
+		radial-gradient(circle at 40% 48%, #fff 0 1px, transparent 2px),
+		repeating-conic-gradient(
+			from 0deg at 50% 62%,
+			#ffd76a30 0 6deg,
+			transparent 6deg 15deg
+		),
+		radial-gradient(ellipse at 50% 62%, #3d5bd8, #131c5e 55%, #060a24);
+}
+/* 淫夢：真夏の夜。紫の夜空・大きな満月・赤いロゴ */
+.pk-inmu {
+	--ac: #ff3b4f;
+	--edge: #6b0f1c;
+}
+.pk-inmu .pk-bg {
+	background:
+		radial-gradient(
+			circle at 22% 50%,
+			#fff7d0 0 12%,
+			#ffd86a 14%,
+			#ffb84a40 20%,
+			transparent 30%
+		),
+		repeating-linear-gradient(-30deg, transparent 0 14px, #ff2fa818 14px 16px),
+		linear-gradient(#0b0420, #3a0f4f 55%, #7a1a3a);
+}
+.pk-inmu .pk-logo b {
+	font-size: calc(var(--pw) * 0.34);
+	background: linear-gradient(#fff 0 18%, #ff5c6c 40%, #b3001b 62%, #ff8a8a);
+	-webkit-background-clip: text;
+	background-clip: text;
+	-webkit-text-stroke: calc(var(--pw) * 0.01) #fff;
+	filter: drop-shadow(0 calc(var(--pw) * 0.014) 0 #2a0008)
+		drop-shadow(0 0 10px #ff2f5a) drop-shadow(0 3px 6px #000c);
+	font-style: italic;
+}
+.pk-inmu .pk-logo i {
+	color: #fff;
+	background: linear-gradient(90deg, transparent, #b3001b 15% 85%, transparent);
+}
+.pk-inmu .pk-crimp {
+	background:
+		repeating-linear-gradient(90deg, #ffffff30 0 1.5px, #0000004a 1.5px 3.5px),
+		linear-gradient(#fff4, transparent 40%, #0006),
+		linear-gradient(
+			90deg,
+			#4a0a14,
+			#c0283c 30%,
+			#4a0a14 60%,
+			#c0283c 85%,
+			#4a0a14
+		);
+}
+.pk-inmu .pk-crimp.t span {
+	color: #ffd0d6;
+}
+/* クッキー☆：ポップ。ピンクと黄色の水玉・星・パステルのロゴ */
+.pk-cookie {
+	--ac: #ff6fb5;
+	--edge: #c0397a;
+}
+.pk-cookie .pk-bg {
+	background:
+		radial-gradient(circle, #ffffff55 0 22%, transparent 24%) 0 0 / 22px 22px,
+		radial-gradient(circle, #ffe14a66 0 18%, transparent 20%) 11px 11px / 22px
+		22px,
+		conic-gradient(
+			from 0deg at 50% 60%,
+			#ff8ac4,
+			#ffd36e,
+			#8ee0ff,
+			#c79bff,
+			#ff8ac4
+		);
+}
+.pk-cookie .pk-logo b {
+	font-size: calc(var(--pw) * 0.2);
+	letter-spacing: 0;
+	background: linear-gradient(#fff 0 25%, #ffe75a 45%, #ff9a2e 75%);
+	-webkit-background-clip: text;
+	background-clip: text;
+	-webkit-text-stroke: calc(var(--pw) * 0.009) #c0186a;
+	filter: drop-shadow(0 0 0 #fff)
+		drop-shadow(calc(var(--pw) * 0.012) calc(var(--pw) * 0.012) 0 #fff)
+		drop-shadow(0 2px 4px #0007);
+}
+.pk-cookie .pk-logo small {
+	color: #fff;
+	text-shadow:
+		0 1px 0 #c0186a,
+		0 0 3px #c0186a;
+}
+.pk-cookie .pk-logo i {
+	color: #fff;
+	background: linear-gradient(90deg, transparent, #ff4fa3 15% 85%, transparent);
+}
+.pk-cookie .pk-hero {
+	filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 3px #fff)
+		drop-shadow(0 6px 8px #0007);
+}
+.pk-cookie .pk-crimp {
+	background:
+		repeating-linear-gradient(90deg, #ffffff50 0 1.5px, #0000002a 1.5px 3.5px),
+		linear-gradient(#fff8, transparent 40%, #0003),
+		linear-gradient(
+			90deg,
+			#ff8ac4,
+			#fff0a0 30%,
+			#8ee0ff 60%,
+			#ffd36e 85%,
+			#ff8ac4
+		);
+}
+.pk-cookie .pk-crimp.t span {
+	color: #a0105a;
 }

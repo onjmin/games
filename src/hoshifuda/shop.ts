@@ -44,48 +44,55 @@ const best = (pack: Pull[]): Rarity =>
 		"N",
 	);
 
-/** パックの表紙の文字（パックごと） */
+/** パックの表紙（パックごとに色・柄・ロゴ・顔になるキャラがちがう） */
 const COVER: Record<
 	PackKind,
-	{ title: string; kicker: string; code: string; sub: string }
+	{ logo: string; kicker: string; code: string; tag: string; hero?: string }
 > = {
 	base: {
-		title: "星札",
-		kicker: "基本パック",
-		code: "BASE",
-		sub: "STAR CARDS",
+		logo: "星札",
+		kicker: "STAR CARDS",
+		code: "BASE SET",
+		tag: "基本パック",
 	},
 	inmu: {
-		title: "淫夢",
-		kicker: "拡張パック 第1弾",
+		logo: "淫夢",
+		kicker: "MIDSUMMER NIGHT",
 		code: "EX-01",
-		sub: "INMU EXPANSION",
+		tag: "拡張パック 第1弾",
+		hero: "im_yajuu",
 	},
 	cookie: {
-		title: "クッキー☆",
-		kicker: "拡張パック 第2弾",
+		logo: "クッキー☆",
+		kicker: "COOKIE PARTY",
 		code: "EX-02",
-		sub: "COOKIE EXPANSION",
+		tag: "拡張パック 第2弾",
+		hero: "ck_knn",
 	},
 };
 
 /**
- * カードパック（ホイルの袋）。上のギザギザの帯（.pk-top）を開封でやぶる。
- * 表は、そのパックのレジェンドレアの絵・パック名・枚数・ホロの光
+ * カードパック（上下をギザギザに圧着したホイルの袋）。開封では上の圧着（.pk-crimp.t）をやぶる。
+ * 表はパックごとの柄（.pk-bg）・顔のキャラ・ロゴ・枚数のバッジ・ホロの光
  */
-const packHtml = (heroId: string, kind: PackKind, extra = ""): string => `
+const packHtml = (heroId: string, kind: PackKind, extra = ""): string => {
+	const c = COVER[kind];
+	return `
 	<div class="pack pk-${kind} ${extra}">
-		<div class="pk-body">
-			<div class="pk-rays"></div>
-			<img class="pk-hero" src="${bigArtUrl(card(heroId))}" alt="" draggable="false">
-			<div class="pk-head"><span class="pk-logo">星札デュエル</span><span class="pk-code">${COVER[kind].code}</span></div>
-			<div class="pk-title"><small>${COVER[kind].kicker}</small><b>${COVER[kind].title}</b><i>${COVER[kind].sub}</i></div>
-			<div class="pk-foot"><span>1パック${PACK_SIZE}枚入り</span><span class="pk-lr">★★★ LR 封入</span></div>
+		<div class="pk-face">
+			<div class="pk-bg"></div>
+			<img class="pk-hero" src="${bigArtUrl(card(c.hero ?? heroId))}" alt="" draggable="false">
+			<div class="pk-logo"><small>星札デュエル</small><b>${c.logo}</b><i>${c.kicker}</i></div>
+			<div class="pk-burst"><b>${PACK_SIZE}</b>枚入</div>
+			<div class="pk-set"><span>${c.code}</span><span>${c.tag}</span></div>
 			<div class="pk-holo"></div>
+			<div class="pk-pillow"></div>
 		</div>
-		<div class="pk-top"><i class="pk-zz t"></i><span class="pk-cut">✂ ここからあける</span></div>
+		<div class="pk-crimp b"></div>
+		<div class="pk-crimp t"><span>✂ OPEN</span></div>
 		<div class="pk-light"></div>
 	</div>`;
+};
 
 const skyHtml = (n: number): string =>
 	`<div class="sky">${Array.from({ length: n }, () => {
@@ -334,7 +341,7 @@ const openSeq = async (
 			{ easing: "linear" },
 		);
 		book.style.transform = "scale(1.1)";
-		const tear = book.querySelector(".pk-top") as HTMLElement;
+		const tear = book.querySelector(".pk-crimp.t") as HTMLElement;
 		book.style.setProperty("--lc", color);
 		book.classList.add("lit");
 		(top === "LR" ? se.legend : top === "SR" ? se.buff : se.reveal)();
