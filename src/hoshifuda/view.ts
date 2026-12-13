@@ -1,5 +1,5 @@
 // カードの見た目（対戦画面・図鑑・デッキ・カードパックでつかう）。
-// 枠の色はレアリティ（ノーマル＝鉄・レア＝銀・スーパーレア＝金と紫・レジェンドレア＝金とにじ）、
+// 枠の色と右上の星はレアリティ（コモン＝鉄・星なし／レア＝銅・★／スーパーレア＝銀・★★／レジェンドレア＝金・★★★）、
 // 名前の帯の色はリーダー（職業）の色。
 
 import { artImg } from "./art";
@@ -34,7 +34,13 @@ export const clsColor = (d: CardDef) =>
 export const clsName = (d: CardDef) =>
 	d.cls === "neutral" ? "共通" : leaderOf(d.cls).job;
 
-const RAR_LABEL = { N: "N", R: "R", SR: "SR", LR: "LR" } as const;
+const RAR_LABEL = { N: "C", R: "R", SR: "SR", LR: "LR" } as const;
+const STARS = { N: 0, R: 1, SR: 2, LR: 3 } as const;
+/** レアリティの星（コモンは出さない） */
+const starsHtml = (r: keyof typeof STARS): string =>
+	STARS[r]
+		? `<span class="c-stars" title="${RAR_LABEL[r]}">${"★".repeat(STARS[r])}</span>`
+		: "";
 
 const statsHtml = (d: CardDef): string =>
 	d.type === "unit"
@@ -54,7 +60,7 @@ export const cardHtml = (
 	return `<div class="card t-${d.type} r-${r}${d.legend ? " legend" : ""} ${extra}" style="--cc:${clsColor(d)}" ${attrs}>
 		<span class="c-art">${artImg(d.id, "c-img")}</span>
 		<span class="c-cost${cost < d.cost ? " down" : ""}">${cost}</span>
-		<span class="c-gem" title="${RAR_LABEL[r]}"></span>
+		${starsHtml(r)}
 		<span class="c-name">${esc(d.name)}</span>
 		${statsHtml(d)}
 	</div>`;
@@ -66,7 +72,7 @@ export const bigCardHtml = (d: CardDef, cost = d.cost): string => {
 	return `<div class="card big t-${d.type} r-${r}${d.legend ? " legend" : ""}" style="--cc:${clsColor(d)}">
 		<span class="bc-art">${artImg(d.id, "bc-img", !!d.legend)}</span>
 		<span class="c-cost${cost < d.cost ? " down" : ""}">${cost}</span>
-		<span class="c-gem"></span>
+		${starsHtml(r)}
 		<span class="bc-name">${esc(d.name)}</span>
 		<span class="bc-type">${clsName(d)}・${typeName(d)}${d.rarity ? `・<b class="rt rt-${r}">${RAR_LABEL[r]}</b>` : ""}</span>
 		<span class="bc-text">${esc(cardText(d) || "（効果なし）")}</span>
@@ -149,7 +155,7 @@ export const unitPeekHtml = (d: CardDef, u: Unit, enemy: boolean): string => {
 		<div class="card big t-unit r-${r}${d.legend ? " legend" : ""}" style="--cc:${clsColor(d)}">
 			<span class="bc-art">${artImg(d.id, "bc-img", !!d.legend)}</span>
 			<span class="c-cost">${d.cost}</span>
-			<span class="c-gem"></span>
+			${starsHtml(r)}
 			<span class="bc-name">${esc(d.name)}</span>
 			<span class="bc-type">${clsName(d)}・${typeName(d)}${d.rarity ? `・<b class="rt rt-${r}">${RAR_LABEL[r]}</b>` : ""}</span>
 			<span class="bc-text">${esc(text || "（効果なし）")}</span>

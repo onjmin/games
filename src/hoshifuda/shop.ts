@@ -18,6 +18,7 @@ import {
 	type Profile,
 	type Pull,
 	packCards,
+	RARITY_LABEL,
 	RARITY_NAME,
 	RARITY_ORDER,
 	RATES,
@@ -31,9 +32,9 @@ type Pay = "free" | "gold" | "ticket";
 /** レアリティごとの光の色 */
 const GLOW: Record<Rarity, string> = {
 	N: "#cfd6e6",
-	R: "#6cc4ff",
-	SR: "#c77dff",
-	LR: "#ffb43c",
+	R: "#e0904c",
+	SR: "#dce6f4",
+	LR: "#ffc43c",
 };
 
 const rarityRank = (r: Rarity) => RARITY_ORDER.indexOf(r);
@@ -165,7 +166,7 @@ const showRates = (app: HTMLElement, kind: PackKind) => {
 				.reverse()
 				.map(
 					(r) =>
-						`<tr><td><b class="rt rt-${r}">${r}</b> ${RARITY_NAME[r]}</td><td>${pct(RATES.normal[r])}</td><td>${RATES.sure[r] ? pct(RATES.sure[r]) : "-"}</td><td>${all.filter((d) => d.rarity === r).length}</td></tr>`,
+						`<tr><td><b class="rt rt-${r}">${RARITY_LABEL[r]}</b> ${RARITY_NAME[r]}</td><td>${pct(RATES.normal[r])}</td><td>${RATES.sure[r] ? pct(RATES.sure[r]) : "-"}</td><td>${all.filter((d) => d.rarity === r).length}</td></tr>`,
 				)
 				.join("")}
 		</table>
@@ -568,7 +569,7 @@ const summary = async (
 	stage.innerHTML = `<div class="op-sum">
 		<p class="sum-head">${RARITY_ORDER.slice()
 			.reverse()
-			.map((r) => `<b class="rt rt-${r}">${r}</b>×${n(r)}`)
+			.map((r) => `<b class="rt rt-${r}">${RARITY_LABEL[r]}</b>×${n(r)}`)
 			.join("　")}</p>
 		<div class="sum-grid">${all
 			.map(

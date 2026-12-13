@@ -4472,3 +4472,118 @@ select {
 	font-size: calc(var(--bw) * 0.09);
 	letter-spacing: 0.05em;
 }
+
+/* ───────── レアリティ：コモン＝鉄・星なし／レア＝銅・★／スーパーレア＝銀・★★／レジェンドレア＝金・★★★ ───────── */
+.card.r-R {
+	--fr: #f4c49a;
+	--fr2: #8a4a1e;
+	box-shadow:
+		0 3px 0 #0008,
+		inset 0 0 0 1px #ffe0c0aa;
+}
+.card.r-SR {
+	--fr: #ffffff;
+	--fr2: #8a96ac;
+	box-shadow:
+		0 3px 0 #0008,
+		0 0 9px #dce6f4aa,
+		inset 0 0 0 1px #ffffff;
+}
+.card.r-SR::after {
+	--orn: #ffffff;
+	filter: drop-shadow(0 0 2px #dce6f4);
+}
+.r-SR :is(.c-art, .bc-art)::after {
+	box-shadow: inset 0 0 0 1px #e8f0ff99;
+	background:
+		linear-gradient(115deg, transparent 40%, #ffffff77 50%, transparent 60%)
+		150% 0 / 300% 100% no-repeat;
+}
+.card.r-LR {
+	background: linear-gradient(
+		115deg,
+		#fff4c0,
+		#d89a2a,
+		#fff0a0,
+		#a86a10,
+		#ffe58a,
+		#c8881c,
+		#fff4c0
+	);
+	background-size: 300% 300%;
+	box-shadow:
+		0 3px 0 #0008,
+		0 0 12px #ffd76acc,
+		0 0 22px #ffb43c66;
+}
+.card.r-LR::after {
+	--orn: #fff6c8;
+	filter: drop-shadow(0 0 3px #ffd76a);
+}
+.r-LR :is(.c-art, .bc-art)::after {
+	background:
+		radial-gradient(circle at 18% 22%, #fff 0 1.2px, transparent 2.5px),
+		radial-gradient(circle at 80% 16%, #fff7c0 0 1.5px, transparent 3px),
+		radial-gradient(circle at 70% 58%, #fff 0 1px, transparent 2.2px),
+		radial-gradient(circle at 28% 66%, #ffeaa0 0 1.3px, transparent 2.6px),
+		radial-gradient(circle at 52% 34%, #fff 0 1px, transparent 2.2px);
+}
+.card.big.r-LR {
+	box-shadow:
+		0 10px 30px #000a,
+		0 0 30px #ffd76a;
+}
+/* 右上の星（レアリティ） */
+.c-stars {
+	--st: #e0904c;
+	position: absolute;
+	top: 3px;
+	right: 3px;
+	z-index: 4;
+	padding: 1px 2px 2px;
+	border-radius: 0 4px 0 6px;
+	background: #100d20cc;
+	font-size: 11px;
+	line-height: 1;
+	letter-spacing: -1px;
+	color: var(--st);
+	-webkit-text-stroke: 0.6px #1b1422;
+	text-shadow:
+		0 1px 0 #000,
+		0 0 4px var(--st);
+	pointer-events: none;
+}
+.r-SR .c-stars {
+	--st: #eef4ff;
+}
+.r-LR .c-stars {
+	--st: #ffd23c;
+}
+.card.big .c-stars {
+	font-size: 17px;
+	top: 5px;
+	right: 5px;
+	padding: 2px 4px 3px;
+}
+.rt-N {
+	background: #b8bdcc;
+}
+.rt-R {
+	background: linear-gradient(#ffd8b0, #c0703a);
+}
+.rt-SR {
+	background: linear-gradient(#ffffff, #a8b4c8);
+}
+.rt-LR {
+	background: linear-gradient(#fff4b0, #e0a020);
+}
+.dchip.r-R {
+	--fr: #e0904c;
+}
+.dchip.r-SR {
+	--fr: #dce6f4;
+}
+.dchip.r-LR {
+	--fr: #ffc43c;
+	box-shadow: 0 0 6px #ffd76a;
+}

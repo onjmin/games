@@ -21,6 +21,7 @@ import {
 	owned,
 	type Profile,
 	playDeck,
+	RARITY_LABEL,
 	RARITY_NAME,
 	room,
 	sortCards,
@@ -243,7 +244,7 @@ export const renderDeck = (
 			)
 				.map(
 					(r) =>
-						`<tr><td><b class="rt rt-${r}">${r}</b></td><td>+${DUST[r]}</td><td>${CRAFT[r]}</td></tr>`,
+						`<tr><td><b class="rt rt-${r}">${RARITY_LABEL[r]}</b></td><td>+${DUST[r]}</td><td>${CRAFT[r]}</td></tr>`,
 				)
 				.join("")}</table>
 			${

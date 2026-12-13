@@ -11,10 +11,24 @@ import {
 } from "./engine";
 
 export const RARITY_NAME: Record<Rarity, string> = {
-	N: "ノーマル",
+	N: "コモン",
 	R: "レア",
 	SR: "スーパーレア",
 	LR: "レジェンドレア",
+};
+/** レアリティの短い名前（コモン＝C） */
+export const RARITY_LABEL: Record<Rarity, string> = {
+	N: "C",
+	R: "R",
+	SR: "SR",
+	LR: "LR",
+};
+/** レアリティの星の数（コモンはなし・レア★・スーパーレア★★・レジェンドレア★★★） */
+export const RARITY_STARS: Record<Rarity, number> = {
+	N: 0,
+	R: 1,
+	SR: 2,
+	LR: 3,
 };
 export const RARITY_ORDER: Rarity[] = ["N", "R", "SR", "LR"];
 
@@ -221,7 +235,7 @@ const RENAMED: Record<string, string> = {
 };
 const OLD_RECORD_KEY = "hoshifuda:record";
 
-/** はじめの持ちもの：ノーマル2枚ずつ・レア1枚ずつ */
+/** はじめの持ちもの：コモン2枚ずつ・レア1枚ずつ */
 const starter = (): Record<string, number> => {
 	const c: Record<string, number> = {};
 	for (const d of packCards("base")) {

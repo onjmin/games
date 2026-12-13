@@ -19,6 +19,7 @@ import {
 	DUST,
 	PACK_PRICE,
 	PACK_SIZE,
+	RARITY_LABEL,
 	RARITY_NAME,
 	RARITY_ORDER,
 	TIERS,
@@ -100,8 +101,8 @@ const PACK = () => `
 </ul>
 <h3>錬金石</h3>
 <p>デッキ画面でカードをタッチすると、カードを分解して錬金石にしたり、錬金石でカードを生成したりできる。デッキに入れられる数をこえたカードは、上の錬金石のボタンからまとめて分解できる。</p>
-<p>${RARITY_ORDER.map((r) => `<b class="rt rt-${r}">${r}</b> 分解+${DUST[r]}・生成${CRAFT[r]}`).join("<br>")}</p>
-<p>レアリティ：${RARITY_ORDER.map((r) => `<b class="rt rt-${r}">${r}</b> ${RARITY_NAME[r]}`).join("　")}</p>
+<p>${RARITY_ORDER.map((r) => `<b class="rt rt-${r}">${RARITY_LABEL[r]}</b> 分解+${DUST[r]}・生成${CRAFT[r]}`).join("<br>")}</p>
+<p>レアリティ：${RARITY_ORDER.map((r) => `<b class="rt rt-${r}">${RARITY_LABEL[r]}</b> ${RARITY_NAME[r]}`).join("　")}</p>
 <h3>ランクマッチ</h3>
 <p>勝つと星が増え、星がたまるとランクが上がる。連勝すると連勝ボーナスで星が多くもらえる（2連勝目から+1、4連勝目から+2）。負けると星が1つへる。${TIERS.map((t) => t.name).join("→")}の順に上がっていく。</p>
 <p>ランクが上がるとゴールドとパック券がもらえる。上のランクほど相手のCPUは強くなる。</p>`;
