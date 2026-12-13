@@ -4975,3 +4975,24 @@ select {
 		0 0 90px #7ef;
 	mix-blend-mode: screen;
 }
+
+/* 図鑑：カードの詳しい表示 */
+.wcard[data-id] {
+	cursor: pointer;
+}
+.wk-detail {
+	position: fixed;
+	z-index: 30;
+	padding: 16px;
+}
+.wk-detail .pk-side p {
+	margin: 6px 0;
+	font-size: 0.85rem;
+	opacity: 1;
+}
+.wk-detail .wk-pack {
+	color: var(--gold);
+}
+.wk-detail .wk-voice {
+	margin-top: 8px;
+}

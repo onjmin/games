@@ -19,6 +19,7 @@ import {
 	DUST,
 	PACK_PRICE,
 	PACK_SIZE,
+	PACKS,
 	RARITY_LABEL,
 	RARITY_NAME,
 	RARITY_ORDER,
@@ -26,16 +27,20 @@ import {
 	WIN_GOLD,
 } from "./save";
 import {
+	bigCardHtml,
 	bindSort,
 	cardHtml,
 	cardText,
 	clsColor,
+	clsName,
 	compareCards,
 	EFFECT_MARKS,
 	esc,
+	kwHelpHtml,
 	sortBarHtml,
 	typeName,
 } from "./view";
+import { hasVoice, previewVoice } from "./voice";
 
 type Tab = "rule" | "field" | "kw" | "leader" | "cards" | "pack";
 const TABS: [Tab, string][] = [
@@ -141,15 +146,24 @@ const leaderHtml = () =>
 	</div>`,
 	).join("");
 
-const cardsHtml = (filter: string) => {
-	const list = CARD_LIST.filter((c) =>
-		filter === "token"
-			? c.token
-			: !c.token && (filter === "all" || c.cls === filter),
+/** pack：all か PACKS の kind（基本パックは set のないカード） */
+const cardsHtml = (filter: string, pack: string) => {
+	const list = CARD_LIST.filter(
+		(c) =>
+			(filter === "token"
+				? c.token
+				: !c.token && (filter === "all" || c.cls === filter)) &&
+			(pack === "all" || (c.set ?? "base") === pack),
 	).sort(compareCards);
 	const btn = (v: string, label: string, color = "#9aa0b4") =>
 		`<button class="chip${v === filter ? " on" : ""}" data-f="${v}" style="--lc:${color}">${label}</button>`;
+	const pbtn = (v: string, label: string) =>
+		`<button class="chip${v === pack ? " on" : ""}" data-p="${v}" style="--lc:#e8c15a">${label}</button>`;
 	return `<div class="chips">
+		${pbtn("all", "全パック")}
+		${PACKS.map((p) => pbtn(p.kind, p.name)).join("")}
+	</div>
+	<div class="chips">
 		${btn("all", "すべて")}
 		${LEADERS.map((l) => btn(l.cls, l.job, l.color)).join("")}
 		${btn("neutral", "共通")}
@@ -160,7 +174,7 @@ const cardsHtml = (filter: string) => {
 	<div class="wcards">${list.map((d) => row(d)).join("")}</div>`;
 };
 
-const row = (d: CardDef) => `<div class="wcard">
+const row = (d: CardDef) => `<div class="wcard" data-id="${d.id}">
 	${cardHtml(d)}
 	<div class="wc-text">
 		<b style="color:${clsColor(d)}">${esc(d.name)}</b>${d.rarity ? ` <b class="rt rt-${d.rarity}">${d.rarity}</b>` : ""}
@@ -169,9 +183,35 @@ const row = (d: CardDef) => `<div class="wcard">
 	</div>
 </div>`;
 
+/** カードをタッチしたときの詳しい表示 */
+const detailHtml = (d: CardDef) => {
+	const stat =
+		d.type === "unit"
+			? `攻撃${d.atk}・体力${d.hp}`
+			: d.type === "weapon"
+				? `攻撃${d.atk}・${d.dur}回`
+				: "";
+	const pack = PACKS.find((p) => p.kind === (d.set ?? "base"))?.name ?? "";
+	return `<div class="op-detail wk-detail">
+		<div class="dd-main">
+			<div class="dd-card">${bigCardHtml(d)}</div>
+			<div class="pk-side">
+				<div class="pk-st"><i>${clsName(d)}</i><i>${typeName(d)}</i><i>${RARITY_NAME[d.rarity ?? "N"]}</i></div>
+				<p class="pk-hp">${d.cost}MP${stat ? `・${stat}` : ""}</p>
+				<p>${esc(cardText(d) || "（効果なし）")}</p>
+				<p class="wk-pack">${d.token ? "効果で出るカード" : `収録：${esc(pack)}`}</p>
+				${kwHelpHtml(d)}
+				${hasVoice(d.id) ? `<button class="mini wk-voice">▶ ボイス</button>` : ""}
+			</div>
+		</div>
+		<p class="dd-close">まわりをタッチで戻る</p>
+	</div>`;
+};
+
 export const renderWiki = (root: HTMLElement, onClose: () => void) => {
 	let tab: Tab = "rule";
 	let filter = "all";
+	let pack = "all";
 	const draw = () => {
 		const body =
 			tab === "rule"
@@ -184,7 +224,7 @@ export const renderWiki = (root: HTMLElement, onClose: () => void) => {
 							? leaderHtml()
 							: tab === "pack"
 								? PACK()
-								: cardsHtml(filter);
+								: cardsHtml(filter, pack);
 		root.innerHTML = `<div class="wiki">
 			<div class="wiki-head">
 				<button class="mini" id="wclose">← 戻る</button>
@@ -203,6 +243,25 @@ export const renderWiki = (root: HTMLElement, onClose: () => void) => {
 			b.onclick = () => {
 				filter = b.dataset.f as string;
 				draw();
+			};
+		});
+		root.querySelectorAll<HTMLElement>("[data-p]").forEach((b) => {
+			b.onclick = () => {
+				pack = b.dataset.p as string;
+				draw();
+			};
+		});
+		root.querySelectorAll<HTMLElement>(".wcard[data-id]").forEach((el) => {
+			el.onclick = () => {
+				const d = CARD_LIST.find((c) => c.id === el.dataset.id);
+				if (!d) return;
+				root.insertAdjacentHTML("beforeend", detailHtml(d));
+				const ov = root.querySelector(".wk-detail") as HTMLElement;
+				ov.onclick = (e) => {
+					const t = e.target as HTMLElement;
+					if (t.closest(".wk-voice")) previewVoice(d.id);
+					else if (!t.closest(".dd-card, .pk-side")) ov.remove();
+				};
 			};
 		});
 		bindSort(root, draw);

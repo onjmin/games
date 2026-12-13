@@ -81,3 +81,7 @@ export const unitVoice = (
 /** 場のユニットの id（リーダーなら undefined） */
 export const unitAt = (g: Game | undefined, r: Ref): string | undefined =>
 	r.i < 0 ? undefined : (g?.p[r.s].field[r.i]?.id ?? undefined);
+
+/** 図鑑で聞く（召喚ボイス） */
+export const hasVoice = (id: string): boolean => !!VOICES[id]?.summon;
+export const previewVoice = (id: string) => say(VOICES[id]?.summon, PRIO.death);
