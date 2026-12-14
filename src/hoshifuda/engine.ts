@@ -14,6 +14,8 @@
  * 踏み倒し：山札や手札から効果でユニットを出すときは、コストを払わず召喚時の効果も起きない。
  * ぬすむ：相手の山札のランダムなカード1枚のコピーを手札に加える。
  * 武器：リーダーが攻撃するたびに回数が1へり、0で壊れる。武器の「攻撃時」はリーダーの攻撃で起き、「死亡時」は壊れたときに起きる。
+ * コストを変えるユニット（tax）：前列にいる間、おたがいの手札のカードのコストが変わる（costOf）。封印や後列では効かない。
+ * 手札に戻す：死亡時の効果は起きず、元のコストのカードとして持ち主の手札に入る（手札がいっぱいなら燃える）。
  */
 
 import { CARDS, SKILLS } from "./cards";
@@ -125,11 +127,23 @@ export interface CardDef {
 	death?: Effect;
 	turnEnd?: Effect;
 	turnStart?: Effect;
+	/** どちらのプレイヤーのターンでも、ターン終了時（c.side は持ち主。ターンを終えたのは g.cur） */
+	anyTurnEnd?: Effect;
+	/** turnStart・turnEnd・anyTurnEnd は1度だけ起きる */
+	once?: boolean;
+	/** 前列にいる間、おたがいの手札のユニット・特技のコストをこれだけ変える */
+	tax?: { unit?: number; spell?: number };
+	/** HPが減っていない間は攻撃できない */
+	calm?: boolean;
 	onAttack?: Effect;
 	/** 自分が特技を使うたび（特技の効果のあと） */
 	onSpell?: Effect;
 	/** CPUの見つもりに足す値（毎ターンの効果など） */
 	aiValue?: number;
+	/** CPUの見つもり：前列にいるときにさらに足す値 */
+	aiFront?: number;
+	/** CPUの見つもり：持ち主の次のターンのはじめに、ほかのユニットがみな倒れる（once の効果がまだ起きていない間） */
+	aiWipe?: boolean;
 	/** 系統（見た目の似たモンスターのなかま。cards.ts の KIN）。トークン以外のユニットは必須 */
 	kin?: string;
 	/** マナレシオの基準をわざと外す理由（scripts/check-cards.ts がこのカードを調べない） */
@@ -162,6 +176,8 @@ export interface Unit {
 	silenced: boolean;
 	/** 毒状態（毎ターン終了時に1ダメージ） */
 	poisoned: boolean;
+	/** 1度だけの効果（once）がもう起きた */
+	used: boolean;
 }
 
 export interface HandCard {
@@ -191,6 +207,8 @@ export interface Player {
 	spells: number;
 	leaderAttacks: number;
 	fatigue: number;
+	/** 次の自分のターン、MPがこれだけ減る */
+	manaDown: number;
 }
 
 /**
@@ -229,6 +247,12 @@ export type Ev = (
 	| { k: "kill"; ref: Ref }
 	| { k: "freeze"; ref: Ref }
 	| { k: "silence"; ref: Ref }
+	/** ユニットが持ち主の手札に戻った */
+	| { k: "bounce"; ref: Ref; id: string }
+	/** ユニットが別のユニットに変わった */
+	| { k: "transform"; ref: Ref; id: string }
+	/** side の前列と後列が入れかわった */
+	| { k: "swap"; side: Side }
 	| { k: "weapon"; side: Side; id: string }
 	| { k: "draw"; side: Side }
 	| { k: "fatigue"; side: Side; n: number }
@@ -287,6 +311,7 @@ const newPlayer = (cls: Cls, deck: string[]): Player => ({
 	spells: 0,
 	leaderAttacks: 0,
 	fatigue: 0,
+	manaDown: 0,
 });
 
 export class Game {
@@ -443,6 +468,20 @@ export class Game {
 		const p = this.p[s];
 		return (p.weapon?.atk ?? 0) + p.tempAtk;
 	}
+	/** 手札のカードの今のコスト（前列にいる tax のユニットのぶんを足す） */
+	costOf(_s: Side, h: HandCard): number {
+		const d = card(h.id);
+		const kind =
+			d.type === "unit" ? "unit" : d.type === "spell" ? "spell" : null;
+		let n = h.cost;
+		if (kind)
+			for (const p of this.p)
+				for (let i = 0; i < 3; i++) {
+					const u = p.field[i];
+					if (u && u.hp > 0 && !u.silenced) n += card(u.id).tax?.[kind] ?? 0;
+				}
+		return Math.max(0, n);
+	}
 
 	/** 効果でねらえる相手 */
 	targets(s: Side, kind: TargetKind): Ref[] {
@@ -475,9 +514,14 @@ export class Game {
 	canUnitAttack(s: Side, slot: number): boolean {
 		const u = this.p[s].field[slot];
 		if (!u || u.frozen || u.atk <= 0) return false;
+		if (this.calm(u)) return false;
 		if (u.attacks >= (this.has(u, "double") ? 2 : 1)) return false;
 		if (u.sick && !this.has(u, "haste")) return false;
 		return true;
+	}
+	/** HPが減っていないので攻撃できない（calm） */
+	calm(u: Unit): boolean {
+		return !u.silenced && !!card(u.id).calm && u.hp >= u.maxHp;
 	}
 	canLeaderAttack(s: Side): boolean {
 		const p = this.p[s];
@@ -509,8 +553,9 @@ export class Game {
 		const out: Action[] = [];
 		const seen = new Set<string>();
 		p.hand.forEach((h, idx) => {
-			if (h.cost > p.mana) return;
-			const key = `${h.id}:${h.cost}`;
+			const cost = this.costOf(s, h);
+			if (cost > p.mana) return;
+			const key = `${h.id}:${cost}`;
 			if (seen.has(key)) return;
 			seen.add(key);
 			const d = card(h.id);
@@ -585,6 +630,14 @@ export class Game {
 				u.attacks = 0;
 			}
 		this.ev({ k: "turn", side: s });
+		if (p.manaDown > 0) {
+			const n = Math.min(p.manaDown, p.mana);
+			p.manaDown = 0;
+			if (n > 0) {
+				p.mana -= n;
+				this.ev({ k: "mana", side: s, n: -n, max: false });
+			}
+		}
 		this.draw(s, 1);
 		this.trigger(s, "turnStart");
 		this.resolve();
@@ -593,6 +646,11 @@ export class Game {
 	private endTurn(): void {
 		const s = this.cur;
 		this.trigger(s, "turnEnd");
+		this.resolve();
+		if (this.winner !== null) return;
+		// どちらのターンでも起きる効果（ターンを終えた側のユニットから）
+		this.trigger(s, "anyTurnEnd");
+		this.trigger(other(s), "anyTurnEnd");
 		this.resolve();
 		if (this.winner !== null) return;
 		// 毒：おたがいの毒状態のユニットに1ダメージ
@@ -615,15 +673,20 @@ export class Game {
 		this.beginTurn();
 	}
 
-	private trigger(s: Side, key: "turnStart" | "turnEnd"): void {
+	private trigger(s: Side, key: "turnStart" | "turnEnd" | "anyTurnEnd"): void {
 		const list = this.p[s].field
 			.map((u, i) => ({ u, i }))
 			.filter((x) => x.u && !x.u.silenced && card(x.u.id)[key]);
 		for (const { u, i } of list) {
 			if (!u || u.hp <= 0 || this.p[s].field[i] !== u) continue;
+			const d = card(u.id);
+			if (d.once) {
+				if (u.used) continue;
+				u.used = true;
+			}
 			this.source = u.id;
 			this.ev({ k: "trig", side: s, id: u.id });
-			card(u.id)[key]?.(this, { side: s, uid: u.uid, slot: i });
+			d[key]?.(this, { side: s, uid: u.uid, slot: i });
 			if (this.winner !== null) return;
 		}
 	}
@@ -632,10 +695,12 @@ export class Game {
 		const s = this.cur;
 		const p = this.p[s];
 		const hc = p.hand[h];
-		if (!hc || hc.cost > p.mana) return;
+		if (!hc) return;
+		const cost = this.costOf(s, hc);
+		if (cost > p.mana) return;
 		const d = card(hc.id);
 		if (d.type === "unit" && (slot === undefined || p.field[slot])) return;
-		p.mana -= hc.cost;
+		p.mana -= cost;
 		p.hand.splice(h, 1);
 		this.ev({ k: "play", side: s, id: d.id, h, slot, target });
 		this.say(`${s === 0 ? "あなた" : "CPU"}：${d.name}`);
@@ -689,6 +754,7 @@ export class Game {
 			frozen: false,
 			silenced: false,
 			poisoned: false,
+			used: false,
 		};
 	}
 
@@ -996,6 +1062,43 @@ export class Game {
 		if (best < 0) return;
 		const [h] = p.hand.splice(best, 1);
 		this.summon(s, h.id, undefined, true);
+	}
+
+	/** ユニットを持ち主の手札に戻す（死亡時の効果は起きない。手札がいっぱいなら燃える） */
+	bounce(r: Ref): void {
+		const u = this.unitAt(r);
+		if (!u) return;
+		const p = this.p[r.s];
+		p.field[r.i] = null;
+		if (p.hand.length >= HAND_MAX) {
+			this.ev({ k: "die", ref: r, id: u.id });
+			this.ev({ k: "burn", side: r.s, id: u.id });
+			return;
+		}
+		p.hand.push({ id: u.id, cost: card(u.id).cost });
+		this.ev({ k: "bounce", ref: r, id: u.id });
+	}
+
+	/** ユニットを別のユニットに変える（同じマス。出したばかりかどうかはひきつぐ） */
+	transform(r: Ref, id: string): void {
+		const u = this.unitAt(r);
+		if (!u) return;
+		const n = this.makeUnit(id);
+		n.sick = u.sick;
+		this.p[r.s].field[r.i] = n;
+		this.ev({ k: "transform", ref: r, id });
+	}
+
+	/** s の側の前列と後列のユニットを入れかえる */
+	swapRows(s: Side): void {
+		const f = this.p[s].field;
+		for (let l = 0; l < 3; l++) [f[l], f[l + 3]] = [f[l + 3], f[l]];
+		this.ev({ k: "swap", side: s });
+	}
+
+	/** s の次のターンのMPを減らす */
+	manaDown(s: Side, n: number): void {
+		this.p[s].manaDown += n;
 	}
 
 	/** 正面の敵ユニット（前列がいれば前列、いなければ後列） */

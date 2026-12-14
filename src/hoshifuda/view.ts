@@ -60,7 +60,7 @@ export const cardHtml = (
 	const r = d.rarity ?? "N";
 	return `<div class="card t-${d.type} r-${r}${d.legend ? " legend" : ""} ${extra}" style="--cc:${clsColor(d)}" ${attrs}>
 		<span class="c-art">${artImg(d.id, "c-img")}</span>
-		<span class="c-cost${cost < d.cost ? " down" : ""}">${cost}</span>
+		<span class="c-cost${cost < d.cost ? " down" : cost > d.cost ? " up" : ""}">${cost}</span>
 		${starsHtml(r)}
 		<span class="c-name">${esc(d.name)}</span>
 		${statsHtml(d)}
@@ -72,7 +72,7 @@ export const bigCardHtml = (d: CardDef, cost = d.cost): string => {
 	const r = d.rarity ?? "N";
 	return `<div class="card big t-${d.type} r-${r}${d.legend ? " legend" : ""}" style="--cc:${clsColor(d)}">
 		<span class="bc-art">${artImg(d.id, "bc-img", !!d.legend)}</span>
-		<span class="c-cost${cost < d.cost ? " down" : ""}">${cost}</span>
+		<span class="c-cost${cost < d.cost ? " down" : cost > d.cost ? " up" : ""}">${cost}</span>
 		${starsHtml(r)}
 		<span class="bc-name">${esc(d.name)}</span>
 		<span class="bc-type">${clsName(d)}・${typeName(d)}${d.rarity ? `・<b class="rt rt-${r}">${RAR_LABEL[r]}</b>` : ""}</span>
@@ -104,7 +104,14 @@ export const EFFECT_MARKS: {
 		icon: "♾️",
 		name: "常在",
 		help: "場にいるあいだ、ターン終了時や特技を使ったときなどに効果が起きる",
-		has: (d) => !!(d.turnEnd || d.turnStart || d.onSpell),
+		has: (d) =>
+			!!(d.turnEnd || d.turnStart || d.anyTurnEnd || d.onSpell || d.tax),
+	},
+	{
+		icon: "💤",
+		name: "眠り",
+		help: "HPが減っていない間は攻撃できない",
+		has: (d) => !!d.calm,
 	},
 ];
 
@@ -254,7 +261,15 @@ const refsOf = (): Map<string, Set<string>> => {
 	const out = new Map<string, Set<string>>();
 	for (const c of CARD_LIST) {
 		const s = new Set<string>();
-		const src = [c.play, c.death, c.turnEnd, c.turnStart, c.onAttack, c.onSpell]
+		const src = [
+			c.play,
+			c.death,
+			c.turnEnd,
+			c.turnStart,
+			c.anyTurnEnd,
+			c.onAttack,
+			c.onSpell,
+		]
 			.filter(Boolean)
 			.map(String)
 			.join("\n");

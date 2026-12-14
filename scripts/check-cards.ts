@@ -96,6 +96,13 @@ for (const k of Object.keys(KIN))
 
 const bad: string[] = [];
 const skipped: string[] = [];
+// id がかぶると、あとのカードが前のカードを黙って上書きする（CARDS）
+const idSeen = new Map<string, string>();
+for (const c of CARD_LIST) {
+	const prev = idSeen.get(c.id);
+	if (prev) bad.push(`${c.name}（${c.id}）：id が ${prev} とかぶっている`);
+	idSeen.set(c.id, c.name);
+}
 for (const c of CARD_LIST) {
 	if (c.type !== "unit" || c.token) continue;
 	const tag = `${c.name}（${c.id}）${c.cost}コスト ${c.atk}/${c.hp}`;
@@ -116,6 +123,9 @@ for (const c of CARD_LIST) {
 		c.death ||
 		c.turnEnd ||
 		c.turnStart ||
+		c.anyTurnEnd ||
+		c.tax ||
+		c.calm ||
 		c.onAttack ||
 		c.onSpell
 	);

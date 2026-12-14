@@ -1411,6 +1411,9 @@ select {
 .c-cost.down {
 	color: #6bff8a;
 }
+.c-cost.up {
+	color: #ff8a7a;
+}
 /* レアリティの宝石 */
 .c-gem {
 	--gem: #9aa0b4;

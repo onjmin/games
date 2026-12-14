@@ -44,7 +44,13 @@ const unitValue = (g: Game, s: Side, i: number, u: Unit): number => {
 	if (has("pierce")) v += 0.6 + u.atk * 0.15;
 	if (u.poisoned) v -= 0.8;
 	if (u.frozen) v -= u.atk * 0.5;
-	if (!u.silenced) v += card(u.id).aiValue ?? 0;
+	// HPが減るまで攻撃できない
+	if (g.calm(u)) v -= u.atk * 0.5;
+	if (!u.silenced) {
+		const d = card(u.id);
+		v += d.aiValue ?? 0;
+		if (i < 3) v += d.aiFront ?? 0;
+	}
 	// ブロックされている後列は守られているぶんすこし高い
 	if (g.blocked(s, i)) v += 0.15 * (u.atk + u.hp);
 	return v;
@@ -56,7 +62,7 @@ const threat = (g: Game, s: Side): number => {
 	const wall = g.wall(s);
 	let n = 0;
 	g.p[o].field.forEach((u) => {
-		if (!u || u.atk <= 0 || u.frozen) return;
+		if (!u || u.atk <= 0 || u.frozen || g.calm(u)) return;
 		if (wall && !g.has(u, "snipe")) return;
 		n += u.atk * (g.has(u, "double") ? 2 : 1);
 	});
@@ -77,13 +83,21 @@ export const evaluate = (g: Game, me: Side): number => {
 	const P = g.p[me];
 	const O = g.p[op];
 	let v = life(P.hp) * 0.9 - life(O.hp);
+	// 次のターンにほかのユニットを全滅させるユニット（まだ起きていない）がいれば、ほかのユニットはほとんど値うちがない
+	const wiper = [me, op].some((s) =>
+		g.p[s].field.some((u) => u && !u.silenced && !u.used && card(u.id).aiWipe),
+	);
 	for (const [s, sign] of [
 		[me, 1],
 		[op, -1],
 	] as [Side, number][])
 		g.p[s].field.forEach((u, i) => {
-			if (u) v += sign * unitValue(g, s, i, u);
+			if (!u) return;
+			const doomed = wiper && !(card(u.id).aiWipe && !u.used && !u.silenced);
+			v += sign * unitValue(g, s, i, u) * (doomed ? 0.2 : 1);
 		});
+	// 次のターンのMPが減る
+	v += (O.manaDown - P.manaDown) * 1.2;
 	// 手札：重いカードほど少し高く、コストが下がっていればそのぶんも足す
 	const handVal = (s: Side) =>
 		g.p[s].hand.reduce((a, h) => {
@@ -129,7 +143,8 @@ export const chooseAction = (g: Game, level: Level): Action => {
 	const mana = g.p[me].mana;
 	for (const s of scored) {
 		if (s.a.t !== "play" || s.c.cur !== me || s.c.winner !== null) continue;
-		const cost = g.p[me].hand[s.a.h]?.cost ?? 0;
+		const h = g.p[me].hand[s.a.h];
+		const cost = h ? g.costOf(me, h) : 0;
 		if (s.c.p[me].mana <= mana - cost) continue;
 		for (const b of s.c.legal()) {
 			if (b.t !== "play") continue;

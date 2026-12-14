@@ -601,7 +601,7 @@ const currentTargets = (): { refs: Ref[]; slots: number[] } => {
 	switch (mode.m) {
 		case "hand": {
 			const h = me.hand[mode.h];
-			if (!h || h.cost > me.mana) return { refs: [], slots: [] };
+			if (!h || g.costOf(0, h) > me.mana) return { refs: [], slots: [] };
 			const d = card(h.id);
 			if (d.type === "unit") return { refs: [], slots: g.emptySlots(0) };
 			if (d.target) return { refs: g.targets(0, d.target), slots: [] };
@@ -767,7 +767,7 @@ const render = () => {
 			const style = `style="--rot:${(off * (n > 6 ? 2.2 : 3)).toFixed(1)}deg;--lift:${(Math.abs(off) ** 1.6 * 1.6).toFixed(1)}px"`;
 			return cardHtml(
 				card(h.id),
-				h.cost,
+				vg.costOf(0, h),
 				`${vg === g && playable(i, acts) ? "can" : ""}${sel ? " sel" : ""}`,
 				`data-h="${i}" ${style}`,
 			);
@@ -790,12 +790,14 @@ const render = () => {
 			(mode.m === "hand" && d.type === "unit") ||
 			d.target === "ally" ||
 			d.target === "allyUnit";
-		preview = `<div class="preview${mine ? " up" : ""}">${bigCardHtml(d, h.cost)}</div>`;
+		preview = `<div class="preview${mine ? " up" : ""}">${bigCardHtml(d, g.costOf(0, h))}</div>`;
 		if (mode.m === "place")
 			infoHtml = `${esc(d.name)}：ねらう相手を選んでください`;
 		else if (!playable(mode.h, acts))
 			infoHtml =
-				h.cost > g.p[0].mana ? `MPがたりない（${h.cost}MP）` : "今は使えません";
+				g.costOf(0, h) > g.p[0].mana
+					? `MPがたりない（${g.costOf(0, h)}MP）`
+					: "今は使えません";
 		else if (d.type === "unit") infoHtml = "出すマスを選んでください";
 		else if (d.target) infoHtml = "ねらう相手を選んでください";
 		else {
@@ -1396,6 +1398,48 @@ const play = async (evs: Ev[]): Promise<void> => {
 				);
 				break;
 			}
+			case "bounce": {
+				// 場のユニットが持ち主の手札へ飛んでいく
+				const el = elOf(e.ref);
+				const to = document.querySelector(
+					e.ref.s === 0 ? "#board .hand" : "#board .cpu-hand",
+				);
+				se.whoosh();
+				if (el && to) {
+					const p = fx.center(el);
+					fx.floatText(p, "手札へ", "seal");
+					const fly = fx.flyCard(el, fx.center(to), 420);
+					show(e);
+					await fly;
+				} else show(e);
+				break;
+			}
+			case "transform": {
+				show(e);
+				const el = elOf(e.ref);
+				if (el) {
+					const d = card(e.id);
+					const c = clsColor(d);
+					se.whoosh();
+					fx.floatText(fx.center(el), d.name, "buff");
+					setTimeout(se.land, fx.ms(250));
+					await fx.landUnit(el, c, true);
+				}
+				break;
+			}
+			case "swap": {
+				show(e);
+				se.whoosh();
+				for (const u of e.snap?.units(e.side) ?? []) {
+					const el = elOf(u);
+					if (el) fx.flashEl(el, "#6ac8ff");
+				}
+				const p = { x: innerWidth / 2, y: fieldCenterY(e.side) };
+				fx.floatText(p, "前後いれかえ", "ice");
+				fx.ring(p, "#6ac8ff", 160, 500);
+				await fx.wait(480);
+				break;
+			}
 			case "attack": {
 				unitVoice(unitAt(e.snap, e.from), "attack");
 				const fromEl = elOf(e.from);
@@ -1679,7 +1723,11 @@ const play = async (evs: Ev[]): Promise<void> => {
 				const m = document.querySelector(`#board .bar-${e.side} .mana`);
 				if (m) {
 					const p = fx.center(m);
-					fx.floatText(p, e.max ? `最大MP+${e.n}` : `MP+${e.n}`, "buff");
+					fx.floatText(
+						p,
+						e.n < 0 ? `MP${e.n}` : e.max ? `最大MP+${e.n}` : `MP+${e.n}`,
+						e.n < 0 ? "seal" : "buff",
+					);
 					fx.burst(p, {
 						n: 12,
 						chars: ["◆"],
@@ -1762,7 +1810,7 @@ const describeCpuAction = (a: Action): string => {
 	const p = g.p[1];
 	if (a.t === "play") {
 		const h = p.hand[a.h];
-		return `CPU：${describe(card(h.id), h.cost)}`;
+		return `CPU：${describe(card(h.id), g.costOf(1, h))}`;
 	}
 	if (a.t === "attack") {
 		const name =
