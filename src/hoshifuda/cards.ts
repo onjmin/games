@@ -4203,23 +4203,6 @@ const list: CardDef[] = [
 		play: dmgTarget(1),
 	},
 	{
-		id: "ck_genpatsu",
-		name: "原発姉貴",
-		set: "cookie",
-		cls: "mk",
-		type: "unit",
-		kin: "none",
-		cost: 4,
-		rarity: "R",
-		atk: 3,
-		hp: 4,
-		icon: "☢️",
-		text: "死亡時：ほかのユニット全員に2ダメージ",
-		death: (g) => {
-			for (const s of [0, 1] as const) for (const r of g.units(s)) g.dmg(r, 2);
-		},
-	},
-	{
 		id: "ck_blackknn",
 		name: "黒KNN",
 		set: "cookie",

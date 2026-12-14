@@ -63,7 +63,6 @@ ART = {
     "ck_rma": f"{AIC}/sm43978987/RMA_そーなのかー.png",
     "ck_joker": f"{CK}/JOKER/JOKER_45i_煽る.png",
     "ck_hsi": f"{AIC}/sm34730909/HSI_立ち.png",
-    "ck_genpatsu": f"{AIC}/sm25531864/原発姉貴_走り.png",
     "ck_blackknn": f"{CK}/KNN/KNN_00i_MMD_1_1.png",
     "ck_metalhsi": f"{AIC}/sm37395936/メタルHSI_立ち.png",
     "im_kyn": f"{INM}/一軍その２/KYNまとめ/KYN素材/KYN_スーツ.png",
