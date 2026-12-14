@@ -2387,13 +2387,11 @@ const list: CardDef[] = [
 		cls: "mk",
 		type: "unit",
 		kin: "none",
-		cost: 2,
+		cost: 3,
 		rarity: "N",
-		atk: 1,
+		atk: 2,
 		hp: 2,
 		kw: ["metal"],
-		ratioOk:
-			"HP2のメタルボディは2回殴れば倒れるので2点ぶんの強さはない。シミュレーターで2枚入れた魔剣士の勝率は50%前後",
 		icon: "🧒",
 		text: "死亡時：「ダークネスひで」（3/2）を出す",
 		death: (g, c) => void g.summon(c.side, "t_im_darkhide", c.slot),
@@ -2443,7 +2441,7 @@ const list: CardDef[] = [
 		kin: "none",
 		cost: 4,
 		rarity: "R",
-		atk: 3,
+		atk: 2,
 		hp: 3,
 		kw: ["metal"],
 		icon: "🥽",
@@ -2583,7 +2581,7 @@ const list: CardDef[] = [
 		cls: "bt",
 		type: "unit",
 		kin: "none",
-		cost: 4,
+		cost: 5,
 		rarity: "LR",
 		atk: 4,
 		hp: 4,
@@ -2606,14 +2604,14 @@ const list: CardDef[] = [
 		cls: "pr",
 		type: "unit",
 		kin: "none",
-		cost: 7,
+		cost: 9,
 		rarity: "LR",
-		atk: 5,
-		hp: 8,
+		atk: 6,
+		hp: 9,
 		icon: "👼",
-		text: "召喚時：自分のリーダーとほかの味方ユニット全員を全回復し、ほかの味方ユニット全員に+2/+2",
+		text: "召喚時：自分のリーダーを5回復。ほかの味方ユニット全員を全回復し+2/+2",
 		play: (g, c) => {
-			g.heal(leader(c.side), 99);
+			g.heal(leader(c.side), 5);
 			for (const r of g.units(c.side)) {
 				if (g.unitAt(r)?.uid === c.uid) continue;
 				g.heal(r, 99);
@@ -2724,13 +2722,13 @@ const list: CardDef[] = [
 		atk: 2,
 		hp: 2,
 		icon: "🕶️",
-		text: "召喚時：手札の特技1枚につき自分に+1/+1（3回まで）",
+		text: "召喚時：手札の特技1枚につき自分に+1/+1（2回まで）",
 		play: (g, c) => {
 			const me = self(g, c);
 			const n = g.p[c.side].hand.filter(
 				(h) => CARDS[h.id]?.type === "spell",
 			).length;
-			if (me && n) g.buff(me, Math.min(n, 3), Math.min(n, 3));
+			if (me && n) g.buff(me, Math.min(n, 2), Math.min(n, 2));
 		},
 	},
 	{
@@ -3791,8 +3789,8 @@ const list: CardDef[] = [
 		kin: "none",
 		cost: 5,
 		rarity: "R",
-		atk: 3,
-		hp: 6,
+		atk: 2,
+		hp: 5,
 		kw: ["taunt"],
 		icon: "🪄",
 		target: "enemyUnit",
@@ -3826,7 +3824,7 @@ const list: CardDef[] = [
 		cls: "as",
 		type: "unit",
 		kin: "none",
-		cost: 4,
+		cost: 5,
 		rarity: "SR",
 		atk: 3,
 		hp: 4,
@@ -3865,7 +3863,7 @@ const list: CardDef[] = [
 		cls: "bt",
 		type: "unit",
 		kin: "none",
-		cost: 6,
+		cost: 7,
 		rarity: "LR",
 		atk: 5,
 		hp: 5,
@@ -3992,7 +3990,7 @@ const list: CardDef[] = [
 		cls: "bt",
 		type: "unit",
 		kin: "none",
-		cost: 6,
+		cost: 8,
 		rarity: "LR",
 		atk: 5,
 		hp: 5,
@@ -4187,7 +4185,7 @@ const list: CardDef[] = [
 		kin: "none",
 		cost: 4,
 		rarity: "R",
-		atk: 4,
+		atk: 3,
 		hp: 4,
 		icon: "🌟",
 		text: "召喚時：敵1体に2ダメージ",
