@@ -67,6 +67,7 @@ const GROUP: Record<string, string> = {
 	ck_icg: "ALC一派",
 	ck_nyn: "お菓子屋",
 	ck_sz: "殺人鬼",
+	ck_blackknn: "大会の主催者",
 };
 
 export interface Chapter {
@@ -849,29 +850,28 @@ export const STORIES: Story[] = [
 						],
 					},
 					{
-						foe: "ck_knn",
-						foeName: "黒KNN",
+						foe: "ck_blackknn",
 						cls: "bt",
 						level: 2,
 						bg: "dark",
-						deck: ["ck_knn", "ck_mz", "ck_ri", "ck_diyusi"],
+						deck: ["ck_blackknn", "ck_mz", "ck_ri", "ck_diyusi"],
 						before: [
 							[
 								"",
 								"決勝のリング。そこに立っていたのは、黒い道着のKNN姉貴だった。",
 								"dark",
 							],
-							["ck_knn:黒KNN", "はいはーい", "black evil"],
+							["ck_blackknn", "はいはーい", "evil"],
 							[
-								"ck_knn:黒KNN",
+								"ck_blackknn",
 								"ここまで来たんだ。主催者として、わたしが相手をしてあげる",
-								"black",
+								"evil",
 							],
-							["ck_knn:黒KNN", "てっぺんはひとつ。わたしだけでいいの", "black"],
-							["ck_knn:黒KNN", "いきまーす！", "black flash angry"],
+							["ck_blackknn", "てっぺんはひとつ。わたしだけでいいの", "evil"],
+							["ck_blackknn", "いきまーす！", "flash angry"],
 						],
 						after: [
-							["ck_knn:黒KNN", "……ばかな", "black shock"],
+							["ck_blackknn", "……ばかな", "shock"],
 							["", "黒い道着が崩れ落ち、霧のように消えた。", "flash"],
 							["ck_knn", "あぁ＾～生き返るわぁ＾～", "joy"],
 							["me", "（本物のKNN姉貴…！）"],

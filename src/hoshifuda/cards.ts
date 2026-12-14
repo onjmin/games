@@ -50,7 +50,14 @@ const giveItem = (g: Game, c: Ctx, n: number, costDelta = 0) => {
 };
 
 /** 迫真空手部（「迫真空手」が3ダメージになる味方） */
-const KARATE_CLUB = ["im_yajuu", "im_mur", "im_kmr", "im_akys"];
+const KARATE_CLUB = [
+	"im_yajuu",
+	"im_mur",
+	"im_murkakka",
+	"im_kmr",
+	"im_kmr2",
+	"im_akys",
+];
 /** DIYUSI の交通標識（手札に加わる安い特技） */
 const SIGNS = ["t_ck_stop", "t_ck_closed", "t_ck_rock"];
 
@@ -2389,7 +2396,7 @@ const list: CardDef[] = [
 		rarity: "N",
 		icon: "👊",
 		target: "enemyUnit",
-		text: "敵ユニット1体に2ダメージ。味方に迫真空手部（野獣先輩・MUR・KMR・AKYS）がいれば3ダメージ",
+		text: "敵ユニット1体に2ダメージ。味方に迫真空手部（野獣先輩・MUR・KMR・AKYS。覚醒した姿もふくむ）がいれば3ダメージ",
 		play: (g, c) => {
 			if (!c.target) return;
 			const club = g
@@ -2599,6 +2606,154 @@ const list: CardDef[] = [
 				g.heal(r, 99);
 				g.buff(r, 2, 2);
 			}
+		},
+	},
+	{
+		id: "im_tono",
+		name: "遠野",
+		set: "inmu",
+		cls: "neutral",
+		type: "unit",
+		kin: "none",
+		cost: 2,
+		rarity: "N",
+		atk: 1,
+		hp: 3,
+		kw: ["taunt"],
+		icon: "🍵",
+	},
+	{
+		id: "im_itten",
+		name: "一転攻勢",
+		set: "inmu",
+		cls: "neutral",
+		type: "unit",
+		kin: "none",
+		cost: 2,
+		rarity: "N",
+		atk: 3,
+		hp: 1,
+		kw: ["haste"],
+		icon: "⛓️",
+	},
+	{
+		id: "im_dokata",
+		name: "変態糞土方",
+		set: "inmu",
+		cls: "th",
+		type: "unit",
+		kin: "none",
+		cost: 2,
+		rarity: "N",
+		atk: 1,
+		hp: 2,
+		kw: ["poison"],
+		icon: "💩",
+	},
+	{
+		id: "im_imada",
+		name: "今田耕司先輩",
+		set: "inmu",
+		cls: "bt",
+		type: "unit",
+		kin: "none",
+		cost: 4,
+		rarity: "R",
+		atk: 3,
+		hp: 3,
+		kw: ["double"],
+		icon: "👕",
+	},
+	{
+		id: "im_megadeath",
+		name: "メガデス怪人",
+		set: "inmu",
+		cls: "mk",
+		type: "unit",
+		kin: "none",
+		cost: 4,
+		rarity: "R",
+		atk: 3,
+		hp: 4,
+		icon: "👹",
+		text: "死亡時：ランダムな敵ユニット1体に3ダメージ",
+		death: (g, c) => {
+			const r = randomEnemy(g, c, false);
+			if (r) g.dmg(r, 3);
+		},
+	},
+	{
+		id: "im_mnr",
+		name: "MNR",
+		set: "inmu",
+		cls: "th",
+		type: "unit",
+		kin: "none",
+		cost: 3,
+		rarity: "R",
+		atk: 2,
+		hp: 2,
+		kw: ["stealth", "poison"],
+		icon: "🍡",
+	},
+	{
+		id: "im_kmr2",
+		name: "覚醒KMR",
+		set: "inmu",
+		cls: "bt",
+		type: "unit",
+		kin: "none",
+		cost: 3,
+		rarity: "SR",
+		atk: 2,
+		hp: 2,
+		icon: "🕶️",
+		text: "召喚時：手札の特技1枚につき自分に+1/+1（3回まで）",
+		play: (g, c) => {
+			const me = self(g, c);
+			const n = g.p[c.side].hand.filter(
+				(h) => CARDS[h.id]?.type === "spell",
+			).length;
+			if (me && n) g.buff(me, Math.min(n, 3), Math.min(n, 3));
+		},
+	},
+	{
+		id: "im_higekuma",
+		name: "ヒゲクマ調教師",
+		set: "inmu",
+		cls: "bt",
+		type: "unit",
+		kin: "none",
+		cost: 5,
+		rarity: "SR",
+		atk: 4,
+		hp: 4,
+		kw: ["double"],
+		icon: "🐻",
+		text: "攻撃時：自分に+1/+0",
+		onAttack: (g, c) => {
+			const me = self(g, c);
+			if (me) g.buff(me, 1, 0);
+		},
+	},
+	{
+		id: "im_murkakka",
+		name: "MUR閣下",
+		set: "inmu",
+		cls: "bt",
+		type: "unit",
+		kin: "none",
+		cost: 5,
+		rarity: "SR",
+		atk: 5,
+		hp: 4,
+		icon: "🎖️",
+		text: "召喚時：「迫真空手」を1枚手札に加える。自分が特技を使うたび：ランダムな敵ユニット1体に1ダメージ",
+		aiValue: 1,
+		play: (g, c) => g.giveHand(c.side, "im_karate"),
+		onSpell: (g, c) => {
+			const r = randomEnemy(g, c, false);
+			if (r) g.dmg(r, 1);
 		},
 	},
 	{
@@ -2913,6 +3068,141 @@ const list: CardDef[] = [
 			const me = self(g, c);
 			if (me && n) g.buff(me, n, n);
 		},
+	},
+	{
+		id: "ck_mgr",
+		name: "MGR姉貴",
+		set: "cookie",
+		cls: "neutral",
+		type: "unit",
+		kin: "none",
+		cost: 1,
+		rarity: "N",
+		atk: 2,
+		hp: 1,
+		icon: "🐺",
+	},
+	{
+		id: "ck_rma",
+		name: "RMA",
+		set: "cookie",
+		cls: "neutral",
+		type: "unit",
+		kin: "none",
+		cost: 2,
+		rarity: "N",
+		atk: 2,
+		hp: 2,
+		icon: "🎸",
+		text: "召喚時：味方にMURかMUR閣下がいれば、自分に+1/+1",
+		play: (g, c) => {
+			const me = self(g, c);
+			const bro = g
+				.units(c.side)
+				.some((r) => ["im_mur", "im_murkakka"].includes(g.unitAt(r)?.id ?? ""));
+			if (me && bro) g.buff(me, 1, 1);
+		},
+	},
+	{
+		id: "ck_joker",
+		name: "JOKER姉貴",
+		set: "cookie",
+		cls: "neutral",
+		type: "unit",
+		kin: "none",
+		cost: 2,
+		rarity: "N",
+		atk: 2,
+		hp: 2,
+		icon: "🃏",
+		target: "enemyUnit",
+		text: "召喚時：敵ユニット1体の攻撃力-2",
+		play: buffTarget(-2, 0),
+	},
+	{
+		id: "ck_hsi",
+		name: "HSI姉貴",
+		set: "cookie",
+		cls: "neutral",
+		type: "unit",
+		kin: "none",
+		cost: 3,
+		rarity: "R",
+		atk: 2,
+		hp: 3,
+		kw: ["snipe"],
+		icon: "🐰",
+		target: "enemy",
+		text: "召喚時：敵1体に1ダメージ",
+		play: dmgTarget(1),
+	},
+	{
+		id: "ck_genpatsu",
+		name: "原発姉貴",
+		set: "cookie",
+		cls: "mk",
+		type: "unit",
+		kin: "none",
+		cost: 4,
+		rarity: "R",
+		atk: 3,
+		hp: 4,
+		icon: "☢️",
+		text: "死亡時：ほかのユニット全員に2ダメージ",
+		death: (g) => {
+			for (const s of [0, 1] as const) for (const r of g.units(s)) g.dmg(r, 2);
+		},
+	},
+	{
+		id: "ck_blackknn",
+		name: "黒KNN",
+		set: "cookie",
+		cls: "bt",
+		type: "unit",
+		kin: "none",
+		cost: 5,
+		rarity: "SR",
+		atk: 5,
+		hp: 4,
+		icon: "🖤",
+		target: "enemyUnit",
+		text: "召喚時：敵ユニット1体に3ダメージ",
+		play: dmgTarget(3),
+	},
+	{
+		id: "ck_gnh",
+		name: "核我那覇くん",
+		set: "cookie",
+		cls: "mg",
+		type: "unit",
+		kin: "none",
+		cost: 6,
+		rarity: "SR",
+		atk: 4,
+		hp: 4,
+		icon: "💥",
+		text: "召喚時：ほかのユニット全員に3ダメージ",
+		play: (g, c) => {
+			for (const s of [0, 1] as const)
+				for (const r of g.units(s)) if (g.unitAt(r)?.uid !== c.uid) g.dmg(r, 3);
+		},
+	},
+	{
+		id: "ck_metalhsi",
+		name: "メタルHSI",
+		set: "cookie",
+		cls: "neutral",
+		type: "unit",
+		kin: "none",
+		cost: 6,
+		rarity: "LR",
+		atk: 5,
+		hp: 5,
+		kw: ["metal"],
+		icon: "🤖",
+		target: "enemy",
+		text: "召喚時：敵1体に3ダメージ",
+		play: dmgTarget(3),
 	},
 	{
 		id: "t_ck_knn",

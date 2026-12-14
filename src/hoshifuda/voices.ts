@@ -245,4 +245,110 @@ export const VOICES: Record<string, CardVoice> = {
 	ck_spark: { summon: "ck_spark-summon.mp3" },
 	ck_rest: { summon: "ck_rest-summon.mp3" },
 	im_karate: { summon: "im_karate-summon.mp3" },
+	im_tono: {
+		summon: "im_tono-summon.mp3",
+		attack: "im_tono-attack.mp3",
+		hurt: "im_tono-hurt.mp3",
+		death: "im_tono-death.mp3",
+		talk: [{ side: "ally", to: "im_yajuu", file: "im_tono-ally-im_yajuu.mp3" }],
+	},
+	im_itten: {
+		summon: "im_itten-summon.mp3",
+		attack: "im_itten-attack.mp3",
+		hurt: "im_itten-hurt.mp3",
+		death: "im_itten-death.mp3",
+		talk: [
+			{ side: "enemy", to: "im_akys", file: "im_itten-enemy-im_akys.mp3" },
+		],
+	},
+	im_dokata: {
+		summon: "im_dokata-summon.mp3",
+		attack: "im_dokata-attack.mp3",
+		death: "im_dokata-death.mp3",
+	},
+	im_megadeath: {
+		summon: "im_megadeath-summon.mp3",
+		attack: "im_megadeath-attack.mp3",
+		hurt: "im_megadeath-hurt.mp3",
+		death: "im_megadeath-death.mp3",
+		talk: [
+			{
+				side: "enemy",
+				to: "im_cyberz",
+				file: "im_megadeath-enemy-im_cyberz.mp3",
+			},
+		],
+	},
+	im_mnr: {
+		summon: "im_mnr-summon.mp3",
+		attack: "im_mnr-attack.mp3",
+		hurt: "im_mnr-hurt.mp3",
+		death: "im_mnr-death.mp3",
+	},
+	im_kmr2: {
+		summon: "im_kmr2-summon.mp3",
+		attack: "im_kmr2-attack.mp3",
+		effect: "im_kmr2-effect.mp3",
+	},
+	im_higekuma: {
+		summon: "im_higekuma-summon.mp3",
+		attack: "im_higekuma-attack.mp3",
+		hurt: "im_higekuma-hurt.mp3",
+		death: "im_higekuma-death.mp3",
+	},
+	im_murkakka: {
+		summon: "im_murkakka-summon.mp3",
+		attack: "im_murkakka-attack.mp3",
+		hurt: "im_murkakka-hurt.mp3",
+		death: "im_murkakka-death.mp3",
+		effect: "im_murkakka-effect.mp3",
+	},
+	ck_hsi: {
+		summon: "ck_hsi-summon.mp3",
+		attack: "ck_hsi-attack.mp3",
+		hurt: "ck_hsi-hurt.mp3",
+		death: "ck_hsi-death.mp3",
+	},
+	ck_metalhsi: {
+		summon: "ck_metalhsi-summon.mp3",
+		attack: "ck_metalhsi-attack.mp3",
+		hurt: "ck_metalhsi-hurt.mp3",
+		death: "ck_metalhsi-death.mp3",
+	},
+	ck_mgr: {
+		summon: "ck_mgr-summon.mp3",
+		attack: "ck_mgr-attack.mp3",
+		hurt: "ck_mgr-hurt.mp3",
+		death: "ck_mgr-death.mp3",
+	},
+	ck_rma: {
+		summon: "ck_rma-summon.mp3",
+		hurt: "ck_rma-hurt.mp3",
+		death: "ck_rma-death.mp3",
+	},
+	ck_gnh: {
+		summon: "ck_gnh-summon.mp3",
+		attack: "ck_gnh-attack.mp3",
+		hurt: "ck_gnh-hurt.mp3",
+		death: "ck_gnh-death.mp3",
+	},
+	ck_genpatsu: {
+		summon: "ck_genpatsu-summon.mp3",
+		attack: "ck_genpatsu-attack.mp3",
+		hurt: "ck_genpatsu-hurt.mp3",
+	},
+	ck_joker: {
+		summon: "ck_joker-summon.mp3",
+		attack: "ck_joker-attack.mp3",
+		hurt: "ck_joker-hurt.mp3",
+		death: "ck_joker-death.mp3",
+	},
+	ck_blackknn: {
+		summon: "ck_blackknn-summon.mp3",
+		attack: "ck_blackknn-attack.mp3",
+		death: "ck_blackknn-death.mp3",
+		talk: [
+			{ side: "enemy", to: "ck_knn", file: "ck_blackknn-enemy-ck_knn.mp3" },
+		],
+	},
 };
