@@ -169,7 +169,7 @@ const starsHtml = (r: Rank): string => {
 const moneyHtml = () =>
 	`<span class="money"><i class="coin-ic"></i><b>${prof.gold}</b>G</span><span class="money" title="パックの無料チケット"><i class="tk-ic"></i><b>${ticketTotal(prof.tickets)}</b>枚</span>${prof.vouchers ? `<span class="money" title="引換券（好きなカード1枚と交換）"><i class="vc-ic"></i><b>${prof.vouchers}</b>枚</span>` : ""}`;
 
-const LEGENDS = CARD_LIST.filter((d) => d.legend);
+const LEGENDS = CARD_LIST.filter((d) => d.legend && !d.token);
 /** 効果で出てくるカード（山札に入らない） */
 const TOKEN_IDS = CARD_LIST.filter((d) => d.token).map((d) => d.id);
 
@@ -1418,7 +1418,7 @@ const play = async (evs: Ev[]): Promise<void> => {
 				const c = clsColor(d);
 				if (e.hand && d.voice) playVoice(d.voice);
 				summonVoice(d.id, e.snap, e.ref);
-				if (d.legend && !storyRun) {
+				if (d.legend && !d.token && !storyRun) {
 					// レジェンドレアが出たら、試合の BGM をそのテーマに（後から出たほうで上書き）。ストーリーはほのぼの神社のまま
 					const m = legendBgm(d.id);
 					bgm(m, voices(m));

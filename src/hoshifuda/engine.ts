@@ -117,7 +117,7 @@ export interface CardDef {
 	/** 効果の説明（キーワードは自動で前につく） */
 	text?: string;
 	icon: string;
-	/** レアリティ（コモン・レア・スーパーレア・レジェンドレア）。効果で出るユニットにはない */
+	/** レアリティ（コモン・レア・スーパーレア・レジェンドレア）。効果で出るユニットにはない（レジェンドレアのカットインつきトークンは LR で飾る） */
 	rarity?: Rarity;
 	/** レジェンドレアか（cards.ts が rarity からつける。デッキに1枚まで・召喚のカットイン） */
 	legend?: boolean;
@@ -137,6 +137,8 @@ export interface CardDef {
 	tax?: { unit?: number; spell?: number };
 	/** HPが減っていない間は攻撃できない */
 	calm?: boolean;
+	/** 攻撃できない */
+	noAttack?: boolean;
 	/** 攻撃されたとき（攻撃と反撃のあと、生きていれば。c.side は持ち主） */
 	attacked?: Effect;
 	/** 場にいる間、味方 r が受けるダメージの上限（me はこのユニット。null なら変えない） */
@@ -150,6 +152,8 @@ export interface CardDef {
 	onAttack?: Effect;
 	/** 自分が特技を使うたび（特技の効果のあと） */
 	onSpell?: Effect;
+	/** ほかの味方ユニットが出るたび（c.target は出たユニットのマス） */
+	allySummon?: Effect;
 	/** CPUの見つもりに足す値（毎ターンの効果など） */
 	aiValue?: number;
 	/** CPUの見つもり：前列にいるときにさらに足す値 */
@@ -528,6 +532,7 @@ export class Game {
 		const u = this.p[s].field[slot];
 		if (!u || u.frozen || u.atk <= 0) return false;
 		if (this.calm(u)) return false;
+		if (card(u.id).noAttack && !u.silenced) return false;
 		if (u.attacks >= (this.has(u, "double") ? 2 : 1)) return false;
 		if (u.sick && !this.has(u, "haste")) return false;
 		return true;
@@ -739,6 +744,7 @@ export class Game {
 				this.ev({ k: "trig", side: s, id: d.id });
 				d.play(this, { side: s, uid: u.uid, slot, target });
 			}
+			this.triggerSummon(s, slot);
 		} else if (d.type === "weapon") {
 			this.equip(s, d.id);
 			d.play?.(this, { side: s, target });
@@ -777,6 +783,28 @@ export class Game {
 			card(u.id).onSpell?.(this, { side: s, uid: u.uid, slot: i });
 			this.resolve();
 		}
+	}
+
+	/** 味方ユニットが出たあと、ほかの味方の「味方ユニットが出るたび」を起こす */
+	private triggerSummon(s: Side, at: number): void {
+		const list = this.p[s].field
+			.map((u, i) => ({ u, i }))
+			.filter(
+				(x) => x.i !== at && x.u && !x.u.silenced && card(x.u.id).allySummon,
+			);
+		const src = this.source;
+		for (const { u, i } of list) {
+			if (!u || u.hp <= 0 || this.p[s].field[i] !== u) continue;
+			this.source = u.id;
+			this.ev({ k: "trig", side: s, id: u.id });
+			card(u.id).allySummon?.(this, {
+				side: s,
+				uid: u.uid,
+				slot: i,
+				target: { s, i: at },
+			});
+		}
+		this.source = src;
 	}
 
 	makeUnit(id: string): Unit {
@@ -1103,6 +1131,7 @@ export class Game {
 		if (at === undefined) return null;
 		f[at] = this.makeUnit(id);
 		this.ev({ k: "summon", ref: { s, i: at }, id, hand: false, cheat });
+		this.triggerSummon(s, at);
 		return { s, i: at };
 	}
 

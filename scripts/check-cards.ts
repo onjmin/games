@@ -172,6 +172,10 @@ for (const c of Object.values(CARDS)) {
 	const same = artBy.get(h);
 	if (same) artBad.push(`${c.id}（${c.name}）：${same} と同じ絵`);
 	else artBy.set(h, `${c.id}（${c.name}）`);
+	// レジェンドレアは詳細とカットインに大きな絵をつかう（src/hoshifuda/art.ts の bigArtUrl）
+	const big = `public/hoshifuda/big/${c.id}.webp`;
+	if (c.legend && !c.token && !c.bigArt && !existsSync(big))
+		artBad.push(`${c.id}（${c.name}）：レジェンドレアの大きな絵がない（${big}）`);
 }
 if (artBad.length) {
 	console.error("絵がない・ほかのカードと同じ絵のカード：");

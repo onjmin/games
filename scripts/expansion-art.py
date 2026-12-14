@@ -36,6 +36,10 @@ ART = {
     "im_akys": f"{M}/AI/淫夢/AKYS/気合を溜めるAKYS_2秒.png",
     "t_im_katana": f"{INM}/一軍その４/おじさんまとめ/おじさん素材/刀おじさん/刀１.png",
     "im_ojisan": f"{INM}/一軍その４/おじさんまとめ/おじさん素材/虐待おじさん_立ち.png",
+    # 植木鉢くんから出る虐待おじさんは「高い植木鉢を壊されてカンカンなおじさんBB」（sm25585889）の1秒目のコマ
+    "t_im_ojisan": (f"{M}/AI/淫夢/BB/sm25585889/ガチギレおじさん_1秒.png", (0.35, 0.0, 1.0, 0.8)),
+    # 植木鉢くんは「植木鉢先輩BB sm21688958」の1秒目のコマから、顔を外して鉢だけを切った
+    "im_uekibachi": (f"{M}/AI/淫夢/BB/sm21688958/植木鉢先輩_1秒.png", (0.26, 0.47, 0.73, 1.0)),
     "im_pinky": f"{INM}/一軍その２/ピンキーまとめ/ピンキー素材/化け物ピンキー.jpg",
     "im_ondisk": f"{INM}/一軍その２/ONDISKまとめ/ONDISK素材/立ち姿ONDISK.png",
     "im_hirano": f"{INM}/一軍その４/平野店長まとめ/平野店長素材/HRN_語り手.png",
@@ -192,7 +196,7 @@ ART["t_ck_stop"] = (SIGN, (0.515, 0.62, 0.616, 0.765))
 ART["t_ck_rock"] = (SIGN, (0.482, 0.211, 0.592, 0.39))
 ART["t_ck_closed"] = (SIGN, (0.012, 0.746, 0.127, 0.923))
 
-LEGEND = {"im_yajuu", "im_go", "im_thanatos", "im_eahon", "im_billy", "ck_knn", "ck_alc", "ck_metalhsi", "ck_blackknn", "ck_swk", "ck_astk", "ck_turikichi", "ck_udk2", "ck_sik2"}
+LEGEND = {"im_yajuu", "im_go", "im_akys", "im_kbtit", "im_thanatos", "im_eahon", "im_billy", "ck_knn", "ck_alc", "ck_blackknn", "ck_swk", "ck_astk", "ck_udk2", "ck_sik2"}
 # 細長い全身の絵で、上から何割を縦長のまま使うか（ふつうは幅×1.15で切るので顔だけになる）
 LONG = {"ck_metalhsi": 0.5}
 # 素材の解像度が低く、切ったあと小さくなるので絵いっぱいに広げるもの

@@ -2486,7 +2486,8 @@ const list: CardDef[] = [
 		hp: 1,
 		kw: ["taunt"],
 		icon: "🕳️",
-		ratioOk: "攻撃0の壁。ライバルズのせみもぐら（0コスト 0/1 におうだち）とおなじ",
+		ratioOk:
+			"攻撃0の壁。ライバルズのせみもぐら（0コスト 0/1 におうだち）とおなじ",
 	},
 	{
 		id: "as_toad",
@@ -2523,7 +2524,8 @@ const list: CardDef[] = [
 		hp: 1,
 		icon: "🦝",
 		text: "占い：「大魔法を唱える？」か「自爆を唱える？」（どちらも化けそこねて何も起きない）",
-		ratioOk: "効果は占いを数えるだけ。ライバルズの未熟なベビーサタン（0コスト 1/1）とおなじ",
+		ratioOk:
+			"効果は占いを数えるだけ。ライバルズの未熟なベビーサタン（0コスト 1/1）とおなじ",
 		play: (g, c) =>
 			g.fortune(
 				c,
@@ -3861,8 +3863,36 @@ const list: CardDef[] = [
 		hp: 2,
 		kw: ["taunt"],
 		icon: "🪴",
-		text: "死亡時：カードを1枚引く",
+		noAttack: true,
+		text: "攻撃できない。死亡時：カードを1枚引く",
 		death: (g, c) => g.draw(c.side, 1),
+	},
+	{
+		id: "im_uekibachi",
+		name: "植木鉢くん",
+		set: "inmu",
+		cls: "neutral",
+		type: "unit",
+		kin: "none",
+		cost: 2,
+		rarity: "R",
+		atk: 0,
+		hp: 2,
+		icon: "🏺",
+		noAttack: true,
+		text: "攻撃できない。となりのマス（左右と前後）に味方ユニットが出るたび：自分に1ダメージ。死亡時：「虐待おじさん」（3/4）を出す",
+		allySummon: (g, c) => {
+			const me = self(g, c);
+			if (!me || !c.target) return;
+			const a = me.i;
+			const b = c.target.i;
+			const sameRow = a < 3 === b < 3;
+			const near = sameRow
+				? Math.abs((a % 3) - (b % 3)) === 1
+				: a % 3 === b % 3;
+			if (near) g.dmg(me, 1);
+		},
+		death: (g, c) => void g.summon(c.side, "t_im_ojisan", c.slot),
 	},
 	{
 		id: "im_hagger",
@@ -3893,6 +3923,7 @@ const list: CardDef[] = [
 		atk: 5,
 		hp: 5,
 		icon: "⚔️",
+		rarity: "LR",
 		token: true,
 		text: "攻撃時：自分に+1/+0",
 		onAttack: (g, c) => {
@@ -3922,6 +3953,18 @@ const list: CardDef[] = [
 		atk: 3,
 		dur: 2,
 		icon: "🗡️",
+		token: true,
+	},
+	{
+		id: "t_im_ojisan",
+		name: "虐待おじさん",
+		set: "inmu",
+		cls: "neutral",
+		type: "unit",
+		cost: 4,
+		atk: 3,
+		hp: 4,
+		icon: "😁",
 		token: true,
 	},
 
@@ -5185,6 +5228,7 @@ const list: CardDef[] = [
 		atk: 4,
 		hp: 4,
 		icon: "♨️",
+		rarity: "LR",
 		token: true,
 	},
 	{
@@ -5309,6 +5353,7 @@ const list: CardDef[] = [
 		atk: 2,
 		hp: 2,
 		icon: "🐺",
+		rarity: "LR",
 		token: true,
 	},
 	{

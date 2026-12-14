@@ -109,13 +109,26 @@ export const EFFECT_MARKS: {
 		name: "常在",
 		help: "場にいるあいだ、ターン終了時や特技を使ったときなどに効果が起きる",
 		has: (d) =>
-			!!(d.turnEnd || d.turnStart || d.anyTurnEnd || d.onSpell || d.tax),
+			!!(
+				d.turnEnd ||
+				d.turnStart ||
+				d.anyTurnEnd ||
+				d.onSpell ||
+				d.allySummon ||
+				d.tax
+			),
 	},
 	{
 		icon: "💤",
 		name: "眠り",
 		help: "HPが減っていない間は攻撃できない",
 		has: (d) => !!d.calm,
+	},
+	{
+		icon: "🚫",
+		name: "攻撃できない",
+		help: "このユニットは攻撃できない",
+		has: (d) => !!d.noAttack,
 	},
 	{
 		icon: "↩️",
