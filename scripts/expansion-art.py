@@ -166,6 +166,15 @@ ART = {
     "ck_annyi": f"{AIC}/sm40475079/ANNYI_透過.png",
     "ck_maru": f"{AIC}/sm33130153/maru_透過.png",
     "ck_agcl": f"{AIC}/sm38950526/AGCL_透過.png",
+    "im_hagger": f"{M}/AI/淫夢/切り抜き/ハガー市長_胸.png",
+    "im_kbtit2": f"{M}/AI/淫夢/BB/sm36206580/KBTIT卍解_透過.png",
+    "im_kanyo": f"{M}/AI/淫夢/写真/観葉植物/Starr_Rhapis_excelsa_960.jpg",
+    "im_tkgw": f"{M}/AI/淫夢/切り抜き/TKGW_顔.png",
+    "ck_derisakura": f"{M}/AI/クッキー☆/静画/im5475154/でりさくら_透過.png",
+    "ck_hanaceleb": f"{M}/AI/クッキー☆/静画/im10859843/thumb_l.jpg",
+    "ck_riran": (f"{M}/AI/クッキー☆/静画/im11292116/thumb_l.jpg", (0.28, 0, 1, 1)),
+    "ck_sakenomi": (f"{AIC}/sm9720246/サケノミ_元.png", (0.02, 0.02, 0.46, 0.84)),
+    "ck_sik2": f"{CK}/SIK/SIK_50i.png",
     "im_thanatos": f"{M}/AI/淫夢/BB/sm22909853/タナトスひで_帯刀.png",
     "im_tono": f"{INM}/一軍その１/遠野まとめ/遠野素材/TON-removebg-preview.png",
     "im_itten": f"{M}/AI/淫夢/切り抜き/一転攻勢_銃を構えるTDN.png",
@@ -186,7 +195,7 @@ ART["t_ck_stop"] = (SIGN, (0.515, 0.62, 0.616, 0.765))
 ART["t_ck_rock"] = (SIGN, (0.482, 0.211, 0.592, 0.39))
 ART["t_ck_closed"] = (SIGN, (0.012, 0.746, 0.127, 0.923))
 
-LEGEND = {"im_yajuu", "im_go", "im_thanatos", "im_eahon", "im_billy", "ck_knn", "ck_alc", "ck_metalhsi", "ck_blackknn", "ck_swk", "ck_astk", "ck_turikichi", "ck_udk2"}
+LEGEND = {"im_yajuu", "im_go", "im_thanatos", "im_eahon", "im_billy", "ck_knn", "ck_alc", "ck_metalhsi", "ck_blackknn", "ck_swk", "ck_astk", "ck_turikichi", "ck_udk2", "ck_sik2"}
 # 細長い全身の絵で、上から何割を縦長のまま使うか（ふつうは幅×1.15で切るので顔だけになる）
 LONG = {"ck_metalhsi": 0.5}
 # 素材の解像度が低く、切ったあと小さくなるので絵いっぱいに広げるもの

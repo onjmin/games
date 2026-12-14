@@ -1176,8 +1176,8 @@ const show = (e: Ev) => {
 
 type Of<K extends Ev["k"]> = Extract<Ev, { k: K }>;
 
-type Hit = Of<"dmg"> | Of<"metal"> | Of<"poisoned">;
-const HIT_KS: Ev["k"][] = ["dmg", "metal", "poisoned"];
+type Hit = Of<"dmg"> | Of<"metal"> | Of<"guard"> | Of<"poisoned">;
+const HIT_KS: Ev["k"][] = ["dmg", "metal", "guard", "poisoned"];
 
 /** ダメージ・メタルボディ・毒の見た目（要素はいま描かれているもの） */
 const hitFx = (e: Hit) => {
@@ -1195,6 +1195,12 @@ const hitFx = (e: Hit) => {
 			size: [5, 8],
 			gravity: 60,
 		});
+		se.glass();
+		return;
+	}
+	if (e.k === "guard") {
+		fx.floatText({ x: p.x, y: p.y - 36 }, "ダメージ0", "metal");
+		fx.ring(p, "#9fe8ff", 120, 400);
 		se.glass();
 		return;
 	}
@@ -1465,6 +1471,7 @@ const play = async (evs: Ev[]): Promise<void> => {
 			}
 			case "dmg":
 			case "metal":
+			case "guard":
 			case "poisoned": {
 				const hits = take(evs, i, HIT_KS) as Hit[];
 				i += hits.length - 1;

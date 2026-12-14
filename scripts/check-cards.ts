@@ -126,6 +126,11 @@ for (const c of CARD_LIST) {
 		c.anyTurnEnd ||
 		c.tax ||
 		c.calm ||
+		c.attacked ||
+		c.shield ||
+		c.healHurts ||
+		c.magnet ||
+		c.spellHit ||
 		c.onAttack ||
 		c.onSpell
 	);

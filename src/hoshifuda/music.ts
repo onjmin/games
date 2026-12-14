@@ -657,6 +657,7 @@ const LEGEND_BGM: Record<string, string> = {
 	ck_astk: COOKIE,
 	ck_turikichi: COOKIE,
 	ck_udk2: COOKIE,
+	ck_sik2: COOKIE,
 	im_thanatos: DARK,
 	im_eahon: ARCANE,
 	im_billy: WARRIOR,

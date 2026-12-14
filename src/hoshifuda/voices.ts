@@ -779,6 +779,8 @@ export const VOICES: Record<string, CardVoice> = {
 	ck_swk: {
 		summon: "ck_swk-summon.mp3",
 		attack: "ck_swk-attack.mp3",
+		hurt: "ck_swk-hurt.mp3",
+		death: "ck_swk-death.mp3",
 		effect: "ck_swk-effect.mp3",
 	},
 	ck_astk: {
@@ -878,5 +880,56 @@ export const VOICES: Record<string, CardVoice> = {
 		attack: "ck_maru-attack.mp3",
 		death: "ck_maru-death.mp3",
 		effect: "ck_maru-effect.mp3",
+	},
+	im_hagger: {
+		summon: "im_hagger-summon.mp3",
+		attack: "im_hagger-attack.mp3",
+		hurt: "im_hagger-hurt.mp3",
+		death: "im_hagger-death.mp3",
+		effect: "im_hagger-effect.mp3",
+	},
+	im_tkgw: {
+		summon: "im_tkgw-summon.mp3",
+		attack: "im_tkgw-attack.mp3",
+		hurt: "im_tkgw-hurt.mp3",
+		death: "im_tkgw-death.mp3",
+		effect: "im_tkgw-effect.mp3",
+	},
+	im_kanyo: { summon: "im_kanyo-summon.mp3", death: "im_kanyo-death.mp3" },
+	ck_sakenomi: {
+		summon: "ck_sakenomi-summon.mp3",
+		attack: "ck_sakenomi-attack.mp3",
+		death: "ck_sakenomi-death.mp3",
+	},
+	ck_derisakura: {
+		summon: "ck_derisakura-summon.mp3",
+		attack: "ck_derisakura-attack.mp3",
+		death: "ck_derisakura-death.mp3",
+		effect: "ck_derisakura-effect.mp3",
+	},
+	ck_hanaceleb: {
+		summon: "ck_hanaceleb-summon.mp3",
+		attack: "ck_hanaceleb-attack.mp3",
+		hurt: "ck_hanaceleb-hurt.mp3",
+		death: "ck_hanaceleb-death.mp3",
+		effect: "ck_hanaceleb-effect.mp3",
+	},
+	ck_riran: {
+		summon: "ck_riran-summon.mp3",
+		attack: "ck_riran-attack.mp3",
+		death: "ck_riran-death.mp3",
+		effect: "ck_riran-effect.mp3",
+	},
+	ck_sik2: {
+		summon: "ck_sik2-summon.mp3",
+		attack: "ck_sik2-attack.mp3",
+		hurt: "ck_sik2-hurt.mp3",
+		death: "ck_sik2-death.mp3",
+		effect: "ck_sik2-effect.mp3",
+	},
+	im_kbtit2: {
+		summon: "im_kbtit2-summon.mp3",
+		attack: "im_kbtit2-attack.mp3",
+		effect: "im_kbtit2-effect.mp3",
 	},
 };

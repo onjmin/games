@@ -3774,10 +3774,12 @@ const list: CardDef[] = [
 		cost: 1,
 		rarity: "N",
 		atk: 1,
-		hp: 1,
+		hp: 2,
 		icon: "🍶",
-		text: "死亡時：カードを1枚引く",
-		death: draw(1),
+		text: "攻撃時：攻撃する敵ユニットをこおらせる",
+		onAttack: (g, c) => {
+			if (c.target && c.target.i >= 0) g.freeze(c.target);
+		},
 	},
 	{
 		id: "ck_ri",
@@ -3906,11 +3908,17 @@ const list: CardDef[] = [
 		cost: 3,
 		rarity: "R",
 		atk: 2,
-		hp: 3,
+		hp: 4,
+		kw: ["taunt"],
 		icon: "🧙",
-		target: "allyUnit",
-		text: "召喚時：味方ユニット1体に+1/+1",
-		play: buffTarget(1, 1),
+		text: "攻撃されると、自分のターン開始時までにおうだちを失う（ガバガバ）",
+		attacked: (g, c) => {
+			const u = g.unitAt({ s: c.side, i: c.slot ?? 0 });
+			if (u) u.kw = u.kw.filter((k) => k !== "taunt");
+		},
+		turnStart: (g, c) => {
+			if (c.slot !== undefined) g.addKw({ s: c.side, i: c.slot }, "taunt");
+		},
 	},
 	{
 		id: "ck_icg",
@@ -3937,15 +3945,18 @@ const list: CardDef[] = [
 		cls: "mg",
 		type: "unit",
 		kin: "none",
-		cost: 5,
+		cost: 4,
 		rarity: "R",
-		atk: 2,
+		atk: 3,
 		hp: 5,
 		kw: ["taunt"],
 		icon: "🪄",
-		target: "enemyUnit",
-		text: "召喚時：敵ユニット1体に2ダメージ",
-		play: dmgTarget(2),
+		text: "相手の特技が味方ユニットをねらうと、かわりに自分がねらわれる。特技でねらわれるたび、相手のリーダーに2ダメージ",
+		ratioOk: "相手の除去の特技をみな引きうけてしまうので、数字を1高くした",
+		magnet: true,
+		spellHit: (g, c) => {
+			g.dmg({ s: c.side === 0 ? 1 : 0, i: -1 }, 2);
+		},
 	},
 	{
 		id: "ck_sz",
@@ -4273,9 +4284,21 @@ const list: CardDef[] = [
 		cost: 3,
 		rarity: "R",
 		atk: 3,
-		hp: 2,
-		kw: ["haste"],
+		hp: 3,
 		icon: "🗡️",
+		text: "場にいる間：HPがいちばん低いほかの味方ユニットが受けるダメージは1までになる",
+		aiValue: 1,
+		shield: (g, me, r) => {
+			if (r.s !== me.s || r.i === me.i) return null;
+			const hp = (x: { s: 0 | 1; i: number }) => g.unitAt(x)?.hp ?? 99;
+			const low = Math.min(
+				...g
+					.units(me.s)
+					.filter((x) => x.i !== me.i)
+					.map(hp),
+			);
+			return hp(r) <= low ? 1 : null;
+		},
 	},
 	{
 		id: "ck_ornhsi",
@@ -4355,6 +4378,10 @@ const list: CardDef[] = [
 		hp: 2,
 		kw: ["double"],
 		icon: "🌻",
+		text: "相手の特技でねらわれたとき：その特技のコピーを1枚手札に加える",
+		spellHit: (g, c) => {
+			if (c.spell) g.giveHand(c.side, c.spell);
+		},
 	},
 	{
 		id: "ck_zrkl",
@@ -4547,10 +4574,17 @@ const list: CardDef[] = [
 		atk: 3,
 		hp: 5,
 		icon: "📚",
-		text: "召喚時：カードを1枚引く。ほかの味方ユニットがいれば、もう1枚引く",
-		play: (g, c) => {
-			const alone = g.units(c.side).every((r) => g.unitAt(r)?.uid === c.uid);
-			g.draw(c.side, alone ? 1 : 2);
+		text: "ほかの味方ユニットがいる間、ダメージを受けない。自分のターン終了時：ランダムなほかの味方ユニット1体に1ダメージ",
+		aiValue: 2,
+		shield: (g, me, r) =>
+			r.s === me.s && r.i === me.i && g.units(me.s).some((x) => x.i !== me.i)
+				? 0
+				: null,
+		turnEnd: (g, c) => {
+			const r = g.pick(
+				g.units(c.side).filter((x) => g.unitAt(x)?.uid !== c.uid),
+			);
+			if (r) g.dmg(r, 1);
 		},
 	},
 	{
@@ -4934,25 +4968,23 @@ const list: CardDef[] = [
 	},
 	{
 		id: "ck_swk",
-		name: "SWK神",
+		name: "SWK様",
 		set: "cookie",
 		cls: "as",
 		type: "unit",
 		kin: "none",
-		cost: 7,
+		cost: 5,
 		rarity: "LR",
 		atk: 4,
-		hp: 5,
+		hp: 6,
 		icon: "🐸",
-		text: "召喚時：占い（敵ユニット全員に2ダメージ／味方ユニット全員に+2/+2）",
-		play: (g, c) =>
-			g.fortune(
-				c,
-				(g2, c2) => dmgAllEnemyUnits(g2, c2, 2),
-				(g2, c2) => {
-					for (const r of g2.units(c2.side)) g2.buff(r, 2, 2);
-				},
-			),
+		text: "場にいる間：おたがいのリーダーとユニットの回復は、回復するはずだった数のダメージになる。召喚時：敵ユニット全員と敵リーダーを3回復する",
+		healHurts: true,
+		play: (g, c) => {
+			const o = c.side === 0 ? 1 : 0;
+			for (const r of g.units(o)) g.heal(r, 3);
+			g.heal({ s: o, i: -1 }, 3);
+		},
 	},
 	{
 		id: "ck_udk2",

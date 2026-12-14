@@ -113,6 +113,36 @@ export const EFFECT_MARKS: {
 		help: "HPが減っていない間は攻撃できない",
 		has: (d) => !!d.calm,
 	},
+	{
+		icon: "↩️",
+		name: "攻撃されたとき",
+		help: "攻撃されたとき（生きていれば）に効果が起きる",
+		has: (d) => !!d.attacked,
+	},
+	{
+		icon: "🫧",
+		name: "守り",
+		help: "場にいる間、条件にあう味方が受けるダメージを減らす",
+		has: (d) => !!d.shield,
+	},
+	{
+		icon: "🐸",
+		name: "回復が毒",
+		help: "場にいる間、おたがいの回復は、回復するはずだった数のダメージになる",
+		has: (d) => !!d.healHurts,
+	},
+	{
+		icon: "🧲",
+		name: "特技よせ",
+		help: "相手の特技が味方ユニットをねらうと、かわりにこのユニットがねらわれる",
+		has: (d) => !!d.magnet,
+	},
+	{
+		icon: "📣",
+		name: "特技でねらわれたとき",
+		help: "相手の特技でねらわれたときに効果が起きる",
+		has: (d) => !!d.spellHit,
+	},
 ];
 
 const mark = (icon: string, name: string, cls: string): string =>

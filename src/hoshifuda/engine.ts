@@ -90,6 +90,8 @@ export interface Ctx {
 	/** ユニットのいる（いた）マス */
 	slot?: number;
 	target?: Ref;
+	/** spellHit のとき、ねらってきた特技 */
+	spell?: string;
 }
 
 export type Effect = (g: Game, c: Ctx) => void;
@@ -135,6 +137,16 @@ export interface CardDef {
 	tax?: { unit?: number; spell?: number };
 	/** HPが減っていない間は攻撃できない */
 	calm?: boolean;
+	/** 攻撃されたとき（攻撃と反撃のあと、生きていれば。c.side は持ち主） */
+	attacked?: Effect;
+	/** 場にいる間、味方 r が受けるダメージの上限（me はこのユニット。null なら変えない） */
+	shield?: (g: Game, me: Ref, r: Ref) => number | null;
+	/** 場にいる間、おたがいの回復は、回復するはずだった数のダメージになる */
+	healHurts?: boolean;
+	/** 相手の特技が味方ユニットをねらうとき、かわりにこのユニットがねらわれる */
+	magnet?: boolean;
+	/** 相手の特技でねらわれたとき（c.spell はその特技） */
+	spellHit?: Effect;
 	onAttack?: Effect;
 	/** 自分が特技を使うたび（特技の効果のあと） */
 	onSpell?: Effect;
@@ -220,6 +232,7 @@ export type Ev = (
 	| { k: "heal"; ref: Ref; n: number }
 	| { k: "die"; ref: Ref; id: string }
 	| { k: "metal"; ref: Ref }
+	| { k: "guard"; ref: Ref }
 	| { k: "poisoned"; ref: Ref }
 	| {
 			k: "play";
@@ -702,7 +715,20 @@ export class Game {
 		if (d.type === "unit" && (slot === undefined || p.field[slot])) return;
 		p.mana -= cost;
 		p.hand.splice(h, 1);
+		// 相手の「特技を引きよせる」ユニットがいれば、ねらいがそちらへ移る
+		let magnet: Unit | null = null;
+		if (d.type === "spell" && target && target.i >= 0 && target.s !== s) {
+			const m = this.units(target.s).find((r) => {
+				const u = this.unitAt(r);
+				return !!u && !u.silenced && !!card(u.id).magnet;
+			});
+			if (m && m.i !== target.i) {
+				target = m;
+				magnet = this.unitAt(m);
+			}
+		}
 		this.ev({ k: "play", side: s, id: d.id, h, slot, target });
+		if (magnet) this.ev({ k: "trig", side: other(s), id: magnet.id });
 		this.say(`${s === 0 ? "あなた" : "CPU"}：${d.name}`);
 		this.source = d.id;
 		if (d.type === "unit" && slot !== undefined) {
@@ -717,7 +743,20 @@ export class Game {
 			this.equip(s, d.id);
 			d.play?.(this, { side: s, target });
 		} else {
+			const hit =
+				target && target.i >= 0 && target.s !== s ? this.unitAt(target) : null;
 			d.play?.(this, { side: s, target });
+			const hr = hit ? this.findUid(hit.uid) : null;
+			if (hit && hr && !hit.silenced && card(hit.id).spellHit) {
+				this.source = hit.id;
+				this.ev({ k: "trig", side: hr.s, id: hit.id });
+				card(hit.id).spellHit?.(this, {
+					side: hr.s,
+					uid: hit.uid,
+					slot: hr.i,
+					spell: d.id,
+				});
+			}
 			p.spells++;
 			this.resolve();
 			this.triggerSpell(s);
@@ -808,6 +847,12 @@ export class Game {
 			}
 			if (tu) this.dmg(fromRef, tu.atk, tu.uid);
 		}
+		const hu = to.i >= 0 ? this.unitAt(to) : null;
+		if (hu && hu.hp > 0 && !hu.silenced && card(hu.id).attacked) {
+			this.source = hu.id;
+			this.ev({ k: "trig", side: to.s, id: hu.id });
+			card(hu.id).attacked?.(this, { side: to.s, uid: hu.uid, slot: to.i });
+		}
 		this.resolve();
 	}
 
@@ -845,6 +890,16 @@ export class Game {
 		}
 		const u = this.unitAt(r);
 		if (!u || u.hp <= 0) return 0;
+		for (const w of this.units(r.s)) {
+			const wu = this.unitAt(w);
+			if (!wu || wu.silenced || wu.hp <= 0) continue;
+			const cap = card(wu.id).shield?.(this, w, r);
+			if (cap != null && n > cap) n = cap;
+		}
+		if (n <= 0) {
+			this.ev({ k: "guard", ref: r });
+			return 0;
+		}
 		if (this.has(u, "metal") && n > 1 && n <= 3) {
 			this.ev({ k: "metal", ref: r });
 			n = 1;
@@ -862,7 +917,22 @@ export class Game {
 		return n;
 	}
 
+	/** 場に「回復がダメージになる」ユニットがいるか */
+	healHurts(): boolean {
+		return ([0, 1] as const).some((s) =>
+			this.p[s].field.some(
+				(u) => !!u && u.hp > 0 && !u.silenced && !!card(u.id).healHurts,
+			),
+		);
+	}
+
 	heal(r: Ref, n: number): void {
+		if (this.healHurts()) {
+			const t = r.i < 0 ? this.p[r.s] : this.unitAt(r);
+			const got = t ? Math.min(n, t.maxHp - t.hp) : 0;
+			if (got > 0) this.dmg(r, got);
+			return;
+		}
 		if (r.i < 0) {
 			const p = this.p[r.s];
 			const got = Math.min(n, p.maxHp - p.hp);
