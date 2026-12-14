@@ -67,6 +67,54 @@ ART = {
     "ck_blackknn": f"{CK}/KNN/KNN_00i_MMD_1_1.png",
     "ck_gnh": f"{INM}/その他bb/我那覇くんまとめ/我那覇くん素材/立ち絵素材/2016-12-16 我那覇響まとめ/2016-12-16 我那覇響/響ドヤ顔.png",
     "ck_metalhsi": f"{AIC}/sm37395936/メタルHSI_立ち.png",
+    "im_kyn": f"{INM}/一軍その２/KYNまとめ/KYN素材/KYN_スーツ.png",
+    "im_aok": f"{INM}/一軍その２/AOKまとめ/AOK素材/AOK_こらえる.png",
+    "im_siy": f"{INM}/一軍その２/SIYまとめ/SIY素材/SIY透過素材/SnapCrab_NoName_2017-3-1_23-53-32_No-00.png",
+    "im_893": f"{INM}/一軍その２/イニ義893まとめ/イニ義893素材/イニ義893の全身.png",
+    "im_emt": f"{INM}/一軍その２/EMTくんまとめ/EMTくん素材/おしゃれな私服姿のEMTくん.png",
+    "im_majime": f"{INM}/一軍その１/マジメくんまとめ/マジメくん素材/マジメ君の立ち絵.png",
+    "im_htn": f"{INM}/一軍その１/HTNまとめ/HTN素材/HTN_こっちを見る.jpg",
+    "im_ofera": f"{INM}/一軍その２/おフェラ座の怪人まとめ/おフェラ座の怪人素材/おフェラ座の怪人 ほぼ全身.png",
+    "im_ikusa": f"{INM}/一軍その２/軍畑先輩まとめ/軍畑先輩素材/アクエリアスを飲む軍畑先輩.png",
+    "im_incho": f"{INM}/一軍その２/院長(Fatherless)まとめ/院長(Fatherless)素材/院長01.png",
+    "im_tty": f"{INM}/一軍その３/TTYまとめ/TTY素材/TTY 1.png",
+    "im_cyberz2": f"{INM}/一軍その３/サイバーZ02(松平ジョー)まとめ/サイバーZ02(松平ジョー)素材/9450878 ライダーキックサイバーZ2号.png",
+    "im_2000": f"{INM}/一軍その３/二千ドル男まとめ/二千ドル男素材/C1RlMdlUkAA1a4T.jpg",
+    "im_yajuuzoku": f"{INM}/一軍その３/野獣の一族まとめ/野獣兄まとめ/野獣兄素材/スーツ野獣兄.png",
+    "im_hnd": f"{INM}/一軍その３/HND△まとめ/HND△素材/HND△ 1.png",
+    "im_inari": f"{INM}/一軍その４/いなり男まとめ/いなり男素材/眠る第二のいなり男.png",
+    "im_junpei": f"{INM}/一軍その４/じゅんぺいまとめ/じゅんぺい素材/じゅんぺい補間-removebg-preview.png",
+    "im_poitero": f"{INM}/一軍その４/ポイテーロまとめ/ポイテーロ素材/ポイテーロ.png",
+    "im_nakano": f"{INM}/一軍その４/中野くんまとめ/中野くん素材/下を見る中野君.png",
+    "im_kanto": f"{INM}/一軍その４/関東クレーマーまとめ/関東クレーマー素材/涙を堪える関東クレーマーPNG.png",
+    "im_kansai": f"{INM}/一軍その４/関西クレーマーまとめ/関西クレーマー素材/カーリー.png",
+    "im_akagi": f"{INM}/一軍その４/赤城まとめ/赤城素材/キレるアカギ.png",
+    "ck_kohsi": f"{AIC}/sm30511725/こどもHSI_ギター.png",
+    "ck_yzy": f"{AIC}/sm42233275/YZY_へい.png",
+    "ck_yuh": f"{AIC}/sm27950438/YUH_立ち_透過.png",
+    "ck_nisenyn": f"{AIC}/sm30759198/偽NYN_立ち.png",
+    "ck_krkntn": f"{AIC}/sm28381046/KRKNTN_氷.png",
+    "ck_esk": f"{AIC}/sm23080052/ESK_立ち.png",
+    "ck_ornhsi": f"{AIC}/sm32706391/ORNHSI_火を噴く.png",
+    "ck_kofji": f"{AIC}/sm33866250/kofji_サックス.png",
+    "ck_vvan": f"{AIC}/sm35353180/VVAN_手招き.png",
+    "ck_snk": f"{AIC}/sm27039700/SNK_立ち.png",
+    "ck_hayakuchi": f"{AIC}/sm27477560/早口おばさん_立ち.png",
+    "ck_zrkl": f"{AIC}/sm34366972/ZRKL_サンタ.png",
+    "ck_darkri": f"{AIC}/sm39418958/闇堕ちRI_立ち.png",
+    "ck_osni": f"{AIC}/sm24099727/OSNI_立ち.png",
+    "ck_ndk": f"{AIC}/sm31733757/NDK_お空.png",
+    "ck_hns": f"{CK}/HNS/HNS_23i_ほんへ22_たてなが全身.png",
+    "ck_shrine": f"{CK}/HNS/HNS_00i_ほんへ01_神社閉店.png",
+    "ck_omiyage": f"{CK}/HNS/HNS_02i_ほんへ03_おみやげ.png",
+    "ck_otome": f"{CK}/HNS/HNS_08i_ほんへ09_恋する乙女のパワー.png",
+    "t_ck_cookie": f"{CK}/HNS/HNS_03i_ほんへ04_ブラウニ.png",
+    "ck_psr": f"{AIC}/sm29030288/PSR_中指_透過.png",
+    "ck_ktk": f"{AIC}/sm23196891/KTK_小悪魔.png",
+    "ck_hayauchi": f"{AIC}/sm30974581/超早撃ちおばさん_立ち.png",
+    "ck_tis": f"{AIC}/sm25027312/TIS_パチュリー.png",
+    "ck_battou": f"{AIC}/sm31545498/神速抜刀おばさん_立ち.png",
+    "ck_mspark": f"{AIC}/sm27039700/八卦炉.png",
     "im_thanatos": f"{M}/AI/淫夢/BB/sm22909853/タナトスひで_帯刀.png",
     "im_tono": f"{INM}/一軍その１/遠野まとめ/遠野素材/TON-removebg-preview.png",
     "im_itten": f"{M}/AI/淫夢/切り抜き/一転攻勢_銃を構えるTDN.png",
@@ -90,6 +138,8 @@ ART["t_ck_closed"] = (SIGN, (0.012, 0.746, 0.127, 0.923))
 LEGEND = {"im_yajuu", "im_go", "im_thanatos", "ck_knn", "ck_alc", "ck_metalhsi", "ck_blackknn"}
 # 細長い全身の絵で、上から何割を縦長のまま使うか（ふつうは幅×1.15で切るので顔だけになる）
 LONG = {"ck_metalhsi": 0.5}
+# 素材の解像度が低く、切ったあと小さくなるので絵いっぱいに広げるもの
+UPSCALE = {"im_emt"}
 # 上から何割を使うか（立ち絵の上半身だけにしたいもの）
 TOP = {"im_cyclops": 0.5}
 
@@ -156,7 +206,7 @@ def make(cid: str, src, size: int) -> Image.Image:
         im = im.crop((0, 0, w, int(w * 1.15)))
     im.thumbnail((size, size), Image.LANCZOS)
     # 小さい素材は広げる（動画から切ったコマは人物が小さい）
-    if (im.width < size * 0.6 and im.height < size * 0.6):
+    if (im.width < size * 0.6 and im.height < size * 0.6) or (cid in UPSCALE and max(im.size) < size):
         s = size * 0.9 / max(im.size)
         im = im.resize((int(im.width * s), int(im.height * s)), Image.LANCZOS)
     canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
