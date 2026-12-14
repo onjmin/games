@@ -2687,15 +2687,26 @@ const list: CardDef[] = [
 		cls: "sw",
 		type: "unit",
 		kin: "none",
-		cost: 3,
-		rarity: "R",
+		cost: 4,
+		rarity: "LR",
 		atk: 3,
-		hp: 3,
+		hp: 4,
 		icon: "🕶️",
-		text: "攻撃時：自分に+1/+0",
+		text: "攻撃時：自分に+1/+0。自分のターン終了時：HPが減っていれば「KBTIT（卍解）」（5/5）に変身し、ダメージを受けている敵ユニットをすべて倒す",
+		aiValue: 2,
 		onAttack: (g, c) => {
 			const me = self(g, c);
 			if (me) g.buff(me, 1, 0);
+		},
+		turnEnd: (g, c) => {
+			const me = self(g, c);
+			const u = me && g.unitAt(me);
+			if (!me || !u || u.hp >= u.maxHp) return;
+			g.transform(me, "im_kbtit2");
+			for (const r of g.units(c.side === 0 ? 1 : 0)) {
+				const e = g.unitAt(r);
+				if (e && e.hp < e.maxHp) g.kill(r);
+			}
 		},
 	},
 	{
@@ -3874,18 +3885,16 @@ const list: CardDef[] = [
 	{
 		id: "im_kbtit2",
 		name: "KBTIT（卍解）",
+		cutin: true,
 		set: "inmu",
 		cls: "sw",
 		type: "unit",
-		kin: "none",
 		cost: 6,
-		rarity: "SR",
 		atk: 5,
 		hp: 5,
 		icon: "⚔️",
-		text: "召喚時：敵1体に3ダメージ。攻撃時：自分に+1/+0",
-		target: "enemy",
-		play: dmgTarget(3),
+		token: true,
+		text: "攻撃時：自分に+1/+0",
 		onAttack: (g, c) => {
 			const me = self(g, c);
 			if (me) g.buff(me, 1, 0);

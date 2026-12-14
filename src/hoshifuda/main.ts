@@ -1468,6 +1468,22 @@ const play = async (evs: Ev[]): Promise<void> => {
 				if (el) {
 					const d = card(e.id);
 					const c = clsColor(d);
+					if (d.cutin) {
+						// レジェンドレアの変身した姿は、召喚と同じカットインとボイス
+						summonVoice(d.id, e.snap, e.ref);
+						el.style.visibility = "hidden";
+						se.whoosh();
+						setTimeout(se.legend, fx.ms(270));
+						await fx.summonCutin(
+							artImg(d.id, "ca-img", true),
+							esc(d.name),
+							`${d.atk} / ${d.hp}　★レジェンドの力`,
+							c,
+							fieldCenterY(e.ref.s),
+							true,
+						);
+						el.style.visibility = "";
+					}
 					se.whoosh();
 					fx.floatText(fx.center(el), d.name, "buff");
 					setTimeout(se.land, fx.ms(250));
