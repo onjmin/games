@@ -303,9 +303,10 @@ const list: CardDef[] = [
 		atk: 2,
 		hp: 2,
 		icon: "👯",
-		text: "召喚時：2/2の「門番のうしろ顔」を出す",
+		text: "召喚時：「双面の門番」を出す",
 		play: (g, c) => {
-			g.summon(c.side, "t_twin");
+			// 効果で出したほうは召喚時の効果が起きないので増え続けない
+			g.summon(c.side, "n_twin");
 		},
 	},
 	{
@@ -3299,17 +3300,6 @@ const list: CardDef[] = [
 	},
 
 	// ───────────── 効果で出るユニット・手札に加わるカード（デッキには入らない） ─────────────
-	{
-		id: "t_twin",
-		name: "門番のうしろ顔",
-		cls: "neutral",
-		type: "unit",
-		cost: 4,
-		atk: 2,
-		hp: 2,
-		icon: "👤",
-		token: true,
-	},
 	{
 		id: "t_pup",
 		name: "コボルト",
