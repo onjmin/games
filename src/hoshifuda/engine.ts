@@ -371,8 +371,8 @@ export class Game {
 		this.first = first ?? (this.rand() < 0.5 ? 0 : 1);
 		const second = other(this.first);
 		for (let i = 0; i < 3; i++) this.drawRaw(this.first);
-		for (let i = 0; i < 5; i++) this.drawRaw(second);
-		// 後攻は5枚とテンション2から（ライバルズは4枚だが、こちらのカードとCPUでは先攻が強すぎた。RESEARCH.md）
+		for (let i = 0; i < 4; i++) this.drawRaw(second);
+		// 後攻は4枚とテンション2から。マリガンのあと「星のしずく」ももらう（ライバルズと同じ。RESEARCH.md）
 		this.p[second].tension = 2;
 	}
 
@@ -390,6 +390,7 @@ export class Game {
 
 	start(): void {
 		this.cur = this.first;
+		this.giveHand(other(this.first), "t_star_water");
 		this.beginTurn();
 	}
 

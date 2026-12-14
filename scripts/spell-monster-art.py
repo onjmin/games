@@ -70,6 +70,7 @@ ICON = {
     "t_anvil": "explosion-red-3.png",  # 鍛えの金床
     "t_firefruit": "fireball-red-3.png",  # 火の実
     "t_bell": "protect-sky-3.png",  # 守りの鈴
+    "t_star_water": "light-blue-3.png",  # 星のしずく（後攻がもらう）
 }
 
 SIZE, PAD = 256, 5

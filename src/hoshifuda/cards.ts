@@ -4059,6 +4059,18 @@ const list: CardDef[] = [
 	},
 
 	// ───────────── 効果で出るユニット・手札に加わるカード（デッキには入らない） ─────────────
+	// 後攻が最初に手札にもらう（ライバルズの「まほうのせいすい」）
+	{
+		id: "t_star_water",
+		name: "星のしずく",
+		cls: "neutral",
+		type: "spell",
+		cost: 0,
+		icon: "💧",
+		token: true,
+		text: "このターン、MP+1",
+		play: (g, c) => g.gainMana(c.side, 1),
+	},
 
 	{
 		id: "t_wolf",
