@@ -663,3 +663,38 @@ const LEGEND_BGM: Record<string, string> = {
 	im_billy: WARRIOR,
 };
 export const legendBgm = (id: string): string => LEGEND_BGM[id] ?? DRAGON;
+
+// ───────── ストーリー（ほのぼの神社とそのアレンジ） ─────────
+// ストーリーモードだけはファイルの曲（public/hoshifuda/bgm/。scripts/story-bgm.py が作る）。
+// 原曲はクッキー☆でおなじみのほのぼの神社。アレンジがたくさんあるので、場面ごとに使いわける。
+
+export const STORY_BGM = {
+	/** 原曲。ストーリーの画面 */
+	honobono: "ほのぼの神社",
+	/** のどかな会話（道場・公園・部屋・光） */
+	hirusagari: "昼下がりのほのぼの神社",
+	/** しんみり・エンディング */
+	orgel: "ほのぼの神社（オルゴール）",
+	/** 神社の会話 */
+	wafu: "ほのぼの神社 和風アレンジ",
+	xmas: "クリスマス神社",
+	/** 不穏（夜・森） */
+	higurashi: "ひぐらし神社",
+	/** 重い（雨・館） */
+	tancho: "短調神社",
+	/** 絶望・闇 */
+	shuen: "世界の終焉を謳うほのぼの神社",
+	/** 決戦の前（屋上・闘技場） */
+	orchestra: "オーケストラ神社",
+	/** 対戦（淫夢編） */
+	kogeki: "攻撃戦だ神社",
+	/** 対戦（クッキー☆編） */
+	kosoku: "高速戦闘神社",
+	/** 筋の最後の対戦 */
+	lastboss: "ラスボス神社",
+} as const;
+export type StoryBgm = keyof typeof STORY_BGM;
+
+/** ストーリーの曲のファイルの URL（bgm() にそのまま渡せる） */
+export const storyBgm = (n: StoryBgm): string =>
+	`${import.meta.env.BASE_URL}hoshifuda/bgm/${n}.mp3`;

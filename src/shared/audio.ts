@@ -8,6 +8,7 @@
  * - dtm のシーケンサは0.5秒以上止まる（タブ切り替え・画面ロック）と黙って再生をやめる。
  *   自分で止めたのではない停止は、見えていれば最後の位置から鳴らし直す（roguelike と同じ）。
  * - 楽器の音色（Voice）を渡すと、playMML の内蔵の矩形波のかわりに、こちらで弦やハープらしく鳴らす。
+ * - bgm() に mp3 などのファイルの URL を渡すと、そのファイルをくり返し鳴らす（isBgmFile）。
  */
 
 import type { MmlPlayback, PlayNoteEvent } from "@onjmin/dtm";
@@ -34,7 +35,7 @@ let wantBgm: string | null = null;
 /** その曲のトラックごとの音色（なければ内蔵の矩形波） */
 let wantVoices: Voice[] | undefined;
 let reverbIn: GainNode | null = null;
-let playing: MmlPlayback | null = null;
+let playing: Pick<MmlPlayback, "stop" | "isPlaying"> | null = null;
 let playingMml: string | null = null;
 let token = 0;
 let lastStep = 0;
@@ -395,8 +396,62 @@ const stopPlaying = (): void => {
 	playingMml = null;
 };
 
+/** BGM がファイル（mp3 など）の URL か */
+const isBgmFile = (s: string): boolean => /\.(mp3|ogg|opus|m4a|wav)$/i.test(s);
+
+/** ファイルの BGM をくり返し鳴らす（頭に少しフェードイン） */
+const startBgmFile = async (url: string): Promise<void> => {
+	if (!ctx || !bgmBus) return;
+	stopPlaying();
+	const my = token;
+	const c = ctx;
+	const out = bgmBus;
+	const bytes = await fetchSample(url);
+	if (!bytes || my !== token || wantBgm !== url) return;
+	let buf: AudioBuffer;
+	try {
+		buf = await c.decodeAudioData(bytes.slice(0));
+	} catch (e) {
+		console.warn("[audio] BGMを解けませんでした", url, e);
+		return;
+	}
+	if (my !== token || wantBgm !== url) return;
+	const src = c.createBufferSource();
+	src.buffer = buf;
+	src.loop = true;
+	const g = c.createGain();
+	g.gain.setValueAtTime(0, c.currentTime);
+	g.gain.linearRampToValueAtTime(1, c.currentTime + 0.4);
+	src.connect(g).connect(out);
+	src.start();
+	let on = true;
+	playing = {
+		stop: () => {
+			if (!on) return;
+			on = false;
+			const t = c.currentTime;
+			g.gain.cancelScheduledValues(t);
+			g.gain.setValueAtTime(g.gain.value, t);
+			g.gain.linearRampToValueAtTime(0, t + 0.25);
+			src.stop(t + 0.3);
+			src.onended = () => {
+				src.disconnect();
+				g.disconnect();
+			};
+		},
+		isPlaying: () => on,
+	};
+	playingMml = url;
+};
+
+/** BGM のファイルを先に取っておく（場面がかわってすぐ鳴るように） */
+export const preloadBgm = (urls: string[]): void => {
+	for (const url of urls) void fetchSample(url);
+};
+
 const startBgm = async (mml: string, startStep: number): Promise<void> => {
 	if (!ctx || !bgmBus) return;
+	if (isBgmFile(mml)) return startBgmFile(mml);
 	stopPlaying();
 	const my = token;
 	try {

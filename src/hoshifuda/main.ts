@@ -6,7 +6,13 @@
 // 描いている状態は vg（view game）。ふだんは本物の g と同じ。
 
 import "./style.css";
-import { bgm, isMuted, setMuted, unlockAudio } from "../shared/audio";
+import {
+	bgm,
+	isMuted,
+	preloadBgm,
+	setMuted,
+	unlockAudio,
+} from "../shared/audio";
 import { chooseAction, chooseMulligan, LEVEL_NAME, type Level } from "./ai";
 import { artImg, artUrl, bigArtUrl, leaderUrl, warmArt } from "./art";
 import { CARD_LIST, DECKS, LEADERS, leaderOf, SKILLS } from "./cards";
@@ -29,7 +35,7 @@ import {
 	type Unit,
 } from "./engine";
 import * as fx from "./fx";
-import { BATTLE_BGM, legendBgm, TITLE_BGM, voices } from "./music";
+import { BATTLE_BGM, legendBgm, storyBgm, TITLE_BGM, voices } from "./music";
 import {
 	applyRank,
 	cpuFor,
@@ -57,6 +63,7 @@ import {
 import { renderShop } from "./shop";
 import { se } from "./sound";
 import {
+	chapterBgm,
 	chapterOf,
 	foeName,
 	giveReward,
@@ -163,7 +170,7 @@ const TOKEN_IDS = CARD_LIST.filter((d) => d.token).map((d) => d.id);
 const openStory = (st?: StoryRun) => {
 	matchId++;
 	fx.clearFx();
-	bgm(TITLE_BGM, voices(TITLE_BGM));
+	bgm(storyBgm("honobono"));
 	renderStory(
 		app,
 		prof,
@@ -172,9 +179,14 @@ const openStory = (st?: StoryRun) => {
 			if (!deckReady()) return;
 			// 対戦の前の会話
 			warmArt([chapterOf(r).foe]);
-			void playScene(app, chapterOf(r).before, mainCls(), chapterOf(r).bg).then(
-				() => void startMatch(false, undefined, r),
-			);
+			preloadBgm([storyBgm(chapterBgm(r, "battle"))]);
+			void playScene(
+				app,
+				chapterOf(r).before,
+				mainCls(),
+				chapterOf(r).bg,
+				chapterBgm(r, "before"),
+			).then(() => void startMatch(false, undefined, r));
 		},
 		st && { story: st.story.id, plot: st.plot.id },
 	);
@@ -336,7 +348,7 @@ const showHome = () => {
 			<a class="btn" href="${import.meta.env.BASE_URL}">ソフト棚へ</a>
 			${import.meta.env.DEV ? `<button class="btn" id="custom">オリカ作成</button>` : ""}
 		</div>
-		<p class="credit">モンスター素材：<a href="https://xn--zckm7hwc3bw468bgeql23b.jp/" target="_blank" rel="noopener">無料モンスター素材屋 ～商用OKの敵キャラ立ち絵フリー素材～</a>／特技の絵：<a href="https://opengameart.org/content/painterly-spell-icons-part-1" target="_blank" rel="noopener">Painterly Spell Icons</a>（J. W. Bjerk・CC-BY 3.0）／効果音：<a href="https://rpgen.org/" target="_blank" rel="noopener">RPGEN</a>／拡張パックの絵：淫夢アルティメットスターターパック2024・正規化済み汎用クッキー☆静画素材パック・道路標識☆（杉苔さん）・ニコニコ動画のBB／拡張パックのボイス：Pandora's Box・クッキー☆音声スターターパック・簡易版BB・音声スターターパック</p>
+		<p class="credit">モンスター素材：<a href="https://xn--zckm7hwc3bw468bgeql23b.jp/" target="_blank" rel="noopener">無料モンスター素材屋 ～商用OKの敵キャラ立ち絵フリー素材～</a>／特技の絵：<a href="https://opengameart.org/content/painterly-spell-icons-part-1" target="_blank" rel="noopener">Painterly Spell Icons</a>（J. W. Bjerk・CC-BY 3.0）／効果音：<a href="https://rpgen.org/" target="_blank" rel="noopener">RPGEN</a>／拡張パックの絵：淫夢アルティメットスターターパック2024・正規化済み汎用クッキー☆静画素材パック・道路標識☆（杉苔さん）・ニコニコ動画のBB／拡張パックのボイス：Pandora's Box・クッキー☆音声スターターパック・簡易版BB・音声スターターパック／ストーリーの曲：ほのぼの神社（ISAo.）とそのアレンジ（YouTube）</p>
 	</div>
 	<div id="overlay"></div>`;
 	const q = (s: string) => app.querySelector(s) as HTMLElement;
@@ -583,7 +595,8 @@ const startMatch = async (rk: boolean, test?: TestRun, st?: StoryRun) => {
 	busy = true;
 	info = "";
 	app.innerHTML = `<div class="board" id="board"></div><div id="overlay"></div>`;
-	bgm(BATTLE_BGM, voices(BATTLE_BGM));
+	if (st) bgm(storyBgm(chapterBgm(st, "battle")));
+	else bgm(BATTLE_BGM, voices(BATTLE_BGM));
 	render();
 	await vsIntro();
 	if (my !== matchId) return;
@@ -1376,8 +1389,8 @@ const play = async (evs: Ev[]): Promise<void> => {
 				const c = clsColor(d);
 				if (e.hand && d.voice) playVoice(d.voice);
 				summonVoice(d.id, e.snap, e.ref);
-				if (d.legend) {
-					// レジェンドレアが出たら、試合の BGM をそのテーマに（後から出たほうで上書き）
+				if (d.legend && !storyRun) {
+					// レジェンドレアが出たら、試合の BGM をそのテーマに（後から出たほうで上書き）。ストーリーはほのぼの神社のまま
 					const m = legendBgm(d.id);
 					bgm(m, voices(m));
 				}
@@ -2243,9 +2256,13 @@ const gameOver = async () => {
 		if (!st) return;
 		// 勝ったあとの会話を見てから、ストーリーの画面へもどる
 		ov.innerHTML = "";
-		void playScene(app, chapterOf(st).after, g.p[0].cls, chapterOf(st).bg).then(
-			() => openStory(st),
-		);
+		void playScene(
+			app,
+			chapterOf(st).after,
+			g.p[0].cls,
+			chapterOf(st).bg,
+			chapterBgm(st, "after"),
+		).then(() => openStory(st));
 	});
 };
 

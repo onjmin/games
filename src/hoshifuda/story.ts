@@ -2,10 +2,12 @@
 // 章の前後に会話（せりふはキャラのボイスや有名な台詞から）。はじめてクリアした章だけ報酬がもらえる。
 // 対戦そのものは main.ts の startMatch（StoryRun を渡す）。
 
+import { bgm } from "../shared/audio";
 import { artUrl, faceUrl, leaderUrl } from "./art";
 import { DECKS, leaderOf } from "./cards";
 import { type Cls, card } from "./engine";
 import { FACES } from "./faces";
+import { type StoryBgm, storyBgm } from "./music";
 import {
 	DECK_SIZE,
 	maxCopies,
@@ -20,6 +22,7 @@ import { esc } from "./view";
  * せりふ。who はカードid（絵と名前を出す。"id:別名" で名前だけかえる）・"me"（あなた）・""（ナレーション）。
  * fx は演出と表情（空白区切り）：shake 画面がゆれる・flash 白く光る・dark 暗くなる・black 立ち絵を黒くする。
  * 表情は joy 喜び・angry 怒り・shock 驚き・sad 悲しみ・evil 悪い顔（その絵がなければふだんの絵）
+ * ♪○○ でその行から曲をかえる（○○は music.ts の STORY_BGM の名前。例：♪shuen）
  */
 export type Line = [who: string, text: string, fx?: string];
 
@@ -84,7 +87,26 @@ export interface Chapter {
 	deck: string[];
 	before: Line[];
 	after: Line[];
+	/** 曲（なければ会話は背景の曲・対戦は編の曲・筋の最後はラスボス神社・最後の章の後はオルゴール） */
+	music?: { before?: StoryBgm; battle?: StoryBgm; after?: StoryBgm };
 }
+
+/** 背景ごとの会話の曲 */
+const TALK_BGM: Record<Bg, StoryBgm> = {
+	dojo: "hirusagari",
+	park: "hirusagari",
+	room: "hirusagari",
+	light: "hirusagari",
+	shrine: "wafu",
+	xmas: "xmas",
+	night: "higurashi",
+	forest: "higurashi",
+	rain: "tancho",
+	mansion: "tancho",
+	dark: "shuen",
+	rooftop: "orchestra",
+	arena: "orchestra",
+};
 
 export interface Plot {
 	id: string;
@@ -958,6 +980,22 @@ export interface StoryRun {
 }
 export const chapterOf = (r: StoryRun): Chapter => r.plot.chapters[r.index];
 
+const isLast = (r: StoryRun): boolean => r.index === r.plot.chapters.length - 1;
+
+/** 章の曲（会話の前・対戦・会話の後） */
+export const chapterBgm = (
+	r: StoryRun,
+	when: "before" | "battle" | "after",
+): StoryBgm => {
+	const ch = chapterOf(r);
+	const m = ch.music?.[when];
+	if (m) return m;
+	if (when === "battle")
+		return isLast(r) ? "lastboss" : r.story.id === "inmu" ? "kogeki" : "kosoku";
+	if (when === "after" && isLast(r)) return "orgel";
+	return TALK_BGM[ch.bg];
+};
+
 // ───────── 会話 ─────────
 
 const EMOS = ["joy", "angry", "shock", "sad", "evil"];
@@ -999,9 +1037,11 @@ export const playScene = (
 	lines: Line[],
 	myCls: Cls,
 	bg: Bg = "room",
+	music?: StoryBgm,
 ): Promise<void> =>
 	new Promise((done) => {
 		if (!lines.length) return done();
+		bgm(storyBgm(music ?? TALK_BGM[bg]));
 		let k = -1;
 		let auto = false;
 		let typing = 0;
@@ -1045,6 +1085,8 @@ export const playScene = (
 		const show = () => {
 			const [who, text, fx = ""] = lines[k];
 			const sp = speaker(who, myCls, fx);
+			const tune = /♪(\w+)/.exec(fx)?.[1] as StoryBgm | undefined;
+			if (tune) bgm(storyBgm(tune));
 			// 立ち絵：話す人がいなければ空いているほう（なければ話していないほう）に立たせる
 			if (sp.img) {
 				let i = slots.indexOf(sp.key);

@@ -116,6 +116,8 @@ pnpm format     # Biome で整形
 
 星札デュエルとふわふわポムの効果音（`public/hoshifuda/se/`・`public/pom/se/`）は [RPGEN](https://rpgen.org/) の素材です。
 
+星札デュエルのストーリーモードの曲（`public/hoshifuda/bgm/`）は、クッキー☆でおなじみの「ほのぼの神社」（ISAo.さん）とそのアレンジです（`scripts/story-bgm.py`）。アレンジは YouTube の動画から音を取りだしたもの：昼下がりのほのぼの神社（4jEhGQlFDsY）・ほのぼの神社/再調整の人【オルゴール】（ybUTvr6JX7Q）・【ほのぼの神社】和風アレンジ（rh5cTBXpEoY）・クリスマス神社（0ADxvuOTi34）・ひぐらし神社（Nmt6lkIcqgY）・短調神社（FoMkpJePEAY）・世界の終焉を謳うほのぼの神社（LT36QauopzQ）・オーケストラ神社（mQCjypS_xWI）・攻撃戦だ神社（GRrzNddDUlw）・高速戦闘神社（ghr6LNH9tEw）・ラスボス神社（kTkktDhe1Ew）。原曲は【作業用】ほのぼの神社（x2COXt---bw）から。
+
 ほかの絵・曲・効果音はこのリポジトリのオリジナルです。
 
 ## ライセンス
