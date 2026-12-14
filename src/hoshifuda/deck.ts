@@ -38,9 +38,11 @@ import {
 	compareCards,
 	esc,
 	kwHelpHtml,
+	relatedHtml,
 	sortBarHtml,
 	typeName,
 } from "./view";
+import { openCardInfo } from "./wiki";
 
 const COSTS = ["全", "0", "1", "2", "3", "4", "5", "6", "7+"];
 
@@ -438,6 +440,7 @@ export const renderDeck = (
 					${kwHelpHtml(d)}
 				</div>
 			</div>
+			${relatedHtml(d)}
 			<p class="dd-msg">${msg}</p>
 			<div class="dd-btns">
 				<button class="btn dd-rm" ${n ? "" : "disabled"}>− 外す</button>
@@ -480,7 +483,10 @@ export const renderDeck = (
 				detail(id, `引換券で${esc(d.name)}をもらった`);
 			};
 		root.onclick = (e) => {
-			if ((e.target as HTMLElement).closest(".dd-main,.dd-btns")) return;
+			const rel = (e.target as HTMLElement).closest<HTMLElement>("[data-rel]");
+			if (rel) return openCardInfo(rel.dataset.rel as string);
+			if ((e.target as HTMLElement).closest(".dd-main,.dd-btns,.rel-cards"))
+				return;
 			sure = "";
 			sureV = "";
 			ov.innerHTML = "";

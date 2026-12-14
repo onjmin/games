@@ -3,9 +3,10 @@
 // 名前の帯の色はリーダー（職業）の色。
 
 import { artImg } from "./art";
-import { leaderOf } from "./cards";
+import { CARD_LIST, leaderOf } from "./cards";
 import {
 	type CardDef,
+	card,
 	KW_HELP,
 	KW_ICON,
 	KW_NAME,
@@ -241,3 +242,51 @@ export const bindSort = (root: HTMLElement, redraw: () => void): void => {
 /** カードのキーワードの説明（詳しい中身の横に出す） */
 export const kwHelpHtml = (d: CardDef): string =>
 	(d.kw ?? []).map(kwHelp).join("") + (d.type === "unit" ? fxHelp(d) : "");
+
+/** 効果で参照するカード（効果の中のカードID・説明の「名前」）と、このカードを参照するカード */
+let refMap: Map<string, Set<string>> | undefined;
+const refsOf = (): Map<string, Set<string>> => {
+	if (refMap) return refMap;
+	const ids = new Set(CARD_LIST.map((c) => c.id));
+	const names = CARD_LIST.map((c) => [c.name, c.id] as const)
+		.filter(([n]) => n.length >= 2)
+		.sort((a, b) => b[0].length - a[0].length);
+	const out = new Map<string, Set<string>>();
+	for (const c of CARD_LIST) {
+		const s = new Set<string>();
+		const src = [c.play, c.death, c.turnEnd, c.turnStart, c.onAttack, c.onSpell]
+			.filter(Boolean)
+			.map(String)
+			.join("\n");
+		for (const m of src.matchAll(/["'`]([\w-]+)["'`]/g))
+			if (ids.has(m[1])) s.add(m[1]);
+		// 説明に出てくるカード名（長い名前から。「人狼の遠吠え」の中の「人狼」は数えない）
+		let text = c.text ?? "";
+		for (const [name, id] of names)
+			if (text.includes(name)) {
+				s.add(id);
+				text = text.split(name).join("\u0000");
+			}
+		s.delete(c.id);
+		out.set(c.id, s);
+	}
+	refMap = out;
+	return out;
+};
+
+/** 関連カード（このカードが出す・手札に加えるカード、このカードを出すカード） */
+export const relatedOf = (d: CardDef): CardDef[] => {
+	const refs = refsOf();
+	const ids = new Set(refs.get(d.id));
+	for (const [from, s] of refs) if (s.has(d.id)) ids.add(from);
+	return [...ids].map((id) => card(id));
+};
+
+/** カード詳細の下に出す関連カードの列（data-rel でタッチを拾う） */
+export const relatedHtml = (d: CardDef): string => {
+	const rel = relatedOf(d);
+	if (!rel.length) return "";
+	return `<div class="rel-cards"><p class="rel-head">関連カード</p><div class="rel-list">${rel
+		.map((r) => `<div class="rel-card" data-rel="${r.id}">${cardHtml(r)}</div>`)
+		.join("")}</div></div>`;
+};

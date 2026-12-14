@@ -37,6 +37,7 @@ import {
 	EFFECT_MARKS,
 	esc,
 	kwHelpHtml,
+	relatedHtml,
 	sortBarHtml,
 	typeName,
 } from "./view";
@@ -204,8 +205,24 @@ const detailHtml = (d: CardDef) => {
 				${hasVoice(d.id) ? `<button class="mini wk-voice">▶ ボイス</button>` : ""}
 			</div>
 		</div>
+		${relatedHtml(d)}
 		<p class="dd-close">まわりをタッチで戻る</p>
 	</div>`;
+};
+
+/** カードの詳しい表示を上に重ねる。関連カードをタッチすると、その詳しい表示をさらに重ねる */
+export const openCardInfo = (id: string) => {
+	const d = CARD_LIST.find((c) => c.id === id);
+	if (!d) return;
+	document.body.insertAdjacentHTML("beforeend", detailHtml(d));
+	const ov = document.body.lastElementChild as HTMLElement;
+	ov.onclick = (e) => {
+		const t = e.target as HTMLElement;
+		const rel = t.closest<HTMLElement>("[data-rel]");
+		if (rel) openCardInfo(rel.dataset.rel as string);
+		else if (t.closest(".wk-voice")) previewVoice(d.id);
+		else if (!t.closest(".dd-card, .pk-side")) ov.remove();
+	};
 };
 
 export const renderWiki = (root: HTMLElement, onClose: () => void) => {
@@ -253,15 +270,7 @@ export const renderWiki = (root: HTMLElement, onClose: () => void) => {
 		});
 		root.querySelectorAll<HTMLElement>(".wcard[data-id]").forEach((el) => {
 			el.onclick = () => {
-				const d = CARD_LIST.find((c) => c.id === el.dataset.id);
-				if (!d) return;
-				root.insertAdjacentHTML("beforeend", detailHtml(d));
-				const ov = root.querySelector(".wk-detail") as HTMLElement;
-				ov.onclick = (e) => {
-					const t = e.target as HTMLElement;
-					if (t.closest(".wk-voice")) previewVoice(d.id);
-					else if (!t.closest(".dd-card, .pk-side")) ov.remove();
-				};
+				openCardInfo(el.dataset.id as string);
 			};
 		});
 		bindSort(root, draw);

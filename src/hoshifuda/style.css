@@ -5698,3 +5698,39 @@ select {
 .login-bonus.done .lb-close {
 	opacity: 0.8;
 }
+
+/* カード詳細の関連カード（タッチでその詳細を重ねる） */
+.rel-cards {
+	max-width: 420px;
+	text-align: center;
+	cursor: default;
+}
+.op-detail .rel-cards p.rel-head {
+	margin: 4px 0;
+	font-size: 0.8rem;
+	opacity: 0.8;
+}
+.rel-list {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 6px;
+}
+.rel-card {
+	cursor: pointer;
+	transition: transform 0.1s;
+}
+.rel-card:hover {
+	transform: translateY(-3px);
+}
+.wk-detail {
+	z-index: 50;
+	background: #000e;
+}
+
+.od-card + .rel-cards {
+	margin-top: 110px;
+}
+.op-detail .rel-cards + p {
+	margin-top: 12px;
+}

@@ -24,7 +24,8 @@ import {
 	ticketName,
 } from "./save";
 import { se } from "./sound";
-import { bigCardHtml, cardHtml, clsColor, esc } from "./view";
+import { bigCardHtml, cardHtml, clsColor, esc, relatedHtml } from "./view";
+import { openCardInfo } from "./wiki";
 
 type Pay = "gold" | "ticket";
 
@@ -578,10 +579,14 @@ const showDetail = (root: HTMLElement, id: string) => {
 	const d = card(id);
 	const box = document.createElement("div");
 	box.className = "op-detail";
-	box.innerHTML = `<div class="od-card">${bigCardHtml(d)}</div><p>タッチで戻る</p>`;
+	box.innerHTML = `<div class="od-card">${bigCardHtml(d)}</div>${relatedHtml(d)}<p>タッチで戻る</p>`;
 	root.appendChild(box);
 	se.pick();
-	box.onclick = () => box.remove();
+	box.onclick = (e) => {
+		const rel = (e.target as HTMLElement).closest<HTMLElement>("[data-rel]");
+		if (rel) openCardInfo(rel.dataset.rel as string);
+		else box.remove();
+	};
 	(box.querySelector(".od-card") as HTMLElement).animate(
 		[
 			{ transform: "scale(.5) rotateY(90deg)", opacity: 0 },
