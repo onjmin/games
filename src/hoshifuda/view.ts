@@ -26,6 +26,10 @@ export const cardText = (d: CardDef): string => {
 	return [kws, d.text].filter(Boolean).join("。");
 };
 
+/** 大きなカードの効果の文（長い文は字を小さくする） */
+const bcText = (t: string): string =>
+	`<span class="bc-text${t.length > 44 ? " long" : ""}">${esc(t || "（効果なし）")}</span>`;
+
 export const typeName = (d: CardDef) =>
 	d.type === "unit" ? "ユニット" : d.type === "spell" ? "特技" : "武器";
 
@@ -76,7 +80,7 @@ export const bigCardHtml = (d: CardDef, cost = d.cost): string => {
 		${starsHtml(r)}
 		<span class="bc-name">${esc(d.name)}</span>
 		<span class="bc-type">${clsName(d)}・${typeName(d)}${d.rarity ? `・<b class="rt rt-${r}">${RAR_LABEL[r]}</b>` : ""}</span>
-		<span class="bc-text">${esc(cardText(d) || "（効果なし）")}</span>
+		${bcText(cardText(d))}
 		${statsHtml(d)}
 	</div>`;
 };
@@ -196,7 +200,7 @@ export const unitPeekHtml = (d: CardDef, u: Unit, enemy: boolean): string => {
 			${starsHtml(r)}
 			<span class="bc-name">${esc(d.name)}</span>
 			<span class="bc-type">${clsName(d)}・${typeName(d)}${d.rarity ? `・<b class="rt rt-${r}">${RAR_LABEL[r]}</b>` : ""}</span>
-			<span class="bc-text">${esc(text || "（効果なし）")}</span>
+			${bcText(text)}
 			<span class="c-atk${u.atk > (d.atk ?? 0) ? " up" : u.atk < (d.atk ?? 0) ? " down" : ""}">${u.atk}</span>
 			<span class="c-hp${hpCls}">${Math.max(0, u.hp)}</span>
 		</div>
@@ -226,7 +230,7 @@ export const weaponPeekHtml = (
 			${starsHtml(r)}
 			<span class="bc-name">${esc(d.name)}</span>
 			<span class="bc-type">${clsName(d)}・${typeName(d)}${d.rarity ? `・<b class="rt rt-${r}">${RAR_LABEL[r]}</b>` : ""}</span>
-			<span class="bc-text">${esc(cardText(d) || "（効果なし）")}</span>
+			${bcText(cardText(d))}
 			<span class="c-atk${w.atk > (d.atk ?? 0) ? " up" : w.atk < (d.atk ?? 0) ? " down" : ""}">${w.atk}</span>
 			<span class="c-dur">${w.dur}</span>
 		</div>
