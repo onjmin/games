@@ -49,7 +49,7 @@ ART = {
     "ck_ru": f"{CK}/RU/RU_50i.png",
     "ck_udk": f"{CK}/UDK/UDK_35i_凛々しい.png",
     "ck_spark": f"{CK}/UDK/UDK_21i_どけって言ったろ空・・・.png",
-    "ck_nyn": f"{CK}/NYN/NYN_56i_捜査官1.png",
+    "ck_nyn": f"{CK}/NYN/NYN_22i.png",
     "ck_mz": f"{CK}/MZ/MZ_42i_im4218569_013.png",
     "ck_icg": f"{CK}/ICG/ICG_81i_開いた口が塞がらない.png",
     "ck_snnn": f"{CK}/SNNN/SNNN_63i_アイドルンバももか.png",
@@ -60,15 +60,16 @@ ART = {
     "t_ck_knn": f"{CK}/KNN/KNN_63i.png",
     "ck_alc": f"{CK}/HNS/HNS_70i.png",
     "ck_mgr": f"{AIC}/sm32447027/MGR_ノリノリ.png",
-    "ck_rma": f"{AIC}/sm35084731/RMA_ベース.png",
+    "ck_rma": f"{AIC}/sm43978987/RMA_そーなのかー.png",
     "ck_joker": f"{CK}/JOKER/JOKER_45i_煽る.png",
     "ck_hsi": f"{AIC}/sm34730909/HSI_立ち.png",
     "ck_genpatsu": f"{AIC}/sm25531864/原発姉貴_走り.png",
     "ck_blackknn": f"{CK}/KNN/KNN_00i_MMD_1_1.png",
     "ck_gnh": f"{INM}/その他bb/我那覇くんまとめ/我那覇くん素材/立ち絵素材/2016-12-16 我那覇響まとめ/2016-12-16 我那覇響/響ドヤ顔.png",
-    "ck_metalhsi": f"{AIC}/sm34730909/HSI_立ち2.png",
+    "ck_metalhsi": f"{AIC}/sm37395936/メタルHSI_立ち.png",
+    "im_thanatos": f"{M}/AI/淫夢/BB/sm22909853/タナトスひで_帯刀.png",
     "im_tono": f"{INM}/一軍その１/遠野まとめ/遠野素材/TON-removebg-preview.png",
-    "im_itten": f"{INM}/一軍その２/囚人トリオ(16番、一転攻勢、18番)まとめ/一転攻勢(シャブラサレータ、17番)まとめ/一転攻勢(シャブラサレータ、17番)素材/17番/一転攻勢 (2).png",
+    "im_itten": f"{M}/AI/淫夢/切り抜き/一転攻勢_銃を構えるTDN.png",
     "im_dokata": f"{INM}/その他bb/変態糞土方まとめ/変態糞土方素材/変態糞土方.jpg",
     "im_imada": f"{INM}/一軍その１/野獣先輩まとめ/野獣先輩素材/今田耕司先輩/今田耕司先輩.png",
     "im_megadeath": f"{INM}/一軍その３/メガデス怪人まとめ/メガデス怪人素材/4260093 メガデス怪人 正面.png",
@@ -77,8 +78,8 @@ ART = {
     "im_higekuma": f"{INM}/一軍その２/ヒゲクマ調教師まとめ/ヒゲクマ調教師素材/切り取り済み/立つヒゲクマややナナメ上半身のみ.png",
     "im_murkakka": f"{INM}/一軍その１/MURまとめ/MUR素材/MUR閣下/MUR閣下静止画BB/151109-010.png",
 }
-# 色を変えて別の姿にするもの（黒KNN＝黒く、メタルHSI＝銀色に）
-TINT = {"ck_blackknn": "dark", "ck_metalhsi": "metal"}
+# 色を変えて別の姿にするもの（黒KNN＝黒く）
+TINT = {"ck_blackknn"}
 # ニコニコ静画から落とした素材（D:/音MAD素材/AI/ に置いた）。「道路標識☆」杉苔さん im9957633。
 # 1枚に標識がならんでいるので、(左, 上, 右, 下) の割合で切りぬく
 SIGN = f"{M}/AI/クッキー☆/標識/im9957633_道路標識☆_杉苔.png"
@@ -86,9 +87,9 @@ ART["t_ck_stop"] = (SIGN, (0.515, 0.62, 0.616, 0.765))
 ART["t_ck_rock"] = (SIGN, (0.482, 0.211, 0.592, 0.39))
 ART["t_ck_closed"] = (SIGN, (0.012, 0.746, 0.127, 0.923))
 
-LEGEND = {"im_yajuu", "im_go", "ck_knn", "ck_alc", "ck_metalhsi"}
-# 素材が小さくても絵いっぱいに広げるもの
-UPSCALE = {"ck_metalhsi"}
+LEGEND = {"im_yajuu", "im_go", "im_thanatos", "ck_knn", "ck_alc", "ck_metalhsi", "ck_blackknn"}
+# 細長い全身の絵で、上から何割を縦長のまま使うか（ふつうは幅×1.15で切るので顔だけになる）
+LONG = {"ck_metalhsi": 0.5}
 # 上から何割を使うか（立ち絵の上半身だけにしたいもの）
 TOP = {"im_cyclops": 0.5}
 
@@ -116,17 +117,12 @@ def key_out(im: Image.Image) -> Image.Image:
     return im
 
 
-def tint(im: Image.Image, kind: str) -> Image.Image:
-    """dark：暗い紫の影に、metal：銀色の金属に"""
+def tint(im: Image.Image) -> Image.Image:
+    """dark：暗い紫の影に"""
     a = im.getchannel("A")
     g = ImageOps.grayscale(im.convert("RGB"))
-    if kind == "dark":
-        g = ImageEnhance.Contrast(g).enhance(1.3)
-        out = ImageOps.colorize(g, black=(8, 0, 16), mid=(50, 22, 66), white=(170, 130, 190))
-    else:
-        g = ImageOps.autocontrast(g, cutoff=1)
-        out = ImageOps.colorize(g, black=(30, 36, 48), mid=(150, 160, 175), white=(255, 255, 255))
-        out = ImageEnhance.Contrast(out).enhance(1.25)
+    g = ImageEnhance.Contrast(g).enhance(1.3)
+    out = ImageOps.colorize(g, black=(8, 0, 16), mid=(50, 22, 66), white=(170, 130, 190))
     out = out.convert("RGBA")
     out.putalpha(a)
     return out
@@ -142,7 +138,7 @@ def make(cid: str, src, size: int) -> Image.Image:
         im = Image.open(src)
     im = key_out(im)
     if cid in TINT:
-        im = tint(im, TINT[cid])
+        im = tint(im)
     bbox = im.getchannel("A").getbbox()
     if bbox:
         im = im.crop(bbox)
@@ -154,11 +150,13 @@ def make(cid: str, src, size: int) -> Image.Image:
             im = im.crop(bbox)
         w, h = im.size
     cropped = h > w * 1.15 or cid in TOP
-    if cropped:
+    if cid in LONG:
+        im = im.crop((0, 0, w, int(h * LONG[cid])))
+    elif cropped:
         im = im.crop((0, 0, w, int(w * 1.15)))
     im.thumbnail((size, size), Image.LANCZOS)
     # 小さい素材は広げる（動画から切ったコマは人物が小さい）
-    if (im.width < size * 0.6 and im.height < size * 0.6) or (cid in UPSCALE and max(im.size) < size):
+    if (im.width < size * 0.6 and im.height < size * 0.6):
         s = size * 0.9 / max(im.size)
         im = im.resize((int(im.width * s), int(im.height * s)), Image.LANCZOS)
     canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))

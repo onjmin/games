@@ -2381,6 +2381,7 @@ const list: CardDef[] = [
 		rarity: "N",
 		atk: 1,
 		hp: 2,
+		kw: ["metal"],
 		icon: "🧒",
 		text: "死亡時：「ダークネスひで」（3/2）を出す",
 		death: (g, c) => void g.summon(c.side, "t_im_darkhide", c.slot),
@@ -2432,7 +2433,7 @@ const list: CardDef[] = [
 		rarity: "R",
 		atk: 3,
 		hp: 3,
-		kw: ["snipe"],
+		kw: ["metal"],
 		icon: "🥽",
 		target: "enemy",
 		text: "召喚時：敵1体に2ダメージ",
@@ -2627,14 +2628,17 @@ const list: CardDef[] = [
 		name: "一転攻勢",
 		set: "inmu",
 		cls: "neutral",
-		type: "unit",
-		kin: "none",
+		type: "spell",
 		cost: 2,
 		rarity: "N",
-		atk: 3,
-		hp: 1,
-		kw: ["haste"],
-		icon: "⛓️",
+		icon: "🔄",
+		target: "allyUnit",
+		text: "味方ユニット1体に+1/+1。自分のリーダーのHPが相手より少なければ、かわりに+3/+3",
+		play: (g, c) => {
+			if (!c.target) return;
+			const n = g.p[c.side].hp < g.p[opp(c)].hp ? 3 : 1;
+			g.buff(c.target, n, n);
+		},
 	},
 	{
 		id: "im_dokata",
@@ -2755,6 +2759,32 @@ const list: CardDef[] = [
 			const r = randomEnemy(g, c, false);
 			if (r) g.dmg(r, 1);
 		},
+	},
+	{
+		id: "im_thanatos",
+		name: "タナトスひで",
+		set: "inmu",
+		cls: "mk",
+		type: "unit",
+		kin: "none",
+		cost: 7,
+		rarity: "LR",
+		atk: 6,
+		hp: 6,
+		icon: "⚰️",
+		text: "召喚時：ほかの味方ユニットを全員倒し、1体につき自分に+2/+2。死亡時：「ダークネスひで」（3/2）を出す",
+		aiValue: 1,
+		play: (g, c) => {
+			let n = 0;
+			for (const r of g.units(c.side)) {
+				if (g.unitAt(r)?.uid === c.uid) continue;
+				g.kill(r);
+				n++;
+			}
+			const me = self(g, c);
+			if (me && n) g.buff(me, 2 * n, 2 * n);
+		},
+		death: (g, c) => void g.summon(c.side, "t_im_darkhide", c.slot),
 	},
 	{
 		id: "t_im_darkhide",
@@ -3160,14 +3190,17 @@ const list: CardDef[] = [
 		cls: "bt",
 		type: "unit",
 		kin: "none",
-		cost: 5,
-		rarity: "SR",
+		cost: 6,
+		rarity: "LR",
 		atk: 5,
-		hp: 4,
+		hp: 5,
+		kw: ["double"],
 		icon: "🖤",
 		target: "enemyUnit",
-		text: "召喚時：敵ユニット1体に3ダメージ",
-		play: dmgTarget(3),
+		text: "召喚時：敵ユニット1体を倒す",
+		play: (g, c) => {
+			if (c.target) g.kill(c.target);
+		},
 	},
 	{
 		id: "ck_gnh",

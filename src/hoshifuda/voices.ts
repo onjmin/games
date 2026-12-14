@@ -252,15 +252,6 @@ export const VOICES: Record<string, CardVoice> = {
 		death: "im_tono-death.mp3",
 		talk: [{ side: "ally", to: "im_yajuu", file: "im_tono-ally-im_yajuu.mp3" }],
 	},
-	im_itten: {
-		summon: "im_itten-summon.mp3",
-		attack: "im_itten-attack.mp3",
-		hurt: "im_itten-hurt.mp3",
-		death: "im_itten-death.mp3",
-		talk: [
-			{ side: "enemy", to: "im_akys", file: "im_itten-enemy-im_akys.mp3" },
-		],
-	},
 	im_dokata: {
 		summon: "im_dokata-summon.mp3",
 		attack: "im_dokata-attack.mp3",
@@ -350,5 +341,12 @@ export const VOICES: Record<string, CardVoice> = {
 		talk: [
 			{ side: "enemy", to: "ck_knn", file: "ck_blackknn-enemy-ck_knn.mp3" },
 		],
+	},
+	im_thanatos: {
+		summon: "im_thanatos-summon.mp3",
+		attack: "im_thanatos-attack.mp3",
+		hurt: "im_thanatos-hurt.mp3",
+		death: "im_thanatos-death.mp3",
+		effect: "im_thanatos-effect.mp3",
 	},
 };
