@@ -2718,12 +2718,20 @@ const list: CardDef[] = [
 		cls: "bt",
 		type: "unit",
 		kin: "none",
-		cost: 5,
-		rarity: "SR",
-		atk: 5,
+		cost: 6,
+		rarity: "LR",
+		atk: 6,
 		hp: 4,
 		kw: ["metal"],
 		icon: "🥋",
+		text: "召喚時：「迫真空手」を1枚手札に加える。ほかの味方の迫真空手部（野獣先輩・MUR・KMR。覚醒した姿もふくむ）すべてに+2/+2",
+		play: (g, c) => {
+			g.giveHand(c.side, "im_karate");
+			for (const r of g.units(c.side)) {
+				const u = g.unitAt(r);
+				if (u && u.uid !== c.uid && KARATE_CLUB.includes(u.id)) g.buff(r, 2, 2);
+			}
+		},
 	},
 	{
 		id: "im_ojisan",
