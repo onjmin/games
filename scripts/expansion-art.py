@@ -144,7 +144,7 @@ ART = {
     "im_homogaki": f"{INM}/その他bb/ホモガキ素材/homogaki.png",
     "im_tsuuka": f"{M}/AI/淫夢/切り抜き/一般通過爺.png",
     "ck_swk": f"{AIC}/sm25612354/SWK_飛ぶ_透過.png",
-    "ck_astk": f"{AIC}/sm25796345/ASTK_星間飛行.png",
+    "ck_astk": f"{M}/AI/クッキー☆/静画/im4584382/ASTK_透過.png",
     "ck_turikichi": f"{AIC}/sm23149882/釣りキチおばさん_顔.png",
     "ck_udk2": f"{AIC}/sm37549899/覚醒UDK_立ち.png",
     "ck_bakeyuh": f"{AIC}/sm28284743/ばけものYUH_立ち.png",
