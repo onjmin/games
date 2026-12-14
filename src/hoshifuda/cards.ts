@@ -4460,7 +4460,7 @@ const list: CardDef[] = [
 		cost: 3,
 		rarity: "N",
 		atk: 4,
-		hp: 3,
+		hp: 2,
 		icon: "🦁",
 	},
 	{
@@ -4475,10 +4475,10 @@ const list: CardDef[] = [
 		atk: 2,
 		hp: 1,
 		icon: "💀",
-		text: "死亡時：ランダムな敵ユニット1体に2ダメージ",
+		text: "死亡時：ランダムな敵ユニット1体に1ダメージ",
 		death: (g, c) => {
 			const r = g.pick(g.units(opp(c)));
-			if (r) g.dmg(r, 2);
+			if (r) g.dmg(r, 1);
 		},
 	},
 	{
@@ -4576,7 +4576,7 @@ const list: CardDef[] = [
 		cost: 4,
 		rarity: "N",
 		atk: 2,
-		hp: 7,
+		hp: 6,
 		kw: ["taunt"],
 		icon: "🥬",
 	},
