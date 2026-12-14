@@ -910,7 +910,7 @@ export const VOICES: Record<string, CardVoice> = {
 		death: "im_tkgw-death.mp3",
 		effect: "im_tkgw-effect.mp3",
 	},
-	im_kanyo: { summon: "im_kanyo-summon.mp3", death: "im_kanyo-death.mp3" },
+	im_kanyo: { death: "im_kanyo-death.mp3" },
 	ck_sakenomi: {
 		summon: "ck_sakenomi-summon.mp3",
 		attack: "ck_sakenomi-attack.mp3",
