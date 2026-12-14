@@ -868,12 +868,12 @@ const list: CardDef[] = [
 		name: "青い鬼火",
 		cls: "mg",
 		type: "spell",
-		cost: 1,
+		cost: 0,
 		rarity: "N",
 		icon: "🔥",
 		target: "enemy",
-		text: "敵1体に2ダメージ",
-		play: dmgTarget(2),
+		text: "敵1体に1ダメージ",
+		play: dmgTarget(1),
 	},
 	{
 		id: "mg_icebolt",
@@ -1054,10 +1054,9 @@ const list: CardDef[] = [
 		atk: 5,
 		hp: 5,
 		icon: "🧞",
-		text: "召喚時：「青い鬼火」を2枚手札に加える（コスト0）",
+		text: "召喚時：コスト0の「青い鬼火」を3枚手札に加える",
 		play: (g, c) => {
-			g.giveHand(c.side, "mg_fireball", -1);
-			g.giveHand(c.side, "mg_fireball", -1);
+			for (let k = 0; k < 3; k++) g.giveHand(c.side, "mg_fireball");
 		},
 	},
 
