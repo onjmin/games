@@ -35,7 +35,7 @@ const LOUD: Record<string, Loud> = {
 	h50BUS: [-2.3, 0.7, 0], // マリオ3-カード
 	FTCG4H: [-15.8, -9.9, 20], // FF 逃げる
 	AdYsD7: [-10.7, 0.2, 10], // [ツクール]フラッシュ
-	CvnSzp: [-6.2, 1.4, 30], // 桃/ファンファーレ
+	s4F8yQ: [-8.2, 0, 40], // [自然癒]深緑の温もり
 	kRaKfN: [-19, -9.7, 0], // [ポケ]着地
 	"1NR7Gu": [-6.7, -0.1, 40], // [ツクール]アイテム
 	wGCfnC: [-17.4, -15.7, 40], // ﾄﾞﾗｸｴ呪文
@@ -91,7 +91,7 @@ export const se = {
 		tone({ freq: 1320, dur: 0.06, type: "square", vol: 0.05 });
 		tone({ freq: 1980, dur: 0.14, type: "triangle", vol: 0.08, at: 0.04 });
 	}),
-	legend: def("CvnSzp", "jingle", () =>
+	legend: def("s4F8yQ", "jingle", () =>
 		jingle(["c5/g5", "e5/c6", "g5/e6", "c6/g6"], 0.07, {
 			type: "square",
 			vol: 0.07,
