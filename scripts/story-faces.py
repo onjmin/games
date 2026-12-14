@@ -133,9 +133,8 @@ FACES = {
         "shock": f"{CK}/NYN/NYN_16i_驚く.png",
     },
     "ck_sz": {
-        "evil": f"{CK}/SZ/SZ_12i_立ち絵_悪顔1.png",
-        "angry": f"{CK}/SZ/SZ_53i_ぽんこつ_F_ふきげん.png",
-        "shock": f"{CK}/SZ/SZ_44i_ぽんこつ_C_にげよう.png",
+        "angry": f"{CK}/SZ/SZ_23i_ほんへ_1_ガチギレ.png",
+        "joy": f"{CK}/SZ/SZ_27i_ほんへ_1_説明.png",
     },
     "ck_rrm": {
         "norm": f"{CK}/RRM/RRM_58i_ヤンデレ_01微笑.png",
