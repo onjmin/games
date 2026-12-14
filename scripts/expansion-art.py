@@ -115,6 +115,34 @@ ART = {
     "ck_tis": f"{AIC}/sm25027312/TIS_パチュリー.png",
     "ck_battou": f"{AIC}/sm31545498/神速抜刀おばさん_立ち.png",
     "ck_mspark": f"{AIC}/sm27039700/八卦炉.png",
+    "im_eahon": f"{M}/AI/淫夢/BB/sm34255758/エア本さん_透過.png",
+    "im_billy": f"{M}/AI/淫夢/BB/sm24936336/ビリー_エアピアノ.png",
+    "im_batman": f"{M}/AI/淫夢/切り抜き/バットマン_立ち.png",
+    "im_devilhide": f"{M}/AI/淫夢/切り抜き/デビルひで_翼.png",
+    "im_symdb": f"{M}/AI/淫夢/切り抜き/シンメトリーDB.png",
+    "im_nikuoja": f"{M}/AI/淫夢/切り抜き/肉体派おじゃる丸_立ち.png",
+    "im_yajuuchichi": f"{M}/AI/淫夢/切り抜き/野獣父_親指.png",
+    "im_dragon": f"{INM}/一軍その３/ドラゴン田中まとめ/ドラゴン田中素材/ドラ田.png",
+    "im_snj": f"{M}/AI/淫夢/切り抜き/SNJ_立ち.png",
+    "im_db": f"{M}/AI/淫夢/切り抜き/DB_GB.png",
+    "im_aknm": f"{M}/AI/淫夢/パック抜き出し/二軍/AKNMまとめ/AKNM素材/AKNM 全身.png",
+    "im_homocop": f"{M}/AI/淫夢/切り抜き/ホモコップ_敬礼.png",
+    "im_unteian": f"{M}/AI/淫夢/切り抜き/うんち提案おじさん_トレイ.png",
+    "im_popo": f"{M}/AI/淫夢/切り抜き/POPO_走る.png",
+    "im_heitei": f"{M}/AI/淫夢/切り抜き/閉廷おじさん_両手.png",
+    "im_kbs": f"{M}/AI/淫夢/切り抜き/KBSトリオ.png",
+    "im_mahiro": f"{M}/AI/淫夢/切り抜き/まひろ_立ち.png",
+    "im_saber": f"{INM}/一軍その２/セイバー姉貴まとめ/セイバー姉貴素材/モーツァルト_前篇_汚濁の御子_.mp4_snapshot_03.09.225-removebg-preview.png",
+    "im_genba": (f"{M}/AI/淫夢/切り抜き/現場監督_ジャケット.png", (0.5, 0, 1, 1)),
+    "im_gaba": f"{M}/AI/淫夢/切り抜き/ガバ穴ダディー.png",
+    "im_hori": f"{M}/AI/淫夢/切り抜き/ホリ・トオル.png",
+    "im_yusaku": f"{M}/AI/淫夢/パック抜き出し/二軍/ゆうさくまとめ/ゆうさく素材/ゆうさく_作業着.png",
+    "im_futomara": f"{M}/AI/淫夢/切り抜き/敏感ふとまら君.png",
+    "im_ketsudeka": f"{M}/AI/淫夢/切り抜き/ケツデカ課長.png",
+    "im_kacho": f"{M}/AI/淫夢/切り抜き/課長_舌.png",
+    "im_genji": f"{INM}/その他bb/東山源次(淫夢)まとめ/東山源次(淫夢)素材/一部手描き東山源次素材/正面源次.png",
+    "im_homogaki": f"{INM}/その他bb/ホモガキ素材/homogaki.png",
+    "im_tsuuka": f"{M}/AI/淫夢/切り抜き/一般通過爺.png",
     "im_thanatos": f"{M}/AI/淫夢/BB/sm22909853/タナトスひで_帯刀.png",
     "im_tono": f"{INM}/一軍その１/遠野まとめ/遠野素材/TON-removebg-preview.png",
     "im_itten": f"{M}/AI/淫夢/切り抜き/一転攻勢_銃を構えるTDN.png",
@@ -135,13 +163,13 @@ ART["t_ck_stop"] = (SIGN, (0.515, 0.62, 0.616, 0.765))
 ART["t_ck_rock"] = (SIGN, (0.482, 0.211, 0.592, 0.39))
 ART["t_ck_closed"] = (SIGN, (0.012, 0.746, 0.127, 0.923))
 
-LEGEND = {"im_yajuu", "im_go", "im_thanatos", "ck_knn", "ck_alc", "ck_metalhsi", "ck_blackknn"}
+LEGEND = {"im_yajuu", "im_go", "im_thanatos", "im_eahon", "im_billy", "ck_knn", "ck_alc", "ck_metalhsi", "ck_blackknn"}
 # 細長い全身の絵で、上から何割を縦長のまま使うか（ふつうは幅×1.15で切るので顔だけになる）
 LONG = {"ck_metalhsi": 0.5}
 # 素材の解像度が低く、切ったあと小さくなるので絵いっぱいに広げるもの
 UPSCALE = {"im_emt"}
 # 上から何割を使うか（立ち絵の上半身だけにしたいもの）
-TOP = {"im_cyclops": 0.5}
+TOP = {"im_cyclops": 0.5, "im_nikuoja": 0.6, "im_mahiro": 0.5}
 
 
 def key_out(im: Image.Image) -> Image.Image:

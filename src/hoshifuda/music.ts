@@ -654,5 +654,7 @@ const LEGEND_BGM: Record<string, string> = {
 	ck_metalhsi: COOKIE,
 	ck_blackknn: COOKIE,
 	im_thanatos: DARK,
+	im_eahon: ARCANE,
+	im_billy: WARRIOR,
 };
 export const legendBgm = (id: string): string => LEGEND_BGM[id] ?? DRAGON;

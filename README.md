@@ -35,7 +35,7 @@ Vite のマルチページ構成で、`src/` がルートです。各ソフト�
 
 ## 素材の方針
 
-- 絵はコードで描く（`src/shared/pixel.ts`）。効果音はその場で合成し、BGM は手書きの MML を @onjmin/dtm で鳴らす（淫夢・クッキー☆のキャラのボイス（`public/hoshifuda/voice/`）は、「Pandora's Box」「クッキー☆音声スターターパック」「簡易版BB・音声スターターパック」の音声を切って音量をそろえたもの（`scripts/expansion-voice.py`）。
+- 絵はコードで描く（`src/shared/pixel.ts`）。効果音はその場で合成し、BGM は手書きの MML を @onjmin/dtm で鳴らす（淫夢・クッキー☆のキャラのボイス（`public/hoshifuda/voice/`）は、「Pandora's Box」「クッキー☆音声スターターパック」「簡易版BB・音声スターターパック」「淫夢アルティメットスターターパック2024ver1.1」の音声を切って音量をそろえたもの（`scripts/expansion-voice.py`）。
 
 特技・武器のカードの絵は、モンスター素材と、J. W. Bjerk（eleazzaar）さんの [Painterly Spell Icons](https://opengameart.org/content/painterly-spell-icons-part-1)（part 1〜4、[CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/)、[www.jwbjerk.com/art](http://www.jwbjerk.com/art)）を縮小したもの（`scripts/spell-monster-art.py`）。
 
@@ -112,7 +112,7 @@ pnpm format     # Biome で整形
 
 モンスター素材：[無料モンスター素材屋 ～商用OKの敵キャラ立ち絵フリー素材～](https://xn--zckm7hwc3bw468bgeql23b.jp)
 
-淫夢拡張パック・クッキー☆拡張パックのカードの絵（`im_*`・`ck_*`・`t_im_*`・`t_ck_*`）は、「淫夢アルティメットスターターパック2024ver1.1」と「正規化済み汎用クッキー☆静画素材パック」の画像を切り抜いて縮小したもの（`scripts/expansion-art.py`）。交通標識（止まれ・車両進入禁止・落石注意）は、ニコニコ静画の[「道路標識☆」（杉苔さん）](https://seiga.nicovideo.jp/seiga/im9957633)から切り抜いたもの。HSI姉貴・MGR姉貴・RMA・原発姉貴・メタルHSI・タナトスひで・ESK姉貴・KRKNTN・OSNI姉貴・SNK姉貴・YUH姉貴・ZRKL・超早口おばさん・NDK姉貴・闇堕ちRI姉貴・VVAN姉貴・偽NYN・こどもHSI・ORNHSI・kofji姉貴・YZY姉貴は、ニコニコ動画のBB（sm34730909・sm32447027・sm43978987・sm25531864・sm37395936・sm22909853・sm23080052・sm28381046・sm24099727・sm27039700・sm27950438・sm34366972・sm27477560・sm31733757・sm39418958・sm35353180・sm30759198・sm30511725・sm32706391・sm33866250・sm42233275）から切り出したコマ。一転攻勢は、淫夢アルティメットスターターパックの「銃を構えるTDNBB」から切り出したコマ。黒KNNは色を変えている。
+淫夢拡張パック・クッキー☆拡張パックのカードの絵（`im_*`・`ck_*`・`t_im_*`・`t_ck_*`）は、「淫夢アルティメットスターターパック2024ver1.1」と「正規化済み汎用クッキー☆静画素材パック」の画像を切り抜いて縮小したもの（`scripts/expansion-art.py`）。交通標識（止まれ・車両進入禁止・落石注意）は、ニコニコ静画の[「道路標識☆」（杉苔さん）](https://seiga.nicovideo.jp/seiga/im9957633)から切り抜いたもの。HSI姉貴・MGR姉貴・RMA・原発姉貴・メタルHSI・タナトスひで・ESK姉貴・KRKNTN・OSNI姉貴・SNK姉貴・YUH姉貴・ZRKL・超早口おばさん・NDK姉貴・闇堕ちRI姉貴・VVAN姉貴・偽NYN・こどもHSI・ORNHSI・kofji姉貴・YZY姉貴・PSR姉貴・KTK姉貴・超早撃ちおばさん・TIS姉貴・神速抜刀おばさん・エア本さん・ビリーは、ニコニコ動画のBB（sm34730909・sm32447027・sm43978987・sm25531864・sm37395936・sm22909853・sm23080052・sm28381046・sm24099727・sm27039700・sm27950438・sm34366972・sm27477560・sm31733757・sm39418958・sm35353180・sm30759198・sm30511725・sm32706391・sm33866250・sm42233275・sm29030288・sm23196891・sm30974581・sm25027312・sm31545498・sm34255758・sm24936336）から切り出したコマ。一転攻勢は、淫夢アルティメットスターターパックの「銃を構えるTDNBB」から切り出したコマ。淫夢拡張パックのほかのキャラの多くも、淫夢アルティメットスターターパックのBB動画から切り出したコマ。シンメトリーDBは、DBの顔の半分を左右に写したもの。黒KNNは色を変えている。
 
 星札デュエルとふわふわポムの効果音（`public/hoshifuda/se/`・`public/pom/se/`）は [RPGEN](https://rpgen.org/) の素材です。
 
