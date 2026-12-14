@@ -195,7 +195,13 @@ export const VOICES: Record<string, CardVoice> = {
 		effect: "ck_icg-effect.mp3",
 		talk: [{ side: "enemy", to: "ck_alc", file: "ck_icg-enemy-ck_alc.mp3" }],
 	},
-	ck_snnn: { summon: "ck_snnn-summon.mp3" },
+	ck_snnn: {
+		summon: "ck_snnn-summon.mp3",
+		attack: "ck_snnn-attack.mp3",
+		hurt: "ck_snnn-hurt.mp3",
+		death: "ck_snnn-death.mp3",
+		effect: "ck_snnn-effect.mp3",
+	},
 	ck_sz: {
 		summon: "ck_sz-summon.mp3",
 		attack: "ck_sz-attack.mp3",
@@ -228,7 +234,12 @@ export const VOICES: Record<string, CardVoice> = {
 		hurt: "t_ck_knn-hurt.mp3",
 		death: "t_ck_knn-death.mp3",
 	},
-	ck_sik: { summon: "ck_sik-summon.mp3" },
+	ck_sik: {
+		summon: "ck_sik-summon.mp3",
+		attack: "ck_sik-attack.mp3",
+		hurt: "ck_sik-hurt.mp3",
+		death: "ck_sik-death.mp3",
+	},
 	ck_alc: {
 		summon: "ck_alc-summon.mp3",
 		attack: "ck_alc-attack.mp3",
@@ -241,7 +252,7 @@ export const VOICES: Record<string, CardVoice> = {
 			{ side: "ally", to: "ck_sik", file: "ck_alc-ally-ck_sik.mp3" },
 		],
 	},
-	ck_diyusi: { summon: "ck_diyusi-summon.mp3" },
+	ck_diyusi: { summon: "ck_diyusi-summon.mp3", effect: "ck_diyusi-effect.mp3" },
 	ck_spark: { summon: "ck_spark-summon.mp3" },
 	ck_rest: { summon: "ck_rest-summon.mp3" },
 	im_karate: { summon: "im_karate-summon.mp3" },
@@ -491,7 +502,13 @@ export const VOICES: Record<string, CardVoice> = {
 		death: "ck_snk-death.mp3",
 		effect: "ck_snk-effect.mp3",
 	},
-	ck_vvan: { summon: "ck_vvan-summon.mp3" },
+	ck_vvan: {
+		summon: "ck_vvan-summon.mp3",
+		attack: "ck_vvan-attack.mp3",
+		hurt: "ck_vvan-hurt.mp3",
+		death: "ck_vvan-death.mp3",
+		effect: "ck_vvan-effect.mp3",
+	},
 	ck_osni: {
 		summon: "ck_osni-summon.mp3",
 		attack: "ck_osni-attack.mp3",
@@ -526,12 +543,6 @@ export const VOICES: Record<string, CardVoice> = {
 		death: "ck_ndk-death.mp3",
 		effect: "ck_ndk-effect.mp3",
 	},
-	ck_hayakuchi: {
-		summon: "ck_hayakuchi-summon.mp3",
-		attack: "ck_hayakuchi-attack.mp3",
-		hurt: "ck_hayakuchi-hurt.mp3",
-		death: "ck_hayakuchi-death.mp3",
-	},
 	ck_darkri: {
 		summon: "ck_darkri-summon.mp3",
 		attack: "ck_darkri-attack.mp3",
@@ -539,7 +550,13 @@ export const VOICES: Record<string, CardVoice> = {
 		death: "ck_darkri-death.mp3",
 		effect: "ck_darkri-effect.mp3",
 	},
-	ck_ktk: { summon: "ck_ktk-summon.mp3", effect: "ck_ktk-effect.mp3" },
+	ck_ktk: {
+		summon: "ck_ktk-summon.mp3",
+		attack: "ck_ktk-attack.mp3",
+		hurt: "ck_ktk-hurt.mp3",
+		death: "ck_ktk-death.mp3",
+		effect: "ck_ktk-effect.mp3",
+	},
 	ck_tis: {
 		summon: "ck_tis-summon.mp3",
 		attack: "ck_tis-attack.mp3",
@@ -553,6 +570,12 @@ export const VOICES: Record<string, CardVoice> = {
 		hurt: "ck_psr-hurt.mp3",
 		death: "ck_psr-death.mp3",
 	},
+	ck_hayakuchi: {
+		summon: "ck_hayakuchi-summon.mp3",
+		attack: "ck_hayakuchi-attack.mp3",
+		hurt: "ck_hayakuchi-hurt.mp3",
+		death: "ck_hayakuchi-death.mp3",
+	},
 	ck_hayauchi: {
 		summon: "ck_hayauchi-summon.mp3",
 		attack: "ck_hayauchi-attack.mp3",
@@ -560,7 +583,48 @@ export const VOICES: Record<string, CardVoice> = {
 	},
 	ck_battou: {
 		summon: "ck_battou-summon.mp3",
+		attack: "ck_battou-attack.mp3",
+		hurt: "ck_battou-hurt.mp3",
 		death: "ck_battou-death.mp3",
 		effect: "ck_battou-effect.mp3",
+	},
+	ck_krkntn: {
+		summon: "ck_krkntn-summon.mp3",
+		attack: "ck_krkntn-attack.mp3",
+		hurt: "ck_krkntn-hurt.mp3",
+		death: "ck_krkntn-death.mp3",
+		effect: "ck_krkntn-effect.mp3",
+	},
+	ck_kofji: {
+		summon: "ck_kofji-summon.mp3",
+		attack: "ck_kofji-attack.mp3",
+		hurt: "ck_kofji-hurt.mp3",
+		death: "ck_kofji-death.mp3",
+		effect: "ck_kofji-effect.mp3",
+	},
+	ck_nisenyn: {
+		summon: "ck_nisenyn-summon.mp3",
+		attack: "ck_nisenyn-attack.mp3",
+		hurt: "ck_nisenyn-hurt.mp3",
+		death: "ck_nisenyn-death.mp3",
+		effect: "ck_nisenyn-effect.mp3",
+	},
+	ck_yzy: {
+		summon: "ck_yzy-summon.mp3",
+		attack: "ck_yzy-attack.mp3",
+		death: "ck_yzy-death.mp3",
+	},
+	ck_kohsi: {
+		summon: "ck_kohsi-summon.mp3",
+		attack: "ck_kohsi-attack.mp3",
+		hurt: "ck_kohsi-hurt.mp3",
+		death: "ck_kohsi-death.mp3",
+	},
+	ck_ornhsi: {
+		summon: "ck_ornhsi-summon.mp3",
+		attack: "ck_ornhsi-attack.mp3",
+		hurt: "ck_ornhsi-hurt.mp3",
+		death: "ck_ornhsi-death.mp3",
+		effect: "ck_ornhsi-effect.mp3",
 	},
 };

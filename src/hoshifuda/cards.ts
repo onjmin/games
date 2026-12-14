@@ -3743,7 +3743,7 @@ const list: CardDef[] = [
 	},
 	{
 		id: "ck_hayakuchi",
-		name: "早口おばさん",
+		name: "超早口おばさん",
 		set: "cookie",
 		cls: "bt",
 		type: "unit",
