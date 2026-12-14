@@ -29,6 +29,84 @@ export const artImg = (id: string, cls = "art", big = false): string => {
 	return `<img class="${cls}" src="${src}" alt="" draggable="false" decoding="async">`;
 };
 
+/** 絵の透明でないところ（0〜1の割合）。読めない絵は null */
+type Box = { x: number; y: number; w: number; h: number };
+const boxCache = new Map<string, Box | null>();
+const opaqueBox = (img: HTMLImageElement): Box | null => {
+	const key = img.currentSrc || img.src;
+	const hit = boxCache.get(key);
+	if (hit !== undefined) return hit;
+	let box: Box | null = null;
+	try {
+		const W = 128;
+		const H = Math.max(
+			1,
+			Math.round((W * img.naturalHeight) / img.naturalWidth),
+		);
+		const cv = document.createElement("canvas");
+		cv.width = W;
+		cv.height = H;
+		const g = cv.getContext("2d", { willReadFrequently: true });
+		if (g) {
+			g.drawImage(img, 0, 0, W, H);
+			const a = g.getImageData(0, 0, W, H).data;
+			let x0 = W;
+			let y0 = H;
+			let x1 = -1;
+			let y1 = -1;
+			for (let y = 0; y < H; y++)
+				for (let x = 0; x < W; x++)
+					if (a[(y * W + x) * 4 + 3] > 24) {
+						if (x < x0) x0 = x;
+						if (x > x1) x1 = x;
+						if (y < y0) y0 = y;
+						if (y > y1) y1 = y;
+					}
+			if (x1 >= 0)
+				box = {
+					x: x0 / W,
+					y: y0 / H,
+					w: (x1 + 1 - x0) / W,
+					h: (y1 + 1 - y0) / H,
+				};
+		}
+	} catch {
+		box = null; // よその絵は読めない
+	}
+	boxCache.set(key, box);
+	return box;
+};
+
+/** 大きなカードの絵を、透明な余白を除いて枠いっぱいに広げる */
+const fitBigArt = (img: HTMLImageElement): void => {
+	const frame = img.parentElement;
+	if (!frame || !img.naturalWidth) return;
+	const fw = frame.clientWidth - 6;
+	const fh = frame.clientHeight - 6;
+	const b = opaqueBox(img);
+	if (!b || fw <= 0 || fh <= 0) return;
+	const iw = img.naturalWidth;
+	const ih = img.naturalHeight;
+	const base = Math.min(fw / iw, fh / ih); // ふつうに収めたときの倍率
+	const s = Math.min(fw / (b.w * iw), fh / (b.h * ih), base * 2);
+	const w = iw * s;
+	const h = ih * s;
+	img.style.width = `${w}px`;
+	img.style.height = `${h}px`;
+	img.style.left = `${frame.clientWidth / 2 - (b.x + b.w / 2) * w}px`;
+	img.style.top = `${frame.clientHeight / 2 - (b.y + b.h / 2) * h}px`;
+};
+if (typeof document !== "undefined")
+	document.addEventListener(
+		"load",
+		(e) => {
+			const t = e.target;
+			if (t instanceof HTMLImageElement && t.classList.contains("bc-img"))
+				fitBigArt(t);
+		},
+		true,
+	);
+
 /** 対戦のまえに絵を読みこんでおく（はじめての召喚で絵が遅れないように） */
 export const warmArt = (ids: string[]): void => {
 	for (const id of new Set(ids)) {

@@ -1519,6 +1519,7 @@ select {
 	top: 2px;
 	width: calc(100% - 4px);
 	height: calc(100% - 4px);
+	max-width: none;
 	object-fit: contain;
 	filter: drop-shadow(0 3px 3px #000b);
 }
