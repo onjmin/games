@@ -43,7 +43,7 @@ const giveArt = (g: Game, c: Ctx, n: number) => {
 	for (let k = 0; k < n; k++) g.giveHand(c.side, g.pick(ARTS) as string);
 };
 /** 商人の道具（効果で手札に加わる安い特技） */
-const ITEMS = ["t_salve", "t_anvil", "t_firefruit", "t_bell"];
+const ITEMS = ["t_anvil", "t_bell", "t_pot"];
 const giveItem = (g: Game, c: Ctx, n: number, costDelta = 0) => {
 	for (let k = 0; k < n; k++)
 		g.giveHand(c.side, g.pick(ITEMS) as string, costDelta);
@@ -1656,7 +1656,7 @@ const list: CardDef[] = [
 		name: "市の天秤",
 		cls: "mc",
 		type: "spell",
-		cost: 2,
+		cost: 1,
 		rarity: "N",
 		icon: "⚖️",
 		text: "ランダムな道具を2枚手札に加える",
@@ -1670,7 +1670,7 @@ const list: CardDef[] = [
 		kin: "caravan",
 		cost: 2,
 		rarity: "N",
-		atk: 1,
+		atk: 2,
 		hp: 3,
 		icon: "📦",
 		text: "召喚時：ランダムな道具を1枚手札に加える",
@@ -1696,8 +1696,8 @@ const list: CardDef[] = [
 		kin: "caravan",
 		cost: 3,
 		rarity: "R",
-		atk: 2,
-		hp: 2,
+		atk: 3,
+		hp: 3,
 		icon: "🐪",
 		text: "召喚時：ランダムな道具を2枚手札に加える",
 		play: (g, c) => giveItem(g, c, 2),
@@ -1759,7 +1759,7 @@ const list: CardDef[] = [
 		kin: "none",
 		cost: 6,
 		rarity: "R",
-		atk: 5,
+		atk: 6,
 		hp: 6,
 		icon: "🦛",
 		text: "召喚時：ランダムな道具を1枚手札に加える",
@@ -1774,7 +1774,7 @@ const list: CardDef[] = [
 		cost: 7,
 		rarity: "LR",
 		atk: 6,
-		hp: 6,
+		hp: 7,
 		icon: "🐘",
 		text: "召喚時：ランダムな道具を2枚手札に加え、ほかの味方ユニット全員に+1/+1",
 		play: (g, c) => {
@@ -1792,7 +1792,7 @@ const list: CardDef[] = [
 		cost: 9,
 		rarity: "LR",
 		atk: 6,
-		hp: 6,
+		hp: 7,
 		kw: ["haste"],
 		icon: "🦁",
 		text: "召喚時：ランダムな道具を3枚手札に加え、そのコストを0にする",
@@ -5335,18 +5335,6 @@ const list: CardDef[] = [
 	},
 	// 商人の道具（効果で手札に加わる安い特技）
 	{
-		id: "t_salve",
-		name: "きずぐすり",
-		cls: "mc",
-		type: "spell",
-		cost: 0,
-		icon: "🏺",
-		token: true,
-		target: "ally",
-		text: "味方1体を3回復",
-		play: healTarget(3),
-	},
-	{
 		id: "t_anvil",
 		name: "鍛えの金床",
 		cls: "mc",
@@ -5355,36 +5343,32 @@ const list: CardDef[] = [
 		icon: "🔨",
 		token: true,
 		target: "allyUnit",
-		text: "味方ユニット1体に+1/+1",
-		play: buffTarget(1, 1),
-	},
-	{
-		id: "t_firefruit",
-		name: "火の実",
-		cls: "mc",
-		type: "spell",
-		cost: 1,
-		icon: "🏮",
-		token: true,
-		target: "enemy",
-		text: "敵1体に2ダメージ",
-		play: dmgTarget(2),
+		text: "味方ユニット1体の攻撃力+1",
+		play: buffTarget(1, 0),
 	},
 	{
 		id: "t_bell",
 		name: "守りの鈴",
 		cls: "mc",
 		type: "spell",
-		cost: 1,
+		cost: 0,
 		icon: "🔔",
 		token: true,
 		target: "allyUnit",
-		text: "味方ユニット1体に+0/+2とにおうだち",
-		play: (g, c) => {
-			if (!c.target) return;
-			g.buff(c.target, 0, 2);
-			g.addKw(c.target, "taunt");
-		},
+		text: "味方ユニット1体のHP+1",
+		play: buffTarget(0, 1),
+	},
+	{
+		id: "t_pot",
+		name: "秘伝の大鍋",
+		cls: "mc",
+		type: "spell",
+		cost: 1,
+		icon: "🍲",
+		token: true,
+		target: "allyUnit",
+		text: "味方ユニット1体に+1/+1",
+		play: buffTarget(1, 1),
 	},
 ];
 

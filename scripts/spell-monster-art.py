@@ -41,7 +41,7 @@ ART = {
     "as_omen": "demon_eye",  # 凶星の眼
     "as_collapse": "living_boulder",  # 落ちる魔岩
     "t_knife": "masked_bandit",  # くすねの小刀
-    "t_salve": "cauldron_beast",  # きずぐすり
+    "t_pot": "cauldron_beast",  # 秘伝の大鍋
 }
 
 # カードid → Painterly Spell Icons のファイル名（いちばん強い段階の絵）
@@ -68,7 +68,6 @@ ICON = {
     "t_palm": "air-burst-air-3.png",  # 掌底
     "t_breath": "wind-grasp-air-3.png",  # 息吹
     "t_anvil": "explosion-red-3.png",  # 鍛えの金床
-    "t_firefruit": "fireball-red-3.png",  # 火の実
     "t_bell": "protect-sky-3.png",  # 守りの鈴
     "t_star_water": "light-blue-3.png",  # 星のしずく（後攻がもらう）
 }
