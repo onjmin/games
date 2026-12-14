@@ -155,7 +155,7 @@ ART = {
     "ck_kglion": f"{AIC}/sm27338556/KGライオン.png",
     "ck_shisou": f"{AIC}/sm33049106/死相姉貴_立ち.png",
     "ck_rk": f"{AIC}/sm34674566/RK_立ち_透過.png",
-    "ck_msrmznm": f"{AIC}/sm29515919/MSRMZNM_立ち.png",
+    "ck_msrmznm": f"{AIC}/sm23745838/ZNM_宣伝看板.png",
     "ck_aik": f"{AIC}/sm30987050/AIK_歩く.png",
     "ck_atud": f"{AIC}/sm26943146/ATUD_料理.png",
     "ck_hzn": f"{AIC}/sm22809956/HZN_透過.png",

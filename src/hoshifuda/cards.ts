@@ -4956,7 +4956,7 @@ const list: CardDef[] = [
 	},
 	{
 		id: "ck_goodhsi",
-		name: "いいやつそうなHSIさん",
+		name: "偽物だがいいやつそうなHSIさん",
 		set: "cookie",
 		cls: "pr",
 		type: "unit",

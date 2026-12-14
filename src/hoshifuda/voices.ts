@@ -818,12 +818,6 @@ export const VOICES: Record<string, CardVoice> = {
 		death: "ck_skrnbu-death.mp3",
 		effect: "ck_skrnbu-effect.mp3",
 	},
-	ck_goodhsi: {
-		summon: "ck_goodhsi-summon.mp3",
-		hurt: "ck_goodhsi-hurt.mp3",
-		death: "ck_goodhsi-death.mp3",
-		effect: "ck_goodhsi-effect.mp3",
-	},
 	ck_kglion: {
 		summon: "ck_kglion-summon.mp3",
 		attack: "ck_kglion-attack.mp3",
