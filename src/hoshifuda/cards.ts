@@ -2382,6 +2382,8 @@ const list: CardDef[] = [
 		atk: 1,
 		hp: 2,
 		kw: ["metal"],
+		ratioOk:
+			"HP2のメタルボディは2回殴れば倒れるので2点ぶんの強さはない。シミュレーターで2枚入れた魔剣士の勝率は50%前後",
 		icon: "🧒",
 		text: "死亡時：「ダークネスひで」（3/2）を出す",
 		death: (g, c) => void g.summon(c.side, "t_im_darkhide", c.slot),
