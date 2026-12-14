@@ -574,11 +574,12 @@ const list: CardDef[] = [
 		kin: "wolf",
 		cost: 2,
 		rarity: "N",
-		atk: 2,
+		atk: 1,
 		hp: 1,
 		icon: "🐶",
-		text: "召喚時：1/1の「コボルト」を出す",
-		play: (g, c) => void g.summon(c.side, "t_pup"),
+		text: "召喚時：「子オオカミ」を出す",
+		// 効果で出したほうは召喚時の効果が起きないので増え続けない
+		play: (g, c) => void g.summon(c.side, "n_pup"),
 	},
 	{
 		id: "n_bear",
@@ -3300,17 +3301,6 @@ const list: CardDef[] = [
 	},
 
 	// ───────────── 効果で出るユニット・手札に加わるカード（デッキには入らない） ─────────────
-	{
-		id: "t_pup",
-		name: "コボルト",
-		cls: "neutral",
-		type: "unit",
-		cost: 1,
-		atk: 1,
-		hp: 1,
-		icon: "🐶",
-		token: true,
-	},
 	{
 		id: "t_wolf",
 		cutin: true,
