@@ -25,6 +25,7 @@ import {
 	type Ref,
 	type Side,
 	START_HP,
+	SUMMON_ORDER,
 	type Unit,
 } from "./engine";
 import * as fx from "./fx";
@@ -616,7 +617,7 @@ const unitHtml = (
 ): string => {
 	const ref = `data-s="${s}" data-i="${i}"`;
 	if (!u)
-		return `<div class="slot${slotTgt ? " slot-tgt" : ""}${tgt ? " tgt" : ""}" ${ref}><span class="slot-mark">${i < 3 ? "前" : "後"}</span></div>`;
+		return `<div class="slot${slotTgt ? " slot-tgt" : ""}${tgt ? " tgt" : ""}" ${ref}><span class="slot-mark"><b>${SUMMON_ORDER.indexOf(i) + 1}</b>${i < 3 ? "前" : "後"}</span></div>`;
 	const d = card(u.id);
 	const has = (k: Kw) => !u.silenced && u.kw.includes(k);
 	const live = !busy && g.cur === 0 && vg === g;

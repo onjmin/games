@@ -246,8 +246,8 @@ export const MAX_MANA = 10;
 export const HAND_MAX = 10;
 export const MAX_TENSION = 3;
 export const TURN_LIMIT = 60;
-/** 効果で出すユニットの置き場の順（前列→後列） */
-const SUMMON_ORDER = [1, 0, 2, 4, 3, 5];
+/** 効果で出すユニットの置き場の順（ライバルズと同じく端から。前列→後列） */
+export const SUMMON_ORDER = [0, 1, 2, 3, 4, 5];
 
 export const card = (id: string): CardDef => {
 	const c = CARDS[id];

@@ -660,9 +660,14 @@ select {
 	inset: 0;
 	display: flex;
 	align-items: center;
+	flex-direction: column;
 	justify-content: center;
 	font-size: 0.7rem;
+	line-height: 1.1;
 	opacity: 0.18;
+}
+.slot-mark b {
+	font-size: 1.6rem;
 }
 .slot-tgt {
 	border: 2px dashed var(--tgt);
