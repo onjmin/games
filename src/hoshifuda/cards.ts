@@ -884,10 +884,10 @@ const list: CardDef[] = [
 		rarity: "N",
 		icon: "🧊",
 		target: "enemyUnit",
-		text: "敵ユニット1体に3ダメージ。こおらせる",
+		text: "敵ユニット1体に2ダメージ。こおらせる",
 		play: (g, c) => {
 			if (!c.target) return;
-			g.dmg(c.target, 3);
+			g.dmg(c.target, 2);
 			g.freeze(c.target);
 		},
 	},
@@ -985,12 +985,12 @@ const list: CardDef[] = [
 		name: "溶岩の怒り",
 		cls: "mg",
 		type: "spell",
-		cost: 6,
+		cost: 4,
 		rarity: "SR",
 		icon: "🌋",
 		target: "enemy",
-		text: "敵1体に6ダメージ",
-		play: dmgTarget(6),
+		text: "敵1体に5ダメージ",
+		play: dmgTarget(5),
 	},
 	{
 		id: "mg_archmage",
