@@ -253,13 +253,13 @@ export const renderDeck = (
 		return `<div class="dk-cell${own ? "" : " lack"}" data-id="${d.id}">
 			${cardHtml(d)}
 			${own ? `<span class="cell-own">x${own}</span>` : ""}
-			${own ? `<button class="cell-add" aria-label="入れる">＋</button>` : ""}
+			${own ? `<button class="cell-add" aria-label="入れる">＋</button><button class="cell-rm" aria-label="外す">−</button>` : ""}
 			<span class="cell-tag"></span>
 			${fresh.has(d.id) ? `<span class="oc-new">NEW</span>` : ""}
 		</div>`;
 	};
 
-	const HINT = "カードをタッチで中身を見る　＋で入れる　右のリストの −で外す";
+	const HINT = "カードをタッチで中身を見る　＋で入れる　−で外す";
 	let hintTimer = 0;
 
 	const draw = () => {
@@ -389,6 +389,12 @@ export const renderDeck = (
 					el.animate([{ transform: "scale(.92)" }, { transform: "none" }], {
 						duration: 160,
 					});
+			};
+		const minus = el.querySelector(".cell-rm") as HTMLElement | null;
+		if (minus)
+			minus.onclick = (e) => {
+				e.stopPropagation();
+				remove(id);
 			};
 	};
 

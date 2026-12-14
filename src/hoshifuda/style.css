@@ -4222,7 +4222,7 @@ select {
 }
 .cell-add {
 	position: absolute;
-	top: 26px;
+	top: 12px;
 	right: -8px;
 	z-index: 4;
 	width: 26px;
@@ -4236,6 +4236,24 @@ select {
 	cursor: pointer;
 }
 .dk-cell.full .cell-add {
+	opacity: 0.35;
+}
+.cell-rm {
+	position: absolute;
+	top: 40px;
+	right: -8px;
+	z-index: 4;
+	width: 26px;
+	height: 26px;
+	border-radius: 50%;
+	border: 2px solid #fff;
+	background: radial-gradient(circle at 40% 35%, #8fa4c8, #3c4a68);
+	font-size: 1rem;
+	line-height: 1;
+	box-shadow: 0 2px 0 #0008;
+	cursor: pointer;
+}
+.dk-cell:not(.in) .cell-rm {
 	opacity: 0.35;
 }
 .dk-side {
