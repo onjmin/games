@@ -23,6 +23,7 @@ ART = {
     "n_fan": "mon-0618-drowsewind-fan",  # 眠風の首振り
     "n_gyre": "mon-0251-verticalgyre_warden",  # 縦渦の瀬主
     "n_sleeper": "mon-0974-doublecarapace-dormant-colossus",  # 眠り巨像
+    "t_ck_stone": "mon-0411-ridgebolster-stonebeast",  # 石像（ASTK姉貴の歌で石になったユニット）
 }
 LEGEND = {"n_dandelion", "n_knell", "n_sleeper"}
 

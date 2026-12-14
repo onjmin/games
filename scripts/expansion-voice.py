@@ -549,7 +549,7 @@ VOICE = [
     ("ck_swk", "hurt", "AI/クッキー☆/BB/sm13837802/sep/htdemucs/audio/vocals.wav@118.25-119.2"),
     ("ck_swk", "death", "AI/クッキー☆/BB/sm13837802/sep/htdemucs/audio/vocals.wav@96.7-100.85"),
     ("ck_astk", "summon", "Pandora's Box/クッキー☆/ASTK姉貴/台詞言ってみたを切り分けてみた/ASTK姉貴「当然よ」.wav"),
-    ("ck_astk", "effect", "Pandora's Box/クッキー☆/ASTK姉貴/台詞言ってみたを切り分けてみた/ASTK姉貴「無職の28歳」.wav"),
+    ("ck_astk", "effect", "Pandora's Box/クッキー☆/ASTK姉貴/磔刑の聖女 歌ってみた.mp3@332-336.5"),  # 聞くと石像になる呪いの歌
     ("ck_astk", "attack", "Pandora's Box/クッキー☆/ASTK姉貴/台詞言ってみたを切り分けてみた/ASTK姉貴「計ったな」.wav"),
     ("ck_astk", "hurt", "Pandora's Box/クッキー☆/ASTK姉貴/台詞言ってみたを切り分けてみた/ASTK姉貴「キャー」.wav"),
     ("ck_astk", "death", "Pandora's Box/クッキー☆/ASTK姉貴/台詞言ってみたを切り分けてみた/ASTK姉貴「死んだ」.wav"),

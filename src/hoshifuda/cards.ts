@@ -5013,15 +5013,16 @@ const list: CardDef[] = [
 		cls: "mk",
 		type: "unit",
 		kin: "none",
-		cost: 5,
+		cost: 6,
 		rarity: "LR",
 		atk: 5,
-		hp: 4,
+		hp: 5,
 		icon: "🌞",
-		text: "召喚時：最大MP+1。カードを1枚引く",
+		text: "召喚時：呪いの歌を歌う。ほかのユニット全員（味方も）を「石像」（0/2）に変える",
 		play: (g, c) => {
-			g.rampMana(c.side, 1);
-			g.draw(c.side, 1);
+			for (const side of [0, 1] as const)
+				for (const r of g.units(side))
+					if (g.unitAt(r)?.uid !== c.uid) g.transform(r, "t_ck_stone");
 		},
 	},
 	{
@@ -5216,6 +5217,18 @@ const list: CardDef[] = [
 		target: "enemyUnit",
 		text: "敵ユニット1体に2ダメージ",
 		play: dmgTarget(2),
+	},
+	{
+		id: "t_ck_stone",
+		name: "石像",
+		set: "cookie",
+		cls: "neutral",
+		type: "unit",
+		cost: 1,
+		atk: 0,
+		hp: 2,
+		icon: "🗿",
+		token: true,
 	},
 	{
 		id: "t_ck_cookie",
