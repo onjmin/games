@@ -4301,7 +4301,7 @@ const list: CardDef[] = [
 		type: "unit",
 		kin: "none",
 		cost: 6,
-		rarity: "LR",
+		rarity: "SR",
 		atk: 5,
 		hp: 5,
 		kw: ["metal"],
@@ -5023,14 +5023,15 @@ const list: CardDef[] = [
 		cls: "th",
 		type: "unit",
 		kin: "none",
-		cost: 6,
-		rarity: "LR",
-		atk: 4,
-		hp: 4,
+		cost: 4,
+		rarity: "R",
+		atk: 2,
+		hp: 3,
 		icon: "🎣",
-		text: "召喚時：3回ぬすむ",
+		text: "召喚時：2回ぬすむ",
 		play: (g, c) => {
-			for (let k = 0; k < 3; k++) g.steal(c.side);
+			g.steal(c.side);
+			g.steal(c.side);
 		},
 	},
 	{
