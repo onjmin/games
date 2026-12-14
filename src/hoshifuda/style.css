@@ -428,6 +428,7 @@ select {
 	position: absolute;
 	top: -8px;
 	left: -12px;
+	cursor: pointer;
 	display: flex;
 	align-items: center;
 	background: #222c;

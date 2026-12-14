@@ -208,6 +208,36 @@ export const unitPeekHtml = (d: CardDef, u: Unit, enemy: boolean): string => {
 	</div>`;
 };
 
+/** 装備中の武器の中身（タップで出す）：今の攻撃・のこり回数のカードと、キーワードの説明 */
+export const weaponPeekHtml = (
+	d: CardDef,
+	w: { atk: number; dur: number },
+	enemy: boolean,
+): string => {
+	const r = d.rarity ?? "N";
+	const base =
+		w.atk !== d.atk || w.dur !== d.dur
+			? `<p class="pk-base">元の攻撃${d.atk ?? 0}・耐久${d.dur ?? 0}</p>`
+			: "";
+	return `<div class="unit-peek">
+		<div class="card big t-weapon r-${r}${d.legend ? " legend" : ""}" style="--cc:${clsColor(d)}">
+			<span class="bc-art">${artImg(d.id, "bc-img", !!d.legend)}</span>
+			<span class="c-cost">${d.cost}</span>
+			${starsHtml(r)}
+			<span class="bc-name">${esc(d.name)}</span>
+			<span class="bc-type">${clsName(d)}・${typeName(d)}${d.rarity ? `・<b class="rt rt-${r}">${RAR_LABEL[r]}</b>` : ""}</span>
+			<span class="bc-text">${esc(cardText(d) || "（効果なし）")}</span>
+			<span class="c-atk${w.atk > (d.atk ?? 0) ? " up" : w.atk < (d.atk ?? 0) ? " down" : ""}">${w.atk}</span>
+			<span class="c-dur">${w.dur}</span>
+		</div>
+		<div class="pk-side">
+			<div class="pk-st"><i>${enemy ? "相手" : "味方"}の装備</i></div>
+			<p class="pk-hp">のこり ${w.dur}回</p>
+			${base}${kwHelpHtml(d)}${fxHelp(d)}
+		</div>
+	</div>`;
+};
+
 // ───────── カードのならべかえ（図鑑・デッキ。画面をまたいで同じえらび方をつかう） ─────────
 
 export type SortKey = "cost" | "rarity" | "atk" | "hp" | "name";

@@ -82,6 +82,7 @@ import {
 	typeName,
 	unitMarksHtml,
 	unitPeekHtml,
+	weaponPeekHtml,
 } from "./view";
 import { effectVoice, summonVoice, unitAt, unitVoice } from "./voice";
 import { renderWiki } from "./wiki";
@@ -500,8 +501,8 @@ let level: Level = 1;
 let mode: Mode = { m: "idle" };
 let busy = false;
 let info = "";
-/** タップして中身を見ているユニット（uid がちがえばもういない） */
-let peek: { r: Ref; uid: number } | null = null;
+/** タップして中身を見ているユニット（uid がちがえばもういない）。w はリーダーの装備中の武器を見ているとき */
+let peek: { r: Ref; uid: number; w?: boolean } | null = null;
 /**
  * オート（ライバルズ エースのオートプレイにならう）：自分のターンをCPUの頭（つよい）が進める。
  * 手札・攻撃・テンションスキル・ターン終了まで。1手ごとに見なおすので、切ったらつぎの手からは自分で動かす。
@@ -835,6 +836,10 @@ const render = () => {
 		(mode.m === "attack" || (mode.m === "idle" && pu.uid === peek?.uid))
 	)
 		preview = `<div class="preview peek">${unitPeekHtml(card(pu.id), pu, pr.s === 1)}</div>`;
+	// 装備中の武器をタップしたら、その中身を出す
+	const pw = peek?.w ? vg.p[peek.r.s].weapon : null;
+	if (peek?.w && pw && mode.m === "idle")
+		preview = `<div class="preview peek">${weaponPeekHtml(card(pw.id), pw, peek.r.s === 1)}</div>`;
 	if (mode.m === "skill")
 		infoHtml = `「${esc(SKILLS[g.p[0].cls].name)}」：ねらう相手を選んでください`;
 	if (busy && g?.cur === 1 && !fx.rush)
@@ -885,6 +890,20 @@ const bind = () => {
 					}
 					return false;
 				});
+	});
+	// 装備中の武器をタップしたら中身を見る（何かをえらんでいるときはリーダーのタップとしてあつかう）
+	board.querySelectorAll<HTMLElement>(".l-weapon").forEach((el) => {
+		el.onclick = (e) => {
+			if (mode.m !== "idle" || performance.now() - dragEnded < 400) return;
+			e.stopPropagation();
+			const s = Number(el.closest<HTMLElement>("[data-s]")?.dataset.s) as Side;
+			peek =
+				peek?.w && peek.r.s === s
+					? null
+					: { r: { s, i: -1 }, uid: -1, w: true };
+			info = "";
+			render();
+		};
 	});
 	const on = (id: string, f: () => void) => {
 		const el = board.querySelector(`#${id}`) as HTMLElement | null;
