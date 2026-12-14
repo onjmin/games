@@ -208,10 +208,15 @@ const showRates = (app: HTMLElement, kind: PackKind) => {
 		<h3>レジェンドレア</h3>
 		<div class="rate-cards">${all
 			.filter((d) => d.legend)
-			.map((d) => cardHtml(d))
+			.map(
+				(d) => `<div class="rate-card" data-id="${d.id}">${cardHtml(d)}</div>`,
+			)
 			.join("")}</div>
+		<p class="small">カードをタッチすると詳細を見られます。</p>
 		<button class="big-btn" id="close">閉じる</button>
 	</div>`;
+	for (const el of ov.querySelectorAll<HTMLElement>(".rate-card"))
+		el.onclick = () => showDetail(ov, el.dataset.id as string);
 	(ov.querySelector("#close") as HTMLElement).onclick = () => {
 		ov.innerHTML = "";
 	};

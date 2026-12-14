@@ -3196,6 +3196,9 @@ select {
 	justify-content: center;
 	padding: 8px 0;
 }
+.rate-card {
+	cursor: pointer;
+}
 
 .bk-shadow {
 	position: absolute;
