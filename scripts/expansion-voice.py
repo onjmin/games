@@ -5,11 +5,13 @@ BGM が混じっているものは demucs で声だけを取りだす（判定�
 無音を切り、音量をそろえ、長いものは5秒で切って public/hoshifuda/voice/<カードid>-<種類>.mp3 に書き出す。
 src/hoshifuda/voices.ts（どのカードにどのボイスがあるか）もここで書き出す。
 
-種類：summon（召喚）・attack（攻撃）・hurt（ダメージを受けた）・death（死亡）・effect（効果が起きた）、
+種類：summon（召喚）・attack（攻撃）・hurt（ダメージを受けた）・death（死亡）・effect（効果が起きた）・
+win／lose（ストーリーの敵として対戦に勝った／負けた）、
 ally:<id>／enemy:<id>（召喚したとき、その id のキャラが味方／敵の場にいたら召喚ボイスのかわりに鳴るかけあい）。
 かけあいは書いた順が優先（味方を先に見る）。
 
     python scripts/expansion-voice.py
+    python scripts/expansion-voice.py win lose   # その種類の mp3 だけ作りなおす（voices.ts は全部書く）
 """
 
 import os
@@ -632,6 +634,54 @@ VOICE = [
     ("im_kbtit2", "summon", "Pandora's Box/淫夢/☆KBTIT詰め合わせ/KBTIT2/KBTIT/KBTIT「足んねーぞぉ、オラァ！」.wav"),
     ("im_kbtit2", "effect", "Pandora's Box/淫夢/☆KBTIT詰め合わせ/KBTITのポイテーロ調教/通常版シリーズ/2.屋外その1（ムチ/KBTIT/(8)最後の1発くれてやるよオラ！（弐撃決殺.wav"),
     ("im_kbtit2", "attack", "Pandora's Box/淫夢/☆KBTIT詰め合わせ/クリスマス チョコレート編.mp4/KBTIT/089 オラァ.wav"),
+    # ストーリーの敵が対戦に勝った（win）・負けた（lose）ときの台詞
+    ("im_yajuu", "win", "Pandora's Box/淫夢/真夏の夜の淫夢 四章/野獣/野獣「ま、多少はね？」.wav"),
+    ("im_yajuu", "lose", "Pandora's Box/淫夢/空手部/野獣/野獣「頭に来ますよ～」.wav"),
+    ("im_mur", "win", "Pandora's Box/淫夢/空手部/MUR/MUR「当たり前だよなぁ？」.wav"),
+    ("im_mur", "lose", "Pandora's Box/淫夢/空手部準完全版/MUR/チカレタ・・・.wav"),
+    ("im_kmr", "win", "Pandora's Box/淫夢/空手部/KMR/KMR「ありがとうございます…」.wav"),
+    ("im_kmr", "lose", "Pandora's Box/淫夢/空手部/KMR/KMR「やめてくれよ…(絶望)」.wav"),
+    ("im_tnok", "win", "Pandora's Box/淫夢/真夏の夜の淫夢 一章/TNOK/TNOK「馬鹿じゃねぇの(嘲笑)」.wav"),
+    ("im_tnok", "lose", "Pandora's Box/淫夢/真夏の夜の淫夢 一章/TNOK/TNOK「なんか足んねぇよなぁ」.wav"),
+    ("im_go", "win", "淫夢/簡易版BB・音声スターターパック/他/音声/3章/GO/SIY編・インタビュー/GO/GO「まぁお前も、おとなしくなったからな」.wav"),
+    ("im_go", "lose", "淫夢/簡易版BB・音声スターターパック/他/音声/3章/GO/SIY編・インタビュー/GO/GO「うるせー」.wav"),
+    ("im_hide", "win", "Pandora's Box/淫夢/朴秀/ひで/ひで「あっ今日も学校楽しかったなぁ」.wav"),
+    ("im_hide", "lose", "Pandora's Box/淫夢/朴秀/ひで/ひで「出来ませんでした…」.wav"),
+    ("im_akys", "win", "Pandora's Box/淫夢/AKYS詰め合わせ/AKYSのKRT/AKYS/AKYS「この馬鹿共が。無駄な抵抗しやがって」.wav"),
+    ("im_akys", "lose", "Pandora's Box/淫夢/AKYS詰め合わせ/AKYSのKRT/AKYS/AKYS「お～ういいぞいいぞ！しょうがねぇからお前も許してやるよ」.wav"),
+    ("im_hirano", "win", "Pandora's Box/淫夢/☆平野源五郎詰め合わせ/平野ツイキャス五郎/平野ツイキャス02/残念じゃったな.wav"),
+    ("im_hirano", "lose", "Pandora's Box/淫夢/☆平野源五郎詰め合わせ/平野ツイキャス五郎/平野ツイキャス01/まあ……無理じゃな(諦念).wav"),
+    ("im_kbtit", "win", "Pandora's Box/淫夢/☆KBTIT詰め合わせ/野球賭博の借金の形にされた債務者を調教する某漫画家/KBTIT/今日の調教は、終わりだよ.wav"),
+    ("im_kbtit", "lose", "Pandora's Box/淫夢/☆KBTIT詰め合わせ/KBTITのポイテーロ調教/通常版シリーズ/3.屋外その2（洗濯バサミ前編、途中から豪雨/ポイテーロ/(32)てめぇ覚えてろ・・・.wav"),
+    ("im_ojisan", "win", "淫夢/簡易版BB・音声スターターパック/三銃士＋ひで/音声/虐待おじさん/植木鉢おじさん/おじさん/おじさん「クソガキ共が本当…」.wav"),
+    ("im_ojisan", "lose", "淫夢/簡易版BB・音声スターターパック/三銃士＋ひで/音声/虐待おじさん/植木鉢おじさん/おじさん/おじさん「おい(怒)」.wav"),
+    ("im_ondisk", "win", "Pandora's Box/淫夢/☆ONDISK詰め合わせ/拡張パック/だって弱いじゃんお前.wav"),
+    ("im_ondisk", "lose", "Pandora's Box/淫夢/☆ONDISK詰め合わせ/拡張パック/悔しいな俺は.wav"),
+    ("im_pinky", "win", "Pandora's Box/淫夢/蟲戦士ヘルワーム/ピンキー（仮）/んふふ、何寝てんの.wav"),
+    ("ck_blackknn", "win", "Pandora's Box/クッキー☆/KNN姉貴/KNN姉貴SE/残念ね.wav"),
+    ("ck_blackknn", "lose", "Pandora's Box/クッキー☆/KNN姉貴/KNN姉貴スマブラ実況/KNNスマブラ実況Part2/ありえへんまけた…….wav"),
+    ("ck_mz", "win", "Pandora's Box/クッキー☆/MZ姉貴/MZ姉貴 単品 生放送 音声素材/まーず 単品 2月24日 2枠目/そんなんじゃ甘いよ.wav"),
+    ("ck_mz", "lose", "Pandora's Box/クッキー☆/MZ姉貴/MZ姉貴 単品 生放送 音声素材/まーず 単品 2月24日 1枠目/無理！無理！無理！.wav"),
+    ("ck_nyn", "win", "Pandora's Box/クッキー☆/NYN姉貴/あいつはねぇそらざまあみろなんだよもう.wav"),
+    ("ck_nyn", "lose", "Pandora's Box/クッキー☆/NYN姉貴/きれいなおわたーーー.wav"),
+    ("ck_rrm", "win", "Pandora's Box/クッキー☆/RRM姉貴/るりまさん/066-8まあ、当然じゃない。.wav"),
+    ("ck_rrm", "lose", "Pandora's Box/クッキー☆/RRM姉貴/るりまさん/066-15嘘、私が、負ける！？.wav"),
+    ("ck_ru", "win", "Pandora's Box/クッキー☆/RU姉貴/015．やったぁ.wav"),
+    ("ck_ru", "lose", "Pandora's Box/クッキー☆/RU姉貴/106．もー、なんかもう嫌や.wav"),
+    ("ck_sz", "win", "Pandora's Box/クッキー☆/SZ姉貴/僕は絶対負けないよ.wav"),
+    ("ck_sz", "lose", "Pandora's Box/クッキー☆/SZ姉貴/ツイキャス/クソォ（悲愴）.wav"),
+    ("ck_udk", "win", "Pandora's Box/クッキー☆/UDK姉貴/イエーイ.wav"),
+    ("ck_udk", "lose", "Pandora's Box/クッキー☆/UDK姉貴/学校、覚えてろよ、終業式、ただで済むと思うなよ.wav"),
+    ("ck_alc", "win", "Pandora's Box/クッキー☆/★クッキー☆/立教大学前まで/HNS/ふふふ、ありがとmrs.wav"),
+    ("ck_alc", "lose", "Pandora's Box/クッキー☆/★クッキー☆/立教大学前まで/HNS/そんな、もうRIMったら.wav"),
+    ("ck_azs", "win", "Pandora's Box/クッキー☆/AZS姉貴/どや？.wav"),
+    ("ck_azs", "lose", "Pandora's Box/クッキー☆/AZS姉貴/ふえぇ・・・.wav"),
+    ("ck_bnkrg", "win", "Pandora's Box/クッキー☆/BNKRG姉貴/この屑共が・・・でまたこれで喜ぶんでしょ？.wav"),
+    ("ck_bnkrg", "lose", "Pandora's Box/クッキー☆/BNKRG姉貴/BNKRG吸血編/ま、まだ終わりじゃないわよ.wav"),
+    ("ck_icg", "win", "Pandora's Box/クッキー☆/ICG姉貴/ふふっ、いいねえ.wav"),
+    ("ck_icg", "lose", "Pandora's Box/クッキー☆/ICG姉貴/UDK役ICG姉貴 音声素材集/こいつ～！.wav"),
+    ("ck_snnn", "win", "Pandora's Box/クッキー☆/★クッキー☆☆3期/SNNN姉貴/ばーっかじゃないの？.wav"),
+    ("ck_snnn", "lose", "Pandora's Box/クッキー☆/★クッキー☆☆3期/SNNN姉貴/帰るわ私.wav"),
 ]
 
 FILTER = (
@@ -733,7 +783,11 @@ def fname(cid: str, kind: str) -> str:
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     demixed = []
+    import sys
+    only = set(sys.argv[1:])
     for cid, kind, src in VOICE:
+        if only and kind.split(":")[0] not in only:
+            continue
         # 「パス@開始-終了」（秒）なら、その部分だけを切りだす
         cut = []
         if "@" in src:
@@ -768,7 +822,7 @@ if __name__ == "__main__":
         "export const VOICES: Record<string, CardVoice> = {",
     ]
     for cid, c in cards.items():
-        parts = [f'{k}: "{c[k]}"' for k in ("summon", "attack", "hurt", "death", "effect") if k in c]
+        parts = [f'{k}: "{c[k]}"' for k in ("summon", "attack", "hurt", "death", "effect", "win", "lose") if k in c]
         if c["talk"]:
             talk = ", ".join(f'{{ side: "{s}", to: "{t}", file: "{f}" }}' for s, t, f in sorted(c["talk"], key=lambda x: x[0] != "ally"))
             parts.append(f"talk: [{talk}]")

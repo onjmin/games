@@ -84,7 +84,13 @@ import {
 	unitPeekHtml,
 	weaponPeekHtml,
 } from "./view";
-import { effectVoice, summonVoice, unitAt, unitVoice } from "./voice";
+import {
+	effectVoice,
+	resultVoice,
+	summonVoice,
+	unitAt,
+	unitVoice,
+} from "./voice";
 import { renderWiki } from "./wiki";
 
 const app = document.querySelector("#app") as HTMLElement;
@@ -2150,6 +2156,10 @@ const gameOver = async () => {
 	}
 	if (my !== matchId) return;
 	(win ? se.win : se.lose)();
+	if (st && w !== 2) {
+		const foe = chapterOf(st).foe;
+		setTimeout(() => my === matchId && resultVoice(foe, !win), 600);
+	}
 	const ov = overlay();
 	const tierUp = !!res?.tierUp;
 	const rankBlock = res

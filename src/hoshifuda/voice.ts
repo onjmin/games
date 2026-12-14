@@ -2,6 +2,7 @@
 // 召喚・攻撃・ダメージ・死亡で鳴る。召喚したとき、かけあいの相手が味方／敵の場にいれば
 // 召喚ボイスのかわりにかけあいのボイスを鳴らす（味方を先に見る。同じ側は書いた順）。
 // 効果が起きたとき（召喚時・死亡時など）は、そのあとに効果の台詞。
+// ストーリーの対戦が終わったときは、敵の勝ち・負けの台詞。
 // 鳴るのはいつも1つだけ：死亡 > 召喚・攻撃 > ダメージ の順で、鳴っている途中に弱いものが来たら鳴らさない。
 
 import { isMuted } from "../shared/audio";
@@ -14,6 +15,9 @@ export interface CardVoice {
 	hurt?: string;
 	death?: string;
 	effect?: string;
+	/** ストーリーの敵として勝った／負けたとき */
+	win?: string;
+	lose?: string;
 	talk?: { side: "ally" | "enemy"; to: string; file: string }[];
 }
 
@@ -81,6 +85,12 @@ export const unitVoice = (
 /** 場のユニットの id（リーダーなら undefined） */
 export const unitAt = (g: Game | undefined, r: Ref): string | undefined =>
 	r.i < 0 ? undefined : (g?.p[r.s].field[r.i]?.id ?? undefined);
+
+/** ストーリーの対戦が終わったとき、敵の台詞（負けの台詞がなければ死亡ボイス） */
+export const resultVoice = (id: string, foeWon: boolean) => {
+	const v = VOICES[id];
+	say(foeWon ? v?.win : (v?.lose ?? v?.death), PRIO.death);
+};
 
 /** 図鑑で聞く（召喚ボイス） */
 export const hasVoice = (id: string): boolean => !!VOICES[id]?.summon;
