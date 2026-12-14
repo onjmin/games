@@ -194,6 +194,7 @@ const detailHtml = (d: CardDef) => {
 				: "";
 	const pack = PACKS.find((p) => p.kind === (d.set ?? "base"))?.name ?? "";
 	return `<div class="op-detail wk-detail">
+		<button class="dd-x" aria-label="閉じる">×</button>
 		<div class="dd-main">
 			<div class="dd-card">${bigCardHtml(d)}</div>
 			<div class="pk-side">
@@ -221,7 +222,8 @@ export const openCardInfo = (id: string) => {
 		const rel = t.closest<HTMLElement>("[data-rel]");
 		if (rel) openCardInfo(rel.dataset.rel as string);
 		else if (t.closest(".wk-voice")) previewVoice(d.id);
-		else if (!t.closest(".dd-card, .pk-side")) ov.remove();
+		else if (t.closest(".dd-x") || !t.closest(".dd-card, .pk-side"))
+			ov.remove();
 	};
 };
 

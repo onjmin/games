@@ -5734,3 +5734,23 @@ select {
 .op-detail .rel-cards + p {
 	margin-top: 12px;
 }
+
+/* カード詳細の閉じるボタン */
+.dd-x {
+	position: absolute;
+	top: 10px;
+	right: 10px;
+	z-index: 2;
+	width: 40px;
+	height: 40px;
+	border-radius: 50%;
+	border: 2px solid #fff8;
+	background: #0008;
+	color: #fff;
+	font-size: 1.5rem;
+	line-height: 1;
+	cursor: pointer;
+}
+.dd-x:hover {
+	background: #fff3;
+}

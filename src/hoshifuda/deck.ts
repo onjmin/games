@@ -431,6 +431,7 @@ export const renderDeck = (
 					? `攻撃${d.atk}・${d.dur}回`
 					: "";
 		ov.innerHTML = `<div class="op-detail dk-detail">
+			<button class="dd-x" aria-label="閉じる">×</button>
 			<div class="dd-main">
 				<div class="dd-card">${bigCardHtml(d)}</div>
 				<div class="pk-side">

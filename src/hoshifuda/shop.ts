@@ -579,7 +579,7 @@ const showDetail = (root: HTMLElement, id: string) => {
 	const d = card(id);
 	const box = document.createElement("div");
 	box.className = "op-detail";
-	box.innerHTML = `<div class="od-card">${bigCardHtml(d)}</div>${relatedHtml(d)}<p>タッチで戻る</p>`;
+	box.innerHTML = `<button class="dd-x" aria-label="閉じる">×</button><div class="od-card">${bigCardHtml(d)}</div>${relatedHtml(d)}<p>タッチで戻る</p>`;
 	root.appendChild(box);
 	se.pick();
 	box.onclick = (e) => {
