@@ -5275,7 +5275,7 @@ const list: CardDef[] = [
 		cls: "th",
 		type: "weapon",
 		cost: 1,
-		atk: 2,
+		atk: 1,
 		dur: 2,
 		guard: 1,
 		icon: "🔪",
@@ -5423,7 +5423,7 @@ export const SKILLS: Record<Cls, SkillDef> = {
 	},
 	th: {
 		name: "かすめとる",
-		text: "「くすねの小刀」（2/2・反撃ダメージ-1・壊れたときカードを1枚引く）を装備する",
+		text: "「くすねの小刀」（1/2・反撃ダメージ-1・壊れたときカードを1枚引く）を装備する",
 		run: (g, c) => g.equip(c.side, "t_knife"),
 	},
 	as: {
