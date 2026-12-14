@@ -17,8 +17,8 @@ art = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(art)
 
 INM, CK = art.INM, art.CK
-KMR = f"{INM}/一軍その１/KMRまとめ/KMR素材/茶碗の欠片兄貴式新素材/[立つ]/[.半袖 正面]"
-MUR = f"{INM}/一軍その１/MURまとめ/MUR素材/茶碗の欠片兄貴式新素材/[立つ]/[立つ・ポロシャツ正面]/[ポロ はだし]"
+KMR = f"{INM}/一軍その１/KMRまとめ/KMR素材"
+MUR = f"{INM}/一軍その１/MURまとめ/MUR素材"
 YJ = f"{INM}/一軍その１/野獣先輩まとめ/野獣先輩素材"
 HIDE = f"{INM}/一軍その４/ひでまとめ/ひで素材"
 GO = f"{INM}/一軍その１/GOまとめ/GO素材"
@@ -29,18 +29,17 @@ ONDISK = f"{INM}/一軍その２/ONDISKまとめ/ONDISK素材"
 
 FACES = {
     "im_kmr": {
-        "norm": f"{KMR}/憂鬱a1.png",
-        "joy": f"{KMR}/微笑a1.png",
-        "sad": f"{KMR}/泣くa1.png",
-        "shock": f"{KMR}/驚愕a1.png",
-        "angry": f"{KMR}/見据える1a1.png",
+        "norm": (f"{KMR}/道着を着たKMR.png", (0, 0, 1, 0.5)),
+        "joy": (f"{KMR}/さわやかkmrbb.png", (0, 0, 0.5, 1)),
+        "angry": f"{KMR}/すごい顔でこっちを睨むKMR.png",
+        "sad": f"{KMR}/笑顔を失うKMR.png",
     },
     "im_mur": {
-        "norm": f"{MUR}/はだし正面 池沼a1.png",
-        "joy": f"{MUR}/はだし正面 にやにやa1.png",
-        "angry": f"{MUR}/はだし正面 激怒a1.png",
-        "sad": f"{MUR}/はだし真横 泣きa1.png",
-        "shock": f"{MUR}/はだし呆然 真顔目力a1.png",
+        "norm": f"{MUR}/壊れたMUR先輩.jpg",
+        "joy": f"{MUR}/ニヤリMUR.png",
+        "angry": f"{MUR}/ブチギレMUR.png",
+        "shock": f"{MUR}/焦るMUR.png",
+        "sad": f"{MUR}/虚空を見つめるMUR.png",
     },
     "im_yajuu": {
         "evil": f"{YJ}/yj_悪だくみ.png",
@@ -151,7 +150,7 @@ if __name__ == "__main__":
     os.makedirs(out, exist_ok=True)
     for cid, m in FACES.items():
         for emo, src in m.items():
-            if not os.path.exists(src):
+            if not os.path.exists(src[0] if isinstance(src, tuple) else src):
                 print("ない:", cid, emo, src)
                 continue
             art.make(cid, src, 384).save(os.path.join(out, f"{cid}_{emo}.webp"), quality=85)

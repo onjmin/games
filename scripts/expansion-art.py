@@ -20,8 +20,8 @@ OUT = os.path.join(os.path.dirname(__file__), "..", "public", "hoshifuda")
 ART = {
     "im_inmukun": f"{INM}/一軍その１/淫夢くんまとめ/淫夢くん素材/完全勝利した淫夢くんガッツポーズ.png",
     "im_tdn": f"{INM}/一軍その１/TDNまとめ/TDN素材/TDN.png",
-    "im_kmr": f"{INM}/一軍その１/KMRまとめ/KMR素材/茶碗の欠片兄貴式新素材/[立つ]/[.半袖 正面]/憂鬱a1.png",
-    "im_mur": f"{INM}/一軍その１/MURまとめ/MUR素材/茶碗の欠片兄貴式新素材/[立つ]/[立つ・ポロシャツ正面]/[ポロ はだし]/はだし知将 得意げまばたきa1.png",
+    "im_kmr": f"{INM}/一軍その１/KMRまとめ/KMR素材/KMRの眼光png.png",
+    "im_mur": f"{INM}/一軍その１/MURまとめ/MUR素材/ニヤリMUR.png",
     "im_hide": f"{INM}/一軍その４/ひでまとめ/ひで素材/ひでangry face.png",
     "t_im_darkhide": f"{INM}/一軍その４/ひでまとめ/ひで素材/反逆の影　ひで素材/ひでサイボーグ2.png",
     "im_karate": f"{INM}/【INM】オブジェクト/空手部関係/ミウキム.png",

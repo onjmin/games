@@ -67,7 +67,6 @@ export const FACES: ReadonlySet<string> = new Set([
 	"im_kmr_joy",
 	"im_kmr_norm",
 	"im_kmr_sad",
-	"im_kmr_shock",
 	"im_mur_angry",
 	"im_mur_joy",
 	"im_mur_norm",
