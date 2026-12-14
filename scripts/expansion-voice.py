@@ -1,6 +1,7 @@
 """淫夢・クッキー☆拡張パックのキャラのボイスを作る。
 
 素材は D:/音MAD素材（「Pandora's Box」「クッキー☆音声スターターパック」「簡易版BB・音声スターターパック」）。
+BGM が混じっているものは demucs で声だけを取りだす（判定は has_bgm、手で決めるときは DEMIX）。
 無音を切り、音量をそろえ、長いものは5秒で切って public/hoshifuda/voice/<カードid>-<種類>.mp3 に書き出す。
 src/hoshifuda/voices.ts（どのカードにどのボイスがあるか）もここで書き出す。
 
@@ -640,12 +641,98 @@ FILTER = (
 )
 
 
+CACHE = os.path.join(os.path.dirname(__file__), "..", ".cache", "hoshifuda-voice")
+
+# BGM が混じっているかを、声と伴奏に分けて調べる（demucs）。
+# db: 伴奏÷声（dB）、gap: 声がとぎれたところの伴奏の大きさ（声のピーク比 dB）、
+# corr: 伴奏の大きさが声といっしょに動くか（動くなら声の響きや加工がもれたもので BGM ではない）。
+def has_bgm(db: float, gap: float, corr: float) -> bool:
+    if db >= 12:
+        return False  # 声でなく叫び・効果音そのもの。分けると消えてしまう
+    if corr >= 0.75 and db > -10:
+        return False  # 伴奏側にもれているのは声の一部
+    return db > -22 or gap > -25
+
+
+# 自動の判定を上書きする（fname で書く）。True なら必ず声だけ、False なら分けない。
+# False の分は、分けると声まで崩れた（分けたあとのほうが声以外が大きい）。
+DEMIX: dict[str, bool] = {
+    "ck_hayakuchi-hurt.mp3": False,
+    "ck_kglion-attack.mp3": False,
+    "ck_ndk-hurt.mp3": False,
+    "ck_ornhsi-attack.mp3": False,
+    "ck_psr-attack.mp3": False,
+    "ck_rma-hurt.mp3": False,
+    "ck_snnn-death.mp3": False,
+    "ck_zrkl-attack.mp3": False,
+    "im_893-death.mp3": False,
+    "im_billy-death.mp3": False,
+    "im_go-death.mp3": False,
+    "im_hagger-hurt.mp3": False,
+    "im_hirano-enemy-im_go.mp3": False,
+    "im_homocop-summon.mp3": False,
+    "im_inari-attack.mp3": False,
+    "im_kbs-death.mp3": False,
+    "im_kmr-attack.mp3": False,
+    "im_mahiro-hurt.mp3": False,
+    "im_ojisan-hurt.mp3": False,
+    "im_yajuuzoku-attack.mp3": False,
+}
+
+_model = None
+
+
+def demix(src: str, cut: list[str]) -> tuple[str, str, dict]:
+    """素材を声とそれ以外に分ける。(元の wav, 声の wav, {db, gap, corr}) を返す。結果は .cache に残す。"""
+    global _model
+    import hashlib
+    import json
+    key = hashlib.sha1((src + "|" + " ".join(cut)).encode()).hexdigest()[:16]
+    raw, voc, meta = (os.path.join(CACHE, f"{key}.{x}") for x in ("raw.wav", "vocals.wav", "json"))
+    if os.path.exists(meta):
+        return raw, voc, json.load(open(meta))
+    import numpy as np
+    import soundfile as sf
+    if not os.path.exists(voc):
+        os.makedirs(CACHE, exist_ok=True)
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *cut, "-i", src, "-t", "30", "-ac", "2", "-ar", "44100", raw], check=True)
+        import torch
+        from demucs.apply import apply_model
+        from demucs.pretrained import get_model
+        if _model is None:
+            _model = get_model("htdemucs_ft").eval().to("cuda" if torch.cuda.is_available() else "cpu")
+        x, sr = sf.read(raw, dtype="float32", always_2d=True)
+        t = torch.tensor(x.T)[None].to(next(_model.parameters()).device)
+        with torch.no_grad():
+            st = apply_model(_model, t, split=True, overlap=0.25, progress=False)[0].cpu().numpy()
+        sf.write(voc, st[_model.sources.index("vocals")].T, sr)
+    import librosa
+    m = sf.read(raw, always_2d=True)[0].mean(1)
+    v = sf.read(voc, always_2d=True)[0].mean(1)
+    r = m - v
+
+    def env(a):
+        return 20 * np.log10(librosa.feature.rms(y=a, frame_length=2048, hop_length=512)[0] + 1e-7)
+
+    fm, fv, fr = env(m), env(v), env(r)
+    act = fm > fm.max() - 40
+    quiet = act & (fv < fv.max() - 25)
+    st = {
+        "db": float(20 * np.log10((np.sqrt(np.mean(r**2)) + 1e-9) / (np.sqrt(np.mean(v**2)) + 1e-9))),
+        "gap": float(np.percentile(fr[quiet], 75) - fv.max()) if quiet.sum() > 5 else -99.0,
+        "corr": float(np.corrcoef(fv[act], fr[act])[0, 1]) if act.sum() > 5 else 1.0,
+    }
+    json.dump(st, open(meta, "w"))
+    return raw, voc, st
+
+
 def fname(cid: str, kind: str) -> str:
     return f"{cid}-{kind.replace(':', '-')}.mp3"
 
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
+    demixed = []
     for cid, kind, src in VOICE:
         # 「パス@開始-終了」（秒）なら、その部分だけを切りだす
         cut = []
@@ -653,11 +740,18 @@ if __name__ == "__main__":
             src, rng = src.rsplit("@", 1)
             a, b = rng.split("-")
             cut = ["-ss", a, "-to", b]
+        name = fname(cid, kind)
+        raw, voc, st = demix(os.path.join(ROOT, src), cut)
+        use = DEMIX.get(name, has_bgm(**st))
+        if use:
+            demixed.append(name)
         subprocess.run(
-            ["ffmpeg", "-y", "-loglevel", "error", *cut, "-i", os.path.join(ROOT, src), "-af", FILTER,
-             "-ac", "1", "-ar", "44100", "-c:a", "libmp3lame", "-b:a", "64k", os.path.join(OUT, fname(cid, kind))],
+            ["ffmpeg", "-y", "-loglevel", "error", *(["-i", voc] if use else [*cut, "-i", os.path.join(ROOT, src)]), "-af", FILTER,
+             "-ac", "1", "-ar", "44100", "-c:a", "libmp3lame", "-b:a", "64k", os.path.join(OUT, name)],
             check=True,
         )
+    print("BGM を抜いた:", len(demixed))
+    print(" ".join(sorted(demixed)))
     cards: dict[str, dict] = {}
     for cid, kind, _ in VOICE:
         c = cards.setdefault(cid, {"talk": []})
