@@ -96,8 +96,12 @@ export const renderDeck = (
 		save();
 	};
 
-	/** デッキ一覧（枠をならべる。空きの枠は新しいデッキ） */
-	const drawList = () => {
+	/** 一覧で削除の「もう一度押す」を待っている枠 */
+	let sureListDel = -1;
+	const LIST_HINT = "デッキをタッチで編成　空いている枠で新しいデッキを作る";
+
+	/** デッキ一覧（枠をならべる。空きの枠は新しいデッキ。デッキはコピー・削除できる） */
+	const drawList = (msg = "") => {
 		app.innerHTML = `<div class="deck-ed dk-slots-view">
 			<header class="dk-top">
 				<button class="mini" id="back">◀ ホーム</button>
@@ -109,23 +113,72 @@ export const renderDeck = (
 						return `<button class="dslot empty" data-k="${k}"><span class="ds-plus">＋</span><span>新しいデッキ</span></button>`;
 					const l = LEADERS.find((x) => x.cls === d.cls) ?? LEADERS[0];
 					const ok = !deckProblem(prof, d.cls, d.cards);
-					return `<button class="dslot${ok ? "" : " ng"}${k === prof.main ? " main" : ""}" data-k="${k}" style="--lc:${l.color}">
+					return `<div class="dslot${ok ? "" : " ng"}${k === prof.main ? " main" : ""}" data-k="${k}" role="button" tabindex="0" style="--lc:${l.color}">
 						<img src="${leaderUrl(d.cls)}" alt="" draggable="false">
 						${k === prof.main ? `<b class="ds-main">使用中</b>` : ""}
 						<span class="ds-name">${esc(d.name)}</span>
 						<span class="ds-sub">${l.job}・<b>${d.cards.length}</b>/${DECK_SIZE}枚${ok ? "" : `<em>使用不可</em>`}</span>
-					</button>`;
+						<span class="ds-acts">
+							<button class="ds-copy">コピー</button>
+							<button class="ds-del${sureListDel === k ? " warn" : ""}">${sureListDel === k ? "本当に削除" : "削除"}</button>
+						</span>
+					</div>`;
 				})
 				.join("")}</div>
-			<p class="dk-hint">デッキをタッチで編成　空いている枠で新しいデッキを作る</p>
+			<p class="dk-hint${msg ? " ng" : ""}">${msg || LIST_HINT}</p>
 		</div><div id="overlay"></div>`;
 		(app.querySelector("#back") as HTMLElement).onclick = back;
 		for (const b of app.querySelectorAll<HTMLElement>(".dslot"))
 			b.onclick = () => {
 				const k = Number(b.dataset.k);
+				sureListDel = -1;
 				se.pick();
 				if (prof.decks[k]) openSlot(k);
 				else pickJob(k);
+			};
+		for (const b of app.querySelectorAll<HTMLElement>(".ds-copy"))
+			b.onclick = (e) => {
+				e.stopPropagation();
+				sureListDel = -1;
+				const d =
+					prof.decks[Number(b.closest<HTMLElement>(".dslot")?.dataset.k)];
+				const to = prof.decks.indexOf(null);
+				if (!d) return;
+				if (to < 0) {
+					se.ng();
+					drawList("空いている枠がないのでコピーできない");
+					return;
+				}
+				prof.decks[to] = {
+					cls: d.cls,
+					name: `${d.name}のコピー`.slice(0, 16),
+					cards: [...d.cards],
+				};
+				se.buff();
+				save();
+				drawList();
+			};
+		for (const b of app.querySelectorAll<HTMLElement>(".ds-del"))
+			b.onclick = (e) => {
+				e.stopPropagation();
+				const k = Number(b.closest<HTMLElement>(".dslot")?.dataset.k);
+				if (k === prof.main) {
+					se.ng();
+					sureListDel = -1;
+					drawList("使用中のデッキは削除できない");
+					return;
+				}
+				if (sureListDel !== k) {
+					sureListDel = k;
+					se.pick();
+					drawList();
+					return;
+				}
+				sureListDel = -1;
+				prof.decks[k] = null;
+				se.coin();
+				save();
+				drawList();
 			};
 	};
 

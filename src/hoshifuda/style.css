@@ -4073,6 +4073,27 @@ select {
 	background: #c8302a;
 	color: #fff;
 }
+.dslot > .ds-acts {
+	position: absolute;
+	top: 4px;
+	right: 4px;
+	display: flex;
+	gap: 3px;
+}
+.ds-acts button {
+	padding: 1px 6px;
+	border-radius: 5px;
+	border: 1px solid #ffffff44;
+	background: #000a;
+	color: inherit;
+	font: inherit;
+	font-size: 0.62rem;
+	cursor: pointer;
+}
+.ds-acts button.warn {
+	background: #c8302a;
+	border-color: #ff8a8a;
+}
 .ds-main {
 	position: absolute;
 	top: 5px;
