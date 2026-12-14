@@ -284,7 +284,19 @@ const RENAMED: Record<string, string> = {
 	ck_hsi: "ck_mz",
 	ck_hayakuchi: "ck_snnn",
 	ck_nel: "ck_rrm",
+	// SIK姉貴と同じ人なので、SIK姉貴にまとめた
+	ck_ymn: "ck_sik",
+	// 同じ人なので、超早口おばさんにまとめた
+	ck_hayauchi: "ck_hayakuchi",
+	ck_battou: "ck_hayakuchi",
 };
+/** 名前を変えたカード。いまもある id（あとで足しなおしたカード）は置きかえない */
+const renamed = (): Record<string, string> =>
+	Object.fromEntries(
+		Object.entries(RENAMED).filter(
+			([from]) => !CARD_LIST.some((d) => d.id === from),
+		),
+	);
 const OLD_RECORD_KEY = "hoshifuda:record";
 
 /** はじめの持ちもの：コモン2枚ずつ・レア1枚ずつ */
@@ -324,7 +336,8 @@ const fresh = (): Profile => ({
 
 /** まえの版の記録をいまのカードにあわせる */
 const migrate = (p: Profile): void => {
-	for (const [from, to] of Object.entries(RENAMED)) {
+	const ren = renamed();
+	for (const [from, to] of Object.entries(ren)) {
 		if (p.coll[from]) p.coll[to] = (p.coll[to] ?? 0) + p.coll[from];
 		delete p.coll[from];
 	}
@@ -346,11 +359,13 @@ const migrate = (p: Profile): void => {
 	p.decks = [...p.decks, ...emptySlots()].slice(0, DECK_SLOTS);
 	if (typeof p.main !== "number") p.main = 0;
 	for (const dk of p.decks)
-		if (dk) dk.cards = dk.cards.map((id) => RENAMED[id] ?? id);
-	p.fresh = p.fresh.map((id) => RENAMED[id] ?? id);
+		if (dk) dk.cards = dk.cards.map((id) => ren[id] ?? id);
+	p.fresh = p.fresh.map((id) => ren[id] ?? id);
 	// 消えたカードは捨てる
-	for (const id of Object.keys(p.coll))
-		if (!CARD_LIST.some((d) => d.id === id)) delete p.coll[id];
+	const alive = (id: string) => CARD_LIST.some((d) => d.id === id);
+	for (const id of Object.keys(p.coll)) if (!alive(id)) delete p.coll[id];
+	for (const dk of p.decks) if (dk) dk.cards = dk.cards.filter(alive);
+	p.fresh = p.fresh.filter(alive);
 	// 新しい職業のカードなど、はじめの持ちものにたりないぶんを配る
 	// パック券（どのパックにも使えた）は星札パックの無料チケットにする
 	const old = p.tickets as unknown;

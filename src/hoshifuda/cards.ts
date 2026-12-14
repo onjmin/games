@@ -4111,7 +4111,7 @@ const list: CardDef[] = [
 	},
 	{
 		id: "ck_alc",
-		name: "ALC",
+		name: "怒りの日の奏者と化したALC",
 		set: "cookie",
 		cls: "mk",
 		type: "unit",
@@ -4236,24 +4236,6 @@ const list: CardDef[] = [
 		text: "召喚時：敵ユニット1体を倒す",
 		play: (g, c) => {
 			if (c.target) g.kill(c.target);
-		},
-	},
-	{
-		id: "ck_gnh",
-		name: "核我那覇くん",
-		set: "cookie",
-		cls: "mg",
-		type: "unit",
-		kin: "none",
-		cost: 6,
-		rarity: "SR",
-		atk: 4,
-		hp: 4,
-		icon: "💥",
-		text: "召喚時：ほかのユニット全員に3ダメージ",
-		play: (g, c) => {
-			for (const s of [0, 1] as const)
-				for (const r of g.units(s)) if (g.unitAt(r)?.uid !== c.uid) g.dmg(r, 3);
 		},
 	},
 	{
@@ -4621,23 +4603,6 @@ const list: CardDef[] = [
 		},
 	},
 	{
-		id: "ck_hayauchi",
-		name: "超早撃ちおばさん",
-		set: "cookie",
-		cls: "th",
-		type: "unit",
-		kin: "none",
-		cost: 3,
-		rarity: "R",
-		atk: 2,
-		hp: 2,
-		kw: ["haste"],
-		icon: "🔫",
-		text: "召喚時：敵1体に1ダメージ",
-		target: "enemy",
-		play: dmgTarget(1),
-	},
-	{
 		id: "ck_tis",
 		name: "TIS姉貴",
 		set: "cookie",
@@ -4661,21 +4626,6 @@ const list: CardDef[] = [
 			);
 			if (r) g.dmg(r, 1);
 		},
-	},
-	{
-		id: "ck_battou",
-		name: "神速抜刀おばさん",
-		set: "cookie",
-		cls: "sw",
-		type: "unit",
-		kin: "none",
-		cost: 5,
-		rarity: "SR",
-		atk: 4,
-		hp: 4,
-		icon: "⚔️",
-		text: "召喚時：敵ユニット全員に1ダメージ",
-		play: (g, c) => dmgAllEnemyUnits(g, c, 1),
 	},
 	{
 		id: "ck_mspark",
@@ -4856,20 +4806,6 @@ const list: CardDef[] = [
 			const r = g.pick(g.units(c.side));
 			if (r) g.buff(r, 1, 1);
 		},
-	},
-	{
-		id: "ck_ymn",
-		name: "YMN姉貴",
-		set: "cookie",
-		cls: "th",
-		type: "unit",
-		kin: "none",
-		cost: 3,
-		rarity: "N",
-		atk: 3,
-		hp: 3,
-		kw: ["stealth"],
-		icon: "🍶",
 	},
 	{
 		id: "ck_annyi",

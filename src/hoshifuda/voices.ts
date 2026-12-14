@@ -328,12 +328,6 @@ export const VOICES: Record<string, CardVoice> = {
 		hurt: "ck_rma-hurt.mp3",
 		death: "ck_rma-death.mp3",
 	},
-	ck_gnh: {
-		summon: "ck_gnh-summon.mp3",
-		attack: "ck_gnh-attack.mp3",
-		hurt: "ck_gnh-hurt.mp3",
-		death: "ck_gnh-death.mp3",
-	},
 	ck_genpatsu: {
 		summon: "ck_genpatsu-summon.mp3",
 		attack: "ck_genpatsu-attack.mp3",
@@ -575,18 +569,6 @@ export const VOICES: Record<string, CardVoice> = {
 		attack: "ck_hayakuchi-attack.mp3",
 		hurt: "ck_hayakuchi-hurt.mp3",
 		death: "ck_hayakuchi-death.mp3",
-	},
-	ck_hayauchi: {
-		summon: "ck_hayauchi-summon.mp3",
-		attack: "ck_hayauchi-attack.mp3",
-		hurt: "ck_hayauchi-hurt.mp3",
-	},
-	ck_battou: {
-		summon: "ck_battou-summon.mp3",
-		attack: "ck_battou-attack.mp3",
-		hurt: "ck_battou-hurt.mp3",
-		death: "ck_battou-death.mp3",
-		effect: "ck_battou-effect.mp3",
 	},
 	ck_krkntn: {
 		summon: "ck_krkntn-summon.mp3",
@@ -851,12 +833,6 @@ export const VOICES: Record<string, CardVoice> = {
 	ck_niwatori: {
 		summon: "ck_niwatori-summon.mp3",
 		death: "ck_niwatori-death.mp3",
-	},
-	ck_ymn: {
-		summon: "ck_ymn-summon.mp3",
-		attack: "ck_ymn-attack.mp3",
-		hurt: "ck_ymn-hurt.mp3",
-		death: "ck_ymn-death.mp3",
 	},
 	ck_web: {
 		summon: "ck_web-summon.mp3",
