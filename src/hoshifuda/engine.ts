@@ -1166,6 +1166,14 @@ export class Game {
 		this.ev({ k: "swap", side: s });
 	}
 
+	/** r のユニットを、同じ列の前列と後列で入れかえる（もう片方のマスが空ならそこへ動く） */
+	swapLane(r: Ref): void {
+		const f = this.p[r.s].field;
+		const l = laneOf(r.i);
+		[f[l], f[l + 3]] = [f[l + 3], f[l]];
+		this.ev({ k: "swap", side: r.s });
+	}
+
 	/** s の次のターンのMPを減らす */
 	manaDown(s: Side, n: number): void {
 		this.p[s].manaDown += n;
