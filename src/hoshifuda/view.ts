@@ -3,7 +3,7 @@
 // 名前の帯の色はリーダー（職業）の色。
 
 import { artImg } from "./art";
-import { CARD_LIST, leaderOf } from "./cards";
+import { CARD_LIST, CARD_POOLS, leaderOf } from "./cards";
 import {
 	type CardDef,
 	card,
@@ -262,6 +262,9 @@ const refsOf = (): Map<string, Set<string>> => {
 			if (ids.has(m[1])) s.add(m[1]);
 		// 説明に出てくるカード名（長い名前から。「人狼の遠吠え」の中の「人狼」は数えない）
 		let text = c.text ?? "";
+		// 「ランダムな道具」のように、まとめて渡すカード
+		for (const [word, pool] of CARD_POOLS)
+			if (text.includes(word)) for (const id of pool) s.add(id);
 		for (const [name, id] of names)
 			if (text.includes(name)) {
 				s.add(id);

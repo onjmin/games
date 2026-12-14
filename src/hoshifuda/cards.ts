@@ -61,6 +61,14 @@ const KARATE_CLUB = [
 /** DIYUSI の交通標識（手札に加わる安い特技） */
 const SIGNS = ["t_ck_stop", "t_ck_closed", "t_ck_rock"];
 
+/** 説明のことばから引く、まとめて渡すカード（カード詳細の関連カードに出す） */
+export const CARD_POOLS: [string, string[]][] = [
+	["ランダムな道具", ITEMS],
+	["ランダムな武術", ARTS],
+	["ランダムな交通標識", SIGNS],
+	["迫真空手部", KARATE_CLUB],
+];
+
 const list: CardDef[] = [
 	// ───────────── 共通（どのリーダーでもつかえる） ─────────────
 	{
