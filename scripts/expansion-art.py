@@ -143,6 +143,29 @@ ART = {
     "im_genji": f"{INM}/その他bb/東山源次(淫夢)まとめ/東山源次(淫夢)素材/一部手描き東山源次素材/正面源次.png",
     "im_homogaki": f"{INM}/その他bb/ホモガキ素材/homogaki.png",
     "im_tsuuka": f"{M}/AI/淫夢/切り抜き/一般通過爺.png",
+    "ck_swk": f"{AIC}/sm25612354/SWK_飛ぶ_透過.png",
+    "ck_astk": f"{AIC}/sm25796345/ASTK_星間飛行.png",
+    "ck_turikichi": f"{AIC}/sm23149882/釣りキチおばさん_顔.png",
+    "ck_udk2": f"{AIC}/sm37549899/覚醒UDK_立ち.png",
+    "ck_bakeyuh": f"{AIC}/sm28284743/ばけものYUH_立ち.png",
+    "ck_skrnbu": f"{AIC}/sm25595143/SKRNBU_立ち.png",
+    "ck_jgn": f"{AIC}/sm24665219/JGN_立ち.png",
+    "ck_goodhsi": f"{AIC}/sm31182207/HSIさん_立ち.png",
+    "ck_srmy": f"{AIC}/sm32492554/SRMY_おどる.png",
+    "ck_kglion": f"{AIC}/sm27338556/KGライオン.png",
+    "ck_shisou": f"{AIC}/sm33049106/死相姉貴_立ち.png",
+    "ck_rk": f"{AIC}/sm34674566/RK_立ち_透過.png",
+    "ck_msrmznm": f"{AIC}/sm29515919/MSRMZNM_立ち.png",
+    "ck_aik": f"{AIC}/sm30987050/AIK_歩く.png",
+    "ck_atud": f"{AIC}/sm26943146/ATUD_料理.png",
+    "ck_hzn": f"{AIC}/sm22809956/HZN_透過.png",
+    "ck_rudaikon": f"{AIC}/sm30531820/RU大根_透過.png",
+    "ck_niwatori": f"{AIC}/sm23328506/にわとり.png",
+    "ck_ymn": f"{AIC}/sm36631483/YMN_くねくね.png",
+    "ck_web": f"{AIC}/sm34544151/Web_立ち_透過.png",
+    "ck_annyi": f"{AIC}/sm40475079/ANNYI_透過.png",
+    "ck_maru": f"{AIC}/sm33130153/maru_透過.png",
+    "ck_agcl": f"{AIC}/sm38950526/AGCL_透過.png",
     "im_thanatos": f"{M}/AI/淫夢/BB/sm22909853/タナトスひで_帯刀.png",
     "im_tono": f"{INM}/一軍その１/遠野まとめ/遠野素材/TON-removebg-preview.png",
     "im_itten": f"{M}/AI/淫夢/切り抜き/一転攻勢_銃を構えるTDN.png",
@@ -163,7 +186,7 @@ ART["t_ck_stop"] = (SIGN, (0.515, 0.62, 0.616, 0.765))
 ART["t_ck_rock"] = (SIGN, (0.482, 0.211, 0.592, 0.39))
 ART["t_ck_closed"] = (SIGN, (0.012, 0.746, 0.127, 0.923))
 
-LEGEND = {"im_yajuu", "im_go", "im_thanatos", "im_eahon", "im_billy", "ck_knn", "ck_alc", "ck_metalhsi", "ck_blackknn"}
+LEGEND = {"im_yajuu", "im_go", "im_thanatos", "im_eahon", "im_billy", "ck_knn", "ck_alc", "ck_metalhsi", "ck_blackknn", "ck_swk", "ck_astk", "ck_turikichi", "ck_udk2"}
 # 細長い全身の絵で、上から何割を縦長のまま使うか（ふつうは幅×1.15で切るので顔だけになる）
 LONG = {"ck_metalhsi": 0.5}
 # 素材の解像度が低く、切ったあと小さくなるので絵いっぱいに広げるもの
