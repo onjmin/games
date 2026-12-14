@@ -29,7 +29,10 @@ export const artImg = (id: string, cls = "art", big = false): string => {
 	return `<img class="${cls}" src="${src}" alt="" draggable="false" decoding="async">`;
 };
 
-/** 絵の透明でないところ（0〜1の割合）。読めない絵は null */
+/** 点の数がいちばん多い列（行）のこの割合に届かない端の列（行）は、細いはみ出しとして除く */
+const THIN = 0.08;
+
+/** 絵の中身があるところ（0〜1の割合）。読めない絵は null */
 type Box = { x: number; y: number; w: number; h: number };
 const boxCache = new Map<string, Box | null>();
 const opaqueBox = (img: HTMLImageElement): Box | null => {
@@ -50,24 +53,33 @@ const opaqueBox = (img: HTMLImageElement): Box | null => {
 		if (g) {
 			g.drawImage(img, 0, 0, W, H);
 			const a = g.getImageData(0, 0, W, H).data;
-			let x0 = W;
-			let y0 = H;
-			let x1 = -1;
-			let y1 = -1;
+			// 列ごと・行ごとに透明でない点を数える
+			const cols = new Array<number>(W).fill(0);
+			const rows = new Array<number>(H).fill(0);
 			for (let y = 0; y < H; y++)
 				for (let x = 0; x < W; x++)
 					if (a[(y * W + x) * 4 + 3] > 24) {
-						if (x < x0) x0 = x;
-						if (x > x1) x1 = x;
-						if (y < y0) y0 = y;
-						if (y > y1) y1 = y;
+						cols[x]++;
+						rows[y]++;
 					}
-			if (x1 >= 0)
+			// 刀・棒・伸ばした腕のような細いはみ出しは数えない（原発姉貴の長い棒など）
+			const span = (c: number[]): [number, number] | null => {
+				const m = Math.max(...c);
+				if (!m) return null;
+				let i = 0;
+				let j = c.length - 1;
+				while (c[i] < m * THIN) i++;
+				while (c[j] < m * THIN) j--;
+				return [i, j + 1];
+			};
+			const sx = span(cols);
+			const sy = span(rows);
+			if (sx && sy)
 				box = {
-					x: x0 / W,
-					y: y0 / H,
-					w: (x1 + 1 - x0) / W,
-					h: (y1 + 1 - y0) / H,
+					x: sx[0] / W,
+					y: sy[0] / H,
+					w: (sx[1] - sx[0]) / W,
+					h: (sy[1] - sy[0]) / H,
 				};
 		}
 	} catch {
