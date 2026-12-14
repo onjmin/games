@@ -361,7 +361,11 @@ const showHome = () => {
 	q("#free").onclick = pickFree;
 	q("#story").onclick = () => openStory();
 	q("#usedeck").onclick = openDeck;
-	showLoginBonus();
+	// ログインボーナスはメイン画面を見せてから少しおいて出す（そのあいだに別の画面へ移ったら出さない）
+	const ov = q("#overlay");
+	setTimeout(() => {
+		if (ov.isConnected && !ov.childElementCount) showLoginBonus();
+	}, 900);
 	q("#shop").onclick = () => renderShop(app, prof, saveProf, showHome);
 	q("#deck").onclick = openDeck;
 	q("#wiki").onclick = () => renderWiki(app, showHome);
