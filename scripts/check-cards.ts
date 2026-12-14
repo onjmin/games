@@ -3,7 +3,8 @@
 // pnpm check・pnpm build でも走る。はずれたカードがあると失敗する。
 // わざと基準を外すカードは、カードに ratioOk（理由）を書く。
 //
-// 点の数え方：攻撃+HP+キーワード − (コスト×2+1)。キーワードは1点（速攻1.5・メタルボディ2）。
+// 点の数え方：攻撃+HP+キーワード − (コスト×2+1)。キーワードは1点（速攻1.5・メタルボディ2・超貫通2・ハードメタルボディ3。
+// 闇の衣・絶好調は効果として見る）。おうえんも1点。建物は調べない。
 // 上限は職業ごとの許し幅。プラスの許し幅は数字だけのユニット向けで、効果つきは0まで（占いは占いのぶん+1）。
 // 攻撃が低い壁（攻撃 ≤ HP−3）は+1。代償つき（自分のリーダーへのダメージ・相手が引く）は+1（魔剣士は+2）。
 // 速攻の0.5点ぶんは見のがす。
@@ -14,7 +15,15 @@ import { existsSync, readFileSync } from "node:fs";
 import { CARD_LIST, CARDS, KIN } from "../src/hoshifuda/cards.ts";
 import type { CardDef } from "../src/hoshifuda/engine.ts";
 
-const KW_PT: Record<string, number> = { haste: 1.5, metal: 2, double: 2 };
+const KW_PT: Record<string, number> = {
+	haste: 1.5,
+	metal: 2,
+	double: 2,
+	superPierce: 2,
+	hardMetal: 3,
+	dark: 0,
+	hot: 0,
+};
 
 /** 代償つきか（自分のリーダーへのダメージ・相手にカードを引かせる） */
 const hasCost = (c: CardDef): boolean =>
@@ -80,7 +89,7 @@ const KIN_TEST: Record<string, (c: CardDef) => boolean> = {
 	giant: (c) => (c.atk ?? 0) + (c.hp ?? 0) >= c.cost * 2,
 	oni: (c) => !!c.onAttack || kw(c, "haste") || kw(c, "snipe"),
 	goblin: (c) => kw(c, "haste") || /\+\d+\/\+\d+/.test(text(c)),
-	charge: (c) => kw(c, "haste"),
+	charge: (c) => kw(c, "haste") || kw(c, "rush"),
 	chimera: (c) => kw(c, "haste"),
 	golem: (c) => kw(c, "taunt"),
 	caravan: (c) => /道具/.test(text(c)),
@@ -104,7 +113,7 @@ for (const c of CARD_LIST) {
 	idSeen.set(c.id, c.name);
 }
 for (const c of CARD_LIST) {
-	if (c.type !== "unit" || c.token) continue;
+	if (c.type !== "unit" || c.token || c.building) continue;
 	const tag = `${c.name}（${c.id}）${c.cost}コスト ${c.atk}/${c.hp}`;
 	if (!c.kin || !KIN[c.kin])
 		bad.push(`${tag}：系統（kin）がない。cards.ts の KIN から選ぶ`);
@@ -116,7 +125,8 @@ for (const c of CARD_LIST) {
 		skipped.push(`${tag}：${c.ratioOk}`);
 		continue;
 	}
-	const kw = (c.kw ?? []).reduce((s, k) => s + (KW_PT[k] ?? 1), 0);
+	const kw =
+		(c.kw ?? []).reduce((s, k) => s + (KW_PT[k] ?? 1), 0) + (c.cheer ? 1 : 0);
 	const diff = (c.atk ?? 0) + (c.hp ?? 0) + kw - (c.cost * 2 + 1);
 	const effect = !!(
 		c.play ||
@@ -132,7 +142,15 @@ for (const c of CARD_LIST) {
 		c.magnet ||
 		c.spellHit ||
 		c.onAttack ||
-		c.onSpell
+		c.onSpell ||
+		c.cheer ||
+		c.link ||
+		c.tensionLink ||
+		c.skillLink ||
+		c.bet ||
+		c.badge ||
+		c.hotAtk ||
+		c.boostCost
 	);
 	const fortune = c.cls === "as" && (c.text ?? "").includes("占い");
 	let max = effect && !fortune ? Math.min(allow(c), 0) : allow(c);

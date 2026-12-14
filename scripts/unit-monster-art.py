@@ -1,6 +1,6 @@
 """ユニットの絵を「無料モンスター素材屋」の素材から作る（ひねった仕掛けのカード）。
 
-    python scripts/unit-monster-art.py <モンスター素材フォルダ>
+    python scripts/unit-monster-art.py <モンスター素材フォルダ> [カードid,カードid,...]
 
 モンスター素材フォルダには素材サイトの透過PNG（<モンスターid>-256.png か -512.png）を置く。
 public/hoshifuda/card/<カードid>.webp（256px）と、レジェンドレアは big/<カードid>.webp（512px）に書き出す。
@@ -28,8 +28,49 @@ ART = {
     "as_toad": "giant-frog",  # 雨読みのガマ
     "as_tanuki": "mon-0177-bake_danuki",  # 見習い化け狸
     "t_ck_stone": "mon-0411-ridgebolster-stonebeast",  # 石像（ASTK姉貴の歌で石になったユニット）
+    # ライバルズのあとの弾のしくみのカード
+    "n_cheer_cat": "mon-0429-cradlebur-chestnut",  # おうえん栗坊
+    "n_watch_gargoyle": "mon-0687-sideknuckle-hushshell",  # 横拳の見張り
+    "n_hype_imp": "mon-0748-tripod-tuftmarshal",  # はしゃぎヒヨコ
+    "n_hype_mage": "mon-0395-thunderfork-spirit",  # 高ぶる雷叉の精
+    "n_rival_blade": "mon-0323-tailblade-horseshoe",  # 宿命の尾剣ガニ
+    "n_braid_kid": "mon-0417-bolstersleeve-stitchling",  # 組ひも童
+    "pr_dawn_bird": "mon-0371-mirrortrain-peacock",  # 暁のクジャク
+    "pr_dawn_maiden": "mon-0248-towerfin_veil",  # 暁のとばり
+    "n_paper_imp": "mon-0487-rolledge-paper-glider",  # 使い走りの紙すべり
+    "mc_parasol": "mon-0255-canopybone_wanderer",  # 傘骨お化け
+    "th_mirror": "mon-0675-offcenter-mirrorback",  # 鏡うつしの魔物
+    "sw_general": "mon-0884-thor-thundermaul",  # 雷槌の将軍
+    "n_magma_drake": "mon-0921-walltail-boundarywyrm",  # 壁尾の大竜
+    "n_rush_kid": "mon-0335-iceboot-penguin",  # とっしんペンギン
+    "bt_hunter_fly": "mon-0347-twiglance-stick-insect",  # 狩人ナナフシ
+    "mc_diamond_slime": "mon-0574-triridge-shearcrystal-sovereign",  # 金剛の結晶主
+    "n_dark_lord": "mon-0863-sidelid-nightfolder",  # 常闇の魔王
+    "sw_blade_crest": "mon-0389-forgejaw-tongs",  # 紋章刻みの火ばさみ
+    "mg_circle_mage": "mon-0478-foldheel-paper-croucher",  # 陣描きの紙伏せ
+    "pr_bless_cherub": "mon-0445-snowhood-shelterbud",  # 祝福のつぼみ守
+    "bt_slide_monk": "mon-0436-snowarch-sledbelly",  # 腹すべりの雪虫
+    "mc_chest_spider": "mushroom",  # 宝守りの大キノコ
+    "as_oracle_bat": "mon-0835-twinmantle-nightrest",  # お告げの双外套
+    "n_dream_demon": "succubus",  # 幸福の夢魔
+    "mg_snowman": "mon-0859-fleecerim-snowshaker",  # 雪ふるいの魔物
+    "mg_frost_wyvern": "mon-0409-snowtread-flat-ear",  # 氷柱の雪踏み
+    "n_star_hero": "armored-beetle",  # 甲虫の勇者
+    "n_synchro_squire": "animated_armor",  # 見習いの動く鎧
+    "n_flag_veteran": "mon-0766-flagbelly-marshal",  # はっぱ旗の隊長
+    "n_herb_piper": "mon-0307-burrowpipe-mole-cricket",  # 薬草売りの土笛ケラ
+    "n_thorn_kid": "walking_cactus",  # とげとげサボテン
+    "n_king_shadow": "mon-0271-shadowfeeder_carrier",  # 魔王の影
+    "mk_lord_minion": "maw_glutton",  # 魔王の手先
+    "n_gold_mole": "kobold_miner",  # 金掘りコボルト
+    "n_gold_squid": "mon-0869-forkrill-springseeder",  # 泉まきウオ
+    "sw_flame_gizmo": "mon-0757-elbowstep-marshal",  # ひじ打ち隊長
+    "n_tactics_imp": "mon-0730-paddleclaw-marshal",  # 作戦好きのカニ隊長
+    "n_iron_killer": "clockwork_sentinel",  # 鉄の殺戮機
+    "n_star_library": "mon-0619-blank-tally-register",  # 白紙の印字機
+    "bt_fist_dojo": "mon-0294-echoport_spire",  # 鼓舞の音孔塔
 }
-LEGEND = {"n_dandelion", "n_knell", "n_sleeper"}
+LEGEND = {"n_dandelion", "n_knell", "n_sleeper", "n_rival_blade", "pr_dawn_maiden", "sw_general", "mc_diamond_slime", "n_dark_lord", "n_star_hero"}
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "public", "hoshifuda")
 
@@ -57,7 +98,10 @@ def source(src_dir: str, mid: str) -> str:
 
 if __name__ == "__main__":
     src_dir = sys.argv[1]
+    only = set(sys.argv[2].split(",")) if len(sys.argv) > 2 else None
     for cid, mid in ART.items():
+        if only and cid not in only:
+            continue
         src = source(src_dir, mid)
         make(src, 256).save(os.path.join(ROOT, "card", cid + ".webp"), "WEBP", quality=88, method=6)
         if cid in LEGEND:

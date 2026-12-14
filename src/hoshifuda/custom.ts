@@ -78,6 +78,7 @@ const TARGET_NAME: Record<TargetKind, string> = {
 	allyUnit: "味方ユニット1体",
 	anyUnit: "ユニット1体",
 	any: "だれか1体",
+	betAlly: "BETをもつ味方ユニット1体",
 };
 
 const opp = (s: Side): Side => (s === 0 ? 1 : 0);
@@ -470,7 +471,7 @@ export const parse = (src: string): Parsed => {
 					}
 					case "freeze":
 						fns.push(each((g, r) => g.freeze(r)));
-						phrases.push(`${toName}をこおらせる`);
+						phrases.push(`${toName}を次のターン攻撃不能にする`);
 						break;
 					case "silence":
 						fns.push(each((g, r) => g.silence(r)));
@@ -760,7 +761,7 @@ const HELP = `
 <dt>dmg / heal</dt><dd>to に n ダメージ／n 回復</dd>
 <dt>buff</dt><dd>to に +atk/+hp</dd>
 <dt>kw</dt><dd>to にキーワード kw をつける</dd>
-<dt>freeze / silence / kill</dt><dd>to をこおらせる／封印する／倒す</dd>
+<dt>freeze / silence / kill</dt><dd>to を次のターン攻撃不能にする／封印する／倒す</dd>
 <dt>draw</dt><dd>カードを n 枚引く（side: "enemy" で相手）</dd>
 <dt>summon</dt><dd>id のユニットを n 体出す（id はオリカのidか、カード名）</dd>
 <dt>hand</dt><dd>id のカードを手札に n 枚加える</dd>

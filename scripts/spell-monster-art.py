@@ -3,7 +3,7 @@
 合うモンスターがいない特技は、J. W. Bjerk さんの「Painterly Spell Icons」part 1〜4
 （OpenGameArt・CC-BY 3.0）のアイコンを使う。
 
-    python scripts/spell-monster-art.py <モンスター素材フォルダ> <アイコンのzipを展開したフォルダ>
+    python scripts/spell-monster-art.py <モンスター素材フォルダ> <アイコンのzipを展開したフォルダ> [カードid,カードid,...]
 
 モンスター素材フォルダには素材サイトの 256/512px の透過PNG（<モンスターid>.png）を置く。
 public/hoshifuda/card/<カードid>.webp（256px）に書き出す。
@@ -69,7 +69,15 @@ ICON = {
     "t_breath": "wind-grasp-air-3.png",  # 息吹
     "t_anvil": "explosion-red-3.png",  # 鍛えの金床
     "t_bell": "protect-sky-3.png",  # 守りの鈴
-    "t_star_water": "light-blue-3.png",  # 星のしずく（後攻がもらう）
+    "n_meteor_slash": "beam-orange-3.png",  # 流星一閃
+    "n_heaven_judge": "light-sky-3.png",  # 天の裁き
+    "mg_mana_burst": "explosion-magenta-3.png",  # マナの大解放
+    "mk_devour": "horror-red-3.png",  # はらわた喰らい
+    "mk_barrier_floor": "lightning-magenta-3.png",  # 邪気の床
+    "mg_ice_cage": "ice-jade-3.png",  # 凍てつく檻
+    "t_ice": "ice-blue-3.png",  # 氷塊
+    "t_light_orb": "light-royal-3.png",  # 光の玉
+    "t_coin": "haste-royal-3.png",  # コイン
 }
 
 SIZE, PAD = 256, 5
@@ -90,10 +98,15 @@ def make(src: str) -> Image.Image:
 
 if __name__ == "__main__":
     src_dir = sys.argv[1]
+    only = set(sys.argv[3].split(",")) if len(sys.argv) > 3 else None
     for cid, mid in ART.items():
+        if only and cid not in only:
+            continue
         make(os.path.join(src_dir, mid + ".png")).save(os.path.join(OUT, cid + ".webp"), "WEBP", quality=88, method=6)
         print(cid)
     files = {os.path.basename(p): p for p in glob.glob(os.path.join(glob.escape(sys.argv[2]), "**", "*.png"), recursive=True) if "MACOSX" not in p}
     for cid, name in ICON.items():
+        if only and cid not in only:
+            continue
         Image.open(files[name]).convert("RGB").resize((SIZE, SIZE), Image.LANCZOS).save(os.path.join(OUT, cid + ".webp"), "WEBP", quality=88, method=6)
         print(cid)

@@ -5923,3 +5923,358 @@ select {
 .dd-x:hover {
 	background: #fff3;
 }
+
+/* ───── ライバルズのあとの弾のしくみ（地形・建物・闇の衣・ヒーロー・せいすい・さくせん・持ち時間） ───── */
+.terrain {
+	position: absolute;
+	left: 2px;
+	bottom: 2px;
+	z-index: 2;
+	font-size: 0.85rem;
+	line-height: 1;
+	filter: drop-shadow(0 0 3px #000);
+	pointer-events: none;
+}
+.slot.has-terrain {
+	background:
+		radial-gradient(circle at 50% 60%, #9ad0ff22, transparent 70%), #0002;
+}
+.slot.has-terrain .slot-mark {
+	opacity: 0.12;
+}
+.unit.building {
+	border-style: dashed;
+	filter: saturate(0.75);
+}
+.unit.dark {
+	box-shadow:
+		0 0 10px #2a0040,
+		inset 0 0 16px #2a0040cc;
+}
+.extras {
+	display: flex;
+	gap: 6px;
+	align-items: center;
+	font-size: 0.7rem;
+	white-space: nowrap;
+}
+.x-hero {
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+	color: var(--gold);
+}
+.x-img {
+	width: 16px;
+	height: 16px;
+	object-fit: contain;
+}
+.x-timer {
+	color: #ff7a6a;
+	font-weight: bold;
+	animation: pulse 0.9s infinite alternate;
+}
+.sei-btn,
+.hero-btn {
+	border-radius: 10px;
+	border: 2px solid #ffffff55;
+	padding: 4px 5px;
+	min-width: 44px;
+	font-size: 0.8rem;
+	line-height: 1.15;
+	cursor: pointer;
+	background: linear-gradient(#3c6aa8, #1c3a6a);
+	transition: transform 0.1s;
+}
+.hero-btn {
+	background: linear-gradient(#a8883c, #6a4a1c);
+}
+.sei-btn small,
+.hero-btn small {
+	font-size: 0.6rem;
+	display: block;
+}
+.hero-btn.sel {
+	border-color: var(--gold);
+	box-shadow: 0 0 12px #ffd76a;
+}
+.sei-btn:disabled,
+.hero-btn:disabled {
+	opacity: 0.35;
+	cursor: default;
+}
+.preview.choice {
+	pointer-events: auto;
+	left: 50%;
+	top: 50%;
+	bottom: auto;
+	transform: translate(-50%, -50%);
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	padding: 12px;
+	border-radius: 12px;
+	background: #1a1430ee;
+	border: 2px solid var(--gold);
+	animation: none;
+}
+.preview.choice p {
+	margin: 0 0 4px;
+	text-align: center;
+}
+/* 光るカード（プレミアム） */
+.premium > .card,
+.dk-cell.premium > .card {
+	position: relative;
+	box-shadow:
+		0 0 8px #fff8,
+		0 0 16px #9fe8ff88;
+}
+.premium > .card::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	pointer-events: none;
+	background: linear-gradient(115deg, transparent 30%, #ffffff55 45%, #9fe8ff44 52%, transparent 65%);
+	background-size: 250% 100%;
+	animation: premShine 2.4s linear infinite;
+	mix-blend-mode: screen;
+}
+@keyframes premShine {
+	from {
+		background-position: 130% 0;
+	}
+	to {
+		background-position: -130% 0;
+	}
+}
+.oc-prem {
+	position: absolute;
+	bottom: -8px;
+	left: 50%;
+	transform: translateX(-50%);
+	z-index: 3;
+	font-size: 0.55rem;
+	padding: 0 4px;
+	border-radius: 4px;
+	white-space: nowrap;
+	background: linear-gradient(90deg, #ff9ad9, #ffd76a, #9fe8ff, #c9a0ff);
+	color: #222;
+	font-weight: bold;
+}
+
+/* ───── いざないの闘技場 ───── */
+.arena-page {
+	position: relative;
+	height: 100%;
+	overflow-y: auto;
+	padding: 10px 16px 16px;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	text-align: center;
+	background: radial-gradient(ellipse at 50% 20%, #5a3a1c, #120a06 75%);
+}
+.ar-title {
+	color: var(--gold);
+	margin-right: auto;
+}
+.ar-intro p {
+	text-align: left;
+	font-size: 0.85rem;
+	line-height: 1.6;
+}
+.ar-table {
+	margin: 6px auto;
+	border-collapse: collapse;
+	font-size: 0.72rem;
+}
+.ar-table th,
+.ar-table td {
+	border: 1px solid #ffffff2a;
+	padding: 2px 5px;
+}
+.ar-step {
+	margin: 4px 0;
+	color: var(--gold);
+}
+.ar-step small {
+	display: block;
+	color: #ddd;
+	font-weight: normal;
+	font-size: 0.72rem;
+}
+.ar-cls,
+.ar-doors,
+.ar-offer {
+	display: flex;
+	gap: 10px;
+	justify-content: center;
+	flex-wrap: wrap;
+}
+.ar-leader,
+.ar-door {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 4px;
+	width: 30%;
+	max-width: 160px;
+	padding: 8px 6px;
+	border-radius: 12px;
+	border: 2px solid var(--lc, #c8a050);
+	background: #0006;
+	cursor: pointer;
+	transition: transform 0.12s;
+}
+.ar-leader:active,
+.ar-door:active,
+.ar-card:active {
+	transform: scale(0.95);
+}
+.ar-leader img {
+	width: 80%;
+	aspect-ratio: 1;
+	object-fit: contain;
+}
+.ar-leader small,
+.ar-door small {
+	font-size: 0.65rem;
+	opacity: 0.8;
+}
+.ar-door-ic {
+	font-size: 2rem;
+}
+.ar-door.d-joy,
+.ar-door.d-brave {
+	border-color: #c9a0ff;
+}
+.ar-door.d-happy {
+	border-color: #ff9ad9;
+}
+.ar-door.d-moshas {
+	border-color: #6ac8ff;
+}
+.ar-offer {
+	flex-wrap: nowrap;
+}
+.ar-card {
+	position: relative;
+	padding: 0;
+	border: none;
+	background: none;
+	cursor: pointer;
+	transition: transform 0.12s;
+}
+.ar-card .card.big {
+	cursor: pointer;
+}
+@media (max-width: 540px) {
+	.ar-card .card.big {
+		zoom: 0.68;
+	}
+	.ar-card.back {
+		zoom: 0.68;
+	}
+}
+.ar-card.back {
+	width: 160px;
+	height: 224px;
+	border-radius: 10px;
+	background: linear-gradient(135deg, #3a2a6a, #1a1030);
+	border: 2px solid #c9a0ff;
+	font-size: 2.4rem;
+	color: #e0c0ff;
+}
+.ar-reveal {
+	margin: 0;
+	font-size: 0.85rem;
+}
+.ar-record {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	font-size: 1.2rem;
+}
+.ar-record i {
+	font-style: normal;
+	opacity: 0.25;
+}
+.ar-record .ar-wins i.on {
+	opacity: 1;
+	color: var(--gold);
+}
+.ar-record .ar-loss i.on {
+	opacity: 1;
+	color: #ff5c4c;
+}
+.ar-big {
+	font-size: 2rem;
+	color: var(--gold);
+	margin: 0;
+}
+.ar-deck {
+	text-align: left;
+	font-size: 0.78rem;
+}
+.ar-deck > p {
+	margin: 0 0 4px;
+}
+.ar-curve {
+	display: flex;
+	gap: 4px;
+	height: 56px;
+	align-items: flex-end;
+	margin-bottom: 6px;
+}
+.ar-curve span {
+	flex: 1;
+	height: 100%;
+	display: flex;
+	flex-direction: column;
+	justify-content: flex-end;
+	align-items: center;
+	font-size: 0.6rem;
+}
+.ar-curve i {
+	width: 70%;
+	background: var(--gold);
+	border-radius: 3px 3px 0 0;
+	min-height: 1px;
+}
+.ar-list {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 3px;
+}
+.ar-item {
+	padding: 1px 6px 1px 2px;
+	border-radius: 6px;
+	background: #ffffff14;
+	white-space: nowrap;
+}
+.ar-item i {
+	font-style: normal;
+	display: inline-block;
+	min-width: 1.2em;
+	text-align: center;
+	margin-right: 3px;
+	border-radius: 50%;
+	background: #2a5aa8;
+}
+.ar-item.r-SR {
+	box-shadow: inset 0 0 0 1px #c9a0ff;
+}
+.ar-item.r-LR {
+	box-shadow: inset 0 0 0 1px #ffd76a;
+}
+.ar-item b {
+	margin-left: 3px;
+	color: var(--gold);
+}
+/* ユニットがいるマスの地形は、攻撃力の数字にかくれないよう左上に出す */
+.unit .terrain {
+	top: 2px;
+	bottom: auto;
+}

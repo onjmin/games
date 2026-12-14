@@ -40,7 +40,7 @@ for (let i = 0; i < cls.length; i++)
 			vs[b][a] += (1 - wa) / N;
 			games++;
 			if (g.winner === first) firstWin++;
-			else if (g.winner === 2) firstWin += 0.5;
+			else if (g.winner === 2 || g.winner === 3) firstWin += 0.5;
 		}
 const pct = (x: number) => `${Math.round(100 * x)}`.padStart(4);
 console.log("勝率");

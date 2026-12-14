@@ -31,7 +31,17 @@ const bcText = (t: string): string =>
 	`<span class="bc-text${t.length > 44 ? " long" : ""}">${esc(t || "（効果なし）")}</span>`;
 
 export const typeName = (d: CardDef) =>
-	d.type === "unit" ? "ユニット" : d.type === "spell" ? "特技" : "武器";
+	d.building
+		? "建物"
+		: d.type === "unit"
+			? "ユニット"
+			: d.type === "spell"
+				? d.notSpell
+					? "道具"
+					: "特技"
+				: d.type === "hero"
+					? "ヒーロー"
+					: "武器";
 
 export const clsColor = (d: CardDef) =>
 	d.cls === "neutral" ? "#9aa0b4" : leaderOf(d.cls).color;
@@ -160,6 +170,36 @@ export const EFFECT_MARKS: {
 		help: "相手の特技でねらわれたときに効果が起きる",
 		has: (d) => !!d.spellHit,
 	},
+	{
+		icon: "🔥",
+		name: "テンションリンク",
+		help: "場にいる間、味方リーダーのテンションが上がるたびに効果が起きる",
+		has: (d) => !!d.tensionLink,
+	},
+	{
+		icon: "🌀",
+		name: "スキルリンク",
+		help: "場にいる間、味方リーダーがテンションスキルを使うたびに効果が起きる",
+		has: (d) => !!d.skillLink,
+	},
+	{
+		icon: "🪙",
+		name: "BET",
+		help: "コインを使ってこのユニットをえらぶと効果が起きる",
+		has: (d) => !!d.bet,
+	},
+	{
+		icon: "🎖️",
+		name: "パワフルバッジ",
+		help: "出すとリーダーにバッジがつき、このユニットが倒れても効果がのこる",
+		has: (d) => !!d.badge,
+	},
+	{
+		icon: "🏠",
+		name: "建物",
+		help: "マスを使うが攻撃しない。攻撃も、ほとんどの効果も受けない。ブロック・ウォールにならない。自分のターン終了時に耐久値が1へる",
+		has: (d) => !!d.building,
+	},
 ];
 
 const mark = (icon: string, name: string, cls: string): string =>
@@ -192,7 +232,7 @@ export const unitPeekHtml = (d: CardDef, u: Unit, enemy: boolean): string => {
 		: [kw.map((k) => KW_NAME[k]).join("・"), d.text].filter(Boolean).join("。");
 	const st = [
 		enemy ? "相手" : "味方",
-		u.frozen ? "こおっている" : "",
+		u.frozen ? "攻撃不能" : "",
 		u.silenced ? "封印" : "",
 		u.poisoned ? "毒状態" : "",
 		u.sick && !kw.includes("haste") ? "出たばかり" : "",

@@ -1,6 +1,7 @@
 // プレイヤーの記録：ゴールド・持っているカード・デッキ・ランク・カードパック。localStorage に1つのJSONでのこす。
 // 画面にかかわらない計算だけを置く（パックの中身・錬金石・ランクの上がり下がり・おまかせデッキ）。
 
+import type { ArenaRun } from "./arena";
 import { CARD_LIST, DECKS, LEADERS } from "./cards";
 import {
 	type CardDef,
@@ -45,15 +46,18 @@ export interface Deck {
 }
 /** 1パック6枚（6枚目はレア以上） */
 export const PACK_SIZE = 6;
-export const PACK_PRICE = 100;
-/** この数だけつづけてレジェンドレアが出なければ、つぎのパックで1枚確定（レジェンドレア・チャージ） */
+/** ライバルズとおなじ 240G */
+export const PACK_PRICE = 240;
+/** この数だけつづけてレジェンドレアが出なければ、つぎのパックで1枚確定（レジェンドレア・チャージ。パックの種類ごとに数える） */
 export const CHARGE_MAX = 30;
+/** 1枚ごとに光るカード（プレミアム）になる確率（ライバルズは5%くらいとブログにあった） */
+export const PREMIUM_RATE = 0.05;
 /** 勝ったときのゴールド */
 export const WIN_GOLD = { rank: 100, free: 50 } as const;
-/** 1枚ごとの出る確率（ふつうの枠／6枚目のレア以上確定枠） */
+/** 1枚ごとの出る確率（ふつうの枠／6枚目のレア以上確定枠。ライバルズの提供割合） */
 export const RATES: Record<"normal" | "sure", Record<Rarity, number>> = {
-	normal: { N: 0.68, R: 0.24, SR: 0.065, LR: 0.015 },
-	sure: { N: 0, R: 0.75, SR: 0.21, LR: 0.04 },
+	normal: { N: 0.65, R: 0.28, SR: 0.06, LR: 0.01 },
+	sure: { N: 0, R: 0.93, SR: 0.06, LR: 0.01 },
 };
 
 export const collectible = (): CardDef[] => CARD_LIST.filter((d) => !d.token);
@@ -95,8 +99,17 @@ export const maxCopies = (d: CardDef): number => (d.legend ? 1 : 2);
 
 // ───────── 錬金石（分解と生成） ─────────
 
-/** 1枚分解してもらえる錬金石 */
-export const DUST: Record<Rarity, number> = { N: 5, R: 20, SR: 80, LR: 300 };
+/** 1枚分解してもらえる錬金石（ライバルズとおなじ） */
+export const DUST: Record<Rarity, number> = { N: 10, R: 40, SR: 160, LR: 700 };
+/** 光るカード（プレミアム）を分解したとき。プレミアムは生成できない */
+export const DUST_PREMIUM: Record<Rarity, number> = {
+	N: 50,
+	R: 140,
+	SR: 600,
+	LR: 2400,
+};
+/** 持っているうちの光るカードの枚数 */
+export const premium = (p: Profile, id: string): number => p.prem[id] ?? 0;
 /** 1枚生成するのに要る錬金石（分解の10倍ほどで、分解してつくりなおすと損をする） */
 export const CRAFT: Record<Rarity, number> = {
 	N: 60,
@@ -111,13 +124,18 @@ export const alchemyOk = (d: CardDef): boolean =>
 export const extra = (p: Profile, id: string): number =>
 	Math.max(0, owned(p, id) - maxCopies(card(id)));
 
-/** 1枚分解する。持っている数より多く入っているデッキからはそのぶん外す */
+/** 1枚分解する（ふつうのカードから。ふつうのがなければ光るカード）。持っている数より多く入っているデッキからはそのぶん外す */
 export const dismantle = (p: Profile, id: string): boolean => {
 	const d = card(id);
 	if (!alchemyOk(d) || owned(p, id) <= 0) return false;
+	const prem = owned(p, id) <= premium(p, id);
 	p.coll[id] = owned(p, id) - 1;
 	if (!p.coll[id]) delete p.coll[id];
-	p.stones += DUST[d.rarity ?? "N"];
+	if (prem) {
+		p.prem[id] = premium(p, id) - 1;
+		if (!p.prem[id]) delete p.prem[id];
+	}
+	p.stones += (prem ? DUST_PREMIUM : DUST)[d.rarity ?? "N"];
 	for (const dk of p.decks) {
 		const deck = dk?.cards;
 		if (!deck) continue;
@@ -141,7 +159,6 @@ export const dismantleExtra = (
 	return { cards, stones: p.stones - before };
 };
 
-/** 1枚生成する */
 /** 引換券で1枚もらう（デッキに入れられる数まで持っているカードには使えない） */
 export const canRedeem = (p: Profile, id: string): boolean => {
 	const d = card(id);
@@ -154,6 +171,7 @@ export const redeem = (p: Profile, id: string): boolean => {
 	return true;
 };
 
+/** 1枚生成する（ふつうのカード） */
 export const craft = (p: Profile, id: string): boolean => {
 	const d = card(id);
 	const cost = CRAFT[d.rarity ?? "N"];
@@ -171,22 +189,28 @@ export interface TierDef {
 	/** 1段上がるのに要る星 */
 	stars: number;
 }
+/** 1段上がるのに要る星はライバルズとおなじ（ダイヤモンドは分からなかったので5） */
 export const TIERS: TierDef[] = [
-	{ name: "ブロンズ", color: "#d08a52", stars: 2 },
+	{ name: "ブロンズ", color: "#d08a52", stars: 1 },
 	{ name: "シルバー", color: "#cfd8e6", stars: 3 },
-	{ name: "ゴールド", color: "#ffcf4c", stars: 3 },
-	{ name: "プラチナ", color: "#7ee6cf", stars: 4 },
+	{ name: "ゴールド", color: "#ffcf4c", stars: 4 },
+	{ name: "プラチナ", color: "#7ee6cf", stars: 5 },
 	{ name: "ダイヤモンド", color: "#86b8ff", stars: 5 },
 	{ name: "レジェンド", color: "#ff7ad9", stars: 0 },
 ];
 export const LEGEND_TIER = TIERS.length - 1;
+const GOLD_TIER = 2;
+const PLATINUM_TIER = 3;
+const DIAMOND_TIER = 4;
+/** レジェンドのポイント（はじめ・勝ち・負け。ライバルズの数字は分からなかった） */
+export const LEGEND_PT = { start: 1500, win: 25, lose: 20 } as const;
 /** このランク（プラチナ）から上に上がるたびに引換券を1枚 */
 export const VOUCHER_TIER = 3;
 /** 各ランクの段（3→2→1の順に上がる） */
 export const SUBS = 3;
-/** 連勝ボーナスの星（ダイヤモンドまで）。2連勝目から+1、4連勝目から+2 */
-export const streakBonus = (streak: number): number =>
-	streak >= 4 ? 2 : streak >= 2 ? 1 : 0;
+/** 連勝ボーナスの星（ブロンズ〜ゴールドだけ）。3連勝目から1勝ごとに+1 */
+export const streakBonus = (streak: number, tier: number): number =>
+	tier <= GOLD_TIER && streak >= 3 ? 1 : 0;
 
 export interface Rank {
 	tier: number;
@@ -196,11 +220,44 @@ export interface Rank {
 	streak: number;
 	/** レジェンドになってからの勝ち数 */
 	legendWins: number;
+	/** レジェンドのポイント（星のかわり） */
+	pts: number;
+	/** このシーズン（YYYY-MM。毎月かわる） */
+	season: string;
+	/** このシーズンに上がったいちばん上のランク（それより下のランクには落ちない。ダイヤモンドはのぞく） */
+	top: number;
 }
+
+/** シーズンは1か月ごと */
+export const seasonOf = (d = new Date()): string =>
+	`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+
+/** 新しいシーズンのはじまりのランク：レジェンド・ダイヤモンドはプラチナ、それより下は1つ下のランクのいちばん下の段から */
+export const seasonStart = (tier: number): number =>
+	tier >= DIAMOND_TIER ? PLATINUM_TIER : Math.max(0, tier - 1);
+
+/** シーズンがかわっていたらランクをもどす（もどしたら前のシーズンのランクを返す） */
+export const newSeason = (p: Profile): Rank | null => {
+	const now = seasonOf();
+	const r = p.rank;
+	if (r.season === now) return null;
+	const before = { ...r };
+	const first = !r.season;
+	r.season = now;
+	if (first) return null;
+	r.tier = seasonStart(r.tier);
+	r.sub = SUBS;
+	r.stars = 0;
+	r.streak = 0;
+	r.top = r.tier;
+	r.legendWins = 0;
+	r.pts = LEGEND_PT.start;
+	return before;
+};
 
 export const rankLabel = (r: Rank): string =>
 	r.tier >= LEGEND_TIER
-		? TIERS[LEGEND_TIER].name
+		? `${TIERS[LEGEND_TIER].name} ${r.pts}pt`
 		: `${TIERS[r.tier].name} ${r.sub}`;
 
 /** ランクごとの CPU：つよさ（ai の Level）と、完成デッキをつかうか */
@@ -239,6 +296,8 @@ export interface Profile {
 	loginDays: number;
 	/** 持っている枚数 */
 	coll: Record<string, number>;
+	/** そのうち光るカード（プレミアム）の枚数 */
+	prem: Record<string, number>;
 	/** デッキの枠（DECK_SLOTS 個。空きは null） */
 	decks: (Deck | null)[];
 	/** 使用デッキの枠（ランクマッチ・フリー対戦で使う。デッキ画面でえらぶ） */
@@ -249,8 +308,8 @@ export interface Profile {
 	/** 無料パックをひいた日（YYYY-MM-DD） */
 	/** ログインボーナスをもらった日 */
 	freeDay: string;
-	/** レジェンドレアが出ないままあけたパックの数 */
-	charge: number;
+	/** レジェンドレアが出ないままあけたパックの数（パックの種類ごと） */
+	charge: Record<PackKind, number>;
 	packs: number;
 	win: number;
 	lose: number;
@@ -258,6 +317,10 @@ export interface Profile {
 	fresh: string[];
 	/** はじめの持ちものを配った版（職業がふえたら配りなおす） */
 	starterV?: number;
+	/** 闘技場のとちゅうの記録（参加していなければ null） */
+	arena: ArenaRun | null;
+	/** 闘技場のいちばんの勝ち数 */
+	arenaBest?: number;
 }
 
 const KEY = "hoshifuda:profile";
@@ -321,17 +384,28 @@ const fresh = (): Profile => ({
 	story: [],
 	loginDays: 0,
 	coll: starter(),
+	prem: {},
 	decks: emptySlots(),
 	main: 0,
-	rank: { tier: 0, sub: SUBS, stars: 0, streak: 0, legendWins: 0 },
+	rank: {
+		tier: 0,
+		sub: SUBS,
+		stars: 0,
+		streak: 0,
+		legendWins: 0,
+		pts: LEGEND_PT.start,
+		season: "",
+		top: 0,
+	},
 	best: 0,
 	freeDay: "",
-	charge: 0,
+	charge: noTickets(),
 	packs: 0,
 	win: 0,
 	lose: 0,
 	fresh: [],
 	starterV: STARTER_V,
+	arena: null,
 });
 
 /** まえの版の記録をいまのカードにあわせる */
@@ -371,6 +445,15 @@ const migrate = (p: Profile): void => {
 	const old = p.tickets as unknown;
 	if (typeof old === "number") p.tickets = { ...noTickets(), base: old };
 	p.tickets = { ...noTickets(), ...p.tickets };
+	// レジェンドレアチャージは前はパックの種類によらず共通だった
+	const ch = p.charge as unknown;
+	if (typeof ch === "number") p.charge = { ...noTickets(), base: ch };
+	p.charge = { ...noTickets(), ...p.charge };
+	p.prem ??= {};
+	for (const id of Object.keys(p.prem))
+		if (!p.coll[id]) delete p.prem[id];
+		else p.prem[id] = Math.min(p.prem[id], p.coll[id]);
+	p.rank.top = Math.max(p.rank.top ?? 0, p.rank.tier);
 	if ((p.starterV ?? 1) < STARTER_V) {
 		for (const [id, n] of Object.entries(starter()))
 			if ((p.coll[id] ?? 0) < n) {
@@ -533,6 +616,8 @@ export interface Pull {
 	rarity: Rarity;
 	/** はじめて手に入れた */
 	isNew: boolean;
+	/** 光るカード（プレミアム） */
+	premium: boolean;
 }
 
 const roll = (table: Record<Rarity, number>): Rarity => {
@@ -544,9 +629,9 @@ const roll = (table: Record<Rarity, number>): Rarity => {
 	return "N";
 };
 
-/** 1パックあける（記録もかきかえる）。レジェンドレア・チャージはパックの種類によらず共通 */
+/** 1パックあける（記録もかきかえる）。レジェンドレア・チャージはパックの種類ごと */
 export const openPack = (p: Profile, kind: PackKind = "base"): Pull[] => {
-	const force = p.charge >= CHARGE_MAX - 1;
+	const force = p.charge[kind] >= CHARGE_MAX - 1;
 	const list = packCards(kind);
 	const out: Pull[] = [];
 	for (let k = 0; k < PACK_SIZE; k++) {
@@ -558,10 +643,14 @@ export const openPack = (p: Profile, kind: PackKind = "base"): Pull[] => {
 		const have = owned(p, d.id);
 		// 持てる数に上限はない（デッキに入れられる数だけ maxCopies で決まる）
 		p.coll[d.id] = have + 1;
+		const prem = Math.random() < PREMIUM_RATE;
+		if (prem) p.prem[d.id] = premium(p, d.id) + 1;
 		if (have === 0 && !p.fresh.includes(d.id)) p.fresh.push(d.id);
-		out.push({ id: d.id, rarity, isNew: have === 0 });
+		out.push({ id: d.id, rarity, isNew: have === 0, premium: prem });
 	}
-	p.charge = out.some((x) => x.rarity === "LR") ? 0 : p.charge + 1;
+	p.charge[kind] = out.some((x) => x.rarity === "LR")
+		? 0
+		: p.charge[kind] + 1;
 	p.packs++;
 	// 確定枠がいつも同じ場所にならないよう、めくる順はばらばらにする
 	return out.sort(() => Math.random() - 0.5);
@@ -577,6 +666,8 @@ const promote = (r: Rank): boolean => {
 	}
 	r.tier++;
 	r.sub = SUBS;
+	r.top = Math.max(r.top, r.tier);
+	if (r.tier >= LEGEND_TIER) r.pts = LEGEND_PT.start;
 	return true;
 };
 
@@ -594,18 +685,24 @@ export const applyRank = (p: Profile, win: boolean): RankResult => {
 		reward: { gold: 0, tickets: noTickets(), vouchers: 0 },
 	};
 	if (r.tier >= LEGEND_TIER) {
+		// レジェンドは星のかわりにポイントがふえへりする
 		if (win) {
+			r.pts += LEGEND_PT.win;
+			res.delta = LEGEND_PT.win;
 			r.legendWins++;
 			if (r.legendWins % 10 === 0) {
 				res.reward.vouchers++;
 				p.vouchers++;
 			}
+		} else {
+			res.delta = -Math.min(r.pts, LEGEND_PT.lose);
+			r.pts += res.delta;
 		}
 		return res;
 	}
 	if (win) {
 		r.streak++;
-		const gain = 1 + streakBonus(r.streak);
+		const gain = 1 + streakBonus(r.streak, r.tier);
 		for (let k = 0; k < gain && r.tier < LEGEND_TIER; k++) {
 			r.stars++;
 			res.delta++;
@@ -623,12 +720,20 @@ export const applyRank = (p: Profile, win: boolean): RankResult => {
 		}
 	} else {
 		r.streak = 0;
-		if (r.stars > 0) {
+		if (r.tier === 0) {
+			// ブロンズは負けても星がへらない
+		} else if (r.stars > 0) {
 			r.stars--;
 			res.delta = -1;
 		} else if (r.sub < SUBS) {
-			// 段は下がるが、ランク（ブロンズ・シルバー…）をまたいでは下がらない
 			r.sub++;
+			r.stars = TIERS[r.tier].stars - 1;
+			res.delta = -1;
+			res.down = true;
+		} else if (r.tier === DIAMOND_TIER) {
+			// ダイヤモンドだけは下のランク（プラチナ1）に落ちる。ほかはこのシーズンに上がったランクより下には落ちない
+			r.tier = PLATINUM_TIER;
+			r.sub = 1;
 			r.stars = TIERS[r.tier].stars - 1;
 			res.delta = -1;
 			res.down = true;

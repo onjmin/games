@@ -134,7 +134,7 @@ export const renderShop = (
 	const draw = () => {
 		const hero = heroes[kind];
 		const pk = PACKS.find((p) => p.kind === kind) ?? PACKS[0];
-		const left = CHARGE_MAX - prof.charge;
+		const left = CHARGE_MAX - prof.charge[kind];
 		app.innerHTML = `<div class="shop">
 			${skyHtml(50)}
 			<header class="shop-top">
@@ -147,7 +147,7 @@ export const renderShop = (
 			<p class="pack-name">${esc(pk.name)}<small>${esc(pk.desc)}。1パック${PACK_SIZE}枚（6枚目はレア以上）</small></p>
 			<div class="charge${left <= 1 ? " full" : ""}">
 				<span class="ch-label">レジェンドレアチャージ</span>
-				<span class="gauge"><i style="width:${((prof.charge / (CHARGE_MAX - 1)) * 100).toFixed(1)}%"></i></span>
+				<span class="gauge"><i style="width:${((prof.charge[kind] / (CHARGE_MAX - 1)) * 100).toFixed(1)}%"></i></span>
 				<small>${left <= 1 ? "次のパックでレジェンドレア確定" : `あと${left}パックでレジェンドレア確定`}</small>
 			</div>
 			<div class="buy">
@@ -204,7 +204,7 @@ const showRates = (app: HTMLElement, kind: PackKind) => {
 				)
 				.join("")}
 		</table>
-		<p class="small">レジェンドレアが${CHARGE_MAX - 1}パック続けて出なかったときは、次のパックで必ず1枚出ます（チャージはパックの種類によらず共通）。</p>
+		<p class="small">レジェンドレアが${CHARGE_MAX - 1}パック続けて出なかったときは、次のパックで必ず1枚出ます（チャージはパックの種類ごとに数えます）。</p>
 		<h3>レジェンドレア</h3>
 		<div class="rate-cards">${all
 			.filter((d) => d.legend)
@@ -421,7 +421,7 @@ const openSeq = async (
 				<div class="oc-aura"></div>
 				<div class="oc-in">
 					<div class="oc-back"><span class="ob-frame"></span><span class="ob-star">✦</span></div>
-					<div class="oc-front">${cardHtml(card(p.id))}${p.isNew ? `<span class="oc-new">NEW</span>` : ""}</div>
+					<div class="oc-front${p.premium ? " premium" : ""}">${cardHtml(card(p.id))}${p.isNew ? `<span class="oc-new">NEW</span>` : ""}${p.premium ? `<span class="oc-prem">プレミアム</span>` : ""}</div>
 				</div>
 			</div>`,
 			)
@@ -629,7 +629,7 @@ const summary = async (
 		<div class="sum-grid">${all
 			.map(
 				(p, i) =>
-					`<div class="sum-cell${p.rarity === "LR" ? " lr" : ""}" style="--d:${Math.min(i, 40) * 30}ms" data-id="${p.id}">${cardHtml(card(p.id))}${p.isNew ? `<span class="oc-new">NEW</span>` : ""}</div>`,
+					`<div class="sum-cell${p.rarity === "LR" ? " lr" : ""}" style="--d:${Math.min(i, 40) * 30}ms" data-id="${p.id}">${cardHtml(card(p.id))}${p.isNew ? `<span class="oc-new">NEW</span>` : ""}${p.premium ? `<span class="oc-prem">プレミアム</span>` : ""}</div>`,
 			)
 			.join("")}</div>
 	</div>`;

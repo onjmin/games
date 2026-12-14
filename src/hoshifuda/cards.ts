@@ -3,7 +3,18 @@
  * text は画面と図鑑にそのまま出る（キーワードは自動で前につく）。
  */
 
-import type { CardDef, Cls, Ctx, Effect, Game, Ref, SkillDef } from "./engine";
+import type {
+	CardDef,
+	Cls,
+	Ctx,
+	Effect,
+	Game,
+	Kw,
+	Ref,
+	SkillDef,
+	Strategy,
+	Unit,
+} from "./engine";
 
 const opp = (c: Ctx) => (c.side === 0 ? 1 : 0) as 0 | 1;
 const leader = (s: 0 | 1): Ref => ({ s, i: -1 });
@@ -47,6 +58,16 @@ const ITEMS = ["t_anvil", "t_bell", "t_pot"];
 const giveItem = (g: Game, c: Ctx, n: number, costDelta = 0) => {
 	for (let k = 0; k < n; k++)
 		g.giveHand(c.side, g.pick(ITEMS) as string, costDelta);
+};
+
+/** 敵のランダムな空きマスに氷塊を n 個出す（魔法使い） */
+const iceBlocks = (g: Game, c: Ctx, n: number) => {
+	const o = opp(c);
+	for (let k = 0; k < n; k++) {
+		const i = g.pick(g.emptySlots(o));
+		if (i === undefined) return;
+		g.summon(o, "t_ice", i);
+	}
 };
 
 /** 迫真空手部（「迫真空手」が3ダメージになる味方） */
@@ -512,7 +533,7 @@ const list: CardDef[] = [
 		kw: ["poison"],
 		icon: "🐍",
 		target: "enemyUnit",
-		text: "召喚時：敵ユニット1体をこおらせる",
+		text: "召喚時：敵ユニット1体を次のターン攻撃不能にする",
 		play: (g, c) => {
 			if (c.target) g.freeze(c.target);
 		},
@@ -884,7 +905,7 @@ const list: CardDef[] = [
 		rarity: "N",
 		icon: "🧊",
 		target: "enemyUnit",
-		text: "敵ユニット1体に2ダメージ。こおらせる",
+		text: "敵ユニット1体に2ダメージを与え、次のターン攻撃不能にする",
 		play: (g, c) => {
 			if (!c.target) return;
 			g.dmg(c.target, 2);
@@ -957,7 +978,7 @@ const list: CardDef[] = [
 		hp: 5,
 		kw: ["taunt"],
 		icon: "☃️",
-		text: "召喚時：ランダムな敵ユニット1体をこおらせる",
+		text: "召喚時：ランダムな敵ユニット1体を次のターン攻撃不能にする",
 		play: (g, c) => {
 			const r = g.pick(g.units(opp(c)));
 			if (r) g.freeze(r);
@@ -1035,7 +1056,7 @@ const list: CardDef[] = [
 		cost: 6,
 		rarity: "SR",
 		icon: "🌨️",
-		text: "敵ユニット全員に2ダメージ。こおらせる",
+		text: "敵ユニット全員に2ダメージを与え、次のターン攻撃不能にする",
 		play: (g, c) => {
 			for (const r of g.units(opp(c))) {
 				g.dmg(r, 2);
@@ -2222,7 +2243,7 @@ const list: CardDef[] = [
 		atk: 4,
 		hp: 6,
 		icon: "🦁",
-		text: "召喚時：占い（カードを2枚引く／ランダムな敵ユニット1体をこおらせる）",
+		text: "召喚時：占い（カードを2枚引く／ランダムな敵ユニット1体を次のターン攻撃不能にする）",
 		play: (g, c) =>
 			g.fortune(c, draw(2), (g2, c2) => {
 				const r = g2.pick(g2.units(opp(c2)));
@@ -2791,7 +2812,7 @@ const list: CardDef[] = [
 		atk: 2,
 		hp: 3,
 		icon: "⏱️",
-		text: "召喚時：敵ユニット全員をこおらせる",
+		text: "召喚時：敵ユニット全員を次のターン攻撃不能にする",
 		play: (g, c) => {
 			for (const r of g.units(opp(c))) g.freeze(r);
 		},
@@ -3431,7 +3452,7 @@ const list: CardDef[] = [
 		atk: 2,
 		hp: 1,
 		icon: "👮",
-		text: "召喚時：敵ユニット1体をこおらせる",
+		text: "召喚時：敵ユニット1体を次のターン攻撃不能にする",
 		target: "enemyUnit",
 		play: (g, c) => {
 			if (c.target) g.freeze(c.target);
@@ -3982,7 +4003,7 @@ const list: CardDef[] = [
 		atk: 1,
 		hp: 2,
 		icon: "🍶",
-		text: "攻撃時：攻撃する敵ユニットをこおらせる",
+		text: "攻撃時：攻撃する敵ユニットを次のターン攻撃不能にする",
 		onAttack: (g, c) => {
 			if (c.target && c.target.i >= 0) g.freeze(c.target);
 		},
@@ -4439,7 +4460,7 @@ const list: CardDef[] = [
 		atk: 2,
 		hp: 3,
 		icon: "🧊",
-		text: "召喚時：敵ユニット1体をこおらせる",
+		text: "召喚時：敵ユニット1体を次のターン攻撃不能にする",
 		target: "enemyUnit",
 		play: (g, c) => {
 			if (c.target) g.freeze(c.target);
@@ -4881,7 +4902,7 @@ const list: CardDef[] = [
 		atk: 1,
 		hp: 3,
 		icon: "🚬",
-		text: "召喚時：敵ユニット1体に2ダメージを与え、こおらせる",
+		text: "召喚時：敵ユニット1体に2ダメージを与え、次のターン攻撃不能にする",
 		target: "enemyUnit",
 		play: (g, c) => {
 			if (!c.target) return;
@@ -5264,7 +5285,7 @@ const list: CardDef[] = [
 		icon: "🛑",
 		token: true,
 		target: "enemyUnit",
-		text: "敵ユニット1体をこおらせる",
+		text: "敵ユニット1体を次のターン攻撃不能にする",
 		play: (g, c) => {
 			if (c.target) g.freeze(c.target);
 		},
@@ -5328,18 +5349,894 @@ const list: CardDef[] = [
 		},
 	},
 
-	// ───────────── 効果で出るユニット・手札に加わるカード（デッキには入らない） ─────────────
-	// 後攻が最初に手札にもらう（ライバルズの「まほうのせいすい」）
+	// ───────────── ライバルズのあとの弾のしくみ（テンション・地形・ヒーローなど。RESEARCH.md） ─────────────
+	// 必殺技：テンションが3のときだけ使え、テンションを全部使う
 	{
-		id: "t_star_water",
-		name: "星のしずく",
+		id: "n_meteor_slash",
+		name: "流星一閃",
 		cls: "neutral",
 		type: "spell",
 		cost: 0,
-		icon: "💧",
+		rarity: "SR",
+		finisher: true,
+		icon: "🌠",
+		target: "enemy",
+		text: "必殺技。敵1体に7ダメージ",
+		play: dmgTarget(7),
+	},
+	{
+		id: "n_heaven_judge",
+		name: "天の裁き",
+		cls: "neutral",
+		type: "spell",
+		cost: 2,
+		rarity: "SR",
+		finisher: true,
+		icon: "⚖️",
+		text: "必殺技。敵すべてに3ダメージ",
+		play: (g, c) => {
+			for (const r of g.units(opp(c))) g.dmg(r, 3);
+			g.dmg(leader(opp(c)), 3);
+		},
+	},
+	{
+		id: "mg_mana_burst",
+		name: "マナの大解放",
+		cls: "mg",
+		type: "spell",
+		cost: 5,
+		rarity: "SR",
+		finisher: true,
+		icon: "💥",
+		text: "必殺技。敵すべてに6ダメージ",
+		play: (g, c) => {
+			for (const r of g.units(opp(c))) g.dmg(r, 6);
+			g.dmg(leader(opp(c)), 6);
+		},
+	},
+	// おうえん：使うとテンション+1
+	{
+		id: "n_cheer_cat",
+		name: "おうえん栗坊",
+		cls: "neutral",
+		type: "unit",
+		kin: "none",
+		cost: 2,
+		rarity: "R",
+		atk: 2,
+		hp: 2,
+		cheer: true,
+		icon: "🌰",
+		text: "おうえん",
+	},
+	{
+		id: "n_watch_gargoyle",
+		name: "横拳の見張り",
+		cls: "neutral",
+		type: "unit",
+		kin: "none",
+		cost: 4,
+		rarity: "N",
+		atk: 4,
+		hp: 3,
+		kw: ["snipe"],
+		cheer: true,
+		icon: "🗿",
+		text: "おうえん",
+	},
+	// テンションリンク：味方リーダーのテンションが上がるたび
+	{
+		id: "n_hype_imp",
+		name: "はしゃぎヒヨコ",
+		cls: "neutral",
+		type: "unit",
+		kin: "none",
+		cost: 1,
+		rarity: "N",
+		atk: 1,
+		hp: 1,
+		icon: "😆",
+		text: "テンションリンク：攻撃力+1",
+		tensionLink: (g, c) => {
+			const r = self(g, c);
+			if (r) g.buff(r, 1, 0);
+		},
+		aiValue: 1,
+	},
+	{
+		id: "n_hype_mage",
+		name: "高ぶる雷叉の精",
+		cls: "neutral",
+		type: "unit",
+		kin: "none",
+		cost: 4,
+		rarity: "SR",
+		atk: 3,
+		hp: 4,
+		icon: "🔮",
+		text: "テンションリンク：ランダムな敵1体に2ダメージ",
+		tensionLink: (g, c) => {
+			const r = randomEnemy(g, c, true);
+			if (r) g.dmg(r, 2);
+		},
+		aiValue: 1.5,
+	},
+	// スキルリンク：味方リーダーがテンションスキルを使うたび
+	{
+		id: "n_rival_blade",
+		name: "宿命の尾剣ガニ",
+		cls: "neutral",
+		type: "unit",
+		kin: "none",
+		cost: 5,
+		rarity: "LR",
+		atk: 5,
+		hp: 5,
+		icon: "🗡️",
+		text: "スキルリンク：敵リーダーに3ダメージ",
+		skillLink: (g, c) => void g.dmg(leader(opp(c)), 3),
+		aiValue: 2,
+	},
+	// スキルブースト：テンションスキルを使った回数ぶん強い
+	{
+		id: "n_braid_kid",
+		name: "組ひも童",
+		cls: "neutral",
+		type: "unit",
+		kin: "none",
+		cost: 1,
+		rarity: "N",
+		atk: 1,
+		hp: 1,
+		icon: "🧶",
+		text: "スキルブースト：召喚時、テンションスキルを使った回数だけ攻撃力+1",
+		play: (g, c) => {
+			const r = self(g, c);
+			const n = g.p[c.side].skillCount;
+			if (r && n) g.buff(r, n, 0);
+		},
+	},
+	{
+		id: "pr_dawn_bird",
+		name: "暁のクジャク",
+		cls: "pr",
+		type: "unit",
+		kin: "none",
+		cost: 6,
+		rarity: "R",
+		atk: 4,
+		hp: 6,
+		icon: "🕊️",
+		text: "召喚時：ほかの味方ユニット全員を+1/+1。スキルブースト：さらにテンションスキルを使った回数だけHP+1",
+		play: (g, c) => {
+			const n = 1 + g.p[c.side].skillCount;
+			for (const r of g.units(c.side)) {
+				if ((g.unitAt(r) as Unit).uid === c.uid) continue;
+				g.buff(r, 1, n);
+			}
+		},
+	},
+	// テンションを一気に3増やす
+	{
+		id: "pr_dawn_maiden",
+		name: "暁のとばり",
+		cls: "pr",
+		type: "unit",
+		kin: "none",
+		cost: 8,
+		rarity: "LR",
+		atk: 2,
+		hp: 6,
+		boostCost: 1,
+		icon: "👸",
+		text: "召喚時＆自分のターン開始時：テンション+3、カードを1枚引く。スキルブースト：手札のこのカードのコスト-1",
+		play: (g, c) => {
+			g.gainTension(c.side, 3);
+			g.draw(c.side, 1);
+		},
+		turnStart: (g, c) => {
+			g.gainTension(c.side, 3);
+			g.draw(c.side, 1);
+		},
+		aiValue: 5,
+	},
+	// れんけい：テンションが3のときに手札から出すと起きる
+	{
+		id: "n_paper_imp",
+		name: "使い走りの紙すべり",
+		cls: "neutral",
+		type: "unit",
+		kin: "none",
+		cost: 1,
+		rarity: "N",
+		atk: 2,
+		hp: 1,
+		icon: "📄",
+		text: "れんけい：自分の職業のコスト1〜3の特技をランダムに1枚手札に加える",
+		link: (g, c) => {
+			const cls = g.p[c.side].cls;
+			const pool = list.filter(
+				(d) =>
+					d.cls === cls &&
+					d.type === "spell" &&
+					!d.token &&
+					d.cost >= 1 &&
+					d.cost <= 3,
+			);
+			const d = g.pick(pool);
+			if (d) g.giveHand(c.side, d.id);
+		},
+	},
+	{
+		id: "mc_parasol",
+		name: "傘骨お化け",
+		cls: "mc",
+		type: "unit",
+		kin: "none",
+		cost: 2,
+		rarity: "SR",
+		atk: 2,
+		hp: 3,
+		icon: "☂️",
+		text: "れんけい：ランダムな敵1体に2ダメージ",
+		link: (g, c) => {
+			const r = randomEnemy(g, c, true);
+			if (r) g.dmg(r, 2);
+		},
+	},
+	// テンションスキルを変える
+	{
+		id: "th_mirror",
+		name: "鏡うつしの魔物",
+		cls: "th",
+		type: "unit",
+		kin: "none",
+		cost: 3,
+		rarity: "N",
+		atk: 3,
+		hp: 2,
+		kw: ["haste"],
+		icon: "🪞",
+		text: "れんけい：次の1回だけ、自分のテンションスキルが相手のテンションスキルと同じになる",
+		link: (g, c) => {
+			const o = g.p[opp(c)];
+			g.p[c.side].skillOnce = o.skillOnce ?? o.skill ?? `cls:${o.cls}`;
+		},
+	},
+	{
+		id: "sw_general",
+		name: "雷槌の将軍",
+		cls: "sw",
+		type: "unit",
+		kin: "none",
+		cost: 6,
+		rarity: "LR",
+		atk: 5,
+		hp: 5,
+		cheer: true,
+		icon: "🎖️",
+		text: "おうえん。召喚時：ほかの味方ユニット全員を+1/+1。自分のテンションスキルを「将軍の号令」（味方ユニット全員を+1/+1）に変える",
+		play: (g, c) => {
+			for (const r of g.units(c.side))
+				if ((g.unitAt(r) as Unit).uid !== c.uid) g.buff(r, 1, 1);
+			g.p[c.side].skill = "general";
+		},
+		aiValue: 3,
+	},
+	// 超貫通・先制・ハードメタルボディ・闇の衣・消滅
+	{
+		id: "n_magma_drake",
+		name: "壁尾の大竜",
+		cls: "neutral",
+		type: "unit",
+		kin: "none",
+		cost: 7,
+		rarity: "SR",
+		atk: 6,
+		hp: 7,
+		kw: ["superPierce"],
+		icon: "🌋",
+	},
+	{
+		id: "n_rush_kid",
+		name: "とっしんペンギン",
+		cls: "neutral",
+		type: "unit",
+		kin: "charge",
+		cost: 1,
+		rarity: "N",
+		atk: 1,
+		hp: 1,
+		kw: ["rush"],
+		icon: "🐗",
+	},
+	{
+		id: "bt_hunter_fly",
+		name: "狩人ナナフシ",
+		cls: "bt",
+		type: "unit",
+		kin: "none",
+		cost: 4,
+		rarity: "SR",
+		atk: 4,
+		hp: 3,
+		kw: ["rush"],
+		icon: "🐝",
+		text: "死亡時：テンション+1",
+		death: (g, c) => g.gainTension(c.side, 1),
+	},
+	{
+		id: "mc_diamond_slime",
+		name: "金剛の結晶主",
+		cls: "mc",
+		type: "unit",
+		kin: "none",
+		cost: 7,
+		rarity: "LR",
+		atk: 5,
+		hp: 5,
+		kw: ["hardMetal"],
+		icon: "💎",
+		text: "召喚時：ランダムな道具を1枚手札に加える",
+		play: (g, c) => giveItem(g, c, 1),
+	},
+	{
+		id: "n_dark_lord",
+		name: "常闇の魔王",
+		cls: "neutral",
+		type: "unit",
+		kin: "none",
+		cost: 8,
+		rarity: "LR",
+		atk: 7,
+		hp: 7,
+		icon: "🌑",
+		text: "召喚時：闇の衣を得る。相手の山札のいちばん上に「光の玉」を置く",
+		play: (g, c) => {
+			const r = self(g, c);
+			if (r) g.addKw(r, "dark");
+			g.p[opp(c)].deck.unshift("t_light_orb");
+		},
+		aiValue: 2,
+	},
+	{
+		id: "mk_devour",
+		name: "はらわた喰らい",
+		cls: "mk",
+		type: "spell",
+		cost: 4,
+		rarity: "N",
+		icon: "🫀",
+		target: "enemyUnit",
+		text: "敵ユニット1体を消滅させる",
+		play: (g, c) => {
+			if (c.target) g.exile(c.target);
+		},
+	},
+	// 地形
+	{
+		id: "sw_blade_crest",
+		name: "紋章刻みの火ばさみ",
+		cls: "sw",
+		type: "unit",
+		kin: "none",
+		cost: 2,
+		rarity: "R",
+		atk: 2,
+		hp: 2,
+		icon: "⚒️",
+		text: "召喚時：このマスを刃の紋章にする（地形は上書きしない）",
+		play: (g, c) => {
+			const r = self(g, c);
+			if (r) g.setTerrain(r, "blade", true);
+		},
+	},
+	{
+		id: "mg_circle_mage",
+		name: "陣描きの紙伏せ",
+		cls: "mg",
+		type: "unit",
+		kin: "none",
+		cost: 2,
+		rarity: "R",
+		atk: 2,
+		hp: 2,
+		icon: "🔯",
+		text: "死亡時：このマスを魔法陣にする（地形は上書きしない）",
+		death: (g, c) => {
+			if (c.slot !== undefined)
+				g.setTerrain({ s: c.side, i: c.slot }, "circle", true);
+		},
+	},
+	{
+		id: "pr_bless_cherub",
+		name: "祝福のつぼみ守",
+		cls: "pr",
+		type: "unit",
+		kin: "none",
+		cost: 2,
+		rarity: "R",
+		atk: 1,
+		hp: 3,
+		icon: "👼",
+		text: "死亡時：このマスを祝福の聖域にする（地形は上書きしない）",
+		death: (g, c) => {
+			if (c.slot !== undefined)
+				g.setTerrain({ s: c.side, i: c.slot }, "bless", true);
+		},
+	},
+	{
+		id: "bt_slide_monk",
+		name: "腹すべりの雪虫",
+		cls: "bt",
+		type: "unit",
+		kin: "none",
+		cost: 2,
+		rarity: "R",
+		atk: 2,
+		hp: 2,
+		icon: "🧊",
+		text: "召喚時：味方の後列のマスすべてをすべる床にする（地形は上書きしない）",
+		play: (g, c) => {
+			for (let i = 3; i < 6; i++)
+				g.setTerrain({ s: c.side, i }, "slide", true);
+		},
+	},
+	{
+		id: "mk_barrier_floor",
+		name: "邪気の床",
+		cls: "mk",
+		type: "spell",
+		cost: 2,
+		rarity: "N",
+		icon: "⚡",
+		text: "敵の後列のユニットすべてに2ダメージ。敵の後列のマスすべてをバリア床にする",
+		play: (g, c) => {
+			for (let i = 3; i < 6; i++) {
+				const r = { s: opp(c), i };
+				const u = g.unitAt(r);
+				if (u && !u.bld) g.dmg(r, 2);
+				g.setTerrain(r, "barrier");
+			}
+		},
+	},
+	{
+		id: "mc_chest_spider",
+		name: "宝守りの大キノコ",
+		cls: "mc",
+		type: "unit",
+		kin: "none",
+		cost: 2,
+		rarity: "R",
+		atk: 2,
+		hp: 3,
+		icon: "🕷️",
+		text: "死亡時：このマスを宝箱にする（地形は上書きしない）",
+		death: (g, c) => {
+			if (c.slot !== undefined)
+				g.setTerrain({ s: c.side, i: c.slot }, "chest", true);
+		},
+	},
+	{
+		id: "as_oracle_bat",
+		name: "お告げの双外套",
+		cls: "as",
+		type: "unit",
+		kin: "none",
+		cost: 1,
+		rarity: "R",
+		atk: 1,
+		hp: 2,
+		icon: "🦇",
+		text: "死亡時：このマスを天啓の神域にする（地形は上書きしない）",
+		death: (g, c) => {
+			if (c.slot !== undefined)
+				g.setTerrain({ s: c.side, i: c.slot }, "oracle", true);
+		},
+	},
+	{
+		id: "n_dream_demon",
+		name: "幸福の夢魔",
+		cls: "neutral",
+		type: "unit",
+		kin: "none",
+		cost: 7,
+		rarity: "SR",
+		atk: 7,
+		hp: 4,
+		icon: "🌈",
+		target: "enemyUnit",
+		text: "召喚時：敵ユニット1体のいるマスをしあわせの国にする（地形は上書きしない）",
+		play: (g, c) => {
+			if (c.target) g.setTerrain(c.target, "paradise", true);
+		},
+	},
+	// 氷塊（魔法使い）
+	{
+		id: "mg_snowman",
+		name: "雪ふるいの魔物",
+		cls: "mg",
+		type: "unit",
+		kin: "none",
+		cost: 2,
+		rarity: "R",
+		atk: 2,
+		hp: 2,
+		icon: "⛄",
+		text: "死亡時：敵のランダムな空きマスに氷塊を1つ出す",
+		death: (g, c) => iceBlocks(g, c, 1),
+	},
+	{
+		id: "mg_ice_cage",
+		name: "凍てつく檻",
+		cls: "mg",
+		type: "spell",
+		cost: 2,
+		rarity: "R",
+		icon: "🧊",
+		text: "敵ユニット全員に1ダメージ。敵のランダムな空きマス2つに氷塊を出す",
+		play: (g, c) => {
+			for (const r of g.units(opp(c))) g.dmg(r, 1);
+			iceBlocks(g, c, 2);
+		},
+	},
+	{
+		id: "mg_frost_wyvern",
+		name: "氷柱の雪踏み",
+		cls: "mg",
+		type: "unit",
+		kin: "none",
+		cost: 4,
+		rarity: "N",
+		atk: 3,
+		hp: 3,
+		icon: "🐉",
+		text: "召喚時：敵のランダムな空きマスに氷塊を1つ出す。自分のターン終了時：敵の場に氷塊があれば、敵リーダーに2ダメージ",
+		play: (g, c) => iceBlocks(g, c, 1),
+		turnEnd: (g, c) => {
+			const has = g
+				.units(opp(c))
+				.some((r) => (g.unitAt(r) as Unit).id === "t_ice");
+			if (has) g.dmg(leader(opp(c)), 2);
+		},
+		aiValue: 1,
+	},
+	// ヒーロー
+	{
+		id: "n_star_hero",
+		name: "甲虫の勇者",
+		cls: "neutral",
+		type: "hero",
+		cost: 1,
+		rarity: "LR",
+		icon: "⭐",
+		text: "ヒーロー。かならず最初の手札に来る。使うとヒーロースキルが使えるようになる（1ターンに1回。使うほどレベルが上がる）",
+		heroSkills: [
+			{
+				name: "たたかう",
+				text: "敵ユニット1体に1ダメージ",
+				cost: 1,
+				target: "enemyUnit",
+				up: 1,
+				run: dmgTarget(1),
+			},
+			{
+				name: "勇者の一撃",
+				text: "敵1体に2ダメージ",
+				cost: 2,
+				target: "enemy",
+				up: 3,
+				run: dmgTarget(2),
+			},
+			{
+				name: "流星斬り",
+				text: "敵1体に3ダメージ。カードを1枚引く",
+				cost: 3,
+				target: "enemy",
+				run: (g, c) => {
+					if (c.target) g.dmg(c.target, 3);
+					g.draw(c.side, 1);
+				},
+			},
+		],
+	},
+	{
+		id: "n_synchro_squire",
+		name: "見習いの動く鎧",
+		cls: "neutral",
+		type: "unit",
+		kin: "none",
+		cost: 1,
+		rarity: "R",
+		atk: 1,
+		hp: 1,
+		icon: "🤺",
+		text: "シンクロ（召喚時、味方ヒーローのレベルまで）：①攻撃力+1 ②HP+1 ③速攻",
+		play: (g, c) => {
+			const r = self(g, c);
+			const lv = g.p[c.side].hero?.lv ?? 0;
+			if (!r) return;
+			if (lv >= 1) g.buff(r, 1, 0);
+			if (lv >= 2) g.buff(r, 0, 1);
+			if (lv >= 3) g.addKw(r, "haste");
+		},
+	},
+	// パワフルバッジ
+	{
+		id: "n_flag_veteran",
+		name: "はっぱ旗の隊長",
+		cls: "neutral",
+		type: "unit",
+		kin: "none",
+		cost: 4,
+		rarity: "SR",
+		atk: 3,
+		hp: 3,
+		icon: "🚩",
+		text: "パワフルバッジ：自分のターン終了時、ランダムな味方ユニット1体を+1/+1",
+		badge: {
+			text: "自分のターン終了時、ランダムな味方ユニット1体を+1/+1",
+			turnEnd: (g, c) => {
+				const r = g.pick(g.units(c.side));
+				if (r) g.buff(r, 1, 1);
+			},
+		},
+		aiValue: 2,
+	},
+	{
+		id: "n_herb_piper",
+		name: "薬草売りの土笛ケラ",
+		cls: "neutral",
+		type: "unit",
+		kin: "none",
+		cost: 2,
+		rarity: "R",
+		atk: 1,
+		hp: 2,
+		icon: "🪈",
+		text: "パワフルバッジ：自分がユニットカードを使うたび、自分のリーダーを1回復",
+		badge: {
+			text: "自分がユニットカードを使うたび、自分のリーダーを1回復",
+			unitPlay: (g, c) => g.heal(leader(c.side), 1),
+		},
+		aiValue: 1,
+	},
+	// 絶好調：攻撃するまでの間だけ強い
+	{
+		id: "n_thorn_kid",
+		name: "とげとげサボテン",
+		cls: "neutral",
+		type: "unit",
+		kin: "none",
+		cost: 1,
+		rarity: "N",
+		atk: 1,
+		hp: 2,
+		kw: ["hot"],
+		hotAtk: 2,
+		icon: "🌵",
+		text: "絶好調なら攻撃力+2",
+	},
+	{
+		id: "n_king_shadow",
+		name: "魔王の影",
+		cls: "neutral",
+		type: "unit",
+		kin: "none",
+		cost: 5,
+		rarity: "R",
+		atk: 3,
+		hp: 6,
+		kw: ["stealth", "hot"],
+		hotAtk: 3,
+		icon: "👤",
+		text: "絶好調なら攻撃力+3",
+	},
+	{
+		id: "mk_lord_minion",
+		name: "魔王の手先",
+		cls: "mk",
+		type: "unit",
+		kin: "corpse",
+		cost: 2,
+		rarity: "SR",
+		atk: 2,
+		hp: 1,
+		kw: ["hot"],
+		icon: "😈",
+		text: "死亡時：絶好調なら、このマスに「骨の犬」（1/1）を出す",
+		death: (g, c) => {
+			if (c.unit && c.unit.kw.includes("hot") && c.slot !== undefined)
+				g.summon(c.side, "t_bonedog", c.slot);
+		},
+	},
+	// GET・BET（コイン）
+	{
+		id: "n_gold_mole",
+		name: "金掘りコボルト",
+		cls: "neutral",
+		type: "unit",
+		kin: "none",
+		cost: 1,
+		rarity: "N",
+		atk: 1,
+		hp: 1,
+		icon: "🪙",
+		text: "召喚時：GET(1)。BET：+1/+1",
+		play: (g, c) => g.getCoins(c.side, 1),
+		bet: (g, c) => {
+			const r = self(g, c);
+			if (r) g.buff(r, 1, 1);
+		},
+	},
+	{
+		id: "n_gold_squid",
+		name: "泉まきウオ",
+		cls: "neutral",
+		type: "unit",
+		kin: "none",
+		cost: 3,
+		rarity: "R",
+		atk: 3,
+		hp: 2,
+		icon: "🦑",
+		text: "死亡時：GET(2)。BET：攻撃力+2",
+		death: (g, c) => g.getCoins(c.side, 2),
+		bet: (g, c) => {
+			const r = self(g, c);
+			if (r) g.buff(r, 2, 0);
+		},
+	},
+	{
+		id: "sw_flame_gizmo",
+		name: "ひじ打ち隊長",
+		cls: "sw",
+		type: "unit",
+		kin: "none",
+		cost: 2,
+		rarity: "SR",
+		atk: 1,
+		hp: 2,
+		icon: "☁️",
+		text: "召喚時：GET(1)。BET：正面の敵ユニットすべてに1ダメージ",
+		play: (g, c) => g.getCoins(c.side, 1),
+		bet: (g, c) => {
+			if (c.slot === undefined) return;
+			const l = c.slot % 3;
+			for (const i of [l, l + 3]) {
+				const r = { s: opp(c), i };
+				const u = g.unitAt(r);
+				if (u && !u.bld) g.dmg(r, 1);
+			}
+		},
+	},
+	// さくせん：ランダムな3つから1つ選ぶ
+	{
+		id: "n_tactics_imp",
+		name: "作戦好きのカニ隊長",
+		cls: "neutral",
+		type: "unit",
+		kin: "none",
+		cost: 1,
+		rarity: "N",
+		atk: 1,
+		hp: 1,
+		icon: "📋",
+		text: "召喚時：このユニットにさくせんを出す",
+		play: (g, c) => {
+			const r = self(g, c);
+			if (r) g.strategy(r);
+		},
+	},
+	{
+		id: "n_iron_killer",
+		name: "鉄の殺戮機",
+		cls: "neutral",
+		type: "unit",
+		kin: "none",
+		cost: 6,
+		rarity: "R",
+		atk: 4,
+		hp: 5,
+		kw: ["double"],
+		icon: "🤖",
+		text: "召喚時：このユニットにさくせんを出す",
+		play: (g, c) => {
+			const r = self(g, c);
+			if (r) g.strategy(r);
+		},
+	},
+	// 建物：マスを使うが攻撃せず、攻撃も効果も受けない。自分のターン終了時に耐久値が1へる
+	{
+		id: "n_star_library",
+		name: "白紙の印字機",
+		cls: "neutral",
+		type: "unit",
+		building: true,
+		cost: 2,
+		rarity: "R",
+		atk: 0,
+		hp: 2,
+		icon: "📚",
+		text: "建物。自分のターン終了時：カードを1枚引く。耐久値-1",
+		turnEnd: (g, c) => {
+			g.draw(c.side, 1);
+			const r = self(g, c);
+			if (r) g.wear(r, 1);
+		},
+		aiValue: 2,
+	},
+	{
+		id: "bt_fist_dojo",
+		name: "鼓舞の音孔塔",
+		cls: "bt",
+		type: "unit",
+		building: true,
+		cost: 2,
+		rarity: "R",
+		atk: 0,
+		hp: 3,
+		icon: "🥋",
+		text: "建物。自分のターン終了時：「気功弾」を1枚手札に加える。耐久値-1",
+		turnEnd: (g, c) => {
+			g.giveHand(c.side, "t_ki");
+			const r = self(g, c);
+			if (r) g.wear(r, 1);
+		},
+		aiValue: 1.5,
+	},
+
+	// ───────────── 効果で出るユニット・手札に加わるカード（デッキには入らない） ─────────────
+	// 常闇の魔王が相手の山札に置く
+	{
+		id: "t_light_orb",
+		name: "光の玉",
+		cls: "neutral",
+		type: "spell",
+		cost: 4,
+		icon: "🔆",
 		token: true,
-		text: "このターン、MP+1",
-		play: (g, c) => g.gainMana(c.side, 1),
+		text: "闇の衣をもつ敵ユニットすべてを封印する",
+		play: (g, c) => {
+			for (const r of g.units(opp(c)))
+				if (g.has(g.unitAt(r) as Unit, "dark")) g.silence(r, true);
+		},
+	},
+	// 魔法使いが敵の空きマスに出す
+	{
+		id: "t_ice",
+		name: "氷塊",
+		cls: "mg",
+		type: "unit",
+		cost: 1,
+		atk: 0,
+		hp: 5,
+		icon: "🧊",
+		token: true,
+		noAttack: true,
+		noGuard: true,
+		text: "攻撃できない。ブロック・ウォールにならない。おたがいのターン終了時：このユニットに1ダメージ",
+		anyTurnEnd: (g, c) => {
+			const r = self(g, c);
+			if (r) g.dmg(r, 1);
+		},
+		aiValue: -3,
+	},
+	// GET で手札に加わる
+	{
+		id: "t_coin",
+		name: "コイン",
+		cls: "neutral",
+		type: "spell",
+		notSpell: true,
+		cost: 0,
+		icon: "🪙",
+		token: true,
+		target: "betAlly",
+		text: "味方1体の BET を起こす（特技としては数えない）",
+		play: (g, c) => {
+			if (c.target) g.bet(c.target);
+		},
 	},
 
 	{
@@ -5488,7 +6385,7 @@ export const KIN: Record<string, { name: string; trait: string }> = {
 	snake: { name: "蛇", trait: "毒" },
 	spirit: {
 		name: "精霊・妖精",
-		trait: "召喚時に属性の一撃（ダメージ・回復・こおらせる）",
+		trait: "召喚時に属性の一撃（ダメージ・回復・攻撃不能）",
 	},
 	demon: { name: "悪魔", trait: "MPやコストをいじる（契約）" },
 	holy: { name: "聖獣", trait: "自分のリーダーを回復" },
@@ -5507,6 +6404,40 @@ export const KIN: Record<string, { name: string; trait: string }> = {
 	yokai: { name: "妖怪", trait: "特技を使うと強くなるか、2回攻撃" },
 	none: { name: "なし", trait: "似た見た目のモンスターがいない" },
 };
+
+/** テンションスキルを変えるカードで使うスキル（Player.skill・skillOnce。「cls:職業」はその職業のスキル） */
+export const EXTRA_SKILLS: Record<string, SkillDef> = {
+	general: {
+		name: "将軍の号令",
+		text: "味方ユニット全員を+1/+1",
+		run: (g, c) => {
+			for (const r of g.units(c.side)) g.buff(r, 1, 1);
+		},
+	},
+};
+
+const kwStrategy = (name: string, k: Kw): Strategy => ({
+	name,
+	run: (g, c) => {
+		if (c.target) g.addKw(c.target, k);
+	},
+});
+/** さくせん：ここからランダムに3つ出て、1つ選んでユニットにつける（名前と中身はオリジナル） */
+export const STRATEGIES: Strategy[] = [
+	{ name: "攻めたてろ（攻撃力+2）", run: buffTarget(2, 0) },
+	{ name: "守りをかためろ（HP+2）", run: buffTarget(0, 2) },
+	kwStrategy("仲間を守れ（におうだち）", "taunt"),
+	kwStrategy("すばやく動け（速攻）", "haste"),
+	kwStrategy("急所をねらえ（ねらい撃ち）", "snipe"),
+	kwStrategy("まとめてつらぬけ（貫通）", "pierce"),
+	kwStrategy("身をひそめろ（ステルス）", "stealth"),
+	kwStrategy("刃に毒をぬれ（毒）", "poison"),
+	{ name: "補給をたのむ（カードを1枚引く）", run: draw(1) },
+	{
+		name: "立て直せ（自分のリーダーを3回復）",
+		run: (g, c) => g.heal(leader(c.side), 3),
+	},
+];
 
 export const CARDS: Record<string, CardDef> = Object.fromEntries(
 	list.map((c) => [c.id, c]),

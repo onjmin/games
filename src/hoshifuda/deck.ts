@@ -23,6 +23,7 @@ import {
 	extra,
 	maxCopies,
 	owned,
+	premium,
 	type Profile,
 	RARITY_LABEL,
 	RARITY_NAME,
@@ -250,7 +251,7 @@ export const renderDeck = (
 
 	const cellHtml = (d: CardDef) => {
 		const own = owned(prof, d.id);
-		return `<div class="dk-cell${own ? "" : " lack"}" data-id="${d.id}">
+		return `<div class="dk-cell${own ? "" : " lack"}${premium(prof, d.id) ? " premium" : ""}" data-id="${d.id}">
 			${cardHtml(d)}
 			${own ? `<span class="cell-own">x${own}</span>` : ""}
 			${own ? `<button class="cell-add" aria-label="入れる">＋</button><button class="cell-rm" aria-label="外す">−</button>` : ""}
@@ -606,7 +607,7 @@ export const renderDeck = (
 				<div class="pk-side">
 					<div class="pk-st"><i>${clsName(d)}</i><i>${typeName(d)}</i><i>${RARITY_NAME[d.rarity ?? "N"]}</i></div>
 					<p class="pk-hp">${d.cost}MP${stat ? `・${stat}` : ""}</p>
-					<p>所持 ${owned(prof, id)}枚　デッキに ${n}／${capOf(id)}枚</p>
+					<p>所持 ${owned(prof, id)}枚${premium(prof, id) ? `（うちプレミアム${premium(prof, id)}枚）` : ""}　デッキに ${n}／${capOf(id)}枚</p>
 					${kwHelpHtml(d)}
 				</div>
 			</div>
