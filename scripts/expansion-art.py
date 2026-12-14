@@ -161,7 +161,7 @@ ART = {
     "ck_hzn": f"{AIC}/sm22809956/HZN_透過.png",
     "ck_rudaikon": f"{AIC}/sm30531820/RU大根_透過.png",
     "ck_niwatori": f"{AIC}/sm23328506/にわとり.png",
-    "ck_ymn": f"{AIC}/sm36631483/YMN_くねくね.png",
+    "ck_ymn": (f"{M}/AI/クッキー☆/静画/im4679183/thumb_l.jpg", (0.0, 0.04, 1.0, 0.96)),
     "ck_web": f"{AIC}/sm34544151/Web_立ち_透過.png",
     "ck_annyi": f"{AIC}/sm40475079/ANNYI_透過.png",
     "ck_maru": f"{AIC}/sm33130153/maru_透過.png",
