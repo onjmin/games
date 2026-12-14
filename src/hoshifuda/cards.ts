@@ -3228,6 +3228,11 @@ const list: CardDef[] = [
 		hp: 1,
 		kw: ["haste"],
 		icon: "🏃",
+		text: "攻撃時：自分に+1/+0",
+		onAttack: (g, c) => {
+			const me = self(g, c);
+			if (me) g.buff(me, 1, 0);
+		},
 	},
 	{
 		id: "im_heitei",
