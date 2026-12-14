@@ -5029,8 +5029,13 @@ const list: CardDef[] = [
 		atk: 1,
 		hp: 1,
 		icon: "🤧",
-		text: "召喚時：「鼻セレブ姉妹」をもう1体出す",
-		play: (g, c) => void g.summon(c.side, "ck_hanaceleb"),
+		text: "召喚時：このユニットを消滅させ、「SKR姉貴」と「YN姉貴」を出す",
+		play: (g, c) => {
+			const me = self(g, c);
+			if (!me) return;
+			g.transform(me, "t_ck_skr");
+			g.summon(c.side, "t_ck_yn");
+		},
 	},
 	{
 		id: "ck_derisakura",
@@ -5090,6 +5095,30 @@ const list: CardDef[] = [
 		atk: 4,
 		hp: 4,
 		icon: "♨️",
+		token: true,
+	},
+	{
+		id: "t_ck_skr",
+		name: "SKR姉貴",
+		set: "cookie",
+		cls: "neutral",
+		type: "unit",
+		cost: 1,
+		atk: 1,
+		hp: 2,
+		icon: "🦇",
+		token: true,
+	},
+	{
+		id: "t_ck_yn",
+		name: "YN姉貴",
+		set: "cookie",
+		cls: "neutral",
+		type: "unit",
+		cost: 1,
+		atk: 2,
+		hp: 1,
+		icon: "💎",
 		token: true,
 	},
 	{

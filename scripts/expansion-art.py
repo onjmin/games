@@ -167,6 +167,8 @@ ART = {
     "im_tkgw": f"{M}/AI/淫夢/切り抜き/TKGW_顔.png",
     "ck_derisakura": f"{M}/AI/クッキー☆/静画/im5475154/でりさくら_透過.png",
     "ck_hanaceleb": f"{M}/AI/クッキー☆/静画/im10859843/thumb_l.jpg",
+    "t_ck_skr": (f"{M}/AI/クッキー☆/静画/im10859843/thumb_l.jpg", (0.05, 0.0, 0.62, 0.6)),
+    "t_ck_yn": (f"{M}/AI/クッキー☆/静画/im10859843/thumb_l.jpg", (0.36, 0.26, 0.96, 0.86)),
     "ck_riran": (f"{M}/AI/クッキー☆/静画/im11292116/thumb_l.jpg", (0.28, 0, 1, 1)),
     "ck_sakenomi": (f"{AIC}/sm9720246/サケノミ_元.png", (0.02, 0.02, 0.46, 0.84)),
     "ck_sik2": f"{CK}/SIK/SIK_50i.png",
