@@ -92,7 +92,7 @@ VOICE = [
     ("ck_ri", "ally:im_yajuu", "Pandora's Box/クッキー☆/RI姉貴/アッパー演技声/先輩！チョコレート、受け取ってください！.wav"),
     ("ck_ri", "enemy:im_ojisan", "Pandora's Box/クッキー☆/RI姉貴/アッパー演技声/おじさん頭固いねー.wav"),
     # 「霊夢役BNKRG、行きます」のうち「BNKRG、行きます」だけ
-    ("ck_bnkrg", "summon", "Pandora's Box/クッキー☆/★クッキー☆☆1期/BNKRG/ウッハウハ大作戦！.wav"),
+    ("ck_bnkrg", "summon", "Pandora's Box/クッキー☆/TIS姉貴/東方クリスマス！ｳﾞｫｲｽﾄﾞﾗﾏｷﾞｶﾞｸﾞ霊夢役BNKRG、行きます霧雨魔理沙役、MZです-2.wav@7.6-9.75"),
     ("ck_bnkrg", "attack", "Pandora's Box/クッキー☆/BNKRG姉貴/オラァ！.wav"),
     ("ck_bnkrg", "hurt", "Pandora's Box/クッキー☆/BNKRG姉貴/BNKRG吸血編/いたかったって….wav"),
     ("ck_bnkrg", "death", "クッキー☆/クッキー☆音声スターターパック/BNKRG姉貴/じゃあねばいばいまたね.wav"),
@@ -216,7 +216,7 @@ VOICE = [
     ("im_murkakka", "hurt", "淫夢/淫夢SPパック/淫夢SPパック_分割②/MUR閣下/この畜生めが！！.wav"),
     ("im_murkakka", "death", "淫夢/淫夢SPパック/淫夢SPパック_分割②/MUR閣下/私が負ける事などありえん（慢心）.wav"),
     ("im_murkakka", "effect", "淫夢/淫夢SPパック/淫夢SPパック_分割②/MUR閣下/フッフッフ・・・.wav"),
-    ("ck_hsi", "summon", "Pandora's Box/クッキー☆/HSI姉貴/ホ↓モ↑？.wav"),
+    ("ck_hsi", "summon", "Pandora's Box/クッキー☆/HSI姉貴/HSIと申します！.wav"),
     ("ck_hsi", "attack", "クッキー☆/クッキー☆音声スターターパック/HSI姉貴/イエーイ.wav"),
     ("ck_hsi", "hurt", "クッキー☆/クッキー☆音声スターターパック/HSI姉貴/ひぃ.wav"),
     ("ck_hsi", "death", "クッキー☆/クッキー☆音声スターターパック/HSI姉貴/あ、やっぱり駄目だったよ（エルシャダイ）ヌッ！.wav"),
