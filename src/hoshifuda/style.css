@@ -4301,8 +4301,6 @@ select {
 }
 .dchip b {
 	flex: none;
-	width: 16px;
-	text-align: center;
 }
 .dc-rm {
 	flex: none;

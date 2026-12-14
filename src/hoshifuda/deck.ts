@@ -558,7 +558,7 @@ export const renderDeck = (
 					.map((id) => {
 						const d = card(id);
 						const n = countOf(id);
-						return `<div class="dchip r-${d.rarity ?? "N"}" data-id="${id}" style="--cc:${clsColor(d)}"><span class="dc-cost">${d.cost}</span><b>${n > 1 ? `×${n}` : ""}</b><span class="dc-name">${esc(d.name)}</span><button class="dc-rm" aria-label="外す">−</button></div>`;
+						return `<div class="dchip r-${d.rarity ?? "N"}" data-id="${id}" style="--cc:${clsColor(d)}"><span class="dc-cost">${d.cost}</span><span class="dc-name">${esc(d.name)}</span><b>${n > 1 ? `×${n}` : ""}</b><button class="dc-rm" aria-label="外す">−</button></div>`;
 					})
 					.join("")
 			: `<p class="dk-empty">左のカードの ＋ で入れる</p>`;
