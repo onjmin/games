@@ -668,10 +668,8 @@ const syncProfile = (prof: Profile, save: () => void) => {
 		const d = CARDS[id];
 		if (!d.token) prof.coll[id] = maxCopies(d);
 	}
-	for (const cls of Object.keys(prof.decks) as Cls[]) {
-		const deck = prof.decks[cls];
-		if (deck) prof.decks[cls] = deck.filter((id) => CARDS[id]);
-	}
+	for (const dk of prof.decks)
+		if (dk) dk.cards = dk.cards.filter((id) => CARDS[id]);
 	prof.fresh = prof.fresh.filter((id) => CARDS[id]);
 	save();
 };

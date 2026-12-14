@@ -1,5 +1,6 @@
-// デッキ編成：リーダーごとに40枚まで入れられ、対戦で使えるのは30枚ちょうどのとき。持っている枚数まで（レジェンドレアは1枚・ほかは2枚まで）入れられる。
-// 変えるたびに保存する（30枚ちょうどでないデッキは、対戦のときおまかせデッキで戦う）。
+// デッキ編成：デッキの枠（DECK_SLOTS 個）に職業をえらんでデッキを組む。
+// 40枚まで入れられるが、使えるのは30枚ちょうどのデッキだけ。持っている枚数まで（レジェンドレアは1枚・ほかは2枚まで）入れられる。
+// 変えるたびに保存する。
 // カードを分解して錬金石にしたり、錬金石でカードを生成したりもここでする。
 
 import { leaderUrl } from "./art";
@@ -14,6 +15,7 @@ import {
 	craft,
 	DECK_MAX,
 	DECK_SIZE,
+	type Deck,
 	DUST,
 	deckProblem,
 	dismantle,
@@ -22,7 +24,6 @@ import {
 	maxCopies,
 	owned,
 	type Profile,
-	playDeck,
 	RARITY_LABEL,
 	RARITY_NAME,
 	redeem,
@@ -52,10 +53,13 @@ export const renderDeck = (
 	prof: Profile,
 	save: () => void,
 	back: () => void,
-	start: Cls = "sw",
 ): void => {
-	let cls: Cls = start;
+	/** 編成している枠 */
+	let slot = prof.main;
+	let cls: Cls = "sw";
 	let deck: string[] = [];
+	/** 削除の「もう一度押す」を待っている */
+	let sureDel = false;
 	let cost = 0;
 	let onlyOwned = false;
 	// NEWのしるしはこの画面で1回見せたら消す
@@ -79,15 +83,92 @@ export const renderDeck = (
 					compareCards(a, b),
 			);
 
+	const cur = () => prof.decks[slot] as Deck;
 	const load = () => {
-		const d = prof.decks[cls];
-		deck = d ? [...d] : [...playDeck(prof, cls)];
+		cls = cur().cls;
+		deck = [...cur().cards];
+		sureDel = false;
 	};
 
 	const commit = () => {
 		deck = sortCards(deck);
-		prof.decks[cls] = [...deck];
+		cur().cards = [...deck];
 		save();
+	};
+
+	/** デッキ一覧（枠をならべる。空きの枠は新しいデッキ） */
+	const drawList = () => {
+		app.innerHTML = `<div class="deck-ed dk-slots-view">
+			<header class="dk-top">
+				<button class="mini" id="back">◀ ホーム</button>
+				<span class="dk-title">デッキ一覧<small>使えるのは${DECK_SIZE}枚ちょうどのデッキ</small></span>
+			</header>
+			<div class="dk-slots">${prof.decks
+				.map((d, k) => {
+					if (!d)
+						return `<button class="dslot empty" data-k="${k}"><span class="ds-plus">＋</span><span>新しいデッキ</span></button>`;
+					const l = LEADERS.find((x) => x.cls === d.cls) ?? LEADERS[0];
+					const ok = !deckProblem(prof, d.cls, d.cards);
+					return `<button class="dslot${ok ? "" : " ng"}${k === prof.main ? " main" : ""}" data-k="${k}" style="--lc:${l.color}">
+						<img src="${leaderUrl(d.cls)}" alt="" draggable="false">
+						${k === prof.main ? `<b class="ds-main">使用中</b>` : ""}
+						<span class="ds-name">${esc(d.name)}</span>
+						<span class="ds-sub">${l.job}・<b>${d.cards.length}</b>/${DECK_SIZE}枚${ok ? "" : `<em>使用不可</em>`}</span>
+					</button>`;
+				})
+				.join("")}</div>
+			<p class="dk-hint">デッキをタッチで編成　空いている枠で新しいデッキを作る</p>
+		</div><div id="overlay"></div>`;
+		(app.querySelector("#back") as HTMLElement).onclick = back;
+		for (const b of app.querySelectorAll<HTMLElement>(".dslot"))
+			b.onclick = () => {
+				const k = Number(b.dataset.k);
+				se.pick();
+				if (prof.decks[k]) openSlot(k);
+				else pickJob(k);
+			};
+	};
+
+	/** 空きの枠：職業をえらんで新しいデッキを作る */
+	const pickJob = (k: number) => {
+		const ov = app.querySelector("#overlay") as HTMLElement;
+		ov.innerHTML = `<div class="modal dk-new">
+			<h3>職業をえらぶ</h3>
+			<div class="dk-jobs">${LEADERS.map(
+				(l) =>
+					`<button class="dl" data-cls="${l.cls}" style="--lc:${l.color}"><img src="${leaderUrl(l.cls)}" alt="" draggable="false"><span>${l.job}</span><small>${esc(l.name)}</small></button>`,
+			).join("")}</div>
+			<button class="btn" id="cancel">やめる</button>
+		</div>`;
+		const close = () => {
+			ov.onclick = null;
+			ov.innerHTML = "";
+		};
+		(ov.querySelector("#cancel") as HTMLElement).onclick = close;
+		ov.onclick = (e) => {
+			if (e.target === ov) close();
+		};
+		for (const b of ov.querySelectorAll<HTMLElement>(".dl"))
+			b.onclick = () => {
+				const c = b.dataset.cls as Cls;
+				const l = LEADERS.find((x) => x.cls === c) ?? LEADERS[0];
+				const same = prof.decks.filter((d) => d?.cls === c).length;
+				prof.decks[k] = {
+					cls: c,
+					name: `${l.job}デッキ${same ? same + 1 : ""}`,
+					cards: [],
+				};
+				se.buff();
+				save();
+				close();
+				openSlot(k);
+			};
+	};
+
+	const openSlot = (k: number) => {
+		slot = k;
+		load();
+		draw();
 	};
 
 	const progress = () =>
@@ -131,21 +212,23 @@ export const renderDeck = (
 	const draw = () => {
 		app.innerHTML = `<div class="deck-ed">
 			<header class="dk-top">
-				<button class="mini" id="back">◀ ホーム</button>
-				<span class="dk-title">デッキ<small>${progress()}</small></span>
+				<button class="mini" id="back">◀ デッキ一覧</button>
+				<span class="dk-title">デッキ編成<small>${progress()}</small></span>
 				<button class="mini alc" id="alc" aria-label="錬金石">${stoneHtml()}</button>
 				<button class="mini" id="auto">おまかせ</button>
 				<button class="mini" id="clear">空にする</button>
 			</header>
-			<div class="dk-leaders">${LEADERS.map(
-				(l) =>
-					`<button class="dl${l.cls === cls ? " on" : ""}" data-cls="${l.cls}" style="--lc:${l.color}"><img src="${leaderUrl(l.cls)}" alt="" draggable="false"><span>${l.job}</span>${prof.main === l.cls ? `<b class="dl-main">使用中</b>` : ""}</button>`,
-			).join("")}</div>
-			<div class="dk-use">${
-				prof.main === cls
-					? `<span class="dk-using">★ ランクマッチ・フリー対戦はこのデッキで戦う</span>`
-					: `<button class="btn go" id="use">このデッキを使う</button>`
-			}</div>
+			<div class="dk-info" style="--lc:${(LEADERS.find((l) => l.cls === cls) ?? LEADERS[0]).color}">
+				<img src="${leaderUrl(cls)}" alt="" draggable="false">
+				<span class="di-job">${(LEADERS.find((l) => l.cls === cls) ?? LEADERS[0]).job}</span>
+				<input class="di-name" id="dname" maxlength="16" value="${esc(cur().name)}" aria-label="デッキ名">
+				${
+					prof.main === slot
+						? `<span class="dk-using">★ 使用中</span>`
+						: `<button class="btn go" id="use">このデッキを使う</button>`
+				}
+				<button class="mini${sureDel ? " warn" : ""}" id="del">${sureDel ? "本当に削除" : "削除"}</button>
+			</div>
 			<div class="dk-body">
 				<section class="dk-pool">
 					<div class="dk-filter">
@@ -167,7 +250,33 @@ export const renderDeck = (
 			<p class="dk-hint">${HINT}</p>
 		</div><div id="overlay"></div>`;
 		const q = (s: string) => app.querySelector(s) as HTMLElement;
-		q("#back").onclick = back;
+		q("#back").onclick = () => {
+			se.pick();
+			drawList();
+		};
+		const nameEl = q("#dname") as HTMLInputElement;
+		nameEl.onchange = () => {
+			cur().name = nameEl.value.trim() || cur().name;
+			nameEl.value = cur().name;
+			save();
+		};
+		q("#del").onclick = () => {
+			if (prof.main === slot) {
+				se.ng();
+				ng(q("#del"), "使用中のデッキは削除できない");
+				return;
+			}
+			if (!sureDel) {
+				sureDel = true;
+				se.pick();
+				draw();
+				return;
+			}
+			prof.decks[slot] = null;
+			se.coin();
+			save();
+			drawList();
+		};
 		q("#alc").onclick = alchemy;
 		q("#auto").onclick = () => {
 			deck = autoBuild(prof.coll, cls);
@@ -184,17 +293,15 @@ export const renderDeck = (
 		const use = app.querySelector("#use") as HTMLElement | null;
 		if (use)
 			use.onclick = () => {
-				prof.main = cls;
+				const why = deckProblem(prof, cls, deck);
+				if (why) {
+					se.ng();
+					ng(use, `${why}。${DECK_SIZE}枚ちょうどのデッキしか使えない`);
+					return;
+				}
+				prof.main = slot;
 				se.buff();
 				save();
-				draw();
-			};
-		for (const b of app.querySelectorAll<HTMLElement>(".dl"))
-			b.onclick = () => {
-				if (b.dataset.cls === cls) return;
-				cls = b.dataset.cls as Cls;
-				se.pick();
-				load();
 				draw();
 			};
 		for (const b of app.querySelectorAll<HTMLElement>(".cf"))
@@ -372,10 +479,10 @@ export const renderDeck = (
 		q(".dk-warn").textContent =
 			deck.length === DECK_SIZE
 				? prob || "OK"
-				: deck.length > DECK_SIZE
-					? `${DECK_SIZE}枚をこえているので、おまかせデッキで戦う`
-					: `${DECK_SIZE}枚になるまでは、おまかせデッキで戦う`;
+				: `使用不可（${DECK_SIZE}枚ちょうどで使える）`;
 		q(".dk-warn").classList.toggle("good", !prob);
+		const use = app.querySelector("#use");
+		use?.classList.toggle("off", !!prob);
 		// 一覧：デッキに何枚入っているか（入れられる上限まで●）
 		for (const el of app.querySelectorAll<HTMLElement>(".dk-cell")) {
 			const id = el.dataset.id as string;
@@ -398,7 +505,7 @@ export const renderDeck = (
 					.map((id) => {
 						const d = card(id);
 						const n = countOf(id);
-						return `<div class="dchip r-${d.rarity ?? "N"}" data-id="${id}" style="--cc:${clsColor(d)}"><span class="dc-cost">${d.cost}</span><span class="dc-name">${esc(d.name)}</span><b>${n > 1 ? `×${n}` : ""}</b><button class="dc-rm" aria-label="外す">−</button></div>`;
+						return `<div class="dchip r-${d.rarity ?? "N"}" data-id="${id}" style="--cc:${clsColor(d)}"><span class="dc-cost">${d.cost}</span><b>${n > 1 ? `×${n}` : ""}</b><span class="dc-name">${esc(d.name)}</span><button class="dc-rm" aria-label="外す">−</button></div>`;
 					})
 					.join("")
 			: `<p class="dk-empty">左のカードの ＋ で入れる</p>`;
@@ -535,6 +642,5 @@ export const renderDeck = (
 			);
 	};
 
-	load();
-	draw();
+	drawList();
 };

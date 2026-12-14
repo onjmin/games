@@ -1,7 +1,7 @@
 // プレイヤーの記録：ゴールド・持っているカード・デッキ・ランク・カードパック。localStorage に1つのJSONでのこす。
 // 画面にかかわらない計算だけを置く（パックの中身・錬金石・ランクの上がり下がり・おまかせデッキ）。
 
-import { CARD_LIST, DECKS } from "./cards";
+import { CARD_LIST, DECKS, LEADERS } from "./cards";
 import {
 	type CardDef,
 	type CardSet,
@@ -35,6 +35,14 @@ export const RARITY_ORDER: Rarity[] = ["N", "R", "SR", "LR"];
 export const DECK_SIZE = 30;
 /** 編成中は40枚まで入れられる（対戦で使えるのは DECK_SIZE ちょうどのときだけ） */
 export const DECK_MAX = 40;
+/** デッキの枠の数。枠ごとに職業をえらんでデッキを組む */
+export const DECK_SLOTS = 9;
+
+export interface Deck {
+	cls: Cls;
+	name: string;
+	cards: string[];
+}
 /** 1パック6枚（6枚目はレア以上） */
 export const PACK_SIZE = 6;
 export const PACK_PRICE = 100;
@@ -110,8 +118,8 @@ export const dismantle = (p: Profile, id: string): boolean => {
 	p.coll[id] = owned(p, id) - 1;
 	if (!p.coll[id]) delete p.coll[id];
 	p.stones += DUST[d.rarity ?? "N"];
-	for (const cls of Object.keys(p.decks) as Cls[]) {
-		const deck = p.decks[cls];
+	for (const dk of p.decks) {
+		const deck = dk?.cards;
 		if (!deck) continue;
 		while (deck.filter((x) => x === id).length > owned(p, id))
 			deck.splice(deck.lastIndexOf(id), 1);
@@ -231,10 +239,10 @@ export interface Profile {
 	loginDays: number;
 	/** 持っている枚数 */
 	coll: Record<string, number>;
-	/** リーダーごとのデッキ */
-	decks: Partial<Record<Cls, string[]>>;
-	/** 使用デッキ（ランクマッチ・フリー対戦で使うリーダー。デッキ画面でえらぶ） */
-	main?: Cls;
+	/** デッキの枠（DECK_SLOTS 個。空きは null） */
+	decks: (Deck | null)[];
+	/** 使用デッキの枠（ランクマッチ・フリー対戦で使う。デッキ画面でえらぶ） */
+	main: number;
 	rank: Rank;
 	/** いちばん高かったランク */
 	best: number;
@@ -289,6 +297,9 @@ const starter = (): Record<string, number> => {
 	return c;
 };
 
+const emptySlots = (): (Deck | null)[] =>
+	Array.from({ length: DECK_SLOTS }, () => null);
+
 const fresh = (): Profile => ({
 	v: 1,
 	gold: 300,
@@ -298,7 +309,8 @@ const fresh = (): Profile => ({
 	story: [],
 	loginDays: 0,
 	coll: starter(),
-	decks: {},
+	decks: emptySlots(),
+	main: 0,
 	rank: { tier: 0, sub: SUBS, stars: 0, streak: 0, legendWins: 0 },
 	best: 0,
 	freeDay: "",
@@ -316,8 +328,25 @@ const migrate = (p: Profile): void => {
 		if (p.coll[from]) p.coll[to] = (p.coll[to] ?? 0) + p.coll[from];
 		delete p.coll[from];
 	}
-	for (const cls of Object.keys(p.decks) as Cls[])
-		p.decks[cls] = p.decks[cls]?.map((id) => RENAMED[id] ?? id);
+	// 前は職業ごとにデッキが1つだった。いまはデッキの枠に職業をえらんで組む
+	if (!Array.isArray(p.decks)) {
+		const old = p.decks as Partial<Record<Cls, string[]>>;
+		const oldMain = p.main as unknown as Cls | undefined;
+		const slots = emptySlots();
+		let k = 0;
+		p.main = 0;
+		for (const l of LEADERS) {
+			const cards = old[l.cls];
+			if (!cards || k >= DECK_SLOTS) continue;
+			if (l.cls === oldMain) p.main = k;
+			slots[k++] = { cls: l.cls, name: `${l.job}デッキ`, cards };
+		}
+		p.decks = slots;
+	}
+	p.decks = [...p.decks, ...emptySlots()].slice(0, DECK_SLOTS);
+	if (typeof p.main !== "number") p.main = 0;
+	for (const dk of p.decks)
+		if (dk) dk.cards = dk.cards.map((id) => RENAMED[id] ?? id);
 	p.fresh = p.fresh.map((id) => RENAMED[id] ?? id);
 	// 消えたカードは捨てる
 	for (const id of Object.keys(p.coll))
@@ -464,15 +493,20 @@ export const autoBuild = (coll: Record<string, number>, cls: Cls): string[] => {
 	return sortCards(deck);
 };
 
-/** 対戦でつかうデッキ（使えないデッキならおまかせ） */
-export const playDeck = (p: Profile, cls: Cls): string[] => {
-	const d = p.decks[cls];
-	if (d && !deckProblem(p, cls, d)) return d;
-	const auto = autoBuild(p.coll, cls);
-	// 組みかけのデッキは消さずにのこす
-	if (!d) p.decks[cls] = auto;
-	return auto;
+/** 使用デッキ。なければ職業 cls のおまかせデッキを空いている枠に作る */
+export const usingDeck = (p: Profile, cls: Cls = "sw"): Deck => {
+	const cur = p.decks[p.main];
+	if (cur) return cur;
+	let k = p.decks.indexOf(null);
+	if (k < 0) k = 0;
+	const job = LEADERS.find((l) => l.cls === cls)?.job ?? "";
+	p.decks[k] = { cls, name: `${job}デッキ`, cards: autoBuild(p.coll, cls) };
+	p.main = k;
+	return p.decks[k] as Deck;
 };
+
+/** 対戦でつかうカード（30枚ちょうどでないデッキは、対戦のまえに止める） */
+export const playDeck = (dk: Deck): string[] => [...dk.cards];
 
 /** ランクの低いCPUがつかうデッキ（はじめの持ちものだけでくんだもの） */
 export const starterDeck = (cls: Cls): string[] => autoBuild(starter(), cls);

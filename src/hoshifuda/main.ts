@@ -34,6 +34,7 @@ import {
 	applyRank,
 	cpuFor,
 	DECK_SIZE,
+	deckProblem,
 	LEGEND_TIER,
 	LOGIN_REWARDS,
 	loadProfile,
@@ -50,6 +51,7 @@ import {
 	TIERS,
 	ticketName,
 	ticketTotal,
+	usingDeck,
 	WIN_GOLD,
 } from "./save";
 import { renderShop } from "./shop";
@@ -110,9 +112,9 @@ const settings = loadJson<Settings>(SETTINGS_KEY, {
 settings.speed = settings.speed < 1 ? 0.55 : 1;
 /** ゴールド・カード・デッキ・ランク（save.ts） */
 const prof = loadProfile();
-// 使用デッキ：前は対戦のたびにえらんでいた（settings.me）ので、それを引きつぐ
-prof.main ??= settings.me;
-const mainCls = (): Cls => prof.main ?? "sw";
+// 使用デッキがなければ、前に対戦でえらんでいたリーダー（settings.me）で作る
+usingDeck(prof, settings.me);
+const mainCls = (): Cls => usingDeck(prof, settings.me).cls;
 const saveProf = () => saveProfile(prof);
 
 addEventListener("pointerdown", () => unlockAudio());
@@ -167,6 +169,7 @@ const openStory = (st?: StoryRun) => {
 		prof,
 		showHome,
 		(r) => {
+			if (!deckReady()) return;
 			// 対戦の前の会話
 			warmArt([chapterOf(r).foe]);
 			void playScene(app, chapterOf(r).before, mainCls(), chapterOf(r).bg).then(
@@ -340,6 +343,7 @@ const showHome = () => {
 	// ランクマッチは使用デッキですぐ始める（本家と同じく、デッキは対戦のたびにえらばない）
 	q("#rank").onclick = () => {
 		saveProf();
+		if (!deckReady()) return;
 		void startMatch(true);
 	};
 	q("#free").onclick = pickFree;
@@ -371,18 +375,41 @@ const customHost = (): CustomHost => ({
 	test: (t) => void startMatch(false, t),
 });
 
-const openDeck = () => renderDeck(app, prof, saveProf, showHome, mainCls());
+const openDeck = () => renderDeck(app, prof, saveProf, showHome);
 
 /** ホームの使用デッキ（タップでデッキ画面） */
 const useDeckHtml = (): string => {
-	const l = leaderOf(mainCls());
-	const deck = prof.decks[l.cls];
-	const ok = deck?.length === DECK_SIZE;
+	const dk = usingDeck(prof, settings.me);
+	const l = leaderOf(dk.cls);
+	const ok = !deckProblem(prof, dk.cls, dk.cards);
 	return `<button class="use-deck" id="usedeck" style="--lc:${l.color}">
 		<img src="${leaderUrl(l.cls)}" alt="" draggable="false">
-		<span class="ud-text"><small>使用デッキ</small><b>${l.job} ${l.name}</b><small>${ok ? `${DECK_SIZE}枚` : "おまかせデッキ"}</small></span>
+		<span class="ud-text"><small>使用デッキ</small><b>${esc(dk.name)}</b><small>${l.job} ${l.name}・${ok ? `${DECK_SIZE}枚` : `<em class="ud-ng">${dk.cards.length}枚・使用不可</em>`}</small></span>
 		<span class="ud-go">変更 ▶</span>
 	</button>`;
+};
+
+/** 使用デッキで対戦できるか。できなければわけを出して、デッキ画面にさそう */
+const deckReady = (): boolean => {
+	const dk = usingDeck(prof, settings.me);
+	const why = deckProblem(prof, dk.cls, dk.cards);
+	if (!why) return true;
+	const ov = overlay();
+	ov.innerHTML = `<div class="modal">
+		<h2>このデッキでは対戦できない</h2>
+		<p>使用デッキ「${esc(dk.name)}」：${esc(why)}</p>
+		<p class="small">デッキは${DECK_SIZE}枚ちょうどでないと使えない。</p>
+		<button class="big-btn" id="fix">デッキを直す</button>
+		<div class="row"><button class="btn" id="close">戻る</button></div>
+	</div>`;
+	(ov.querySelector("#fix") as HTMLElement).onclick = () => {
+		ov.innerHTML = "";
+		openDeck();
+	};
+	(ov.querySelector("#close") as HTMLElement).onclick = () => {
+		ov.innerHTML = "";
+	};
+	return false;
 };
 
 /** フリー対戦のまえ：相手と強さをえらぶ（デッキは使用デッキ） */
@@ -424,6 +451,7 @@ const pickFree = () => {
 		q("#go").onclick = () => {
 			saveJson(SETTINGS_KEY, settings);
 			saveProf();
+			if (!deckReady()) return;
 			void startMatch(false);
 		};
 		q("#close").onclick = () => {
@@ -536,8 +564,9 @@ const startMatch = async (rk: boolean, test?: TestRun, st?: StoryRun) => {
 		level = settings.level;
 		cpuDeck = DECKS[cpuCls];
 	}
-	const myCls = test?.cls ?? mainCls();
-	const myDeck = test?.deck ?? playDeck(prof, myCls);
+	const dk = usingDeck(prof, settings.me);
+	const myCls = test?.cls ?? dk.cls;
+	const myDeck = test?.deck ?? playDeck(dk);
 	warmArt([...myDeck, ...cpuDeck, ...TOKEN_IDS]);
 	fx.setSpeed(settings.speed);
 	fx.setRush(false);
