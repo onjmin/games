@@ -1,5 +1,5 @@
-// デッキ編成：リーダーごとに30枚。持っている枚数まで（レジェンドレアは1枚・ほかは2枚まで）入れられる。
-// 変えるたびに保存する（30枚そろっていないデッキは、対戦のときおまかせでつくりなおす）。
+// デッキ編成：リーダーごとに40枚まで入れられ、対戦で使えるのは30枚ちょうどのとき。持っている枚数まで（レジェンドレアは1枚・ほかは2枚まで）入れられる。
+// 変えるたびに保存する（30枚ちょうどでないデッキは、対戦のときおまかせデッキで戦う）。
 // カードを分解して錬金石にしたり、錬金石でカードを生成したりもここでする。
 
 import { leaderUrl } from "./art";
@@ -12,6 +12,7 @@ import {
 	canRedeem,
 	collectible,
 	craft,
+	DECK_MAX,
 	DECK_SIZE,
 	DUST,
 	deckProblem,
@@ -287,7 +288,7 @@ export const renderDeck = (
 	const cantAdd = (id: string): string => {
 		const d = card(id);
 		if (owned(prof, id) === 0) return "まだ持っていないカード";
-		if (deck.length >= DECK_SIZE) return `デッキは${DECK_SIZE}枚まで`;
+		if (deck.length >= DECK_MAX) return `デッキは${DECK_MAX}枚まで`;
 		if (room(prof, deck, id) <= 0)
 			return countOf(id) >= maxCopies(d)
 				? `${esc(d.name)}はもう入れられない（${d.legend ? "レジェンドレアは1枚" : "2枚"}まで）`
@@ -371,7 +372,9 @@ export const renderDeck = (
 		q(".dk-warn").textContent =
 			deck.length === DECK_SIZE
 				? prob || "OK"
-				: `${DECK_SIZE}枚になるまでは、おまかせデッキで戦う`;
+				: deck.length > DECK_SIZE
+					? `${DECK_SIZE}枚をこえているので、おまかせデッキで戦う`
+					: `${DECK_SIZE}枚になるまでは、おまかせデッキで戦う`;
 		q(".dk-warn").classList.toggle("good", !prob);
 		// 一覧：デッキに何枚入っているか（入れられる上限まで●）
 		for (const el of app.querySelectorAll<HTMLElement>(".dk-cell")) {

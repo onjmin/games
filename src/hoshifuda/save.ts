@@ -33,6 +33,8 @@ export const RARITY_STARS: Record<Rarity, number> = {
 export const RARITY_ORDER: Rarity[] = ["N", "R", "SR", "LR"];
 
 export const DECK_SIZE = 30;
+/** 編成中は40枚まで入れられる（対戦で使えるのは DECK_SIZE ちょうどのときだけ） */
+export const DECK_MAX = 40;
 /** 1パック6枚（6枚目はレア以上） */
 export const PACK_SIZE = 6;
 export const PACK_PRICE = 100;
@@ -462,12 +464,13 @@ export const autoBuild = (coll: Record<string, number>, cls: Cls): string[] => {
 	return sortCards(deck);
 };
 
-/** 対戦でつかうデッキ（こわれていたらおまかせでつくりなおす） */
+/** 対戦でつかうデッキ（使えないデッキならおまかせ） */
 export const playDeck = (p: Profile, cls: Cls): string[] => {
 	const d = p.decks[cls];
 	if (d && !deckProblem(p, cls, d)) return d;
 	const auto = autoBuild(p.coll, cls);
-	p.decks[cls] = auto;
+	// 組みかけのデッキは消さずにのこす
+	if (!d) p.decks[cls] = auto;
 	return auto;
 };
 
