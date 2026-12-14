@@ -70,7 +70,7 @@ def main() -> None:
         dst = os.path.join(OUT, name + ".mp3")
         subprocess.run(
             ["ffmpeg", "-y", "-v", "error", "-ss", str(start), "-i", src, "-af", af,
-             "-ac", "2", "-b:a", "96k", dst],
+             "-ac", "2", "-b:a", "64k", dst],
             check=True,
         )
         print(f"{name}: {n:.0f}s")
