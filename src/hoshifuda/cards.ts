@@ -5158,10 +5158,8 @@ const list: CardDef[] = [
 		kin: "none",
 		cost: 2,
 		rarity: "N",
-		atk: 3,
+		atk: 2,
 		hp: 3,
-		ratioOk:
-			"召喚時にすぐ消えてSKR姉貴（1/2）とYN姉貴（2/1）になる。変身で参照されたときのために2体を合算した数字にしている",
 		icon: "🤧",
 		text: "召喚時：このユニットを消滅させ、「SKR姉貴」と「YN姉貴」を出す",
 		play: (g, c) => {
