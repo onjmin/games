@@ -2460,6 +2460,78 @@ const list: CardDef[] = [
 		},
 	},
 
+	// ───────────── 0コストのユニット（ライバルズのスライム・せみもぐら・まほうおばば・未熟なベビーサタンにあたる） ─────────────
+	{
+		id: "n_pudding",
+		name: "ぷるぷる三つ足",
+		cls: "neutral",
+		type: "unit",
+		kin: "none",
+		cost: 0,
+		rarity: "N",
+		atk: 1,
+		hp: 1,
+		icon: "🍮",
+		ratioOk: "0コストの最小の数字。ライバルズのスライム（0コスト 1/1）とおなじ",
+	},
+	{
+		id: "n_mole",
+		name: "穴ぐらモグラ",
+		cls: "neutral",
+		type: "unit",
+		kin: "none",
+		cost: 0,
+		rarity: "N",
+		atk: 0,
+		hp: 1,
+		kw: ["taunt"],
+		icon: "🕳️",
+		ratioOk: "攻撃0の壁。ライバルズのせみもぐら（0コスト 0/1 におうだち）とおなじ",
+	},
+	{
+		id: "as_toad",
+		name: "雨読みのガマ",
+		cls: "as",
+		type: "unit",
+		kin: "none",
+		cost: 0,
+		rarity: "N",
+		atk: 1,
+		hp: 1,
+		icon: "🐸",
+		text: "召喚時：山札のいちばん上のカードのコストが奇数なら、そのカードを山札のいちばん下へ。偶数なら自分のリーダーを1回復",
+		ratioOk: "ライバルズのまほうおばば（0コスト 1/1・同じ効果）とおなじ",
+		play: (g, c) => {
+			const deck = g.p[c.side].deck;
+			const top = deck[0] && CARDS[deck[0]];
+			if (!top) return;
+			if (top.cost % 2 === 1) {
+				deck.push(deck.shift() as string);
+				g.say("雨読み…山札のいちばん上を下へ");
+			} else g.heal(leader(c.side), 1);
+		},
+	},
+	{
+		id: "as_tanuki",
+		name: "見習い化け狸",
+		cls: "as",
+		type: "unit",
+		kin: "none",
+		cost: 0,
+		rarity: "N",
+		atk: 1,
+		hp: 1,
+		icon: "🦝",
+		text: "占い：「大魔法を唱える？」か「自爆を唱える？」（どちらも化けそこねて何も起きない）",
+		ratioOk: "効果は占いを数えるだけ。ライバルズの未熟なベビーサタン（0コスト 1/1）とおなじ",
+		play: (g, c) =>
+			g.fortune(
+				c,
+				(g2) => g2.say("大魔法…のつもりが、葉っぱが1枚落ちただけ"),
+				(g2) => g2.say("自爆…はこわくなってやめた"),
+			),
+	},
+
 	// ───────────── 淫夢拡張パック（set: "inmu"。カードパックの「淫夢拡張パック」からだけ出る） ─────────────
 	// キャラの役どころは research/battle-cookie-inmu.md（バトル淫夢での扱い）にあわせた
 	{
