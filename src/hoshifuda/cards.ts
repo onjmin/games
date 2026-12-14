@@ -5159,7 +5159,7 @@ const list: CardDef[] = [
 		cost: 2,
 		rarity: "N",
 		atk: 2,
-		hp: 3,
+		hp: 2,
 		icon: "🤧",
 		text: "召喚時：このユニットを消滅させ、「SKR姉貴」と「YN姉貴」を出す",
 		play: (g, c) => {
