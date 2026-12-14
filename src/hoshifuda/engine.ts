@@ -246,7 +246,10 @@ export const MAX_MANA = 10;
 export const HAND_MAX = 10;
 export const MAX_TENSION = 3;
 export const TURN_LIMIT = 60;
-/** 効果で出すユニットの置き場の順（ライバルズと同じく端から。前列→後列） */
+/**
+ * 効果で出すユニットの置き場の順。ライバルズの「上段前列、中段前列、下段前列、上段後列、中段後列、下段後列」
+ * （gamebiz 2017-06-08 https://gamebiz.jp/news/186417 ）を、縦向きの盤面で上段＝左として置きかえたもの
+ */
 export const SUMMON_ORDER = [0, 1, 2, 3, 4, 5];
 
 export const card = (id: string): CardDef => {
