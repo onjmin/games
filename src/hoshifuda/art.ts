@@ -77,6 +77,13 @@ const opaqueBox = (img: HTMLImageElement): Box | null => {
 	return box;
 };
 
+/** 高さが幅のこの倍をこえるユニットの絵は、上半身だけを映す（顔写真は1.15くらいなので映さない） */
+const TALL = 1.3;
+/** 上半身を映すとき、絵の高さのこの割合までは見せる */
+const MIN_SHOW = 0.5;
+/** 上半身を映すとき、頭の上にあける隙間（px） */
+const TOP_GAP = 4;
+
 /** 大きなカードの絵を、透明な余白を除いて枠いっぱいに広げる */
 const fitBigArt = (img: HTMLImageElement): void => {
 	const frame = img.parentElement;
@@ -88,13 +95,22 @@ const fitBigArt = (img: HTMLImageElement): void => {
 	const iw = img.naturalWidth;
 	const ih = img.naturalHeight;
 	const base = Math.min(fw / iw, fh / ih); // ふつうに収めたときの倍率
-	const s = Math.min(fw / (b.w * iw), fh / (b.h * ih), base * 2);
+	// 縦長の絵（立っている人など）は横幅に合わせて広げ、上半身を映す
+	// 特技・武器の絵（剣や炎）は切らない
+	const unit = !!img.closest(".t-unit");
+	const tall = unit && b.h * ih > b.w * iw * TALL;
+	const s = tall
+		? Math.min(fw / (b.w * iw), fh / (b.h * ih * MIN_SHOW), base * 3)
+		: Math.min(fw / (b.w * iw), fh / (b.h * ih), base * 2);
 	const w = iw * s;
 	const h = ih * s;
+	const cut = b.h * h > fh;
 	img.style.width = `${w}px`;
 	img.style.height = `${h}px`;
 	img.style.left = `${frame.clientWidth / 2 - (b.x + b.w / 2) * w}px`;
-	img.style.top = `${frame.clientHeight / 2 - (b.y + b.h / 2) * h}px`;
+	img.style.top = cut
+		? `${3 + TOP_GAP - b.y * h}px`
+		: `${frame.clientHeight / 2 - (b.y + b.h / 2) * h}px`;
 };
 if (typeof document !== "undefined")
 	document.addEventListener(
