@@ -9,6 +9,7 @@ import type {
 	Ctx,
 	Effect,
 	Game,
+	Kw,
 	Ref,
 	SkillDef,
 	Unit,
@@ -3010,6 +3011,7 @@ const list: CardDef[] = [
 	// ───────────── 淫夢拡張パック（set: "inmu"。カードパックの「淫夢拡張パック」からだけ出る） ─────────────
 	// クッキー☆のキャラとネタだけをクッキー☆パックに入れ、それ以外のネタ（エア本さん・ビリー・ニコニコ本社・KIRINくんなど）は淫夢パックに入れる
 	// キャラの役どころは research/battle-cookie-inmu.md（バトル淫夢での扱い）にあわせた
+	// 真夏の夜の淫夢のOPに出てくる謎の生き物
 	{
 		id: "im_inmukun",
 		name: "淫夢くん",
@@ -3017,14 +3019,11 @@ const list: CardDef[] = [
 		cls: "neutral",
 		type: "unit",
 		kin: "none",
-		cost: 1,
 		rarity: "N",
+		cost: 1,
 		atk: 1,
-		hp: 1,
+		hp: 2,
 		icon: "🐒",
-		target: "enemy",
-		text: "召喚時：敵1体に1ダメージ",
-		play: dmgTarget(1),
 	},
 	{
 		id: "im_tdn",
@@ -3105,6 +3104,7 @@ const list: CardDef[] = [
 			g.dmg(c.target, club ? 4 : 3);
 		},
 	},
+	// 真夏の夜の淫夢 第一章の暴力団員。二次創作では殺し屋（CRNとの「殺し屋CRNの逃走」）
 	{
 		id: "im_tnok",
 		name: "TNOK",
@@ -3112,14 +3112,12 @@ const list: CardDef[] = [
 		cls: "th",
 		type: "unit",
 		kin: "none",
-		cost: 3,
 		rarity: "R",
+		cost: 3,
 		atk: 3,
 		hp: 2,
-		kw: ["haste"],
-		icon: "🚗",
-		text: "召喚時：ぬすむ",
-		play: (g, c) => g.steal(c.side),
+		kw: ["haste", "snipe"],
+		icon: "🔫",
 	},
 	{
 		id: "im_cyclops",
@@ -3181,18 +3179,25 @@ const list: CardDef[] = [
 			}
 		},
 	},
+	// BB（淫夢の切り抜き素材）が多いほど強くなる
 	{
 		id: "im_bb",
 		name: "BBの数だけ強くなる",
 		set: "inmu",
 		cls: "bt",
 		type: "spell",
-		cost: 1,
 		rarity: "R",
-		icon: "🟦",
+		cost: 1,
+		icon: "📼",
 		target: "allyUnit",
-		text: "味方ユニット1体に+2/+1",
-		play: buffTarget(2, 1),
+		text: "味方ユニット1体に+2/+1。さらに、味方の淫夢拡張パックのユニット1体につき+1/+1",
+		play: (g, c) => {
+			if (!c.target) return;
+			const n = g
+				.units(c.side)
+				.filter((r) => CARDS[g.unitAt(r)?.id ?? ""]?.set === "inmu").length;
+			g.buff(c.target, n + 2, n + 1);
+		},
 	},
 	{
 		id: "im_akys",
@@ -3465,6 +3470,7 @@ const list: CardDef[] = [
 			if (me && n) g.buff(me, Math.min(n, 2), Math.min(n, 2));
 		},
 	},
+	// 畳みかける責めで「二度と逆らえない」ようにする調教師（ニコニコ大百科「ヒゲクマ調教師」）
 	{
 		id: "im_higekuma",
 		name: "ヒゲクマ調教師",
@@ -3472,16 +3478,15 @@ const list: CardDef[] = [
 		cls: "bt",
 		type: "unit",
 		kin: "none",
-		cost: 5,
 		rarity: "SR",
+		cost: 5,
 		atk: 4,
 		hp: 4,
 		kw: ["double"],
 		icon: "🐻",
-		text: "攻撃時：自分に+1/+0",
+		text: "攻撃時：攻撃する敵ユニットを次のターン攻撃不能にする（二度と逆らえない）",
 		onAttack: (g, c) => {
-			const me = self(g, c);
-			if (me) g.buff(me, 1, 0);
+			if (c.target && c.target.i >= 0) g.freeze(c.target);
 		},
 	},
 	{
@@ -3620,6 +3625,7 @@ const list: CardDef[] = [
 		target: "allyUnit",
 		play: buffTarget(1, 1),
 	},
+	// KBTITに調教されて奴隷になった（ニコニコ大百科「ポイテーロ」）
 	{
 		id: "im_poitero",
 		name: "ポイテーロ",
@@ -3627,17 +3633,21 @@ const list: CardDef[] = [
 		cls: "bt",
 		type: "unit",
 		kin: "none",
-		cost: 2,
 		rarity: "N",
+		cost: 2,
 		atk: 2,
 		hp: 2,
-		icon: "🕺",
-		text: "攻撃時：自分に+1/+0",
-		onAttack: (g, c) => {
+		icon: "😤",
+		text: "召喚時：味方の場にKBTITがいれば、+2/+2（堕ちたな）",
+		play: (g, c) => {
+			const kb = g
+				.units(c.side)
+				.some((r) => ["im_kbtit", "im_kbtit2"].includes(g.unitAt(r)?.id ?? ""));
 			const me = self(g, c);
-			if (me) g.buff(me, 1, 0);
+			if (kb && me) g.buff(me, 2, 2);
 		},
 	},
+	// 寿司の配達に来て、睡眠薬を飲まされた（13秒で落ちる）（ニコニコ大百科「いなり男」）
 	{
 		id: "im_inari",
 		name: "いなり男",
@@ -3645,13 +3655,17 @@ const list: CardDef[] = [
 		cls: "mc",
 		type: "unit",
 		kin: "none",
-		cost: 1,
 		rarity: "N",
-		atk: 1,
-		hp: 1,
+		cost: 1,
+		atk: 2,
+		hp: 2,
 		icon: "🍣",
-		text: "召喚時：ランダムな道具を1枚手札に加える",
-		play: (g, c) => giveItem(g, c, 1),
+		text: "召喚時：このユニットを眠らせる（睡眠薬）",
+		ratioOk: "出たターンの次も攻撃できない代償のぶん、1点高い",
+		play: (g, c) => {
+			const me = self(g, c);
+			if (me) g.sleep(me);
+		},
 	},
 	{
 		id: "im_hnd",
@@ -3752,6 +3766,7 @@ const list: CardDef[] = [
 				g.dmg(c.target, 2);
 		},
 	},
+	// 『マッチョ狩り』で、ホモコロリ入りのコーヒーを飲ませた（ニコニコ大百科「二千ドル男」）
 	{
 		id: "im_2000",
 		name: "二千ドル男",
@@ -3759,13 +3774,16 @@ const list: CardDef[] = [
 		cls: "mc",
 		type: "unit",
 		kin: "none",
-		cost: 3,
 		rarity: "R",
+		cost: 3,
 		atk: 3,
 		hp: 3,
-		icon: "💵",
-		text: "召喚時：ランダムな道具を1枚手札に加える",
-		play: (g, c) => giveItem(g, c, 1),
+		icon: "☕",
+		target: "enemyUnit",
+		text: "召喚時：敵ユニット1体を眠らせる（ホモコロリ入りのコーヒー）",
+		play: (g, c) => {
+			if (c.target) g.sleep(c.target);
+		},
 	},
 	{
 		id: "im_akagi",
@@ -3865,6 +3883,7 @@ const list: CardDef[] = [
 				if (g.unitAt(r)?.uid !== c.uid) g.heal(r, 3);
 		},
 	},
+	// Acceed の男優。SMシーンでは手加減せず加虐する（ニコニコ大百科「じゅんぺい」）
 	{
 		id: "im_junpei",
 		name: "じゅんぺい",
@@ -3872,13 +3891,15 @@ const list: CardDef[] = [
 		cls: "neutral",
 		type: "unit",
 		kin: "none",
-		cost: 5,
 		rarity: "R",
+		cost: 5,
 		atk: 4,
 		hp: 5,
-		icon: "🍽️",
-		text: "召喚時：カードを1枚引く",
-		play: draw(1),
+		icon: "🐯",
+		text: "攻撃時：攻撃する敵ユニットに2ダメージ（手加減しない）",
+		onAttack: (g, c) => {
+			if (c.target && c.target.i >= 0) g.dmg(c.target, 2);
+		},
 	},
 	{
 		id: "im_snj",
@@ -3954,6 +3975,7 @@ const list: CardDef[] = [
 		text: "召喚時：ランダムな道具を1枚手札に加える",
 		play: (g, c) => giveItem(g, c, 1),
 	},
+	// 早稲田・サントリーのラガーマン（ニコニコ大百科「POPO」）。突進
 	{
 		id: "im_popo",
 		name: "POPO",
@@ -3961,17 +3983,12 @@ const list: CardDef[] = [
 		cls: "bt",
 		type: "unit",
 		kin: "none",
-		cost: 2,
 		rarity: "N",
+		cost: 2,
 		atk: 2,
-		hp: 1,
+		hp: 2,
 		kw: ["haste"],
-		icon: "🏃",
-		text: "攻撃時：自分に+1/+0",
-		onAttack: (g, c) => {
-			const me = self(g, c);
-			if (me) g.buff(me, 1, 0);
-		},
+		icon: "🏉",
 	},
 	{
 		id: "im_heitei",
@@ -4188,6 +4205,7 @@ const list: CardDef[] = [
 		kw: ["stealth"],
 		icon: "🚲",
 	},
+	// 164cm・胸囲120cmのボディビルダー（ニコニコ大百科「肉体派おじゃる丸」）。体で受けとめる
 	{
 		id: "im_nikuoja",
 		name: "肉体派おじゃる丸",
@@ -4195,16 +4213,12 @@ const list: CardDef[] = [
 		cls: "bt",
 		type: "unit",
 		kin: "none",
-		cost: 3,
 		rarity: "R",
-		atk: 3,
-		hp: 2,
+		cost: 3,
+		atk: 2,
+		hp: 4,
+		kw: ["taunt"],
 		icon: "💪",
-		text: "自分が特技を使うたび：自分に+1/+0",
-		onSpell: (g, c) => {
-			const me = self(g, c);
-			if (me) g.buff(me, 1, 0);
-		},
 	},
 	{
 		id: "im_yajuuchichi",
@@ -4228,6 +4242,7 @@ const list: CardDef[] = [
 			}
 		},
 	},
+	// 「拒むことを知らない種壷野郎」（ニコニコ大百科「ドラゴン田中」）。攻撃を拒まず受けとめる
 	{
 		id: "im_dragon",
 		name: "ドラゴン田中",
@@ -4235,16 +4250,12 @@ const list: CardDef[] = [
 		cls: "bt",
 		type: "unit",
 		kin: "none",
-		cost: 4,
 		rarity: "R",
-		atk: 5,
-		hp: 4,
+		cost: 4,
+		atk: 3,
+		hp: 5,
+		kw: ["taunt"],
 		icon: "🐉",
-		text: "攻撃時：自分に+1/+0",
-		onAttack: (g, c) => {
-			const me = self(g, c);
-			if (me) g.buff(me, 1, 0);
-		},
 	},
 	{
 		id: "im_batman",
@@ -4602,20 +4613,33 @@ const list: CardDef[] = [
 		kw: ["haste"],
 		icon: "🔫",
 	},
+	// みかんなど、食べた物で髪の色と能力が変わる（バトルクッキー☆）
 	{
 		id: "ck_azs",
 		name: "AZS姉貴",
 		set: "cookie",
 		cls: "mc",
 		type: "unit",
-		kin: "caravan",
-		cost: 2,
+		kin: "none",
 		rarity: "N",
+		cost: 2,
 		atk: 2,
-		hp: 2,
+		hp: 3,
 		icon: "🍊",
-		text: "召喚時：ランダムな道具を1枚手札に加える",
-		play: (g, c) => giveItem(g, c, 1),
+		text: "召喚時：ランダムなキーワード（におうだち・速攻・貫通・ねらい撃ち・2回攻撃・ステルス・毒）を1つ得る（食べた物で能力が変わる）",
+		play: (g, c) => {
+			const me = self(g, c);
+			const k = g.pick<Kw>([
+				"taunt",
+				"haste",
+				"pierce",
+				"snipe",
+				"double",
+				"stealth",
+				"poison",
+			]);
+			if (me && k) g.addKw(me, k);
+		},
 	},
 	{
 		id: "ck_rest",
@@ -4903,6 +4927,7 @@ const list: CardDef[] = [
 		kw: ["stealth"],
 		icon: "🃏",
 	},
+	// 近ごろは口から火を吹いて暴れ回るキャラにされている（ニコニコ大百科「HSI姉貴」）
 	{
 		id: "ck_hsi",
 		name: "HSI姉貴",
@@ -4910,15 +4935,15 @@ const list: CardDef[] = [
 		cls: "neutral",
 		type: "unit",
 		kin: "none",
-		cost: 3,
 		rarity: "R",
+		cost: 3,
 		atk: 2,
 		hp: 3,
-		kw: ["snipe"],
-		icon: "🐰",
-		target: "enemy",
-		text: "召喚時：敵1体に1ダメージ",
-		play: dmgTarget(1),
+		icon: "🔥",
+		text: "召喚時：敵の前列のユニット全員に1ダメージ（口から火を吹く）",
+		play: (g, c) => {
+			for (const r of g.units(opp(c))) if (r.i < 3) g.dmg(r, 1);
+		},
 	},
 	{
 		id: "ck_blackknn",
@@ -5101,6 +5126,7 @@ const list: CardDef[] = [
 				g.buff(r, 1, 0);
 		},
 	},
+	// 上海出身、中国語・日本語・英語の三ヶ国語を話す（ニコニコ大百科「VVAN姉貴」）
 	{
 		id: "ck_vvan",
 		name: "VVAN姉貴",
@@ -5108,13 +5134,24 @@ const list: CardDef[] = [
 		cls: "th",
 		type: "unit",
 		kin: "none",
-		cost: 3,
 		rarity: "R",
+		cost: 3,
 		atk: 2,
 		hp: 3,
-		icon: "👻",
-		text: "召喚時：ぬすむ",
-		play: (g, c) => g.steal(c.side),
+		icon: "🀄",
+		text: "召喚時：ほかの職業のランダムな特技を1枚手札に加える（三ヶ国語）",
+		play: (g, c) => {
+			const cls = g.p[c.side].cls;
+			const pool = list.filter(
+				(d) =>
+					d.type === "spell" &&
+					!d.token &&
+					d.cls !== "neutral" &&
+					d.cls !== cls,
+			);
+			const d = g.pick(pool);
+			if (d) g.giveHand(c.side, d.id);
+		},
 	},
 	{
 		id: "ck_snk",
@@ -5766,6 +5803,7 @@ const list: CardDef[] = [
 			g.summon(c.side, "t_ck_yn");
 		},
 	},
+	// 見返り美人図のパロディ。「ホモとノンケの力が合わさり」閲覧数50万を達成した（ニコニコ大百科「でりさくら」）
 	{
 		id: "ck_derisakura",
 		name: "でりさくら",
@@ -5773,14 +5811,20 @@ const list: CardDef[] = [
 		cls: "neutral",
 		type: "unit",
 		kin: "none",
-		cost: 3,
 		rarity: "N",
+		cost: 3,
 		atk: 2,
 		hp: 3,
-		icon: "🛵",
-		text: "召喚時：カードを1枚引く",
-		play: (g, c) => g.draw(c.side, 1),
+		icon: "🌸",
+		text: "召喚時：味方の場に淫夢拡張パックのユニットがいれば、カードを2枚引く（ホモとノンケの力が合わさる）",
+		play: (g, c) => {
+			const inmu = g
+				.units(c.side)
+				.some((r) => CARDS[g.unitAt(r)?.id ?? ""]?.set === "inmu");
+			if (inmu) g.draw(c.side, 2);
+		},
 	},
+	// 妖怪を狂わせる能力をもつ悪戯狐（ニコニコ大百科「ミラミカルリラン」）
 	{
 		id: "ck_riran",
 		name: "ミラミカルリラン",
@@ -5788,13 +5832,19 @@ const list: CardDef[] = [
 		cls: "th",
 		type: "unit",
 		kin: "none",
-		cost: 4,
 		rarity: "N",
+		cost: 4,
 		atk: 3,
 		hp: 3,
 		icon: "🦊",
-		text: "召喚時：相手の手札をランダムに1枚うばう",
-		play: (g, c) => g.snatch(c.side),
+		text: "召喚時：ランダムな敵ユニット1体が、ほかのランダムな敵ユニット1体に攻撃力ぶんのダメージを与える（狂わせる）",
+		play: (g, c) => {
+			const es = g.units(opp(c));
+			const a = g.pick(es);
+			const ua = a ? g.unitAt(a) : null;
+			const b = a ? g.pick(es.filter((r) => r.i !== a.i)) : undefined;
+			if (ua && b) g.dmg(b, ua.atk);
+		},
 	},
 	{
 		id: "ck_sik2",
