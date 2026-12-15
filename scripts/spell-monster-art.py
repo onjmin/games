@@ -87,7 +87,7 @@ ICON = {
     "t_breath": "wind-grasp-air-3.png",  # 息吹
     "t_anvil": "explosion-red-3.png",  # 鍛えの金床
     "t_bell": "protect-sky-3.png",  # 守りの鈴
-    "n_meteor_slash": "beam-orange-3.png",  # 流星一閃
+    "sw_meteor_slash": "beam-orange-3.png",  # 流星一閃
     "n_heaven_judge": "light-sky-3.png",  # 天の裁き
     "mg_mana_burst": "explosion-magenta-3.png",  # マナの大解放
     "mk_devour": "horror-red-3.png",  # はらわた喰らい

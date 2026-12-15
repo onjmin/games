@@ -415,6 +415,8 @@ export interface Player {
 	/** このターンに使った特技の数 */
 	spells: number;
 	leaderAttacks: number;
+	/** この対戦でリーダーが攻撃した回数 */
+	leaderAttackTotal?: number;
 	fatigue: number;
 	/** 次の自分のターン、MPがこれだけ減る */
 	manaDown: number;
@@ -1333,6 +1335,7 @@ export class Game {
 		if (from < 0) {
 			if (!this.canLeaderAttack(s)) return;
 			p.leaderAttacks++;
+			p.leaderAttackTotal = (p.leaderAttackTotal ?? 0) + 1;
 			const w = p.weapon ? card(p.weapon.id) : null;
 			if (w?.onAttack) {
 				this.source = w.id;

@@ -5898,17 +5898,22 @@ const list: CardDef[] = [
 	// ───────────── ライバルズのあとの弾のしくみ（テンション・地形・ヒーローなど。RESEARCH.md） ─────────────
 	// 必殺技：テンションが3のときだけ使え、テンションを全部使う
 	{
-		id: "n_meteor_slash",
+		// ライバルズの戦士の必殺技ミラクルブレイド（2コスト SR）とおなじ効果
+		id: "sw_meteor_slash",
 		name: "流星一閃",
-		cls: "neutral",
+		cls: "sw",
 		type: "spell",
-		cost: 1,
-		rarity: "LR",
+		cost: 2,
+		rarity: "SR",
 		finisher: true,
 		icon: "🌠",
 		target: "enemyUnit",
-		text: "必殺技。敵ユニット1体に7ダメージ",
-		play: dmgTarget(7),
+		text: "必殺技。敵ユニット1体に3ダメージ。この対戦でリーダーが攻撃した回数ぶん+1ダメージ。与えたダメージぶん自分のリーダーを回復",
+		play: (g, c) => {
+			if (!c.target) return;
+			const n = g.dmg(c.target, 3 + (g.p[c.side].leaderAttackTotal ?? 0));
+			if (n > 0) g.heal(leader(c.side), n);
+		},
 	},
 	{
 		id: "n_heaven_judge",
