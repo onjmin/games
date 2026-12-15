@@ -14,7 +14,7 @@
  *
  * テンション：1ターンに1回、1MPで1ためる。3あればテンションスキルを何回でも使える（使うと0になる）。
  *   おうえん（使うとテンション+1）・テンションリンク（テンションが上がったとき）・スキルリンク（スキルを使ったとき）・
- *   スキルブースト（スキルを使った回数ぶん強い）・れんけい（テンション3で出したとき）・必殺技（テンション3で使え、テンションを全部使う）。
+ *   スキルブースト（スキルを使った回数ぶん強い）・必殺技（テンション3で使え、テンションを全部使う）。
  * 後攻：テンション2と「まほうのせいすい」（1回だけ、このターンMP+1。最大MPをこえてもふえる。カードではない）。
  *
  * MP：最大MPは毎ターン1増える（10まで）。効果で「このターンだけMPを増やす」「最大MPを増やす（空のMPがふえる）」こともある。
@@ -153,8 +153,6 @@ export interface CardDef {
 	cheer?: boolean;
 	/** 必殺技：テンションが3のときだけ使え、テンションを全部使う */
 	finisher?: boolean;
-	/** れんけい：テンションが3のときに手札から出すと起きる */
-	link?: Effect;
 	/** テンションリンク：味方リーダーのテンションが上がるたび */
 	tensionLink?: Effect;
 	/** スキルリンク：味方リーダーがテンションスキルを使うたび */
@@ -296,8 +294,6 @@ export interface Player {
 	skillCount: number;
 	/** テンションスキルを変えた（EXTRA_SKILLS のキー） */
 	skill?: string;
-	/** 次の1回だけのテンションスキル（EXTRA_SKILLS のキー） */
-	skillOnce?: string;
 	/** まほうのせいすいがある（後攻。1回だけ） */
 	seisui: boolean;
 	deck: string[];
@@ -595,7 +591,7 @@ export class Game {
 	/** テンションスキル（変わっていればそちら） */
 	skillOf(s: Side): SkillDef {
 		const p = this.p[s];
-		const k = p.skillOnce ?? p.skill;
+		const k = p.skill;
 		if (k?.startsWith("cls:")) return SKILLS[k.slice(4) as Cls];
 		return (k && EXTRA_SKILLS[k]) || SKILLS[p.cls];
 	}
@@ -904,8 +900,6 @@ export class Game {
 		if (d.finisher && p.tension < MAX_TENSION) return;
 		p.mana -= cost;
 		p.hand.splice(h, 1);
-		// れんけいは、出す前のテンションで決まる（おうえんで3になっても起きない）
-		const linked = !!d.link && p.tension >= MAX_TENSION;
 		const isSpell = d.type === "spell";
 		// 相手の「特技を引きよせる」ユニットがいれば、ねらいがそちらへ移る
 		let magnet: Unit | null = null;
@@ -941,11 +935,6 @@ export class Game {
 				this.ev({ k: "trig", side: s, id: d.id });
 				d.play(this, { side: s, uid: u.uid, slot: at, target });
 			}
-			if (linked && d.link) {
-				this.source = d.id;
-				this.ev({ k: "trig", side: s, id: d.id });
-				d.link(this, { side: s, uid: u.uid, slot: at, target });
-			}
 			if (!u.bld) {
 				this.triggerSummon(s, at);
 			}
@@ -959,7 +948,6 @@ export class Game {
 					: null;
 			if (isSpell) this.spellSide = s;
 			d.play?.(this, { side: s, target });
-			if (linked && d.link) d.link(this, { side: s, target });
 			this.spellSide = null;
 			const hr = hit ? this.findUid(hit.uid) : null;
 			if (hit && hr && !hit.silenced && card(hit.id).spellHit) {
@@ -1155,7 +1143,6 @@ export class Game {
 			if (sk.target && !target) return;
 			p.tension = 0;
 			p.skillCount++;
-			p.skillOnce = undefined;
 			this.ev({ k: "skill", side: s, target, name: sk.name });
 			this.say(`${s === 0 ? "あなた" : "CPU"}：テンションスキル「${sk.name}」`);
 			this.source = "";

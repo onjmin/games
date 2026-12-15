@@ -52,9 +52,6 @@ ART = {
     "n_braid_kid": "mon-0417-bolstersleeve-stitchling",  # 組ひも童
     "pr_dawn_bird": "mon-0371-mirrortrain-peacock",  # 暁のクジャク
     "pr_dawn_maiden": "mon-0248-towerfin_veil",  # 暁のとばり
-    "n_paper_imp": "mon-0487-rolledge-paper-glider",  # 使い走りの紙すべり
-    "mc_parasol": "mon-0255-canopybone_wanderer",  # 傘骨お化け
-    "th_mirror": "mon-0675-offcenter-mirrorback",  # 鏡うつしの魔物
     "sw_general": "mon-0884-thor-thundermaul",  # 雷槌の将軍
     "n_magma_drake": "mon-0921-walltail-boundarywyrm",  # 壁尾の大竜
     "n_rush_kid": "mon-0335-iceboot-penguin",  # とっしんペンギン

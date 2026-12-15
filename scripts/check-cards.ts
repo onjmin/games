@@ -98,7 +98,6 @@ const hasEffect = (c: CardDef): boolean =>
 		c.onAttack ||
 		c.onSpell ||
 		c.cheer ||
-		c.link ||
 		c.tensionLink ||
 		c.skillLink ||
 		c.boostCost

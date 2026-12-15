@@ -6158,69 +6158,7 @@ const list: CardDef[] = [
 		},
 		aiValue: 5,
 	},
-	// れんけい：テンションが3のときに手札から出すと起きる
-	{
-		id: "n_paper_imp",
-		name: "使い走りの紙すべり",
-		cls: "neutral",
-		type: "unit",
-		kin: "none",
-		cost: 1,
-		rarity: "N",
-		atk: 2,
-		hp: 1,
-		icon: "📄",
-		text: "れんけい：自分の職業のコスト1〜3の特技をランダムに1枚手札に加える",
-		link: (g, c) => {
-			const cls = g.p[c.side].cls;
-			const pool = list.filter(
-				(d) =>
-					d.cls === cls &&
-					d.type === "spell" &&
-					!d.token &&
-					d.cost >= 1 &&
-					d.cost <= 3,
-			);
-			const d = g.pick(pool);
-			if (d) g.giveHand(c.side, d.id);
-		},
-	},
-	{
-		id: "mc_parasol",
-		name: "傘骨お化け",
-		cls: "mc",
-		type: "unit",
-		kin: "none",
-		cost: 2,
-		rarity: "SR",
-		atk: 2,
-		hp: 3,
-		icon: "☂️",
-		text: "れんけい：ランダムな敵1体に2ダメージ",
-		link: (g, c) => {
-			const r = randomEnemy(g, c, true);
-			if (r) g.dmg(r, 2);
-		},
-	},
 	// テンションスキルを変える
-	{
-		id: "th_mirror",
-		name: "鏡うつしの魔物",
-		cls: "th",
-		type: "unit",
-		kin: "none",
-		cost: 3,
-		rarity: "N",
-		atk: 3,
-		hp: 2,
-		kw: ["haste"],
-		icon: "🪞",
-		text: "れんけい：次の1回だけ、自分のテンションスキルが相手のテンションスキルと同じになる",
-		link: (g, c) => {
-			const o = g.p[opp(c)];
-			g.p[c.side].skillOnce = o.skillOnce ?? o.skill ?? `cls:${o.cls}`;
-		},
-	},
 	{
 		id: "sw_general",
 		name: "雷槌の将軍",
@@ -6781,7 +6719,7 @@ export const KIN: Record<string, { name: string; trait: string }> = {
 	none: { name: "なし", trait: "似た見た目のモンスターがいない" },
 };
 
-/** テンションスキルを変えるカードで使うスキル（Player.skill・skillOnce。「cls:職業」はその職業のスキル） */
+/** テンションスキルを変えるカードで使うスキル（Player.skill。「cls:職業」はその職業のスキル） */
 export const EXTRA_SKILLS: Record<string, SkillDef> = {
 	general: {
 		name: "将軍の号令",
