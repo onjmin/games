@@ -8,6 +8,7 @@
 // 上限は職業ごとの許し幅。プラスの許し幅は数字だけのユニット向けで、効果つきは0まで（占いは占いのぶん+1）。
 // 攻撃が低い壁（攻撃 ≤ HP−3）は+1。代償つき（自分のリーダーへのダメージ・相手が引く・味方に死相）は+1（魔剣士は+2）。
 // 速攻の0.5点ぶんは見のがす。
+// 同じキャラ（chara）のユニットは攻撃力・HPをそろえ、コストの差は効果で出す。
 // 生け贄（ほかの味方1体を倒して自分を強くする）は、強くなったあとの数字が基準+3まで（倒す味方がランダムなら+4まで）。
 // 系統（kin）：トークン以外のユニットは系統が必須で、系統ごとの特徴（cards.ts の KIN）をもつこと。
 //   効果のないユニット（数字だけ・キーワードだけ）は特徴がなくてよい。
@@ -180,6 +181,19 @@ if (skipped.length) {
 	console.log("基準外として認めているカード：");
 	for (const s of skipped) console.log(`  ${s}`);
 }
+// 同じキャラ（chara）のユニットは攻撃力・HPをそろえる（コストの差は効果で出す）
+const charaStat = new Map<string, { name: string; stat: string }>();
+for (const c of CARD_LIST) {
+	if (c.type !== "unit" || !c.chara) continue;
+	const stat = `${c.atk}/${c.hp}`;
+	const first = charaStat.get(c.chara);
+	if (!first) charaStat.set(c.chara, { name: c.name, stat });
+	else if (first.stat !== stat)
+		bad.push(
+			`${c.name}（${c.id}）：同じキャラの${first.name}（${first.stat}）と攻撃力・HPがちがう（${stat}）`,
+		);
+}
+
 // シンプルなカードの割合
 const SIMPLE_MIN = 0.2;
 const groups = new Map<string, { n: number; simple: number }>();

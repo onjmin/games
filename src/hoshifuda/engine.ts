@@ -204,6 +204,8 @@ export interface CardDef {
 	cls: Cls | "neutral";
 	/** 拡張パックのカード。ないものは基本の「星札パック」から出る */
 	set?: CardSet;
+	/** 同じキャラの別の姿（同じ chara のユニットは攻撃力・HPをそろえ、コストの差は効果で出す） */
+	chara?: string;
 	type: "unit" | "spell" | "weapon" | "hero";
 	cost: number;
 	/** 建物（type は unit）。マスを1つ使うが、攻撃せず、攻撃や効果の対象にならず、ブロック・ウォールにもならない。hp は耐久値 */
