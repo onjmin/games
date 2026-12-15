@@ -2649,13 +2649,14 @@ const list: CardDef[] = [
 		id: "im_kmr",
 		name: "KMR",
 		set: "inmu",
+		chara: "kmr",
 		cls: "bt",
 		type: "unit",
 		kin: "none",
 		cost: 2,
 		rarity: "N",
 		atk: 2,
-		hp: 1,
+		hp: 2,
 		icon: "🥋",
 		text: "死亡時：「迫真空手」を1枚手札に加える",
 		death: (g, c) => g.giveHand(c.side, "im_karate"),
@@ -2664,19 +2665,15 @@ const list: CardDef[] = [
 		id: "im_mur",
 		name: "MUR",
 		set: "inmu",
+		chara: "mur",
 		cls: "bt",
 		type: "unit",
 		kin: "none",
 		cost: 3,
 		rarity: "N",
 		atk: 3,
-		hp: 2,
+		hp: 3,
 		icon: "👦",
-		text: "召喚時：ほかの味方ユニットがいれば、自分に+1/+1",
-		play: (g, c) => {
-			const me = self(g, c);
-			if (me && g.units(c.side).some((r) => r.i !== me.i)) g.buff(me, 1, 1);
-		},
 	},
 	{
 		id: "im_hide",
@@ -3037,6 +3034,7 @@ const list: CardDef[] = [
 		id: "im_kmr2",
 		name: "覚醒KMR",
 		set: "inmu",
+		chara: "kmr",
 		cls: "bt",
 		type: "unit",
 		kin: "none",
@@ -3077,17 +3075,21 @@ const list: CardDef[] = [
 		id: "im_murkakka",
 		name: "MUR閣下",
 		set: "inmu",
+		chara: "mur",
 		cls: "bt",
 		type: "unit",
 		kin: "none",
 		cost: 5,
 		rarity: "SR",
-		atk: 5,
-		hp: 4,
+		atk: 3,
+		hp: 3,
 		icon: "🎖️",
-		text: "召喚時：「迫真空手」を1枚手札に加える。自分が特技を使うたび：ランダムな敵ユニット1体に1ダメージ",
+		text: "召喚時：「迫真空手」を2枚手札に加える。自分が特技を使うたび：ランダムな敵ユニット1体に1ダメージ",
 		aiValue: 1,
-		play: (g, c) => g.giveHand(c.side, "im_karate"),
+		play: (g, c) => {
+			g.giveHand(c.side, "im_karate");
+			g.giveHand(c.side, "im_karate");
+		},
 		onSpell: (g, c) => {
 			const r = randomEnemy(g, c, false);
 			if (r) g.dmg(r, 1);
