@@ -40,6 +40,7 @@ ART = {
     "im_akagi_realty": f"{INM}/【INM】オブジェクト/カーリー関係/_職場淫猥白書9赤城不動産編/143000円の家の窓BB.png",
     "ck_honobono_shrine": f"{M}/AI/クッキー☆/静画/im10744921/thumb_l.jpg",
     "ck_rikkyo": f"{M}/AI/クッキー☆/静画/im10746165/thumb_l.jpg",
+    "ck_chainsaw": f"{M}/AI/クッキー☆/静画/im11462027/thumb_l.jpg",
     "ck_okashi_shop": f"{M}/AI/クッキー☆/静画/im10398226/thumb_l.jpg",
     "t_ck_chocolate": f"{M}/AI/クッキー☆/静画/im6029882/thumb_l.jpg",
     # ニコニコ本社とKIRINくんは淫夢素材パックの「ニコニコ本社(爆発物)」から（KIRINくんは「自ら逃げることを覚えたKIRINくんBB」の6秒目のコマ）

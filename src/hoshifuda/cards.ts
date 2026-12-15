@@ -5895,6 +5895,25 @@ const list: CardDef[] = [
 			g.p[c.side].tempAtk += n;
 		},
 	},
+	// SZ姉貴のチェーンソー（殺人鬼になったSZ姉貴の武器）。数字と効果はライバルズの盗賊のブラッドナイフとおなじ
+	{
+		id: "ck_chainsaw",
+		name: "SZ姉貴のチェーンソー",
+		set: "cookie",
+		cls: "th",
+		type: "weapon",
+		cost: 3,
+		rarity: "R",
+		atk: 1,
+		dur: 3,
+		icon: "🪚",
+		guard: 1,
+		text: "反撃ダメージ-1。リーダーがこの武器で敵ユニットを攻撃したあと：この武器の攻撃力+1",
+		afterAttack: (g, c) => {
+			const w = g.p[c.side].weapon;
+			if (w && c.target && c.target.i >= 0) w.atk++;
+		},
+	},
 	{
 		id: "t_ck_chocolate",
 		name: "板チョコ",
