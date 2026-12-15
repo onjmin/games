@@ -3229,7 +3229,7 @@ const list: CardDef[] = [
 		atk: 3,
 		hp: 3,
 		icon: "😁",
-		text: "召喚時：「淫夢之一太刀」（3/2）を装備する",
+		text: "召喚時：「淫夢之一太刀」（2/2）を装備する",
 		play: (g, c) => g.equip(c.side, "ck_ichitachi"),
 	},
 	{
@@ -4467,10 +4467,10 @@ const list: CardDef[] = [
 		set: "inmu",
 		cls: "bt",
 		type: "weapon",
-		cost: 4,
+		cost: 2,
 		rarity: "SR",
-		atk: 3,
-		dur: 2,
+		atk: 1,
+		dur: 3,
 		icon: "🌙",
 		text: "リーダーがこの武器で攻撃したあと：ランダムな敵ユニット1体を眠らせる",
 		afterAttack: (g, c) => {
@@ -4486,11 +4486,14 @@ const list: CardDef[] = [
 		type: "weapon",
 		cost: 4,
 		rarity: "SR",
-		atk: 3,
+		atk: 2,
 		dur: 2,
 		icon: "🌕",
-		text: "リーダーがこの武器で攻撃したあと：自分のリーダーを3回復",
-		afterAttack: (g, c) => g.heal(leader(c.side), 3),
+		text: "リーダーがこの武器で攻撃したあと：ランダムな敵の前列のユニット1体に2ダメージ（正拳突き）",
+		afterAttack: (g, c) => {
+			const r = g.pick(g.units(opp(c)).filter((x) => x.i < 3));
+			if (r) g.dmg(r, 2);
+		},
 	},
 	{
 		id: "t_im_ojisan",
@@ -5860,9 +5863,16 @@ const list: CardDef[] = [
 		type: "weapon",
 		cost: 3,
 		rarity: "R",
-		atk: 3,
+		atk: 2,
 		dur: 2,
 		icon: "🗡️",
+		text: "攻撃時：味方の淫夢拡張パックのユニット1体につき、このターンのリーダーの攻撃力+1（淫夢の人たち）",
+		onAttack: (g, c) => {
+			const n = g
+				.units(c.side)
+				.filter((r) => CARDS[g.unitAt(r)?.id ?? ""]?.set === "inmu").length;
+			g.p[c.side].tempAtk += n;
+		},
 	},
 	{
 		id: "t_ck_chocolate",
