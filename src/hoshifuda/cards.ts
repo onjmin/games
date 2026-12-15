@@ -1079,6 +1079,30 @@ const list: CardDef[] = [
 			for (let k = 0; k < n; k++) if (!g.revive(c.side)) break;
 		},
 	},
+	// ライバルズのダークドレアム（20コスト 12/12）とおなじ数字と効果
+	{
+		id: "n_asura_lord",
+		name: "四腕の破壊魔神",
+		cls: "neutral",
+		type: "unit",
+		kin: "none",
+		cost: 20,
+		rarity: "LR",
+		atk: 12,
+		hp: 12,
+		icon: "👹",
+		deadDiscount: true,
+		text: "この対戦で倒れた味方ユニットの数だけコスト-1。召喚時：ほかのユニットすべてと地形をすべて壊す。自分の手札のユニットカードをすべて捨てる",
+		ratioOk: "ライバルズのダークドレアム（20コスト 12/12）とおなじ数字",
+		play: (g, c) => {
+			for (const s of [0, 1] as const) {
+				for (const r of g.units(s))
+					if (g.unitAt(r)?.uid !== c.uid && !g.unitAt(r)?.bld) g.kill(r);
+				for (let i = 0; i < 6; i++) g.setTerrain({ s, i }, null);
+			}
+			g.discardUnits(c.side);
+		},
+	},
 	{
 		id: "n_stack_stone",
 		name: "身代わりの重ね石",

@@ -234,6 +234,8 @@ export interface CardDef {
 	boostCost?: number;
 	/** 手札にある間、自分のターンが終わるたびにこのカードのコストがこれだけ下がる */
 	handShrink?: number;
+	/** この対戦で倒れた味方ユニットの数だけ、手札のこのカードのコストが下がる */
+	deadDiscount?: boolean;
 	/** BET：コインで起きる効果 */
 	bet?: Effect;
 	/** パワフルバッジ：手札から出たときリーダーにつき、ずっと効く */
@@ -768,6 +770,7 @@ export class Game {
 		const kind =
 			d.type === "unit" ? "unit" : d.type === "spell" && !d.notSpell ? "spell" : null;
 		let n = h.cost - (d.boostCost ?? 0) * this.p[s].skillCount;
+		if (d.deadDiscount) n -= this.p[s].dead?.length ?? 0;
 		if (kind)
 			for (const p of this.p)
 				for (let i = 0; i < 3; i++) {
@@ -1911,6 +1914,14 @@ export class Game {
 		p.dead = dead;
 		this.say(`${card(id).name}が復活した`);
 		return this.summon(s, id);
+	}
+
+	/** 手札のユニットカードをすべて捨てる */
+	discardUnits(s: Side): void {
+		const p = this.p[s];
+		const out = p.hand.filter((h) => card(h.id).type === "unit");
+		p.hand = p.hand.filter((h) => card(h.id).type !== "unit");
+		for (const h of out) this.ev({ k: "burn", side: s, id: h.id });
 	}
 
 	/** 場にいる s の味方の「特技ダメージ+N」の合計 */

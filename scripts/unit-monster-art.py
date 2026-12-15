@@ -26,6 +26,7 @@ ART = {
     "bt_tampknuckle": "mon-0782-tampknuckle-bracer",  # つちこぶしのふんばり
     "bt_palmbeat": "mon-0712-palmbeat-captain",  # 掌打ちの拍子番
     "pr_prayer": "mon-0288-brinepouch_supplicant",  # よみがえりの祈り手
+    "n_asura_lord": "mon-0166-four_armed_asura",  # 四腕の破壊魔神
     "mg_headwraith": "mon-0374-windmane-headwraith",  # 風髪の首霊
     "n_light_spirit": "mon-0189-light_spirit",  # 白金の光霊
     "n_echo_regent": "mon-0998-unevencrown-echo-regent",  # 不揃い冠の木霊主
@@ -81,7 +82,7 @@ ART = {
     "n_star_library": "mon-0619-blank-tally-register",  # 白紙の印字機
     "bt_fist_dojo": "mon-0294-echoport_spire",  # 鼓舞の音孔塔
 }
-LEGEND = {"pr_prayer", "n_dandelion", "n_knell", "n_sleeper", "n_rival_blade", "pr_dawn_maiden", "sw_general", "mc_diamond_slime", "n_dark_lord"}
+LEGEND = {"n_asura_lord", "pr_prayer", "n_dandelion", "n_knell", "n_sleeper", "n_rival_blade", "pr_dawn_maiden", "sw_general", "mc_diamond_slime", "n_dark_lord"}
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "public", "hoshifuda")
 
