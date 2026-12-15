@@ -1347,6 +1347,54 @@ const list: CardDef[] = [
 		icon: "🌪️",
 	},
 	{
+		id: "bt_seiken",
+		name: "正拳突き",
+		cls: "bt",
+		type: "spell",
+		cost: 2,
+		rarity: "N",
+		icon: "👊",
+		target: "enemyFrontUnit",
+		text: "敵の前列のユニット1体に4ダメージ",
+		play: (g, c) => {
+			if (c.target) g.dmg(c.target, 4);
+		},
+	},
+	{
+		id: "bt_tampknuckle",
+		name: "つちこぶしのふんばり",
+		cls: "bt",
+		type: "unit",
+		kin: "none",
+		cost: 4,
+		rarity: "R",
+		atk: 4,
+		hp: 3,
+		icon: "🌱",
+		text: "攻撃時：敵の前列のユニット全員に1ダメージ",
+		onAttack: (g, c) => {
+			for (const r of g.units(opp(c))) if (r.i < 3) g.dmg(r, 1);
+		},
+	},
+	{
+		id: "bt_lanecrusher",
+		name: "沈み頭の車線潰し",
+		cls: "bt",
+		type: "unit",
+		kin: "none",
+		cost: 5,
+		rarity: "SR",
+		atk: 5,
+		hp: 4,
+		icon: "🪨",
+		text: "召喚時：前列に出したなら、正面の敵ユニットに4ダメージ",
+		play: (g, c) => {
+			if (c.slot === undefined || c.slot >= 3) return;
+			const f = g.facing(c.side, c.slot);
+			if (f) g.dmg(f, 4);
+		},
+	},
+	{
 		id: "bt_finisher",
 		name: "百裂拳",
 		cls: "bt",

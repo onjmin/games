@@ -169,6 +169,8 @@ export interface Ref {
 export type TargetKind =
 	| "enemy"
 	| "enemyUnit"
+	/** 敵の前列のユニット */
+	| "enemyFrontUnit"
 	| "damagedEnemyUnit"
 	| "ally"
 	| "allyUnit"
@@ -761,6 +763,8 @@ export class Game {
 				return [...enemyUnits, { s: o, i: -1 }];
 			case "enemyUnit":
 				return enemyUnits;
+			case "enemyFrontUnit":
+				return enemyUnits.filter((r) => isFront(r.i));
 			case "damagedEnemyUnit":
 				return enemyUnits.filter((r) => {
 					const u = this.unitAt(r) as Unit;

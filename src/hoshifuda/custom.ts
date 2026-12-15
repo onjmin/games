@@ -73,6 +73,7 @@ const TRIGGER_LABEL: Record<Trigger, string> = {
 const TARGET_NAME: Record<TargetKind, string> = {
 	enemy: "敵1体",
 	enemyUnit: "敵ユニット1体",
+	enemyFrontUnit: "敵の前列のユニット1体",
 	damagedEnemyUnit: "ダメージを受けた敵ユニット1体",
 	ally: "味方1体",
 	allyUnit: "味方ユニット1体",
@@ -753,7 +754,7 @@ const HELP = `
 <dt>rarity</dt><dd>N・R・SR・LR。LRは召喚時にカットインが入る</dd>
 <dt>cost / atk / hp / dur</dt><dd>MP・攻撃力・HP・武器の使える回数</dd>
 <dt>kw</dt><dd>キーワード。におうだち・速攻・貫通・ねらい撃ち・2回攻撃・ステルス・毒・メタルボディ</dd>
-<dt>target</dt><dd>使うときに選ぶ相手。enemy・enemyUnit・damagedEnemyUnit・ally・allyUnit・anyUnit・any</dd>
+<dt>target</dt><dd>使うときに選ぶ相手。enemy・enemyUnit・enemyFrontUnit・damagedEnemyUnit・ally・allyUnit・anyUnit・any</dd>
 <dt>play / death / turnStart / turnEnd / attack / spell</dt><dd>召喚時（特技は使ったとき）・死亡時・自分のターン開始時・自分のターン終了時・攻撃時・自分が特技を使うたびの効果。命令の配列</dd>
 <dt>text</dt><dd>説明文。書かなければ効果から作る</dd>
 <dt>icon</dt><dd>絵がないときに出る絵文字</dd>
