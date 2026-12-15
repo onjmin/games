@@ -5142,7 +5142,7 @@ const list: CardDef[] = [
 		atk: 5,
 		hp: 5,
 		icon: "🌞",
-		text: "召喚時：呪いの歌を歌う。ほかのユニット全員（味方も）を「石像」（0/2）に変える",
+		text: "召喚時：呪いの歌を歌う。ほかのユニット全員（味方も）を「石像」（0/2・攻撃できない）に変える",
 		play: (g, c) => {
 			for (const side of [0, 1] as const)
 				for (const r of g.units(side))
@@ -5384,6 +5384,8 @@ const list: CardDef[] = [
 		atk: 0,
 		hp: 2,
 		icon: "🗿",
+		noAttack: true,
+		text: "攻撃できない",
 		token: true,
 	},
 	{
