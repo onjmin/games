@@ -15,6 +15,7 @@ from PIL import Image
 # カードid → 素材サイトのモンスターid（ファイル名の -256/-512 より前）
 ART = {
     "n_dandelion": "mon-0376-puffball-dandelion",  # 綿玉タンポポ
+    "n_giant": "stitched_horror",  # 縫い合わせの巨人（前のオーガの絵はサイクロプスとほぼ同じだった）
     "n_knell": "mon-0678-hushbulb-knell",  # 静か球の弔鐘
     "n_mask": "living_mask",  # 呪いの仮面
     "th_cuttlefish": "mon-0317-inkveil-cuttlefish",  # 墨紗コウイカ

@@ -402,7 +402,7 @@ const list: CardDef[] = [
 	},
 	{
 		id: "n_giant",
-		name: "オーガ",
+		name: "縫い合わせの巨人",
 		cls: "neutral",
 		type: "unit",
 		kin: "giant",
