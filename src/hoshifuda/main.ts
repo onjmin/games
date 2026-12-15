@@ -2149,7 +2149,8 @@ const play = async (evs: Ev[]): Promise<void> => {
 			}
 			case "seisui": {
 				show(e);
-				se.tension();
+				// せいすいを飲む音（このあとの「MP+1」は MP がふえる音）
+				se.heal();
 				const m = document.querySelector(`#board .bar-${e.side} .mana`);
 				if (m) fx.floatText(fx.center(m), "まほうのせいすい", "buff");
 				await fx.wait(380);
