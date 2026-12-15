@@ -938,8 +938,9 @@ const render = () => {
 			return cardHtml(
 				card(h.id),
 				vg.costOf(0, h),
-				// 光るのは、自分のターンでMPが足りるカード（ねらう相手がいない・場がいっぱいでも光る）
-				`${vg === g && acts.length && vg.costOf(0, h) <= me.mana ? "can" : ""}${sel ? " sel" : ""}`,
+				// 自分のターンに、いま使えるカードは緑に光る（can）。
+				// MPは足りるが、ねらう相手がいない・場がいっぱいなどで今は使えないカードは黄色のふち（afford）
+				`${vg !== g || !acts.length ? "" : playable(i, acts) ? "can" : vg.costOf(0, h) <= me.mana ? "afford" : ""}${sel ? " sel" : ""}`,
 				`data-h="${i}" ${style}`,
 			);
 		})

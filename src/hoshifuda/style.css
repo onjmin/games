@@ -1463,7 +1463,13 @@ select {
 		0 0 0 2px #6bff8a,
 		0 0 10px #6bff8a;
 }
-.hand .card:not(.can) {
+/* MPは足りるが今は使えない（ねらう相手がいない・場がいっぱいなど） */
+.card.afford {
+	box-shadow:
+		0 3px 0 #0008,
+		0 0 0 2px #ffd34c;
+}
+.hand .card:not(.can):not(.afford) {
 	filter: brightness(0.75) saturate(0.8);
 }
 .hand .card.sel,
