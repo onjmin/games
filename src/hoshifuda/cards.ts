@@ -4926,8 +4926,9 @@ const list: CardDef[] = [
 		kin: "none",
 		cost: 2,
 		rarity: "N",
-		atk: 3,
-		hp: 3,
+		atk: 2,
+		hp: 2,
+		kw: ["double"],
 		icon: "💀",
 		text: "召喚時：ランダムなほかの味方ユニット1体に死相をつける（いなければ自分に）。死相のついたユニットは、次の自分のターンの終わりに倒れる",
 		play: (g, c) => {
