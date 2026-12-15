@@ -2897,11 +2897,13 @@ const list: CardDef[] = [
 		kin: "yajuu",
 		cost: 5,
 		rarity: "LR",
-		atk: 4,
-		hp: 3,
+		atk: 2,
+		hp: 4,
 		icon: "🐗",
-		text: "召喚時：敵ユニット1体を眠らせ、「迫真空手」を1枚手札に加える。自分が特技を使うたび：自分に+1/+1。攻撃力が7以上になると2回攻撃",
+		text: "召喚時：敵ユニット1体を眠らせ、「迫真空手」を1枚手札に加える。自分が特技を使うたび：自分に+1/+1。攻撃力が8以上になると2回攻撃",
 		aiValue: 2,
+		ratioOk:
+			"特技を6回使うと 8/10（やじゅう）になり2回攻撃を得る語呂あわせ。そのため武闘家の「攻撃 ≥ HP」から外す",
 		target: "enemyUnit",
 		play: (g, c) => {
 			if (c.target) g.sleep(c.target);
@@ -2912,7 +2914,7 @@ const list: CardDef[] = [
 			if (!me) return;
 			g.buff(me, 1, 1);
 			const u = g.unitAt(me);
-			if (u && u.atk >= 7 && !u.kw.includes("double")) g.addKw(me, "double");
+			if (u && u.atk >= 8 && !u.kw.includes("double")) g.addKw(me, "double");
 		},
 	},
 	{
