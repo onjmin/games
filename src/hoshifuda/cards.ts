@@ -3106,7 +3106,7 @@ const list: CardDef[] = [
 		atk: 3,
 		hp: 2,
 		icon: "⚰️",
-		text: "召喚時：ほかの味方ユニットを全員倒し、自分に+3/+3。倒した1体につき、さらに+3/+3。死亡時：「ダークネスひで」（3/2）を出す",
+		text: "召喚時：ほかの味方ユニットを全員倒し、1体につき自分に+3/+3。死亡時：「ダークネスひで」（3/2）を出す",
 		aiValue: 1,
 		play: (g, c) => {
 			let n = 0;
@@ -3116,7 +3116,7 @@ const list: CardDef[] = [
 				n++;
 			}
 			const me = self(g, c);
-			if (me) g.buff(me, 3 + 3 * n, 3 + 3 * n);
+			if (me && n) g.buff(me, 3 * n, 3 * n);
 		},
 		death: (g, c) => void g.summon(c.side, "t_im_darkhide", c.slot),
 	},
