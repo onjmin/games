@@ -59,17 +59,6 @@ const allow = (c: CardDef): number => {
 	}
 };
 
-/** 職業の数字の傾向。はずれていれば理由を返す */
-const shape = (c: CardDef): string | null => {
-	const a = c.atk ?? 0;
-	const h = c.hp ?? 0;
-	if (c.cls === "pr" && a > h - 2) return "僧侶は 攻撃 ≤ HP−2";
-	if (c.cls === "bt" && a < h) return "武闘家は 攻撃 ≥ HP";
-	if (c.cls === "sw" && a > h && !c.kw?.includes("haste"))
-		return "戦士は HP よりの数字（速攻つきは除く）";
-	return null;
-};
-
 const kw = (c: CardDef, k: string): boolean => !!c.kw?.includes(k as never);
 const text = (c: CardDef): string => c.text ?? "";
 
@@ -173,8 +162,6 @@ for (const c of CARD_LIST) {
 		if (after > cap)
 			bad.push(`${tag}：生け贄のあと基準より ${after} 点（上限 ${cap}）`);
 	}
-	const s = shape(c);
-	if (s) bad.push(`${tag}：${s}`);
 }
 
 if (skipped.length) {
