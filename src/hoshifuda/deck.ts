@@ -188,6 +188,39 @@ export const renderDeck = (
 			};
 	};
 
+	/** 編集中のデッキの職業を変える（ほかの職業のカードはデッキに残り、外すまで使用不可） */
+	const changeJob = () => {
+		const ov = app.querySelector("#overlay") as HTMLElement;
+		ov.innerHTML = `<div class="modal dk-new">
+			<h3>職業を変える</h3>
+			<p class="dk-note">ほかの職業のカードが入っていると、外すまで使えません</p>
+			<div class="dk-jobs">${LEADERS.map(
+				(l) =>
+					`<button class="dl${l.cls === cls ? " on" : ""}" data-cls="${l.cls}" style="--lc:${l.color}"><img src="${leaderUrl(l.cls)}" alt="" draggable="false"><span>${l.job}</span><small>${esc(l.name)}</small></button>`,
+			).join("")}</div>
+			<button class="btn" id="cancel">やめる</button>
+		</div>`;
+		const close = () => {
+			ov.onclick = null;
+			ov.innerHTML = "";
+		};
+		(ov.querySelector("#cancel") as HTMLElement).onclick = close;
+		ov.onclick = (e) => {
+			if (e.target === ov) close();
+		};
+		for (const b of ov.querySelectorAll<HTMLElement>(".dl"))
+			b.onclick = () => {
+				const c = b.dataset.cls as Cls;
+				close();
+				if (c === cls) return;
+				cur().cls = c;
+				cls = c;
+				se.buff();
+				save();
+				draw();
+			};
+	};
+
 	/** 空きの枠：職業をえらんで新しいデッキを作る */
 	const pickJob = (k: number) => {
 		const ov = app.querySelector("#overlay") as HTMLElement;
@@ -279,7 +312,7 @@ export const renderDeck = (
 			</header>
 			<div class="dk-info" style="--lc:${(LEADERS.find((l) => l.cls === cls) ?? LEADERS[0]).color}">
 				<img src="${leaderUrl(cls)}" alt="" draggable="false">
-				<span class="di-job">${(LEADERS.find((l) => l.cls === cls) ?? LEADERS[0]).job}</span>
+				<button class="di-job" id="job" title="職業を変える">${(LEADERS.find((l) => l.cls === cls) ?? LEADERS[0]).job} ▾</button>
 				<input class="di-name" id="dname" maxlength="16" value="${esc(cur().name)}" aria-label="デッキ名">
 				${
 					prof.main === slot
@@ -316,6 +349,7 @@ export const renderDeck = (
 			se.pick();
 			drawList();
 		};
+		q("#job").onclick = () => changeJob();
 		const nameEl = q("#dname") as HTMLInputElement;
 		nameEl.onchange = () => {
 			cur().name = nameEl.value.trim() || cur().name;
@@ -574,7 +608,9 @@ export const renderDeck = (
 					.map((id) => {
 						const d = card(id);
 						const n = countOf(id);
-						return `<div class="dchip r-${d.rarity ?? "N"}" data-id="${id}" style="--cc:${clsColor(d)}"><span class="dc-cost">${d.cost}</span><span class="dc-name">${esc(d.name)}</span><b>${n > 1 ? `×${n}` : ""}</b><button class="dc-rm" aria-label="外す">−</button></div>`;
+						// ほかの職業のカード（職業を変えたあとに残ったもの）は赤くする
+						const out = d.cls !== "neutral" && d.cls !== cls;
+						return `<div class="dchip r-${d.rarity ?? "N"}${out ? " out" : ""}" data-id="${id}" style="--cc:${clsColor(d)}"><span class="dc-cost">${d.cost}</span><span class="dc-name">${esc(d.name)}</span><b>${n > 1 ? `×${n}` : ""}</b><button class="dc-rm" aria-label="外す">−</button></div>`;
 					})
 					.join("")
 			: `<p class="dk-empty">左のカードの ＋ で入れる</p>`;
