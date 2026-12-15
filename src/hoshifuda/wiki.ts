@@ -249,10 +249,11 @@ const detailHtml = (d: CardDef) => {
 	</div>`;
 };
 
-/** カードの詳しい表示を上に重ねる。関連カードをタッチすると、その詳しい表示をさらに重ねる */
+/** カードの詳しい表示を上に出す。1つだけで、関連カードをタッチすると中身を入れかえる */
 export const openCardInfo = (id: string) => {
 	const d = CARD_LIST.find((c) => c.id === id);
 	if (!d) return;
+	for (const el of document.querySelectorAll(".wk-detail")) el.remove();
 	document.body.insertAdjacentHTML("beforeend", detailHtml(d));
 	const ov = document.body.lastElementChild as HTMLElement;
 	ov.onclick = (e) => {

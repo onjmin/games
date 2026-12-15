@@ -98,6 +98,7 @@ const KIN_TEST: Record<string, (c: CardDef) => boolean> = {
 	caster: (c) => /ダメージ/.test(text(c)),
 	star: (c) => /占い/.test(text(c)),
 	yokai: (c) => !!c.onSpell || kw(c, "double"),
+	yajuu: (c) => /眠らせ/.test(text(c)),
 	none: () => true,
 };
 for (const k of Object.keys(KIN))

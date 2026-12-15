@@ -53,7 +53,7 @@ const unitValue = (g: Game, s: Side, i: number, u: Unit): number => {
 	// しあわせの国にいるユニットは攻撃できない
 	if (g.p[s].terrain[i] === "paradise") v -= u.atk * 0.6;
 	if (u.poisoned) v -= 0.8;
-	if (u.frozen) v -= u.atk * 0.5;
+	if (u.frozen || u.asleep) v -= u.atk * 0.5;
 	// HPが減るまで攻撃できない
 	if (g.calm(u)) v -= u.atk * 0.5;
 	if (!u.silenced) {
@@ -72,7 +72,7 @@ const threat = (g: Game, s: Side): number => {
 	const wall = g.wall(s);
 	let n = 0;
 	g.p[o].field.forEach((u) => {
-		if (!u || u.atk <= 0 || u.frozen || g.calm(u)) return;
+		if (!u || u.atk <= 0 || u.frozen || u.asleep || g.calm(u)) return;
 		if (wall && !g.has(u, "snipe")) return;
 		n += u.atk * (g.has(u, "double") ? 2 : 1);
 	});

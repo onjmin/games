@@ -129,8 +129,8 @@ export const EFFECT_MARKS: {
 			),
 	},
 	{
-		icon: "💤",
-		name: "眠り",
+		icon: "😪",
+		name: "深い眠り",
 		help: "HPが減っていない間は攻撃できない",
 		has: (d) => !!d.calm,
 	},
@@ -233,6 +233,7 @@ export const unitPeekHtml = (d: CardDef, u: Unit, enemy: boolean): string => {
 	const st = [
 		enemy ? "相手" : "味方",
 		u.frozen ? "攻撃不能" : "",
+		u.asleep ? "眠り" : "",
 		u.silenced ? "封印" : "",
 		u.poisoned ? "毒状態" : "",
 		u.sick && !kw.includes("haste") ? "出たばかり" : "",

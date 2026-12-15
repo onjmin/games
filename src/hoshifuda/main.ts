@@ -741,6 +741,7 @@ const unitHtml = (
 		has("poison") ? "poison" : "",
 		u.poisoned ? "poisoned" : "",
 		u.frozen ? "frozen" : "",
+		u.asleep ? "asleep" : "",
 		u.silenced ? "silenced" : "",
 		u.bld ? "building" : "",
 		has("dark") ? "dark" : "",
@@ -755,7 +756,7 @@ const unitHtml = (
 	const marks = unitMarksHtml(d, u);
 	return `<div class="${cls}" ${ref} style="--cc:${clsColor(d)};--bob:${(i * 0.37) % 1}s">
 		<span class="u-art">${artImg(u.id, "u-img")}</span>${trHtml}
-		${u.frozen ? '<span class="u-ice" aria-hidden="true"></span>' : ""}${u.poisoned ? `<span class="u-poison" aria-hidden="true">${"<i></i>".repeat(7)}</span>` : ""}
+		${u.frozen ? '<span class="u-ice" aria-hidden="true"></span>' : ""}${u.asleep ? '<span class="u-zzz" aria-hidden="true"><i>Z</i><i>z</i><i>z</i></span>' : ""}${u.poisoned ? `<span class="u-poison" aria-hidden="true">${"<i></i>".repeat(7)}</span>` : ""}
 		<span class="u-name">${esc(d.name)}</span>
 		<span class="u-marks">${marks}</span>
 		<span class="u-atk${u.atk > (d.atk ?? 0) ? " up" : ""}">${u.atk}</span>
@@ -1777,6 +1778,32 @@ const play = async (evs: Ev[]): Promise<void> => {
 					fx.flashEl(elOf(e.ref), "#6ac8ff");
 				}
 				await fx.wait(340);
+				break;
+			}
+			case "sleep": {
+				show(e);
+				const p = ptOf(e.ref);
+				if (p) {
+					se.sleep(0.75);
+					fx.floatText(p, "眠り", "sleep");
+					fx.burst(p, {
+						n: 8,
+						chars: ["💤", "z"],
+						colors: ["#c9b8ff", "#fff"],
+						speed: [20, 60],
+						gravity: -40,
+						dur: 900,
+						size: [8, 12],
+					});
+				}
+				await fx.wait(340);
+				break;
+			}
+			case "wake": {
+				show(e);
+				const p = ptOf(e.ref);
+				if (p) fx.floatText(p, "目を覚ました", "sleep");
+				await fx.wait(200);
 				break;
 			}
 			case "silence": {

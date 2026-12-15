@@ -140,6 +140,10 @@ export const se = {
 		noise({ dur: 0.3, freq: 6000, to: 2000, q: 4, vol: 0.12 });
 		tone({ freq: 1800, to: 2600, dur: 0.2, type: "sine", vol: 0.08 });
 	}),
+	/** 眠らせる（回復とおなじ素材を低く鳴らす） */
+	sleep: def("s4F8yQ", "battle", () =>
+		jingle(["e5", "c5", "a4"], 0.12, { type: "sine", vol: 0.08 }),
+	),
 	seal: def("eak6tQ", "battle", () =>
 		tone({ freq: 300, to: 150, dur: 0.3, type: "square", vol: 0.08 }),
 	),

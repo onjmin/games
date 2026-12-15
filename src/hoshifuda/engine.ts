@@ -30,6 +30,7 @@
  * 手札に戻す：死亡時の効果は起きず、元のコストのカードとして持ち主の手札に入る（手札がいっぱいなら燃える）。
  * 消滅：場からいなくなる。死亡時の効果は起きない。
  * 攻撃不能（frozen）：持ち主の次のターンの終わりまで攻撃できない。封印で解ける。
+ * 眠り（asleep）：攻撃不能とおなじく持ち主の次のターンの終わりまで攻撃できないが、ダメージを受けると目を覚ます。封印でも解ける。
  * 両方のリーダーのHPが同時に0になったら両者敗北（winner 3）。
  */
 
@@ -330,6 +331,8 @@ export interface Unit {
 	sick: boolean;
 	attacks: number;
 	frozen: boolean;
+	/** 眠り（攻撃できない。ダメージを受けるか、持ち主の次のターンの終わりに目を覚ます） */
+	asleep?: boolean;
 	silenced: boolean;
 	/** 毒状態（毎ターン終了時に1ダメージ） */
 	poisoned: boolean;
@@ -418,6 +421,9 @@ export type Ev = (
 	| { k: "kw"; ref: Ref; kw: Kw }
 	| { k: "kill"; ref: Ref }
 	| { k: "freeze"; ref: Ref }
+	| { k: "sleep"; ref: Ref }
+	/** 眠っていたユニットがダメージで目を覚ました */
+	| { k: "wake"; ref: Ref }
 	| { k: "silence"; ref: Ref }
 	/** ユニットが持ち主の手札に戻った */
 	| { k: "bounce"; ref: Ref; id: string }
@@ -773,7 +779,7 @@ export class Game {
 
 	canUnitAttack(s: Side, slot: number): boolean {
 		const u = this.p[s].field[slot];
-		if (!u || u.bld || u.frozen || u.atk <= 0) return false;
+		if (!u || u.bld || u.frozen || u.asleep || u.atk <= 0) return false;
 		if (this.calm(u)) return false;
 		if (card(u.id).noAttack && !u.silenced) return false;
 		if (this.p[s].terrain[slot] === "paradise") return false;
@@ -961,7 +967,11 @@ export class Game {
 		this.resolve();
 		if (this.winner !== null) return;
 		const p = this.p[s];
-		for (const u of p.field) if (u) u.frozen = false;
+		for (const u of p.field)
+			if (u) {
+				u.frozen = false;
+				u.asleep = false;
+			}
 		p.tempAtk = 0;
 		p.tempPierce = false;
 		if (this.turn >= TURN_LIMIT) {
@@ -1240,6 +1250,7 @@ export class Game {
 			sick: true,
 			attacks: 0,
 			frozen: false,
+			asleep: false,
 			silenced: false,
 			poisoned: false,
 			used: false,
@@ -1388,6 +1399,10 @@ export class Game {
 		}
 		u.hp -= n;
 		this.ev({ k: "dmg", ref: r, n });
+		if (u.asleep && u.hp > 0) {
+			u.asleep = false;
+			this.ev({ k: "wake", ref: r });
+		}
 		if (src !== undefined && u.hp > 0 && !u.poisoned) {
 			const sr = this.findUid(src);
 			const su = sr ? this.unitAt(sr) : null;
@@ -1465,6 +1480,14 @@ export class Game {
 		this.ev({ k: "freeze", ref: r });
 	}
 
+	/** 眠らせる（持ち主の次のターンの終わりまで攻撃できない。ダメージを受けると目を覚ます） */
+	sleep(r: Ref): void {
+		const u = this.unitAt(r);
+		if (!u || u.bld || this.immune(u)) return;
+		u.asleep = true;
+		this.ev({ k: "sleep", ref: r });
+	}
+
 	/** 封印（force：闇の衣も封じる。光の玉） */
 	silence(r: Ref, force = false): void {
 		const u = this.unitAt(r);
@@ -1473,6 +1496,7 @@ export class Game {
 		u.silenced = true;
 		u.kw = [];
 		u.frozen = false;
+		u.asleep = false;
 		// 毒も止まる
 		u.poisoned = false;
 		this.ev({ k: "silence", ref: r });

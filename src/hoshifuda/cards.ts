@@ -2838,15 +2838,19 @@ const list: CardDef[] = [
 		set: "inmu",
 		cls: "bt",
 		type: "unit",
-		kin: "none",
+		kin: "yajuu",
 		cost: 5,
 		rarity: "LR",
 		atk: 4,
-		hp: 4,
+		hp: 3,
 		icon: "🐗",
-		text: "召喚時：「迫真空手」を1枚手札に加える。自分が特技を使うたび：自分に+1/+1。攻撃力が7以上になると2回攻撃",
+		text: "召喚時：敵ユニット1体を眠らせ、「迫真空手」を1枚手札に加える。自分が特技を使うたび：自分に+1/+1。攻撃力が7以上になると2回攻撃",
 		aiValue: 2,
-		play: (g, c) => g.giveHand(c.side, "im_karate"),
+		target: "enemyUnit",
+		play: (g, c) => {
+			if (c.target) g.sleep(c.target);
+			g.giveHand(c.side, "im_karate");
+		},
 		onSpell: (g, c) => {
 			const me = self(g, c);
 			if (!me) return;
@@ -3236,17 +3240,16 @@ const list: CardDef[] = [
 		set: "inmu",
 		cls: "bt",
 		type: "unit",
-		kin: "none",
+		kin: "yajuu",
 		cost: 3,
 		rarity: "R",
 		atk: 3,
 		hp: 2,
 		icon: "🍶",
-		text: "召喚時：味方に野獣先輩がいれば、自分に+2/+2",
+		text: "召喚時：敵ユニット1体を眠らせる",
+		target: "enemyUnit",
 		play: (g, c) => {
-			const me = self(g, c);
-			if (me && g.units(c.side).some((r) => g.unitAt(r)?.id === "im_yajuu"))
-				g.buff(me, 2, 2);
+			if (c.target) g.sleep(c.target);
 		},
 	},
 	{
@@ -3723,21 +3726,20 @@ const list: CardDef[] = [
 		set: "inmu",
 		cls: "bt",
 		type: "unit",
-		kin: "none",
+		kin: "yajuu",
 		cost: 4,
 		rarity: "R",
-		atk: 5,
+		atk: 4,
 		hp: 4,
 		icon: "🧔",
-		text: "召喚時：味方に野獣先輩か野獣兄がいれば、自分に+2/+2",
+		text: "召喚時：ランダムな敵ユニット2体を眠らせる",
 		play: (g, c) => {
-			const me = self(g, c);
-			const fam = ["im_yajuu", "im_yajuuzoku"];
-			if (
-				me &&
-				g.units(c.side).some((r) => fam.includes(g.unitAt(r)?.id ?? ""))
-			)
-				g.buff(me, 2, 2);
+			const es = [...g.units(opp(c))];
+			for (let k = 0; k < 2 && es.length; k++) {
+				const r = g.pick(es) as Ref;
+				es.splice(es.indexOf(r), 1);
+				g.sleep(r);
+			}
 		},
 	},
 	{
@@ -3997,15 +3999,20 @@ const list: CardDef[] = [
 		set: "cookie",
 		cls: "sw",
 		type: "unit",
-		kin: "none",
+		kin: "yajuu",
 		cost: 1,
 		rarity: "N",
 		atk: 1,
-		hp: 2,
+		hp: 1,
 		icon: "🍶",
-		text: "攻撃時：攻撃する敵ユニットを次のターン攻撃不能にする",
+		text: "攻撃時：攻撃する相手のほかの、ランダムな敵ユニット1体を眠らせる",
 		onAttack: (g, c) => {
-			if (c.target && c.target.i >= 0) g.freeze(c.target);
+			const r = g.pick(
+				g
+					.units(opp(c))
+					.filter((x) => !(x.s === c.target?.s && x.i === c.target?.i)),
+			);
+			if (r) g.sleep(r);
 		},
 	},
 	{
@@ -5226,16 +5233,17 @@ const list: CardDef[] = [
 		set: "cookie",
 		cls: "sw",
 		type: "unit",
-		kin: "none",
+		kin: "yajuu",
 		cost: 6,
 		rarity: "LR",
 		atk: 5,
 		hp: 5,
 		kw: ["double"],
 		icon: "👹",
-		text: "召喚時：敵ユニット1体に3ダメージ",
-		target: "enemyUnit",
-		play: dmgTarget(3),
+		text: "召喚時：敵ユニット全員を眠らせる",
+		play: (g, c) => {
+			for (const r of g.units(opp(c))) g.sleep(r);
+		},
 	},
 	{
 		id: "t_ck_knn",
@@ -6402,6 +6410,7 @@ export const KIN: Record<string, { name: string; trait: string }> = {
 	caster: { name: "術者", trait: "敵にダメージ" },
 	star: { name: "星", trait: "占い" },
 	yokai: { name: "妖怪", trait: "特技を使うと強くなるか、2回攻撃" },
+	yajuu: { name: "野獣", trait: "敵を眠らせる" },
 	none: { name: "なし", trait: "似た見た目のモンスターがいない" },
 };
 

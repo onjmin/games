@@ -156,6 +156,7 @@ const ACTS = [
 	"buff",
 	"kw",
 	"freeze",
+	"sleep",
 	"silence",
 	"kill",
 	"draw",
@@ -175,6 +176,7 @@ const NEEDS_TO: Act[] = [
 	"buff",
 	"kw",
 	"freeze",
+	"sleep",
 	"silence",
 	"kill",
 ];
@@ -473,6 +475,10 @@ export const parse = (src: string): Parsed => {
 						fns.push(each((g, r) => g.freeze(r)));
 						phrases.push(`${toName}を次のターン攻撃不能にする`);
 						break;
+					case "sleep":
+						fns.push(each((g, r) => g.sleep(r)));
+						phrases.push(`${toName}を眠らせる`);
+						break;
 					case "silence":
 						fns.push(each((g, r) => g.silence(r)));
 						phrases.push(`${toName}を封印する`);
@@ -761,7 +767,7 @@ const HELP = `
 <dt>dmg / heal</dt><dd>to に n ダメージ／n 回復</dd>
 <dt>buff</dt><dd>to に +atk/+hp</dd>
 <dt>kw</dt><dd>to にキーワード kw をつける</dd>
-<dt>freeze / silence / kill</dt><dd>to を次のターン攻撃不能にする／封印する／倒す</dd>
+<dt>freeze / sleep / silence / kill</dt><dd>to を次のターン攻撃不能にする／眠らせる（ダメージで目を覚ます）／封印する／倒す</dd>
 <dt>draw</dt><dd>カードを n 枚引く（side: "enemy" で相手）</dd>
 <dt>summon</dt><dd>id のユニットを n 体出す（id はオリカのidか、カード名）</dd>
 <dt>hand</dt><dd>id のカードを手札に n 枚加える</dd>

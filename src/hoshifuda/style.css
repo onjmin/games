@@ -890,6 +890,50 @@ select {
 	filter: drop-shadow(0 3px 2px #000a) saturate(0.5) brightness(1.1)
 		hue-rotate(-15deg);
 }
+/* 眠っている：絵を暗くして Zzz をのぼらせる */
+.unit.asleep .u-img {
+	animation: none;
+	filter: drop-shadow(0 3px 2px #000a) brightness(0.7) saturate(0.7);
+}
+.unit.asleep .u-name::before {
+	content: "💤 ";
+}
+.u-zzz {
+	position: absolute;
+	top: 8%;
+	right: 10%;
+	pointer-events: none;
+	font-weight: bold;
+	color: #e6dcff;
+	text-shadow: 0 0 4px #5a3cc0;
+}
+.u-zzz i {
+	position: absolute;
+	font-style: normal;
+	opacity: 0;
+	animation: zzz 2.4s linear infinite;
+}
+.u-zzz i:nth-child(2) {
+	animation-delay: 0.8s;
+	font-size: 0.85em;
+}
+.u-zzz i:nth-child(3) {
+	animation-delay: 1.6s;
+	font-size: 0.7em;
+}
+@keyframes zzz {
+	0% {
+		transform: translate(0, 0);
+		opacity: 0;
+	}
+	20% {
+		opacity: 1;
+	}
+	100% {
+		transform: translate(10px, -22px);
+		opacity: 0;
+	}
+}
 .u-ice {
 	position: absolute;
 	inset: -4px;
@@ -1671,6 +1715,10 @@ select {
 	color: #9ae0ff;
 	font-size: 1.1rem;
 }
+.ftext.sleep {
+	color: #c9b8ff;
+	font-size: 1.1rem;
+}
 .ftext.seal {
 	color: #e0b0ff;
 	font-size: 1.1rem;
@@ -2439,6 +2487,7 @@ select {
 	.r-LR .c-art::after,
 	.r-LR .bc-art::after,
 	.u-ice::before,
+	.u-zzz i,
 	.u-poison i,
 	.l-ring,
 	.card.r-LR,
