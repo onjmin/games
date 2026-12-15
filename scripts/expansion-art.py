@@ -35,6 +35,9 @@ ART = {
     "im_akys": f"{M}/AI/淫夢/AKYS/気合を溜めるAKYS_2秒.png",
     # 淫夢之一太刀は、野獣先輩BB作成キットのおまけの刀
     "im_ichitachi": f"{INM}/一軍その１/野獣先輩まとめ/野獣先輩素材/野獣先輩BB作成キット/おまけ/刀.png",
+    # 淫夢三大ウェポンの残り2つも同じ刀を色を変えて使う（邪剣「夜」は暗い紫、聖剣「月」は白銀）
+    "im_jaken": f"{INM}/一軍その１/野獣先輩まとめ/野獣先輩素材/野獣先輩BB作成キット/おまけ/刀.png",
+    "im_seiken": f"{INM}/一軍その１/野獣先輩まとめ/野獣先輩素材/野獣先輩BB作成キット/おまけ/刀.png",
     "im_ojisan": f"{INM}/一軍その４/おじさんまとめ/おじさん素材/虐待おじさん_立ち.png",
     # 植木鉢くんから出る虐待おじさんは「高い植木鉢を壊されてカンカンなおじさんBB」（sm25585889）の1秒目のコマ
     "t_im_ojisan": (f"{M}/AI/淫夢/BB/sm25585889/ガチギレおじさん_1秒.png", (0.35, 0.0, 1.0, 0.8)),
@@ -195,7 +198,9 @@ ART = {
     "im_murkakka": f"{INM}/一軍その１/MURまとめ/MUR素材/MUR閣下/MUR閣下静止画BB/151109-010.png",
 }
 # 色を変えて別の姿にするもの（黒KNN＝黒く）
-TINT = {"ck_blackknn"}
+TINT = {"ck_blackknn", "im_jaken"}
+# 白銀に光らせるもの（聖剣「月」）。左右も反転して一太刀と向きを変える
+MOON = {"im_seiken"}
 # ニコニコ静画から落とした素材（D:/音MAD素材/AI/ に置いた）。「道路標識☆」杉苔さん im9957633。
 # 1枚に標識がならんでいるので、(左, 上, 右, 下) の割合で切りぬく
 SIGN = f"{M}/AI/クッキー☆/標識/im9957633_道路標識☆_杉苔.png"
@@ -250,6 +255,17 @@ def tint(im: Image.Image) -> Image.Image:
     return out
 
 
+def moon(im: Image.Image) -> Image.Image:
+    """白銀：月明かりのような青白い色にして左右を反転する"""
+    a = im.getchannel("A")
+    g = ImageOps.grayscale(im.convert("RGB"))
+    g = ImageEnhance.Contrast(g).enhance(1.2)
+    out = ImageOps.colorize(g, black=(30, 40, 80), mid=(150, 175, 220), white=(245, 250, 255))
+    out = out.convert("RGBA")
+    out.putalpha(a)
+    return ImageOps.mirror(out)
+
+
 def make(cid: str, src, size: int) -> Image.Image:
     if isinstance(src, tuple):
         src, (l, t, r, b) = src
@@ -261,6 +277,8 @@ def make(cid: str, src, size: int) -> Image.Image:
     im = key_out(im, KEY.get(cid))
     if cid in TINT:
         im = tint(im)
+    if cid in MOON:
+        im = moon(im)
     bbox = im.getchannel("A").getbbox()
     if bbox:
         im = im.crop(bbox)

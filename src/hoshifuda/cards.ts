@@ -4236,6 +4236,38 @@ const list: CardDef[] = [
 		dur: 2,
 		icon: "🗡️",
 	},
+	// 淫夢三大ウェポン。邪剣「夜」は野獣先輩の「じゃけん夜行きましょうね」から
+	{
+		id: "im_jaken",
+		name: "邪剣「夜」",
+		set: "inmu",
+		cls: "bt",
+		type: "weapon",
+		cost: 4,
+		rarity: "SR",
+		atk: 3,
+		dur: 2,
+		icon: "🌙",
+		text: "リーダーがこの武器で攻撃したあと：ランダムな敵ユニット1体を眠らせる",
+		afterAttack: (g, c) => {
+			const r = g.pick(g.units(opp(c)));
+			if (r) g.sleep(r);
+		},
+	},
+	{
+		id: "im_seiken",
+		name: "聖剣「月」",
+		set: "inmu",
+		cls: "sw",
+		type: "weapon",
+		cost: 4,
+		rarity: "SR",
+		atk: 3,
+		dur: 2,
+		icon: "🌕",
+		text: "リーダーがこの武器で攻撃したあと：自分のリーダーを3回復",
+		afterAttack: (g, c) => g.heal(leader(c.side), 3),
+	},
 	{
 		id: "t_im_ojisan",
 		name: "虐待おじさん",
