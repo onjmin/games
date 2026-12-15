@@ -3897,7 +3897,7 @@ const list: CardDef[] = [
 		type: "unit",
 		kin: "none",
 		cost: 2,
-		rarity: "R",
+		rarity: "SR",
 		atk: 0,
 		hp: 2,
 		icon: "🏺",
