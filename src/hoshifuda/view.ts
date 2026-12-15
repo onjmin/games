@@ -135,6 +135,30 @@ export const EFFECT_MARKS: {
 		has: (d) => !!d.calm,
 	},
 	{
+		icon: "🔮",
+		name: "特技ダメージ+",
+		help: "場にいる間、自分の特技で与えるダメージが増える",
+		has: (d) => !!d.spellPower,
+	},
+	{
+		icon: "🌫️",
+		name: "効果の対象にならない",
+		help: "特技や効果でえらぶ相手にならない（ランダムや全体の効果は受ける）",
+		has: (d) => !!d.elusive,
+	},
+	{
+		icon: "🏹",
+		name: "後列から反撃なし",
+		help: "後列から攻撃すると反撃を受けない",
+		has: (d) => !!d.backShot,
+	},
+	{
+		icon: "💢",
+		name: "受けるダメージ2倍",
+		help: "受けるダメージが2倍になる",
+		has: (d) => !!d.vuln,
+	},
+	{
 		icon: "🚫",
 		name: "攻撃できない",
 		help: "このユニットは攻撃できない",
@@ -235,6 +259,7 @@ export const unitPeekHtml = (d: CardDef, u: Unit, enemy: boolean): string => {
 		u.frozen ? "攻撃不能" : "",
 		u.asleep ? "眠り" : "",
 		u.doomAt !== undefined ? "死相（次の自分のターンの終わりに倒れる）" : "",
+		u.vuln && !u.silenced ? "受けるダメージ2倍" : "",
 		u.silenced ? "封印" : "",
 		u.poisoned ? "毒状態" : "",
 		u.sick && !kw.includes("haste") ? "出たばかり" : "",

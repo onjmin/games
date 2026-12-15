@@ -12,7 +12,7 @@
 // 生け贄（ほかの味方1体を倒して自分を強くする）は、強くなったあとの数字が基準+3まで（倒す味方がランダムなら+4まで）。
 // 系統（kin）：トークン以外のユニットは系統が必須で、系統ごとの特徴（cards.ts の KIN）をもつこと。
 //   効果のないユニット（数字だけ・キーワードだけ）は特徴がなくてよい。
-// シンプルなカード：効果のないユニット（数字だけ・キーワードだけ）を、基本カードは職業ごとに、
+// シンプルなカード：効果のないユニット（数字だけ・キーワードだけ。「特技ダメージ+1」のようないつも効いている能力も入れる）を、基本カードは職業ごとに、
 //   拡張パックはパックごとに、ユニットの SIMPLE_MIN 以上おく（遊びやすさのため）。
 
 import { createHash } from "node:crypto";
@@ -83,6 +83,33 @@ const KIN_TEST: Record<string, (c: CardDef) => boolean> = {
 for (const k of Object.keys(KIN))
 	if (!KIN_TEST[k]) throw new Error(`KIN_TEST に ${k} がない`);
 
+/** 起きる効果をもつか（キーワードや「特技ダメージ+1」のような、いつも効いているだけの能力は数えない） */
+const hasEffect = (c: CardDef): boolean =>
+	!!(
+		c.play ||
+		c.death ||
+		c.turnEnd ||
+		c.turnStart ||
+		c.anyTurnEnd ||
+		c.tax ||
+		c.calm ||
+		c.attacked ||
+		c.shield ||
+		c.healHurts ||
+		c.magnet ||
+		c.spellHit ||
+		c.onAttack ||
+		c.onSpell ||
+		c.cheer ||
+		c.link ||
+		c.tensionLink ||
+		c.skillLink ||
+		c.bet ||
+		c.badge ||
+		c.hotAtk ||
+		c.boostCost
+	);
+
 const bad: string[] = [];
 const skipped: string[] = [];
 // id がかぶると、あとのカードが前のカードを黙って上書きする（CARDS）
@@ -108,40 +135,21 @@ for (const c of CARD_LIST) {
 	const kw =
 		(c.kw ?? []).reduce((s, k) => s + (KW_PT[k] ?? 1), 0) + (c.cheer ? 1 : 0);
 	const diff = (c.atk ?? 0) + (c.hp ?? 0) + kw - (c.cost * 2 + 1);
-	const effect = !!(
-		c.play ||
-		c.death ||
-		c.turnEnd ||
-		c.turnStart ||
-		c.anyTurnEnd ||
-		c.tax ||
-		c.calm ||
-		c.attacked ||
-		c.shield ||
-		c.healHurts ||
-		c.magnet ||
-		c.spellHit ||
-		c.onAttack ||
-		c.onSpell ||
-		c.cheer ||
-		c.link ||
-		c.tensionLink ||
-		c.skillLink ||
-		c.bet ||
-		c.badge ||
-		c.hotAtk ||
-		c.boostCost
-	);
+	const effect = hasEffect(c);
 	let max = 0;
 	// 重いユニットは数字より効果で勝負する（ライバルズの効果つきユニットは高いほど数字が低い）
 	if (effect) max = Math.min(max, EFFECT_MAX(c.cost));
 	if (hasCost(c)) max += 2;
 	if (diff > max + 0.5) bad.push(`${tag}：基準より ${diff} 点（上限 ${max}）`);
 	// 生け贄：味方1枚を失うぶん、強くなったあとは基準+3まで（ランダムなら+4まで）
-	const sac = /ほかの味方ユニット1体を倒し、自分に\+(\d+)\/\+(\d+)/.exec(c.text ?? "");
+	const sac = /ほかの味方ユニット1体を倒し、自分に\+(\d+)\/\+(\d+)/.exec(
+		c.text ?? "",
+	);
 	if (sac) {
 		const after = diff + Number(sac[1]) + Number(sac[2]);
-		const cap = (c.text ?? "").includes("ランダムなほかの味方ユニット1体を倒し") ? 4 : 3;
+		const cap = (c.text ?? "").includes("ランダムなほかの味方ユニット1体を倒し")
+			? 4
+			: 3;
 		if (after > cap)
 			bad.push(`${tag}：生け贄のあと基準より ${after} 点（上限 ${cap}）`);
 	}
@@ -172,7 +180,7 @@ for (const c of CARD_LIST) {
 	const key = c.set ? `拡張パック「${c.set}」` : `基本カードの職業「${c.cls}」`;
 	const g = groups.get(key) ?? { n: 0, simple: 0 };
 	g.n++;
-	if (!c.text) g.simple++;
+	if (!hasEffect(c)) g.simple++;
 	groups.set(key, g);
 }
 for (const [key, g] of groups)
@@ -207,7 +215,9 @@ for (const c of Object.values(CARDS)) {
 	// レジェンドレアは詳細とカットインに大きな絵をつかう（src/hoshifuda/art.ts の bigArtUrl）
 	const big = `public/hoshifuda/big/${c.id}.webp`;
 	if (c.legend && !c.token && !c.bigArt && !existsSync(big))
-		artBad.push(`${c.id}（${c.name}）：レジェンドレアの大きな絵がない（${big}）`);
+		artBad.push(
+			`${c.id}（${c.name}）：レジェンドレアの大きな絵がない（${big}）`,
+		);
 }
 if (artBad.length) {
 	console.error("絵がない・ほかのカードと同じ絵のカード：");

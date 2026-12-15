@@ -26,6 +26,15 @@ ART = {
     "bt_tampknuckle": "mon-0782-tampknuckle-bracer",  # つちこぶしのふんばり
     "bt_palmbeat": "mon-0712-palmbeat-captain",  # 掌打ちの拍子番
     "pr_prayer": "mon-0288-brinepouch_supplicant",  # よみがえりの祈り手
+    "mg_headwraith": "mon-0374-windmane-headwraith",  # 風髪の首霊
+    "n_light_spirit": "mon-0189-light_spirit",  # 白金の光霊
+    "n_echo_regent": "mon-0998-unevencrown-echo-regent",  # 不揃い冠の木霊主
+    "n_snow_giant": "mon-0464-passbearing-snow-giant",  # 峠越えの雪入道
+    "mg_cursed_shelf": "mon-0280-blindledge_tree",  # 盲棚の菌樹
+    "n_headless_robe": "mon-0664-headless-archivefold",  # 首なしの綴じ衣
+    "n_empty_poncho": "mon-0621-rainwait-poncho",  # 空袖の雨待ち
+    "n_bow_flea": "mon-0378-bowback-flea",  # 弓背ノミ
+    "mk_eightgrip": "mon-0702-eightgrip-sealwarden",  # 八握りの封印番
     "n_stack_stone": "mon-0858-offsetstone-hillrocker",  # 身代わりの重ね石
     "bt_lanecrusher": "mon-0686-sunkenhead-lanecrusher",  # 沈み頭の車線潰し
     "n_pudding": "mon-0739-threecup-pudding",  # ぷるぷる三つ足

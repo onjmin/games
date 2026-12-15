@@ -762,6 +762,7 @@ const unitHtml = (
 		u.frozen ? "frozen" : "",
 		u.asleep ? "asleep" : "",
 		u.doomAt !== undefined ? "doomed" : "",
+		u.vuln && !u.silenced ? "vuln" : "",
 		u.silenced ? "silenced" : "",
 		u.bld ? "building" : "",
 		has("dark") ? "dark" : "",
@@ -1819,6 +1820,16 @@ const play = async (evs: Ev[]): Promise<void> => {
 				await fx.wait(340);
 				break;
 			}
+			case "vuln": {
+				show(e);
+				const p = ptOf(e.ref);
+				if (p) {
+					se.seal();
+					fx.floatText(p, "受けるダメージ2倍", "seal");
+				}
+				await fx.wait(300);
+				break;
+			}
 			case "doom": {
 				show(e);
 				const p = ptOf(e.ref);
@@ -2095,7 +2106,7 @@ const play = async (evs: Ev[]): Promise<void> => {
 			case "move": {
 				show(e);
 				const p = ptOf(e.to);
-				if (p) fx.floatText(p, e.pull ? "引き出された！" : "すべった！", "buff");
+				if (p) fx.floatText(p, e.steal ? "味方になった！" : e.pull ? "引き出された！" : "すべった！", "buff");
 				await fx.wait(300);
 				break;
 			}

@@ -32,6 +32,11 @@
  * 攻撃不能（frozen）：持ち主の次のターンの終わりまで攻撃できない。封印で解ける。
  * 死相（doomAt）：持ち主の次のターンの終わりに倒れる。封印で消える。
  * 眠り（asleep）：攻撃不能とおなじく持ち主の次のターンの終わりまで攻撃できないが、ダメージを受けると目を覚ます。封印でも解ける。
+ * 特技ダメージ+N（spellPower）：場にいる間、自分の特技で与えるダメージ+N。
+ * 受けるダメージ2倍（vuln）：受けるダメージが2倍になる。封印で消える。
+ * 効果の対象にならない（elusive）：特技や効果でえらぶ相手にならない（ランダムや全体の効果は受ける）。
+ * 後列から攻撃すると反撃を受けない（backShot）。
+ * 味方にする（takeControl）：敵ユニットをこちらの空いているマスに移す。
  * 両方のリーダーのHPが同時に0になったら両者敗北（winner 3）。
  */
 
@@ -262,6 +267,14 @@ export interface CardDef {
 	calm?: boolean;
 	/** 攻撃できない */
 	noAttack?: boolean;
+	/** 場にいる間、自分の特技で与えるダメージ+N */
+	spellPower?: number;
+	/** 受けるダメージが2倍（場に出たときから） */
+	vuln?: boolean;
+	/** 特技や効果でえらぶ相手にならない */
+	elusive?: boolean;
+	/** 後列から攻撃すると反撃を受けない */
+	backShot?: boolean;
 	/** 絶好調の間だけ攻撃力がこれだけ高い */
 	hotAtk?: number;
 	/** ブロック・ウォールにならない（氷塊） */
@@ -344,6 +357,8 @@ export interface Unit {
 	asleep?: boolean;
 	/** 死相：このターン（Game.turn）の終わりに倒れる */
 	doomAt?: number;
+	/** 受けるダメージ2倍（封印で消える） */
+	vuln?: boolean;
 	silenced: boolean;
 	/** 毒状態（毎ターン終了時に1ダメージ） */
 	poisoned: boolean;
@@ -438,6 +453,7 @@ export type Ev = (
 	| { k: "freeze"; ref: Ref }
 	| { k: "sleep"; ref: Ref }
 	| { k: "doom"; ref: Ref }
+	| { k: "vuln"; ref: Ref }
 	/** 眠っていたユニットがダメージで目を覚ました */
 	| { k: "wake"; ref: Ref }
 	| { k: "silence"; ref: Ref }
@@ -456,7 +472,7 @@ export type Ev = (
 	/** マスの地形が変わった（t が null ならなくなった） */
 	| { k: "terrain"; ref: Ref; t: Terrain | null }
 	/** ユニットが別のマスへ動いた（すべる床） */
-	| { k: "move"; from: Ref; to: Ref; pull?: boolean }
+	| { k: "move"; from: Ref; to: Ref; pull?: boolean; steal?: boolean }
 	/** まほうのせいすいを使った */
 	| { k: "seisui"; side: Side }
 	/** ヒーローカードを出した・ヒーロースキルを使った（lvup：レベルが上がった） */
@@ -762,13 +778,15 @@ export class Game {
 	/** 効果でねらえる相手 */
 	targets(s: Side, kind: TargetKind): Ref[] {
 		const o = other(s);
+		const elusive = (u: Unit) => !u.silenced && !!card(u.id).elusive;
 		const enemyUnits = this.units(o).filter((r) => {
 			const u = this.unitAt(r) as Unit;
-			return !this.has(u, "stealth") && !this.immune(u);
+			return !this.has(u, "stealth") && !this.immune(u) && !elusive(u);
 		});
-		const allyUnits = this.units(s).filter(
-			(r) => !this.immune(this.unitAt(r)),
-		);
+		const allyUnits = this.units(s).filter((r) => {
+			const u = this.unitAt(r) as Unit;
+			return !this.immune(u) && !elusive(u);
+		});
 		switch (kind) {
 			case "betAlly":
 				return allyUnits.filter((r) => {
@@ -1285,6 +1303,7 @@ export class Game {
 			attacks: 0,
 			frozen: false,
 			asleep: false,
+			vuln: !!d.vuln,
 			silenced: false,
 			poisoned: false,
 			used: false,
@@ -1351,7 +1370,9 @@ export class Game {
 				if (bu && !bu.bld) this.dmg(back, u.atk, u.uid);
 			}
 			if (tu && sp) this.dmg({ s: to.s, i: -1 }, u.atk);
-			if (tu) this.dmg(fromRef, tu.atk, tu.uid);
+			// 後列から攻撃すると反撃を受けない（backShot）
+			const safe = !isFront(from) && !u.silenced && !!card(u.id).backShot;
+			if (tu && !safe) this.dmg(fromRef, tu.atk, tu.uid);
 			if (wasHot) this.coolDown(u);
 		}
 		const hu = to.i >= 0 ? this.unitAt(to) : null;
@@ -1405,7 +1426,7 @@ export class Game {
 		if (n <= 0) return 0;
 		// 魔法陣：特技で与えるダメージ+1（特技を使った側の、魔法陣のマスにいるユニットの数だけ）
 		if (this.spellSide !== null && src === undefined)
-			n += this.onTerrain(this.spellSide, "circle");
+			n += this.onTerrain(this.spellSide, "circle") + this.spellPower(this.spellSide);
 		if (r.i < 0) {
 			const p = this.p[r.s];
 			p.hp -= n;
@@ -1435,6 +1456,7 @@ export class Game {
 			this.ev({ k: "metal", ref: r });
 			n = 1;
 		}
+		if (u.vuln && !u.silenced) n *= 2;
 		u.hp -= n;
 		this.ev({ k: "dmg", ref: r, n });
 		if (u.asleep && u.hp > 0) {
@@ -1544,6 +1566,7 @@ export class Game {
 		u.frozen = false;
 		u.asleep = false;
 		u.doomAt = undefined;
+		u.vuln = false;
 		// 毒も止まる
 		u.poisoned = false;
 		this.ev({ k: "silence", ref: r });
@@ -1873,6 +1896,38 @@ export class Game {
 		p.dead = dead;
 		this.say(`${card(id).name}が復活した`);
 		return this.summon(s, id);
+	}
+
+	/** 場にいる s の味方の「特技ダメージ+N」の合計 */
+	spellPower(s: Side): number {
+		let n = 0;
+		for (const u of this.p[s].field)
+			if (u && !u.silenced && u.hp > 0) n += card(u.id).spellPower ?? 0;
+		return n;
+	}
+
+	/** 受けるダメージ2倍にする */
+	makeVuln(r: Ref): void {
+		const u = this.unitAt(r);
+		if (!u || u.bld || this.immune(u)) return;
+		u.vuln = true;
+		this.ev({ k: "vuln", ref: r });
+	}
+
+	/** 敵ユニットを s の空いているマスに移して味方にする（出たばかりあつかい） */
+	takeControl(s: Side, r: Ref): Ref | null {
+		const u = this.unitAt(r);
+		if (!u || u.bld || this.immune(u) || r.s === s) return null;
+		const f = this.p[s].field;
+		const at = SUMMON_ORDER.find((i) => !f[i]);
+		if (at === undefined) return null;
+		this.p[r.s].field[r.i] = null;
+		u.sick = true;
+		f[at] = u;
+		const to: Ref = { s, i: at };
+		this.ev({ k: "move", from: r, to, steal: true });
+		this.enter(s, at);
+		return this.findUid(u.uid) ?? to;
 	}
 
 	/** s の次のターンのはじめに id のカードを手札に加える */
