@@ -6642,6 +6642,31 @@ const list: CardDef[] = [
 		},
 		aiValue: 1.5,
 	},
+	// 淫夢の聖地
+	{
+		id: "im_shimokita",
+		name: "下北沢",
+		set: "inmu",
+		cls: "neutral",
+		type: "unit",
+		building: true,
+		cost: 3,
+		rarity: "R",
+		atk: 0,
+		hp: 3,
+		icon: "🚉",
+		text: "建物。自分のターン終了時：淫夢拡張パックのランダムなユニットを1枚手札に加える。耐久値-1",
+		turnEnd: (g, c) => {
+			const pool = CARD_LIST.filter(
+				(d) => d.set === "inmu" && d.type === "unit" && !d.token && !d.building,
+			);
+			const d = g.pick(pool);
+			if (d) g.giveHand(c.side, d.id);
+			const r = self(g, c);
+			if (r) g.wear(r, 1);
+		},
+		aiValue: 1.5,
+	},
 	{
 		id: "im_shinjuku_center",
 		name: "新宿調教センター",

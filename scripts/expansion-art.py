@@ -36,6 +36,7 @@ ART = {
     # 建物。野獣邸は4章の野獣邸、ほのぼの神社と新宿調教センターはニコニコ静画（im10744921・im11591741）
     "im_yajuutei": f"{INM}/【INM】オブジェクト/4章関係/野獣邸.png",
     "im_shinjuku_center": f"{M}/AI/淫夢/静画/im11591741/thumb_l.jpg",
+    "im_shimokita": f"{INM}/【INM】オブジェクト/下北沢・聖地関係/背景素材_下北沢駅.jpg",
     "ck_honobono_shrine": f"{M}/AI/クッキー☆/静画/im10744921/thumb_l.jpg",
     "ck_rikkyo": f"{M}/AI/クッキー☆/静画/im10746165/thumb_l.jpg",
     # ニコニコ本社とKIRINくんは淫夢素材パックの「ニコニコ本社(爆発物)」から（KIRINくんは「自ら逃げることを覚えたKIRINくんBB」の6秒目のコマ）
