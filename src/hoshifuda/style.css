@@ -468,7 +468,7 @@ select {
 	display: flex;
 	align-items: center;
 	gap: 2px;
-	flex-wrap: wrap;
+	white-space: nowrap;
 }
 .mana span,
 .tension span {
@@ -516,11 +516,27 @@ select {
 	}
 }
 .tension i {
+	flex-shrink: 0;
 	width: 15px;
 	height: 9px;
 	border-radius: 3px;
 	background: #332;
 	border: 1px solid #ff6a3c;
+}
+/* スマホではテンションの目もりを細くして、1行に収める */
+@media (max-width: 480px) {
+	.tension i {
+		width: 10px;
+	}
+	.mana span {
+		margin-right: 2px;
+	}
+	/* 字は「テン」だけにする（目もりの色でわかる） */
+	.tension span {
+		margin-right: 2px;
+		max-width: 2.1em;
+		overflow: hidden;
+	}
 }
 .tension i.on {
 	background: linear-gradient(#ffcf4c, #ff5c1c);

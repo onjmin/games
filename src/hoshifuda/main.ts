@@ -1541,7 +1541,9 @@ const play = async (evs: Ev[]): Promise<void> => {
 					} else {
 						const from = handEl ? fx.center(handEl) : null;
 						show(e);
-						se.spell();
+						// 武器は呪文の音を出さない（装備の音は weapon のイベントで鳴る）
+						if (d.type === "weapon") se.play();
+						else se.spell();
 						const to =
 							d.type === "weapon" ? ptOf({ s: 0, i: -1 }) : (tgt ?? null);
 						await fx.showCard(bigCardHtml(d), from, 380, to);
@@ -1942,9 +1944,11 @@ const play = async (evs: Ev[]): Promise<void> => {
 				const p = vg.p[e.side];
 				const l = leaderOf(p.cls);
 				se.skill();
+				// ストーリーの相手は、そのキャラの絵と名前でカットインする
+				const foe = e.side === 1 && storyRun ? chapterOf(storyRun) : null;
 				await fx.skillCutin(
-					`<img class="sc-img" src="${leaderUrl(p.cls)}" alt="">`,
-					`${l.job} ${l.name}`,
+					`<img class="sc-img${foe ? " foe" : ""}" src="${foe ? artUrl(foe.foe) : leaderUrl(p.cls)}" alt="">`,
+					`${l.job} ${foe ? foeName(foe) : l.name}`,
 					e.name,
 					l.color,
 					e.side === 0,

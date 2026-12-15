@@ -292,15 +292,18 @@ const list: CardDef[] = [
 		cls: "neutral",
 		type: "unit",
 		kin: "goblin",
-		cost: 4,
+		cost: 5,
 		rarity: "R",
 		atk: 3,
 		hp: 3,
 		icon: "🎖️",
-		text: "召喚時：となりの列の味方ユニット全員に+1/+1",
+		// ライバルズのデンダ（5コスト 3/3・後列に召喚した場合全ての味方ユニットを+1/+1）とおなじ。
+		// 前は4コストで、となりの列（前後あわせて4体まで）を強化していた
+		text: "召喚時：後列に出したなら、ほかの味方ユニット全員に+1/+1",
 		play: (g, c) => {
-			if (c.slot === undefined) return;
-			for (const r of g.neighbors(c.side, c.slot)) g.buff(r, 1, 1);
+			if (c.slot === undefined || c.slot < 3) return;
+			for (const r of g.units(c.side))
+				if (g.unitAt(r)?.uid !== c.uid) g.buff(r, 1, 1);
 		},
 	},
 	{
@@ -851,9 +854,10 @@ const list: CardDef[] = [
 		atk: 2,
 		dur: 3,
 		icon: "🩸",
-		text: "攻撃時：自分のリーダーを、リーダーの攻撃力と同じだけ回復",
+		text: "リーダーがこの武器で攻撃したあと：自分のリーダーを、リーダーの攻撃力と同じだけ回復",
 		aiValue: 2,
-		onAttack: (g, c) => g.heal(leader(c.side), g.leaderAtk(c.side)),
+		// 攻撃してから回復する（ライバルズのきせきのつるぎも「ダメージを与えた時」）
+		afterAttack: (g, c) => g.heal(leader(c.side), g.leaderAtk(c.side)),
 	},
 	{
 		id: "sw_bandit_saber",
