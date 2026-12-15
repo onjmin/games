@@ -104,8 +104,6 @@ const hasEffect = (c: CardDef): boolean =>
 		c.link ||
 		c.tensionLink ||
 		c.skillLink ||
-		c.bet ||
-		c.badge ||
 		c.hotAtk ||
 		c.boostCost
 	);

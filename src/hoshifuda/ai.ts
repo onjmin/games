@@ -128,11 +128,10 @@ export const evaluate = (g: Game, me: Side): number => {
 	// 必殺技を持っているあいだは、テンションをスキルに使わずにとっておく
 	if (P.tension >= MAX_TENSION && P.hand.some((h) => card(h.id).finisher))
 		v += 2.5;
-	// ヒーロー（レベルが高いほど強い技が使える）・パワフルバッジ
+	// ヒーロー（レベルが高いほど強い技が使える）
 	const heroVal = (p: typeof P) =>
 		p.hero ? 2.5 + p.hero.lv * 1.2 + p.hero.uses * 0.2 : 0;
 	v += heroVal(P) - heroVal(O);
-	v += (P.badges.length - O.badges.length) * 1.5;
 	if (g.wall(me) && g.units(me).length) v += 1.5;
 	// 守りの危なさ／攻めの見こみ
 	const danger = threat(g, me);

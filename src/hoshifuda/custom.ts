@@ -80,7 +80,6 @@ const TARGET_NAME: Record<TargetKind, string> = {
 	allyUnit: "味方ユニット1体",
 	anyUnit: "ユニット1体",
 	any: "だれか1体",
-	betAlly: "BETをもつ味方ユニット1体",
 };
 
 const opp = (s: Side): Side => (s === 0 ? 1 : 0);

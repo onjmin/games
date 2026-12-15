@@ -18,8 +18,6 @@
  *   スキルブースト（スキルを使った回数ぶん強い）・れんけい（テンション3で出したとき）・必殺技（テンション3で使え、テンションを全部使う）。
  * 後攻：テンション2と「まほうのせいすい」（1回だけ、このターンMP+1。最大MPをこえてもふえる。カードではない）。
  * ヒーロー：ヒーローカードを使うと、ヒーロースキルが使える（1ターンに1回。使うたびに経験がたまり、レベル3まで上がる）。
- * パワフルバッジ：手札から出たときにリーダーにつき、ユニットが倒れてもずっと効く。
- * コイン：GET で手札に加わる。使うと味方1体の BET が起きる（特技ではない）。
  * さくせん：ランダムな3つの効果から1つ選んでユニットにつける。
  *
  * MP：最大MPは毎ターン1増える（10まで）。効果で「このターンだけMPを増やす」「最大MPを増やす（空のMPがふえる）」こともある。
@@ -123,49 +121,51 @@ export type Terrain =
 	| "bless"
 	| "paradise"
 	| "oracle";
-export const TERRAIN: Record<Terrain, { name: string; icon: string; help: string }> =
-	{
-		slide: {
-			name: "すべる床",
-			icon: "⏫",
-			help: "このマスのユニットは、前のマスが空いていれば前列にすべる",
-		},
-		chest: {
-			name: "宝箱",
-			icon: "🎁",
-			help: "ユニットが踏むと、商人の特技か武器のカードを1枚手札に加える。そのあと宝箱はなくなる",
-		},
-		barrier: {
-			name: "バリア床",
-			icon: "⚡",
-			help: "このマスを踏んだユニットは1ダメージを受ける",
-		},
-		blade: {
-			name: "刃の紋章",
-			icon: "🗡️",
-			help: "このマスにユニットがいると、リーダーの武器で与えるダメージ+1",
-		},
-		circle: {
-			name: "魔法陣",
-			icon: "🔯",
-			help: "このマスにユニットがいると、特技で与えるダメージ+1",
-		},
-		bless: {
-			name: "祝福の聖域",
-			icon: "🕊️",
-			help: "このマスのユニットは、攻撃力がHPと同じになる",
-		},
-		paradise: {
-			name: "しあわせの国",
-			icon: "🌈",
-			help: "このマスのユニットは攻撃できない",
-		},
-		oracle: {
-			name: "天啓の神域",
-			icon: "📜",
-			help: "このマスのユニットが倒れると、そのコスト+1のカードを山札から1枚手札に加える。そのあと地形はなくなる",
-		},
-	};
+export const TERRAIN: Record<
+	Terrain,
+	{ name: string; icon: string; help: string }
+> = {
+	slide: {
+		name: "すべる床",
+		icon: "⏫",
+		help: "このマスのユニットは、前のマスが空いていれば前列にすべる",
+	},
+	chest: {
+		name: "宝箱",
+		icon: "🎁",
+		help: "ユニットが踏むと、商人の特技か武器のカードを1枚手札に加える。そのあと宝箱はなくなる",
+	},
+	barrier: {
+		name: "バリア床",
+		icon: "⚡",
+		help: "このマスを踏んだユニットは1ダメージを受ける",
+	},
+	blade: {
+		name: "刃の紋章",
+		icon: "🗡️",
+		help: "このマスにユニットがいると、リーダーの武器で与えるダメージ+1",
+	},
+	circle: {
+		name: "魔法陣",
+		icon: "🔯",
+		help: "このマスにユニットがいると、特技で与えるダメージ+1",
+	},
+	bless: {
+		name: "祝福の聖域",
+		icon: "🕊️",
+		help: "このマスのユニットは、攻撃力がHPと同じになる",
+	},
+	paradise: {
+		name: "しあわせの国",
+		icon: "🌈",
+		help: "このマスのユニットは攻撃できない",
+	},
+	oracle: {
+		name: "天啓の神域",
+		icon: "📜",
+		help: "このマスのユニットが倒れると、そのコスト+1のカードを山札から1枚手札に加える。そのあと地形はなくなる",
+	},
+};
 
 /** マスかリーダー（i = -1） */
 export interface Ref {
@@ -184,9 +184,7 @@ export type TargetKind =
 	| "ally"
 	| "allyUnit"
 	| "anyUnit"
-	| "any"
-	/** BET をもつ味方ユニット（コイン） */
-	| "betAlly";
+	| "any";
 
 export interface Ctx {
 	side: Side;
@@ -218,8 +216,6 @@ export interface CardDef {
 	cost: number;
 	/** 建物（type は unit）。マスを1つ使うが、攻撃せず、攻撃や効果の対象にならず、ブロック・ウォールにもならない。hp は耐久値 */
 	building?: boolean;
-	/** 特技として数えない（コイン）。「特技を使うたび」などが起きない */
-	notSpell?: boolean;
 	/** おうえん：使うとテンション+1 */
 	cheer?: boolean;
 	/** 必殺技：テンションが3のときだけ使え、テンションを全部使う */
@@ -236,10 +232,6 @@ export interface CardDef {
 	handShrink?: number;
 	/** この対戦で倒れた味方ユニットの数だけ、手札のこのカードのコストが下がる */
 	deadDiscount?: boolean;
-	/** BET：コインで起きる効果 */
-	bet?: Effect;
-	/** パワフルバッジ：手札から出たときリーダーにつき、ずっと効く */
-	badge?: Badge;
 	/** ヒーローカードのヒーロースキル（レベル1〜3） */
 	heroSkills?: HeroSkill[];
 	atk?: number;
@@ -338,14 +330,6 @@ export interface HeroSkill extends SkillDef {
 	up?: number;
 }
 
-export interface Badge {
-	text: string;
-	/** 自分がユニットカードを手札から出したあと（c.target はそのユニットのマス） */
-	unitPlay?: (g: Game, c: Ctx, d: CardDef) => void;
-	/** 自分のターン終了時 */
-	turnEnd?: Effect;
-}
-
 /** さくせん：ユニットにつける効果（3つ出て1つ選ぶ） */
 export interface Strategy {
 	name: string;
@@ -401,8 +385,6 @@ export interface Player {
 	seisui: boolean;
 	/** ヒーロー（lv 1〜3・uses このレベルで使った回数・used このターンに使った回数） */
 	hero: { id: string; lv: number; uses: number; used: number } | null;
-	/** パワフルバッジ（カードid） */
-	badges: string[];
 	/** マスの地形（0〜5） */
 	terrain: (Terrain | null)[];
 	deck: string[];
@@ -488,8 +470,6 @@ export type Ev = (
 	| { k: "seisui"; side: Side }
 	/** ヒーローカードを出した・ヒーロースキルを使った（lvup：レベルが上がった） */
 	| { k: "hero"; side: Side; id: string; target?: Ref; lvup?: boolean }
-	/** パワフルバッジがついた */
-	| { k: "badge"; side: Side; id: string }
 	/** さくせん（opts の中から選ぶ）・選んだ */
 	| { k: "choice"; side: Side; ref: Ref; opts: number[]; pick?: number }
 	/** 必殺技でテンションを使った */
@@ -547,7 +527,6 @@ const newPlayer = (cls: Cls, deck: string[]): Player => ({
 	skillCount: 0,
 	seisui: false,
 	hero: null,
-	badges: [],
 	terrain: [null, null, null, null, null, null],
 	deck: [...deck],
 	hand: [],
@@ -617,7 +596,6 @@ export class Game {
 			field: p.field.map((u) => (u ? { ...u, kw: [...u.kw] } : null)),
 			weapon: p.weapon ? { ...p.weapon } : null,
 			hero: p.hero ? { ...p.hero } : null,
-			badges: [...p.badges],
 			terrain: [...p.terrain],
 			later: [...(p.later ?? [])],
 			dead: [...(p.dead ?? [])],
@@ -657,7 +635,8 @@ export class Game {
 		}
 		this.first = first ?? (this.rand() < 0.5 ? 0 : 1);
 		const second = other(this.first);
-		for (const s of [this.first, second]) for (let i = 0; i < 3; i++) this.drawRaw(s);
+		for (const s of [this.first, second])
+			for (let i = 0; i < 3; i++) this.drawRaw(s);
 		// 後攻はテンション2と「まほうのせいすい」から（ライバルズの2020年7月からのルール。RESEARCH.md）
 		this.p[second].tension = 2;
 		this.p[second].seisui = true;
@@ -716,9 +695,7 @@ export class Game {
 	}
 	/** ブロック・ウォールになるユニット（ステルスと建物はならない） */
 	private guards(u: Unit | null): boolean {
-		return (
-			!!u && !u.bld && !this.has(u, "stealth") && !card(u.id).noGuard
-		);
+		return !!u && !u.bld && !this.has(u, "stealth") && !card(u.id).noGuard;
 	}
 	/** 闇の衣：ダメージも効果も受けない */
 	immune(u: Unit | null): boolean {
@@ -770,7 +747,7 @@ export class Game {
 	costOf(s: Side, h: HandCard): number {
 		const d = card(h.id);
 		const kind =
-			d.type === "unit" ? "unit" : d.type === "spell" && !d.notSpell ? "spell" : null;
+			d.type === "unit" ? "unit" : d.type === "spell" ? "spell" : null;
 		let n = h.cost - (d.boostCost ?? 0) * this.p[s].skillCount;
 		if (d.deadDiscount) n -= this.p[s].dead?.length ?? 0;
 		if (kind)
@@ -795,11 +772,6 @@ export class Game {
 			return !this.immune(u) && !elusive(u);
 		});
 		switch (kind) {
-			case "betAlly":
-				return allyUnits.filter((r) => {
-					const u = this.unitAt(r) as Unit;
-					return !u.silenced && !!card(u.id).bet;
-				});
 			case "enemy":
 				return [...enemyUnits, { s: o, i: -1 }];
 			case "enemyUnit":
@@ -998,16 +970,6 @@ export class Game {
 		this.trigger(s, "turnEnd");
 		this.resolve();
 		if (this.winner !== null) return;
-		// パワフルバッジ：自分のターン終了時
-		for (const id of [...this.p[s].badges]) {
-			const b = card(id).badge;
-			if (!b?.turnEnd) continue;
-			this.source = id;
-			this.ev({ k: "trig", side: s, id });
-			b.turnEnd(this, { side: s });
-			this.resolve();
-			if (this.winner !== null) return;
-		}
 		// どちらのターンでも起きる効果（ターンを終えた側のユニットから）
 		this.trigger(s, "anyTurnEnd");
 		this.trigger(other(s), "anyTurnEnd");
@@ -1083,7 +1045,7 @@ export class Game {
 		p.hand.splice(h, 1);
 		// れんけいは、出す前のテンションで決まる（おうえんで3になっても起きない）
 		const linked = !!d.link && p.tension >= MAX_TENSION;
-		const isSpell = d.type === "spell" && !d.notSpell;
+		const isSpell = d.type === "spell";
 		// 相手の「特技を引きよせる」ユニットがいれば、ねらいがそちらへ移る
 		let magnet: Unit | null = null;
 		if (isSpell && target && target.i >= 0 && target.s !== s) {
@@ -1124,13 +1086,8 @@ export class Game {
 				this.ev({ k: "trig", side: s, id: d.id });
 				d.link(this, { side: s, uid: u.uid, slot: at, target });
 			}
-			if (d.badge) {
-				p.badges.push(d.id);
-				this.ev({ k: "badge", side: s, id: d.id });
-			}
 			if (!u.bld) {
 				this.triggerSummon(s, at);
-				this.triggerBadges(s, d, at);
 			}
 		} else if (d.type === "weapon") {
 			this.equip(s, d.id);
@@ -1166,16 +1123,6 @@ export class Game {
 			}
 		}
 		this.resolve();
-	}
-
-	/** パワフルバッジ：自分がユニットカードを出したあと */
-	private triggerBadges(s: Side, d: CardDef, at: number): void {
-		for (const id of [...this.p[s].badges]) {
-			const b = card(id).badge;
-			if (!b?.unitPlay) continue;
-			this.source = id;
-			b.unitPlay(this, { side: s, target: { s, i: at } }, d);
-		}
 	}
 
 	// ───────── テンション・せいすい・ヒーロー・さくせん ─────────
@@ -1446,7 +1393,9 @@ export class Game {
 		if (n <= 0) return 0;
 		// 魔法陣：特技で与えるダメージ+1（特技を使った側の、魔法陣のマスにいるユニットの数だけ）
 		if (this.spellSide !== null && src === undefined)
-			n += this.onTerrain(this.spellSide, "circle") + this.spellPower(this.spellSide);
+			n +=
+				this.onTerrain(this.spellSide, "circle") +
+				this.spellPower(this.spellSide);
 		if (r.i < 0) {
 			const p = this.p[r.s];
 			p.hp -= n;
@@ -1618,22 +1567,6 @@ export class Game {
 		if (!u || u.hp <= 0) return;
 		u.hp -= n;
 		this.ev({ k: "dmg", ref: r, n });
-	}
-
-	/** GET：コインを n 枚手札に加える */
-	getCoins(s: Side, n: number): void {
-		for (let k = 0; k < n; k++) this.giveHand(s, "t_coin");
-	}
-
-	/** コイン：味方ユニット r の BET を起こす */
-	bet(r: Ref): void {
-		const u = this.unitAt(r);
-		if (!u || u.silenced) return;
-		const b = card(u.id).bet;
-		if (!b) return;
-		this.source = u.id;
-		this.ev({ k: "trig", side: r.s, id: u.id });
-		b(this, { side: r.s, uid: u.uid, slot: r.i });
 	}
 
 	// ───────── 地形 ─────────
@@ -1896,7 +1829,12 @@ export class Game {
 			if (!u || u.bld || f[l] || this.immune(u)) continue;
 			f[l] = u;
 			f[l + 3] = null;
-			this.ev({ k: "move", from: { s, i: l + 3 }, to: { s, i: l }, pull: true });
+			this.ev({
+				k: "move",
+				from: { s, i: l + 3 },
+				to: { s, i: l },
+				pull: true,
+			});
 			this.enter(s, l);
 		}
 	}
@@ -2054,8 +1992,7 @@ export class Game {
 				)
 					moved = true;
 			p.field.forEach((u, i) => {
-				if (u && !u.bld && u.hp > 0 && p.terrain[i] === "bless")
-					u.atk = u.hp;
+				if (u && !u.bld && u.hp > 0 && p.terrain[i] === "bless") u.atk = u.hp;
 			});
 		}
 		return moved;

@@ -36,9 +36,7 @@ export const typeName = (d: CardDef) =>
 		: d.type === "unit"
 			? "ユニット"
 			: d.type === "spell"
-				? d.notSpell
-					? "道具"
-					: "特技"
+				? "特技"
 				: d.type === "hero"
 					? "ヒーロー"
 					: "武器";
@@ -216,18 +214,6 @@ export const EFFECT_MARKS: {
 		name: "スキルリンク",
 		help: "場にいる間、味方リーダーがテンションスキルを使うたびに効果が起きる",
 		has: (d) => !!d.skillLink,
-	},
-	{
-		icon: "🪙",
-		name: "BET",
-		help: "コインを使ってこのユニットをえらぶと効果が起きる",
-		has: (d) => !!d.bet,
-	},
-	{
-		icon: "🎖️",
-		name: "パワフルバッジ",
-		help: "出すとリーダーにバッジがつき、このユニットが倒れても効果がのこる",
-		has: (d) => !!d.badge,
 	},
 	{
 		icon: "🏠",

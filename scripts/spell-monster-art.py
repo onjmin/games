@@ -84,7 +84,6 @@ ICON = {
     "mg_ice_cage": "ice-jade-3.png",  # 凍てつく檻
     "t_ice": "ice-blue-3.png",  # 氷塊
     "t_light_orb": "light-royal-3.png",  # 光の玉
-    "t_coin": "haste-royal-3.png",  # コイン
 }
 
 SIZE, PAD = 256, 5

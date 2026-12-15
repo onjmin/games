@@ -70,14 +70,9 @@ ART = {
     "n_dream_demon": "succubus",  # 幸福の夢魔
     "mg_snowman": "mon-0859-fleecerim-snowshaker",  # 雪ふるいの魔物
     "mg_frost_wyvern": "mon-0409-snowtread-flat-ear",  # 氷柱の雪踏み
-    "n_flag_veteran": "mon-0766-flagbelly-marshal",  # はっぱ旗の隊長
-    "n_herb_piper": "mon-0307-burrowpipe-mole-cricket",  # 薬草売りの土笛ケラ
     "n_thorn_kid": "walking_cactus",  # とげとげサボテン
     "n_king_shadow": "mon-0271-shadowfeeder_carrier",  # 魔王の影
     "mk_lord_minion": "maw_glutton",  # 魔王の手先
-    "n_gold_mole": "kobold_miner",  # 金掘りコボルト
-    "n_gold_squid": "mon-0869-forkrill-springseeder",  # 泉まきウオ
-    "sw_flame_gizmo": "mon-0757-elbowstep-marshal",  # ひじ打ち隊長
     "n_tactics_imp": "mon-0730-paddleclaw-marshal",  # 作戦好きのカニ隊長
     "n_iron_killer": "clockwork_sentinel",  # 鉄の殺戮機
     "n_star_library": "mon-0619-blank-tally-register",  # 白紙の印字機

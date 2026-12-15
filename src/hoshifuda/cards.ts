@@ -3527,8 +3527,7 @@ const list: CardDef[] = [
 		text: "召喚時：ほかの味方ユニットを全員倒し、1体につき自分に+2/+3",
 		aiValue: 1,
 		// 倒す味方が2体そろうまで出さない
-		aiWait: (g, s) =>
-			g.units(s).filter((r) => !g.unitAt(r)?.bld).length < 2,
+		aiWait: (g, s) => g.units(s).filter((r) => !g.unitAt(r)?.bld).length < 2,
 		play: (g, c) => {
 			let n = 0;
 			for (const r of g.units(c.side)) {
@@ -6400,8 +6399,7 @@ const list: CardDef[] = [
 		icon: "🧊",
 		text: "召喚時：味方の後列のマスすべてをすべる床にする（地形は上書きしない）",
 		play: (g, c) => {
-			for (let i = 3; i < 6; i++)
-				g.setTerrain({ s: c.side, i }, "slide", true);
+			for (let i = 3; i < 6; i++) g.setTerrain({ s: c.side, i }, "slide", true);
 		},
 	},
 	{
@@ -6512,46 +6510,6 @@ const list: CardDef[] = [
 		hp: 4,
 		icon: "🐉",
 	},
-	// パワフルバッジ
-	{
-		id: "n_flag_veteran",
-		name: "はっぱ旗の隊長",
-		cls: "neutral",
-		type: "unit",
-		kin: "none",
-		cost: 4,
-		rarity: "SR",
-		atk: 3,
-		hp: 3,
-		icon: "🚩",
-		text: "パワフルバッジ：自分のターン終了時、ランダムな味方ユニット1体を+1/+1",
-		badge: {
-			text: "自分のターン終了時、ランダムな味方ユニット1体を+1/+1",
-			turnEnd: (g, c) => {
-				const r = g.pick(g.units(c.side));
-				if (r) g.buff(r, 1, 1);
-			},
-		},
-		aiValue: 2,
-	},
-	{
-		id: "n_herb_piper",
-		name: "薬草売りの土笛ケラ",
-		cls: "neutral",
-		type: "unit",
-		kin: "none",
-		cost: 2,
-		rarity: "R",
-		atk: 1,
-		hp: 2,
-		icon: "🪈",
-		text: "パワフルバッジ：自分がユニットカードを使うたび、自分のリーダーを1回復",
-		badge: {
-			text: "自分がユニットカードを使うたび、自分のリーダーを1回復",
-			unitPlay: (g, c) => g.heal(leader(c.side), 1),
-		},
-		aiValue: 1,
-	},
 	// 絶好調：攻撃するまでの間だけ強い
 	{
 		id: "n_thorn_kid",
@@ -6599,66 +6557,6 @@ const list: CardDef[] = [
 		death: (g, c) => {
 			if (c.unit && c.unit.kw.includes("hot") && c.slot !== undefined)
 				g.summon(c.side, "t_bonedog", c.slot);
-		},
-	},
-	// GET・BET（コイン）
-	{
-		id: "n_gold_mole",
-		name: "金掘りコボルト",
-		cls: "neutral",
-		type: "unit",
-		kin: "none",
-		cost: 1,
-		rarity: "N",
-		atk: 1,
-		hp: 1,
-		icon: "🪙",
-		text: "召喚時：GET(1)。BET：+1/+1",
-		play: (g, c) => g.getCoins(c.side, 1),
-		bet: (g, c) => {
-			const r = self(g, c);
-			if (r) g.buff(r, 1, 1);
-		},
-	},
-	{
-		id: "n_gold_squid",
-		name: "泉まきウオ",
-		cls: "neutral",
-		type: "unit",
-		kin: "none",
-		cost: 3,
-		rarity: "R",
-		atk: 3,
-		hp: 2,
-		icon: "🦑",
-		text: "死亡時：GET(2)。BET：攻撃力+2",
-		death: (g, c) => g.getCoins(c.side, 2),
-		bet: (g, c) => {
-			const r = self(g, c);
-			if (r) g.buff(r, 2, 0);
-		},
-	},
-	{
-		id: "sw_flame_gizmo",
-		name: "ひじ打ち隊長",
-		cls: "sw",
-		type: "unit",
-		kin: "none",
-		cost: 2,
-		rarity: "SR",
-		atk: 1,
-		hp: 2,
-		icon: "☁️",
-		text: "召喚時：GET(1)。BET：正面の敵ユニットすべてに1ダメージ",
-		play: (g, c) => g.getCoins(c.side, 1),
-		bet: (g, c) => {
-			if (c.slot === undefined) return;
-			const l = c.slot % 3;
-			for (const i of [l, l + 3]) {
-				const r = { s: opp(c), i };
-				const u = g.unitAt(r);
-				if (u && !u.bld) g.dmg(r, 1);
-			}
 		},
 	},
 	// さくせん：ランダムな3つから1つ選ぶ
@@ -6818,9 +6716,7 @@ const list: CardDef[] = [
 		icon: "🏢",
 		text: "建物。自分のターン終了時：ランダムなほかの味方ユニット1体に+1/+1。耐久値-1",
 		turnEnd: (g, c) => {
-			const a = g.pick(
-				g.units(c.side).filter((r) => !g.unitAt(r)?.bld),
-			);
+			const a = g.pick(g.units(c.side).filter((r) => !g.unitAt(r)?.bld));
 			if (a) g.buff(a, 1, 1);
 			const r = self(g, c);
 			if (r) g.wear(r, 1);
@@ -6842,7 +6738,8 @@ const list: CardDef[] = [
 		text: "建物。自分のターン終了時：耐久値-1。壊れたとき：爆発してほかのユニット全員（味方も）に4ダメージ",
 		// 爆発は味方も巻きこむので、敵のユニットのほうが多いときだけ出す
 		aiWait: (g, s) => {
-			const n = (x: 0 | 1) => g.units(x).filter((r) => !g.unitAt(r)?.bld).length;
+			const n = (x: 0 | 1) =>
+				g.units(x).filter((r) => !g.unitAt(r)?.bld).length;
 			return n(s === 0 ? 1 : 0) <= n(s);
 		},
 		turnEnd: (g, c) => {
@@ -6973,22 +6870,6 @@ const list: CardDef[] = [
 			if (r) g.dmg(r, 1);
 		},
 		aiValue: -3,
-	},
-	// GET で手札に加わる
-	{
-		id: "t_coin",
-		name: "コイン",
-		cls: "neutral",
-		type: "spell",
-		notSpell: true,
-		cost: 0,
-		icon: "🪙",
-		token: true,
-		target: "betAlly",
-		text: "味方1体の BET を起こす（特技としては数えない）",
-		play: (g, c) => {
-			if (c.target) g.bet(c.target);
-		},
 	},
 
 	{

@@ -14,6 +14,7 @@ import {
 	unlockAudio,
 } from "../shared/audio";
 import { chooseAction, chooseMulligan, LEVEL_NAME, type Level } from "./ai";
+import { arenaCpu, recordArena, renderArena, staleArena } from "./arena";
 import { artImg, artUrl, bigArtUrl, leaderUrl, warmArt } from "./art";
 import {
 	CARD_LIST,
@@ -51,10 +52,10 @@ import {
 	DECK_SIZE,
 	deckProblem,
 	LEGEND_TIER,
-	newSeason,
 	LOGIN_REWARDS,
 	loadProfile,
 	loginBonus,
+	newSeason,
 	PACKS,
 	type PackKind,
 	playDeck,
@@ -102,7 +103,6 @@ import {
 	unitVoice,
 } from "./voice";
 import { renderWiki } from "./wiki";
-import { arenaCpu, recordArena, renderArena, staleArena } from "./arena";
 
 const app = document.querySelector("#app") as HTMLElement;
 const SETTINGS_KEY = "hoshifuda:settings";
@@ -795,7 +795,7 @@ const unitHtml = (
 	</div>`;
 };
 
-/** ヒーロー・パワフルバッジ・まほうのせいすい（あれば） */
+/** ヒーロー・まほうのせいすい（あれば） */
 const extrasHtml = (s: Side): string => {
 	const p = vg.p[s];
 	const out: string[] = [];
@@ -805,10 +805,6 @@ const extrasHtml = (s: Side): string => {
 			`<span class="x-hero" title="${esc(`${card(p.hero.id).name}　${hs ? `${hs.name}（${hs.cost}MP）：${hs.text}` : ""}`)}">${artImg(p.hero.id, "x-img")}Lv${p.hero.lv}</span>`,
 		);
 	}
-	if (p.badges.length)
-		out.push(
-			`<span class="x-badge" title="${esc(p.badges.map((id) => `${card(id).name}：${card(id).badge?.text ?? ""}`).join("\n"))}">🎖️${p.badges.length}</span>`,
-		);
 	if (s === 1 && p.seisui)
 		out.push(`<span class="x-sei" title="まほうのせいすい">💧</span>`);
 	if (s === 0 && g.cur === 0 && vg === g && turnLeft < 30_000)
@@ -2174,16 +2170,6 @@ const play = async (evs: Ev[]): Promise<void> => {
 				else await fx.wait(420);
 				if (hs && !e.target && e.lvup)
 					info = `ヒーロー Lv${e.snap?.p[e.side].hero?.lv}「${esc(hs.name)}」`;
-				break;
-			}
-			case "badge": {
-				show(e);
-				const p = ptOf({ s: e.side, i: -1 });
-				if (p) {
-					fx.floatText(p, "パワフルバッジ", "buff");
-					fx.ring(p, "#ffd76a", 120, 420);
-				}
-				await fx.wait(400);
 				break;
 			}
 			case "choice": {
