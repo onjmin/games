@@ -6396,66 +6396,6 @@ const list: CardDef[] = [
 		hp: 4,
 		icon: "🐉",
 	},
-	// ヒーロー
-	{
-		id: "n_star_hero",
-		name: "甲虫の勇者",
-		cls: "neutral",
-		type: "hero",
-		cost: 1,
-		rarity: "LR",
-		icon: "⭐",
-		text: "ヒーロー。かならず最初の手札に来る。使うとヒーロースキルが使えるようになる（1ターンに1回。使うほどレベルが上がる）",
-		heroSkills: [
-			{
-				name: "たたかう",
-				text: "敵ユニット1体に1ダメージ",
-				cost: 1,
-				target: "enemyUnit",
-				up: 1,
-				run: dmgTarget(1),
-			},
-			{
-				name: "勇者の一撃",
-				text: "敵1体に2ダメージ",
-				cost: 2,
-				target: "enemy",
-				up: 3,
-				run: dmgTarget(2),
-			},
-			{
-				name: "流星斬り",
-				text: "敵1体に3ダメージ。カードを1枚引く",
-				cost: 3,
-				target: "enemy",
-				run: (g, c) => {
-					if (c.target) g.dmg(c.target, 3);
-					g.draw(c.side, 1);
-				},
-			},
-		],
-	},
-	{
-		id: "n_synchro_squire",
-		name: "見習いの動く鎧",
-		cls: "neutral",
-		type: "unit",
-		kin: "none",
-		cost: 1,
-		rarity: "R",
-		atk: 1,
-		hp: 1,
-		icon: "🤺",
-		text: "シンクロ（召喚時、味方ヒーローのレベルまで）：①攻撃力+1 ②HP+1 ③速攻",
-		play: (g, c) => {
-			const r = self(g, c);
-			const lv = g.p[c.side].hero?.lv ?? 0;
-			if (!r) return;
-			if (lv >= 1) g.buff(r, 1, 0);
-			if (lv >= 2) g.buff(r, 0, 1);
-			if (lv >= 3) g.addKw(r, "haste");
-		},
-	},
 	// パワフルバッジ
 	{
 		id: "n_flag_veteran",

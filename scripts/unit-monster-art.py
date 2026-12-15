@@ -68,8 +68,6 @@ ART = {
     "n_dream_demon": "succubus",  # 幸福の夢魔
     "mg_snowman": "mon-0859-fleecerim-snowshaker",  # 雪ふるいの魔物
     "mg_frost_wyvern": "mon-0409-snowtread-flat-ear",  # 氷柱の雪踏み
-    "n_star_hero": "armored-beetle",  # 甲虫の勇者
-    "n_synchro_squire": "animated_armor",  # 見習いの動く鎧
     "n_flag_veteran": "mon-0766-flagbelly-marshal",  # はっぱ旗の隊長
     "n_herb_piper": "mon-0307-burrowpipe-mole-cricket",  # 薬草売りの土笛ケラ
     "n_thorn_kid": "walking_cactus",  # とげとげサボテン
@@ -83,7 +81,7 @@ ART = {
     "n_star_library": "mon-0619-blank-tally-register",  # 白紙の印字機
     "bt_fist_dojo": "mon-0294-echoport_spire",  # 鼓舞の音孔塔
 }
-LEGEND = {"pr_prayer", "n_dandelion", "n_knell", "n_sleeper", "n_rival_blade", "pr_dawn_maiden", "sw_general", "mc_diamond_slime", "n_dark_lord", "n_star_hero"}
+LEGEND = {"pr_prayer", "n_dandelion", "n_knell", "n_sleeper", "n_rival_blade", "pr_dawn_maiden", "sw_general", "mc_diamond_slime", "n_dark_lord"}
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "public", "hoshifuda")
 

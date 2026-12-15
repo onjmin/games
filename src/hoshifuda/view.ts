@@ -43,6 +43,11 @@ export const typeName = (d: CardDef) =>
 					? "ヒーロー"
 					: "武器";
 
+/** 種別のしぼりこみ（図鑑・デッキ）。カードにある種別だけを出す */
+export const KINDS = ["ユニット", "特技", "武器", "建物", "道具", "ヒーロー"];
+export const kindsIn = (list: CardDef[]): string[] =>
+	KINDS.filter((k) => list.some((d) => typeName(d) === k));
+
 export const clsColor = (d: CardDef) =>
 	d.cls === "neutral" ? "#9aa0b4" : leaderOf(d.cls).color;
 

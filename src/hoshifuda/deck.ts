@@ -23,8 +23,8 @@ import {
 	extra,
 	maxCopies,
 	owned,
-	premium,
 	type Profile,
+	premium,
 	RARITY_LABEL,
 	RARITY_NAME,
 	redeem,
@@ -40,6 +40,7 @@ import {
 	clsName,
 	compareCards,
 	esc,
+	kindsIn,
 	kwHelpHtml,
 	relatedHtml,
 	sortBarHtml,
@@ -62,6 +63,7 @@ export const renderDeck = (
 	/** 削除の「もう一度押す」を待っている */
 	let sureDel = false;
 	let cost = 0;
+	let kind = "all";
 	let onlyOwned = false;
 	// NEWのしるしはこの画面で1回見せたら消す
 	const fresh = new Set(prof.fresh);
@@ -77,6 +79,7 @@ export const renderDeck = (
 				const c = Number.parseInt(COSTS[cost], 10);
 				return cost === COSTS.length - 1 ? d.cost >= 7 : d.cost === c;
 			})
+			.filter((d) => kind === "all" || typeName(d) === kind)
 			.filter((d) => !onlyOwned || owned(prof, d.id) > 0)
 			.sort(
 				(a, b) =>
@@ -287,6 +290,9 @@ export const renderDeck = (
 				<section class="dk-pool">
 					<div class="dk-filter">
 						${COSTS.map((c, i) => `<button class="cf${i === cost ? " on" : ""}" data-c="${i}">${c}</button>`).join("")}
+					</div>
+					<div class="dk-filter">
+						${["all", ...kindsIn(all.filter((d) => d.cls === cls || d.cls === "neutral"))].map((k) => `<button class="cf kf${k === kind ? " on" : ""}" data-k="${k}">${k === "all" ? "全種別" : k}</button>`).join("")}
 						<label class="own"><input type="checkbox" id="own"${onlyOwned ? " checked" : ""}>持っているものだけ</label>
 					</div>
 					<div class="dk-sort">${sortBarHtml()}</div>
@@ -358,7 +364,13 @@ export const renderDeck = (
 				save();
 				draw();
 			};
-		for (const b of app.querySelectorAll<HTMLElement>(".cf"))
+		for (const b of app.querySelectorAll<HTMLElement>(".cf.kf"))
+			b.onclick = () => {
+				kind = b.dataset.k as string;
+				se.pick();
+				draw();
+			};
+		for (const b of app.querySelectorAll<HTMLElement>(".cf:not(.kf)"))
 			b.onclick = () => {
 				cost = Number(b.dataset.c);
 				se.pick();

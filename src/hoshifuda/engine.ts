@@ -643,11 +643,6 @@ export class Game {
 	setup(first?: Side): void {
 		for (const p of this.p) {
 			this.shuffle(p.deck);
-			// ヒーローカードはかならず最初の手札に来る
-			p.deck.sort(
-				(a, b) =>
-					Number(card(b).type === "hero") - Number(card(a).type === "hero"),
-			);
 		}
 		this.first = first ?? (this.rand() < 0.5 ? 0 : 1);
 		const second = other(this.first);

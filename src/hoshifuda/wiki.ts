@@ -41,6 +41,7 @@ import {
 	compareCards,
 	EFFECT_MARKS,
 	esc,
+	kindsIn,
 	kwHelpHtml,
 	relatedHtml,
 	sortBarHtml,
@@ -74,7 +75,6 @@ const RULE = `
 <li><b>特技</b>：1回使うとなくなる。</li>
 <li><b>武器</b>：リーダーが持って、自分で攻撃できるようになる。</li>
 <li><b>建物</b>：ユニットのようにマスに置くが、攻撃しない。攻撃も、ほとんどの効果も受けない。ブロック・ウォールにならない。自分のターン終了時に耐久値（HP）が1へる。</li>
-<li><b>ヒーロー</b>：かならず最初の手札に来る。使うと、リーダーがヒーロースキル（MPを払う。1ターンに1回）を使えるようになる。使うほどレベルが上がり、技が強くなる。</li>
 </ul>
 <p>攻撃すると、おたがいの攻撃力のぶんだけダメージを受ける。</p>
 <h3>テンション</h3>
@@ -134,7 +134,9 @@ const PACK = () => `
 <p>${RARITY_ORDER.map((r) => `<b class="rt rt-${r}">${RARITY_LABEL[r]}</b> 分解+${DUST[r]}（プレミアム+${DUST_PREMIUM[r]}）・生成${CRAFT[r]}`).join("<br>")}</p>
 <p>レアリティ：${RARITY_ORDER.map((r) => `<b class="rt rt-${r}">${RARITY_LABEL[r]}</b> ${RARITY_NAME[r]}`).join("　")}</p>
 <h3>ランクマッチ</h3>
-<p>勝つと星が増え、星がたまると段が上がる（各ランク3段。${TIERS.slice(0, -1).map((t) => `${t.name}は星${t.stars}つ`).join("・")}）。${TIERS.map((t) => t.name).join("→")}の順に上がっていく。</p>
+<p>勝つと星が増え、星がたまると段が上がる（各ランク3段。${TIERS.slice(0, -1)
+	.map((t) => `${t.name}は星${t.stars}つ`)
+	.join("・")}）。${TIERS.map((t) => t.name).join("→")}の順に上がっていく。</p>
 <ul>
 <li>ブロンズ〜ゴールドでは、3連勝目から1勝ごとに連勝ボーナスで星+1。</li>
 <li>負けると星が1つへる（ブロンズはへらない）。星がないと段が下がるが、そのシーズンに上がったランクより下には落ちない。ダイヤモンドだけはプラチナに落ちる。</li>
@@ -150,13 +152,18 @@ const WORDS: [string, string][] = [
 	["攻撃時", "攻撃するたび"],
 	["正面", "同じ列の敵ユニット（前列が先）"],
 	["攻撃不能", "次のターン、攻撃できなくする"],
-	["氷塊", "魔法使いが敵の空きマスに出す 0/5。攻撃できず、ブロック・ウォールにならない。おたがいのターン終了時に1ダメージを受ける"],
+	[
+		"氷塊",
+		"魔法使いが敵の空きマスに出す 0/5。攻撃できず、ブロック・ウォールにならない。おたがいのターン終了時に1ダメージを受ける",
+	],
 	["消滅", "場からいなくなる。死亡時の効果は起きない"],
 	["GET(n)", "コインを n 枚手札に加える"],
 	["コイン", "0MPで、味方1体の BET を起こす。特技には数えない"],
 	["BET", "コインでえらばれたときに起きる効果"],
-	["さくせん", "ランダムな3つの中から1つ選んで、ユニットにつける（相手のターンに起きたときはランダム）"],
-	["シンクロ", "味方のヒーローのレベルまでの効果が起きる"],
+	[
+		"さくせん",
+		"ランダムな3つの中から1つ選んで、ユニットにつける（相手のターンに起きたときはランダム）",
+	],
 	["パワフルバッジ", "リーダーにつく効果。ユニットが倒れてものこる"],
 	["封印", "キーワードと効果を消す"],
 	["占い", "2つの効果のどちらかが起きる"],
@@ -186,14 +193,19 @@ const leaderHtml = () =>
 	).join("");
 
 /** pack：all か PACKS の kind（基本パックは set のないカード） */
-const cardsHtml = (filter: string, pack: string) => {
-	const list = CARD_LIST.filter(
+const cardsHtml = (filter: string, pack: string, kind: string) => {
+	const base = CARD_LIST.filter(
 		(c) =>
 			(filter === "token"
 				? c.token
 				: !c.token && (filter === "all" || c.cls === filter)) &&
 			(pack === "all" || (c.set ?? "base") === pack),
-	).sort(compareCards);
+	);
+	const list = base
+		.filter((c) => kind === "all" || typeName(c) === kind)
+		.sort(compareCards);
+	const kbtn = (v: string, label: string) =>
+		`<button class="chip${v === kind ? " on" : ""}" data-k="${v}" style="--lc:#8fd0ff">${label}</button>`;
 	const btn = (v: string, label: string, color = "#9aa0b4") =>
 		`<button class="chip${v === filter ? " on" : ""}" data-f="${v}" style="--lc:${color}">${label}</button>`;
 	const pbtn = (v: string, label: string) =>
@@ -207,6 +219,12 @@ const cardsHtml = (filter: string, pack: string) => {
 		${LEADERS.map((l) => btn(l.cls, l.job, l.color)).join("")}
 		${btn("neutral", "共通")}
 		${btn("token", "効果で出る")}
+	</div>
+	<div class="chips">
+		${kbtn("all", "全種別")}
+		${kindsIn(base)
+			.map((k) => kbtn(k, k))
+			.join("")}
 	</div>
 	${sortBarHtml()}
 	<p class="count">${list.length}種</p>
@@ -270,6 +288,7 @@ export const renderWiki = (root: HTMLElement, onClose: () => void) => {
 	let tab: Tab = "rule";
 	let filter = "all";
 	let pack = "all";
+	let kind = "all";
 	const draw = () => {
 		const body =
 			tab === "rule"
@@ -282,7 +301,7 @@ export const renderWiki = (root: HTMLElement, onClose: () => void) => {
 							? leaderHtml()
 							: tab === "pack"
 								? PACK()
-								: cardsHtml(filter, pack);
+								: cardsHtml(filter, pack, kind);
 		root.innerHTML = `<div class="wiki">
 			<div class="wiki-head">
 				<button class="mini" id="wclose">← 戻る</button>
@@ -300,6 +319,12 @@ export const renderWiki = (root: HTMLElement, onClose: () => void) => {
 		root.querySelectorAll<HTMLElement>("[data-f]").forEach((b) => {
 			b.onclick = () => {
 				filter = b.dataset.f as string;
+				draw();
+			};
+		});
+		root.querySelectorAll<HTMLElement>("[data-k]").forEach((b) => {
+			b.onclick = () => {
+				kind = b.dataset.k as string;
 				draw();
 			};
 		});
