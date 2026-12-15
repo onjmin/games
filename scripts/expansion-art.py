@@ -39,6 +39,8 @@ ART = {
     "ck_honobono_shrine": f"{M}/AI/クッキー☆/静画/im10744921/thumb_l.jpg",
     "ck_nico_hq": f"{M}/AI/クッキー☆/静画/im10387478/thumb_l.jpg",
     "ck_rikkyo": f"{M}/AI/クッキー☆/静画/im10746165/thumb_l.jpg",
+    # KIRINくんは淫夢素材パックの「自ら逃げることを覚えたKIRINくんBB」の6秒目のコマ
+    "ck_kirin": f"{M}/AI/淫夢/BB/KIRINくん/走るKIRINくん_6秒.png",
     # 淫夢三大ウェポン。ニコニコ静画の絵（淫夢ノ一太刀 im6846630・邪剣「夜」くんGB im11567185・聖剣≪月≫を手に入れたYMN姉貴 im5417664）
     "im_ichitachi": (f"{M}/AI/淫夢/静画/im6846630/thumb_l.jpg", (0.2, 0.0, 1.0, 0.8)),
     "im_jaken": (f"{M}/AI/淫夢/静画/im11567185/thumb_l.jpg", (0.0, 0.0, 0.7, 1.0)),
@@ -213,7 +215,7 @@ ART["t_ck_closed"] = (SIGN, (0.012, 0.746, 0.127, 0.923))
 
 LEGEND = {"im_yajuu", "im_go", "im_akys", "im_kbtit", "im_thanatos", "im_eahon", "im_billy", "ck_knn", "ck_alc", "ck_blackknn", "ck_swk", "ck_astk", "ck_udk2", "ck_sik2"}
 # 細長い全身の絵で、上から何割を縦長のまま使うか（ふつうは幅×1.15で切るので顔だけになる）
-LONG = {"ck_metalhsi": 0.5}
+LONG = {"ck_metalhsi": 0.5, "ck_kirin": 1.0}
 # 素材の解像度が低く、切ったあと小さくなるので絵いっぱいに広げるもの
 UPSCALE = {"im_emt"}
 # 上から何割を使うか（立ち絵の上半身だけにしたいもの）

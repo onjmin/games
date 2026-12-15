@@ -36,6 +36,7 @@
  * 受けるダメージ2倍（vuln）：受けるダメージが2倍になる。封印で消える。
  * 効果の対象にならない（elusive）：特技や効果でえらぶ相手にならない（ランダムや全体の効果は受ける）。
  * 後列から攻撃すると反撃を受けない（backShot）。
+ * 戦闘以外のダメージを受けない（combatOnly）：攻撃と反撃のダメージだけ受ける。dmg の src があれば戦闘（リーダーの攻撃は -1）。
  * 味方にする（takeControl）：敵ユニットをこちらの空いているマスに移す。
  * 両方のリーダーのHPが同時に0になったら両者敗北（winner 3）。
  */
@@ -275,6 +276,8 @@ export interface CardDef {
 	elusive?: boolean;
 	/** 後列から攻撃すると反撃を受けない */
 	backShot?: boolean;
+	/** 戦闘以外のダメージ（特技・効果・毒など）を受けない */
+	combatOnly?: boolean;
 	/** 絶好調の間だけ攻撃力がこれだけ高い */
 	hotAtk?: number;
 	/** ブロック・ウォールにならない（氷塊） */
@@ -1323,11 +1326,12 @@ export class Game {
 			}
 			const atk = this.leaderAtk(s);
 			const tu = this.unitAt(to);
-			this.dmg(to, atk);
+			// リーダーの攻撃も戦闘（src -1）
+			this.dmg(to, atk, -1);
 			if (tu && isFront(to.i) && p.tempPierce) {
 				const back: Ref = { s: to.s, i: to.i + 3 };
 				const bu = this.unitAt(back);
-				if (bu && !bu.bld) this.dmg(back, atk);
+				if (bu && !bu.bld) this.dmg(back, atk, -1);
 			}
 			if (tu) this.dmg(fromRef, tu.atk - (w?.guard ?? 0));
 			if (w?.afterAttack) {
@@ -1431,6 +1435,11 @@ export class Game {
 		const u = this.unitAt(r);
 		if (!u || u.hp <= 0) return 0;
 		if (this.immune(u)) {
+			this.ev({ k: "guard", ref: r });
+			return 0;
+		}
+		// 戦闘以外のダメージを受けない
+		if (src === undefined && !u.silenced && card(u.id).combatOnly) {
 			this.ev({ k: "guard", ref: r });
 			return 0;
 		}

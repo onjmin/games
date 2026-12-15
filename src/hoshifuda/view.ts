@@ -158,6 +158,12 @@ export const EFFECT_MARKS: {
 		has: (d) => !!d.backShot,
 	},
 	{
+		icon: "🧱",
+		name: "戦闘以外のダメージを受けない",
+		help: "攻撃と反撃のダメージだけ受ける（特技・効果・毒のダメージは受けない）",
+		has: (d) => !!d.combatOnly,
+	},
+	{
 		icon: "💢",
 		name: "受けるダメージ2倍",
 		help: "受けるダメージが2倍になる",

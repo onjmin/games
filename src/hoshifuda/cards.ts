@@ -6691,6 +6691,22 @@ const list: CardDef[] = [
 				for (const r of g.units(s)) if (!g.unitAt(r)?.bld) g.dmg(r, 4);
 		},
 	},
+	// ニコニコ本社の向かいのKIRINの看板。走って逃げるので本社の爆発に巻きこまれない
+	{
+		id: "ck_kirin",
+		name: "KIRINくん",
+		set: "cookie",
+		cls: "neutral",
+		type: "unit",
+		kin: "none",
+		cost: 2,
+		rarity: "R",
+		atk: 2,
+		hp: 2,
+		icon: "🍺",
+		combatOnly: true,
+		text: "戦闘以外のダメージを受けない",
+	},
 	// クッキー☆では紅魔館がこう呼ばれている
 	{
 		id: "ck_rikkyo",
