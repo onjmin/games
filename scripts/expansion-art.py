@@ -49,7 +49,7 @@ ART = {
     "im_kirin": f"{M}/AI/淫夢/BB/KIRINくん/走るKIRINくん_6秒.png",
     # 淫夢三大ウェポン（由来はばらばら。淫夢之一太刀はクッキー☆パック）。ニコニコ静画の絵（淫夢ノ一太刀 im6846630・邪剣「夜」くんGB im11567185・聖剣≪月≫を手に入れたYMN姉貴 im5417664）
     "im_ichitachi": (f"{M}/AI/淫夢/静画/im6846630/thumb_l.jpg", (0.2, 0.0, 1.0, 0.8)),
-    "im_jaken": (f"{M}/AI/淫夢/静画/im11567185/thumb_l.jpg", (0.0, 0.0, 0.7, 1.0)),
+    "im_jaken": f"{M}/AI/淫夢/静画/im4547433/thumb_l.jpg",
     # 邪剣・夜逝魔衝音は、野獣先輩BB作成キットのおまけの刀を暗い紫にしたもの
     "im_jaken_full": f"{INM}/一軍その１/野獣先輩まとめ/野獣先輩素材/野獣先輩BB作成キット/おまけ/刀.png",
     "im_seiken": (f"{M}/AI/淫夢/静画/im5417664/thumb_l.jpg", (0.0, 0.0, 0.75, 0.75)),
@@ -233,7 +233,7 @@ TOP = {"im_cyclops": 0.5, "im_nikuoja": 0.6, "im_mahiro": 0.5}
 
 
 # 人物が四隅にかかっていて背景の色を見つけられないもの（抜く色をここで決める）
-KEY = {"t_im_kbs_k": (0, 23, 255, 255), "ck_stone": (0, 0, 0, 255), "im_akagi_realty": (0, 0, 255, 255)}
+KEY = {"t_im_kbs_k": (0, 23, 255, 255), "ck_stone": (0, 0, 0, 255), "im_jaken": (0, 0, 0, 255), "im_akagi_realty": (0, 0, 255, 255)}
 
 
 def key_out(im: Image.Image, bg=None) -> Image.Image:
