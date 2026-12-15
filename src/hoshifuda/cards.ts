@@ -9,10 +9,8 @@ import type {
 	Ctx,
 	Effect,
 	Game,
-	Kw,
 	Ref,
 	SkillDef,
-	Strategy,
 	Unit,
 } from "./engine";
 
@@ -1095,13 +1093,12 @@ const list: CardDef[] = [
 		hp: 12,
 		icon: "👹",
 		deadDiscount: true,
-		text: "この対戦で倒れた味方ユニットの数だけコスト-1。召喚時：ほかのユニットすべてと地形をすべて壊す。自分の手札のユニットカードをすべて捨てる",
+		text: "この対戦で倒れた味方ユニットの数だけコスト-1。召喚時：ほかのユニットすべてを壊す。自分の手札のユニットカードをすべて捨てる",
 		ratioOk: "ライバルズのダークドレアム（20コスト 12/12）とおなじ数字",
 		play: (g, c) => {
 			for (const s of [0, 1] as const) {
 				for (const r of g.units(s))
 					if (g.unitAt(r)?.uid !== c.uid && !g.unitAt(r)?.bld) g.kill(r);
-				for (let i = 0; i < 6; i++) g.setTerrain({ s, i }, null);
 			}
 			g.discardUnits(c.side);
 		},
@@ -6244,7 +6241,7 @@ const list: CardDef[] = [
 		},
 		aiValue: 3,
 	},
-	// 超貫通・先制・ハードメタルボディ・闇の衣・消滅
+	// 超貫通・先制・ハードメタルボディ・消滅
 	{
 		id: "n_magma_drake",
 		name: "壁尾の大竜",
@@ -6302,25 +6299,6 @@ const list: CardDef[] = [
 		play: (g, c) => giveItem(g, c, 1),
 	},
 	{
-		id: "n_dark_lord",
-		name: "常闇の魔王",
-		cls: "neutral",
-		type: "unit",
-		kin: "none",
-		cost: 8,
-		rarity: "LR",
-		atk: 7,
-		hp: 7,
-		icon: "🌑",
-		text: "召喚時：闇の衣を得る。相手の山札のいちばん上に「光の玉」を置く",
-		play: (g, c) => {
-			const r = self(g, c);
-			if (r) g.addKw(r, "dark");
-			g.p[opp(c)].deck.unshift("t_light_orb");
-		},
-		aiValue: 2,
-	},
-	{
 		id: "mk_devour",
 		name: "はらわた喰らい",
 		cls: "mk",
@@ -6332,143 +6310,6 @@ const list: CardDef[] = [
 		text: "敵ユニット1体を消滅させる",
 		play: (g, c) => {
 			if (c.target) g.exile(c.target);
-		},
-	},
-	// 地形
-	{
-		id: "sw_blade_crest",
-		name: "紋章刻みの火ばさみ",
-		cls: "sw",
-		type: "unit",
-		kin: "none",
-		cost: 2,
-		rarity: "R",
-		atk: 2,
-		hp: 2,
-		icon: "⚒️",
-		text: "召喚時：このマスを刃の紋章にする（地形は上書きしない）",
-		play: (g, c) => {
-			const r = self(g, c);
-			if (r) g.setTerrain(r, "blade", true);
-		},
-	},
-	{
-		id: "mg_circle_mage",
-		name: "陣描きの紙伏せ",
-		cls: "mg",
-		type: "unit",
-		kin: "none",
-		cost: 2,
-		rarity: "R",
-		atk: 2,
-		hp: 2,
-		icon: "🔯",
-		text: "死亡時：このマスを魔法陣にする（地形は上書きしない）",
-		death: (g, c) => {
-			if (c.slot !== undefined)
-				g.setTerrain({ s: c.side, i: c.slot }, "circle", true);
-		},
-	},
-	{
-		id: "pr_bless_cherub",
-		name: "祝福のつぼみ守",
-		cls: "pr",
-		type: "unit",
-		kin: "none",
-		cost: 2,
-		rarity: "R",
-		atk: 1,
-		hp: 3,
-		icon: "👼",
-		text: "死亡時：このマスを祝福の聖域にする（地形は上書きしない）",
-		death: (g, c) => {
-			if (c.slot !== undefined)
-				g.setTerrain({ s: c.side, i: c.slot }, "bless", true);
-		},
-	},
-	{
-		id: "bt_slide_monk",
-		name: "腹すべりの雪虫",
-		cls: "bt",
-		type: "unit",
-		kin: "none",
-		cost: 2,
-		rarity: "R",
-		atk: 2,
-		hp: 2,
-		icon: "🧊",
-		text: "召喚時：味方の後列のマスすべてをすべる床にする（地形は上書きしない）",
-		play: (g, c) => {
-			for (let i = 3; i < 6; i++) g.setTerrain({ s: c.side, i }, "slide", true);
-		},
-	},
-	{
-		id: "mk_barrier_floor",
-		name: "邪気の床",
-		cls: "mk",
-		type: "spell",
-		cost: 2,
-		rarity: "N",
-		icon: "⚡",
-		text: "敵の後列のユニットすべてに2ダメージ。敵の後列のマスすべてをバリア床にする",
-		play: (g, c) => {
-			for (let i = 3; i < 6; i++) {
-				const r = { s: opp(c), i };
-				const u = g.unitAt(r);
-				if (u && !u.bld) g.dmg(r, 2);
-				g.setTerrain(r, "barrier");
-			}
-		},
-	},
-	{
-		id: "mc_chest_spider",
-		name: "宝守りの大キノコ",
-		cls: "mc",
-		type: "unit",
-		kin: "none",
-		cost: 2,
-		rarity: "R",
-		atk: 2,
-		hp: 3,
-		icon: "🕷️",
-		text: "死亡時：このマスを宝箱にする（地形は上書きしない）",
-		death: (g, c) => {
-			if (c.slot !== undefined)
-				g.setTerrain({ s: c.side, i: c.slot }, "chest", true);
-		},
-	},
-	{
-		id: "as_oracle_bat",
-		name: "お告げの双外套",
-		cls: "as",
-		type: "unit",
-		kin: "none",
-		cost: 1,
-		rarity: "R",
-		atk: 1,
-		hp: 2,
-		icon: "🦇",
-		text: "死亡時：このマスを天啓の神域にする（地形は上書きしない）",
-		death: (g, c) => {
-			if (c.slot !== undefined)
-				g.setTerrain({ s: c.side, i: c.slot }, "oracle", true);
-		},
-	},
-	{
-		id: "n_dream_demon",
-		name: "幸福の夢魔",
-		cls: "neutral",
-		type: "unit",
-		kin: "none",
-		cost: 7,
-		rarity: "SR",
-		atk: 7,
-		hp: 4,
-		icon: "🌈",
-		target: "enemyUnit",
-		text: "召喚時：敵ユニット1体のいるマスをしあわせの国にする（地形は上書きしない）",
-		play: (g, c) => {
-			if (c.target) g.setTerrain(c.target, "paradise", true);
 		},
 	},
 	// 氷塊（魔法使い）
@@ -6509,91 +6350,6 @@ const list: CardDef[] = [
 		atk: 4,
 		hp: 4,
 		icon: "🐉",
-	},
-	// 絶好調：攻撃するまでの間だけ強い
-	{
-		id: "n_thorn_kid",
-		name: "とげとげサボテン",
-		cls: "neutral",
-		type: "unit",
-		kin: "none",
-		cost: 1,
-		rarity: "N",
-		atk: 1,
-		hp: 2,
-		kw: ["hot"],
-		hotAtk: 2,
-		icon: "🌵",
-		text: "絶好調なら攻撃力+2",
-	},
-	{
-		id: "n_king_shadow",
-		name: "魔王の影",
-		cls: "neutral",
-		type: "unit",
-		kin: "none",
-		cost: 5,
-		rarity: "R",
-		atk: 3,
-		hp: 6,
-		kw: ["stealth", "hot"],
-		hotAtk: 3,
-		icon: "👤",
-		text: "絶好調なら攻撃力+3",
-	},
-	{
-		id: "mk_lord_minion",
-		name: "魔王の手先",
-		cls: "mk",
-		type: "unit",
-		kin: "corpse",
-		cost: 2,
-		rarity: "SR",
-		atk: 2,
-		hp: 1,
-		kw: ["hot"],
-		icon: "😈",
-		text: "死亡時：絶好調なら、このマスに「骨の犬」（1/1）を出す",
-		death: (g, c) => {
-			if (c.unit && c.unit.kw.includes("hot") && c.slot !== undefined)
-				g.summon(c.side, "t_bonedog", c.slot);
-		},
-	},
-	// さくせん：ランダムな3つから1つ選ぶ
-	{
-		id: "n_tactics_imp",
-		name: "作戦好きのカニ隊長",
-		cls: "neutral",
-		type: "unit",
-		kin: "none",
-		cost: 1,
-		rarity: "N",
-		atk: 1,
-		hp: 1,
-		icon: "📋",
-		text: "召喚時：このユニットにさくせんを出す",
-		play: (g, c) => {
-			const r = self(g, c);
-			if (r) g.strategy(r);
-		},
-	},
-	{
-		id: "n_iron_killer",
-		name: "鉄の殺戮機",
-		cls: "neutral",
-		type: "unit",
-		kin: "none",
-		cost: 6,
-		rarity: "R",
-		atk: 4,
-		hp: 5,
-		kw: ["double"],
-		icon: "🤖",
-		text: "召喚時：このユニットにさくせんを出す",
-		play: (g, c) => {
-			const r = self(g, c);
-			if (r) g.strategy(r);
-		},
 	},
 	// 建物：マスを使うが攻撃せず、攻撃も効果も受けない。自分のターン終了時に耐久値が1へる
 	{
@@ -6837,20 +6593,6 @@ const list: CardDef[] = [
 
 	// ───────────── 効果で出るユニット・手札に加わるカード（デッキには入らない） ─────────────
 	// 常闇の魔王が相手の山札に置く
-	{
-		id: "t_light_orb",
-		name: "光の玉",
-		cls: "neutral",
-		type: "spell",
-		cost: 4,
-		icon: "🔆",
-		token: true,
-		text: "闇の衣をもつ敵ユニットすべてを封印する",
-		play: (g, c) => {
-			for (const r of g.units(opp(c)))
-				if (g.has(g.unitAt(r) as Unit, "dark")) g.silence(r, true);
-		},
-	},
 	// 魔法使いが敵の空きマスに出す
 	{
 		id: "t_ice",
@@ -7049,29 +6791,6 @@ export const EXTRA_SKILLS: Record<string, SkillDef> = {
 		},
 	},
 };
-
-const kwStrategy = (name: string, k: Kw): Strategy => ({
-	name,
-	run: (g, c) => {
-		if (c.target) g.addKw(c.target, k);
-	},
-});
-/** さくせん：ここからランダムに3つ出て、1つ選んでユニットにつける（名前と中身はオリジナル） */
-export const STRATEGIES: Strategy[] = [
-	{ name: "攻めたてろ（攻撃力+2）", run: buffTarget(2, 0) },
-	{ name: "守りをかためろ（HP+2）", run: buffTarget(0, 2) },
-	kwStrategy("仲間を守れ（におうだち）", "taunt"),
-	kwStrategy("すばやく動け（速攻）", "haste"),
-	kwStrategy("急所をねらえ（ねらい撃ち）", "snipe"),
-	kwStrategy("まとめてつらぬけ（貫通）", "pierce"),
-	kwStrategy("身をひそめろ（ステルス）", "stealth"),
-	kwStrategy("刃に毒をぬれ（毒）", "poison"),
-	{ name: "補給をたのむ（カードを1枚引く）", run: draw(1) },
-	{
-		name: "立て直せ（自分のリーダーを3回復）",
-		run: (g, c) => g.heal(leader(c.side), 3),
-	},
-];
 
 export const CARDS: Record<string, CardDef> = Object.fromEntries(
 	list.map((c) => [c.id, c]),

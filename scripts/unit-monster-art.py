@@ -60,25 +60,12 @@ ART = {
     "n_rush_kid": "mon-0335-iceboot-penguin",  # とっしんペンギン
     "bt_hunter_fly": "mon-0347-twiglance-stick-insect",  # 狩人ナナフシ
     "mc_diamond_slime": "mon-0574-triridge-shearcrystal-sovereign",  # 金剛の結晶主
-    "n_dark_lord": "mon-0863-sidelid-nightfolder",  # 常闇の魔王
-    "sw_blade_crest": "mon-0389-forgejaw-tongs",  # 紋章刻みの火ばさみ
-    "mg_circle_mage": "mon-0478-foldheel-paper-croucher",  # 陣描きの紙伏せ
-    "pr_bless_cherub": "mon-0445-snowhood-shelterbud",  # 祝福のつぼみ守
-    "bt_slide_monk": "mon-0436-snowarch-sledbelly",  # 腹すべりの雪虫
-    "mc_chest_spider": "mushroom",  # 宝守りの大キノコ
-    "as_oracle_bat": "mon-0835-twinmantle-nightrest",  # お告げの双外套
-    "n_dream_demon": "succubus",  # 幸福の夢魔
     "mg_snowman": "mon-0859-fleecerim-snowshaker",  # 雪ふるいの魔物
     "mg_frost_wyvern": "mon-0409-snowtread-flat-ear",  # 氷柱の雪踏み
-    "n_thorn_kid": "walking_cactus",  # とげとげサボテン
-    "n_king_shadow": "mon-0271-shadowfeeder_carrier",  # 魔王の影
-    "mk_lord_minion": "maw_glutton",  # 魔王の手先
-    "n_tactics_imp": "mon-0730-paddleclaw-marshal",  # 作戦好きのカニ隊長
-    "n_iron_killer": "clockwork_sentinel",  # 鉄の殺戮機
     "n_star_library": "mon-0619-blank-tally-register",  # 白紙の印字機
     "bt_fist_dojo": "mon-0294-echoport_spire",  # 鼓舞の音孔塔
 }
-LEGEND = {"n_asura_lord", "pr_prayer", "n_dandelion", "n_knell", "n_sleeper", "n_rival_blade", "pr_dawn_maiden", "sw_general", "mc_diamond_slime", "n_dark_lord"}
+LEGEND = {"n_asura_lord", "pr_prayer", "n_dandelion", "n_knell", "n_sleeper", "n_rival_blade", "pr_dawn_maiden", "sw_general", "mc_diamond_slime"}
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "public", "hoshifuda")
 

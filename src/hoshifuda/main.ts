@@ -16,14 +16,7 @@ import {
 import { chooseAction, chooseMulligan, LEVEL_NAME, type Level } from "./ai";
 import { arenaCpu, recordArena, renderArena, staleArena } from "./arena";
 import { artImg, artUrl, bigArtUrl, leaderUrl, warmArt } from "./art";
-import {
-	CARD_LIST,
-	DECKS,
-	LEADERS,
-	leaderOf,
-	SKILLS,
-	STRATEGIES,
-} from "./cards";
+import { CARD_LIST, DECKS, LEADERS, leaderOf, SKILLS } from "./cards";
 import type { CustomHost } from "./custom";
 import { renderDeck } from "./deck";
 import {
@@ -40,7 +33,6 @@ import {
 	type Side,
 	START_HP,
 	SUMMON_ORDER,
-	TERRAIN,
 	TURN_MS,
 	type Unit,
 } from "./engine";
@@ -549,8 +541,7 @@ type Mode =
 	| { m: "hand"; h: number }
 	| { m: "place"; h: number; slot: number }
 	| { m: "attack"; from: number }
-	| { m: "skill" }
-	| { m: "hero" };
+	| { m: "skill" };
 
 let g: Game;
 /** 描いている状態（演出中は出来事ごとの snap） */
@@ -718,10 +709,6 @@ const currentTargets = (): { refs: Ref[]; slots: number[] } => {
 			const t = g.skillOf(0).target;
 			return { refs: t ? g.targets(0, t) : [], slots: [] };
 		}
-		case "hero": {
-			const t = g.heroSkill(0)?.target;
-			return { refs: t ? g.targets(0, t) : [], slots: [] };
-		}
 		default:
 			return { refs: [], slots: [] };
 	}
@@ -750,12 +737,8 @@ const unitHtml = (
 	slotTgt: boolean,
 ): string => {
 	const ref = `data-s="${s}" data-i="${i}"`;
-	const tr = vg.p[s].terrain[i];
-	const trHtml = tr
-		? `<span class="terrain t-${tr}" title="${esc(`${TERRAIN[tr].name}：${TERRAIN[tr].help}`)}">${TERRAIN[tr].icon}</span>`
-		: "";
 	if (!u)
-		return `<div class="slot${slotTgt ? " slot-tgt" : ""}${tgt ? " tgt" : ""}${tr ? " has-terrain" : ""}" ${ref}>${trHtml}<span class="slot-mark"><b>${SUMMON_ORDER.indexOf(i) + 1}</b>${i < 3 ? "前" : "後"}</span></div>`;
+		return `<div class="slot${slotTgt ? " slot-tgt" : ""}${tgt ? " tgt" : ""}" ${ref}><span class="slot-mark"><b>${SUMMON_ORDER.indexOf(i) + 1}</b>${i < 3 ? "前" : "後"}</span></div>`;
 	const d = card(u.id);
 	const has = (k: Kw) => !u.silenced && u.kw.includes(k);
 	const live = !busy && g.cur === 0 && vg === g;
@@ -775,7 +758,6 @@ const unitHtml = (
 		u.vuln && !u.silenced ? "vuln" : "",
 		u.silenced ? "silenced" : "",
 		u.bld ? "building" : "",
-		has("dark") ? "dark" : "",
 		has("hardMetal") ? "metal" : "",
 		vg.blocked(s, i) ? "blocked" : "",
 		s === 0 && live && g.canUnitAttack(0, i) ? "ready" : "",
@@ -786,7 +768,7 @@ const unitHtml = (
 		.join(" ");
 	const marks = unitMarksHtml(d, u);
 	return `<div class="${cls}" ${ref} style="--cc:${clsColor(d)};--bob:${(i * 0.37) % 1}s">
-		<span class="u-art">${artImg(u.id, "u-img")}</span>${trHtml}
+		<span class="u-art">${artImg(u.id, "u-img")}</span>
 		${u.frozen ? '<span class="u-ice" aria-hidden="true"></span>' : ""}${u.asleep ? '<span class="u-zzz" aria-hidden="true"><i>Z</i><i>z</i><i>z</i></span>' : ""}${u.poisoned ? `<span class="u-poison" aria-hidden="true">${"<i></i>".repeat(7)}</span>` : ""}
 		<span class="u-name">${esc(d.name)}</span>
 		<span class="u-marks">${marks}</span>
@@ -795,16 +777,10 @@ const unitHtml = (
 	</div>`;
 };
 
-/** ヒーロー・まほうのせいすい（あれば） */
+/** まほうのせいすい（あれば） */
 const extrasHtml = (s: Side): string => {
 	const p = vg.p[s];
 	const out: string[] = [];
-	if (p.hero) {
-		const hs = vg.heroSkill(s);
-		out.push(
-			`<span class="x-hero" title="${esc(`${card(p.hero.id).name}　${hs ? `${hs.name}（${hs.cost}MP）：${hs.text}` : ""}`)}">${artImg(p.hero.id, "x-img")}Lv${p.hero.lv}</span>`,
-		);
-	}
 	if (s === 1 && p.seisui)
 		out.push(`<span class="x-sei" title="まほうのせいすい">💧</span>`);
 	if (s === 0 && g.cur === 0 && vg === g && turnLeft < 30_000)
@@ -830,7 +806,7 @@ setInterval(() => {
 		turnLeft = TURN_MS;
 		mode = { m: "idle" };
 		info = "時間切れ！";
-		void act(g.choice ? { t: "choose", i: 0 } : { t: "end" });
+		void act({ t: "end" });
 		return;
 	}
 	if (before >= 30_000 && turnLeft < 30_000) se.ng();
@@ -888,16 +864,12 @@ const barHtml = (s: Side, tgt: boolean, acts: Action[]): string => {
 	if (s === 0) {
 		const full = p.tension >= MAX_TENSION;
 		const tOk = live && acts.some((a) => a.t === "tension");
-		// さくせんを選ぶ間はターンを終えられない
-		const endOk = live && !g.choice;
+		const endOk = live;
 		const nothing =
 			endOk && !acts.some((a) => a.t === "play" || a.t === "attack");
-		const hs = vg.heroSkill(0);
-		const hOk = live && acts.some((a) => a.t === "hero");
 		const sOk = live && acts.some((a) => a.t === "seisui");
 		btns = `<div class="btns">
 			${p.seisui ? `<button class="sei-btn" id="seisui" title="まほうのせいすい：このターンだけMP+1（後攻だけ・1回）" ${sOk ? "" : "disabled"}>💧<small>MP+1</small></button>` : ""}
-			${hs ? `<button class="hero-btn${mode.m === "hero" ? " sel" : ""}" id="hero" title="${esc(`${hs.name}：${hs.text}`)}" ${hOk ? "" : "disabled"}>Lv${p.hero?.lv}<br><small>${esc(hs.name)} ${hs.cost}MP</small></button>` : ""}
 			<button class="t-btn${full ? " full" : ""}${mode.m === "skill" ? " sel" : ""}" id="tension" ${tOk ? "" : "disabled"}>
 				${full ? `スキル<br><small>${esc(vg.skillOf(0).name)}</small>` : "テンション<br><small>1MP</small>"}
 			</button>
@@ -994,17 +966,6 @@ const render = () => {
 		preview = `<div class="preview peek">${weaponPeekHtml(card(pw.id), pw, peek.r.s === 1)}</div>`;
 	if (mode.m === "skill")
 		infoHtml = `「${esc(g.skillOf(0).name)}」：ねらう相手を選んでください`;
-	if (mode.m === "hero")
-		infoHtml = `「${esc(g.heroSkill(0)?.name ?? "")}」：ねらう相手を選んでください`;
-	// さくせん：選ぶまでほかの手は打てない
-	const ch = g.choice;
-	if (ch && ch.side === 0 && !busy && vg === g)
-		preview = `<div class="preview choice"><p>さくせんを選んでください</p>${ch.opts
-			.map(
-				(o, k) =>
-					`<button class="mini go" data-choose="${k}">${esc(STRATEGIES[o].name)}</button>`,
-			)
-			.join("")}</div>`;
 	if (busy && g?.cur === 1 && !fx.rush)
 		infoBtns += `<span class="skip-hint">タップではやおくり</span>`;
 	board.innerHTML = `
@@ -1084,10 +1045,6 @@ const bind = () => {
 	on("seisui", () => {
 		mode = { m: "idle" };
 		void act({ t: "seisui" });
-	});
-	on("hero", onHero);
-	board.querySelectorAll<HTMLElement>("[data-choose]").forEach((el) => {
-		el.onclick = () => void act({ t: "choose", i: Number(el.dataset.choose) });
 	});
 	on("menu", showMenu);
 	on("auto", toggleAuto);
@@ -1261,17 +1218,6 @@ const onHand = (h: number, fromDrag = false): boolean => {
 	return playable(h, myLegal());
 };
 
-const onHero = () => {
-	if (g.cur !== 0 || busy) return;
-	if (g.heroSkill(0)?.target) {
-		mode = mode.m === "hero" ? { m: "idle" } : { m: "hero" };
-		render();
-		return;
-	}
-	mode = { m: "idle" };
-	void act({ t: "hero" });
-};
-
 const onTension = () => {
 	if (g.cur !== 0 || busy) return;
 	const p = g.p[0];
@@ -1296,10 +1242,7 @@ const onRef = (r: Ref) => {
 	if (
 		(mode.m === "attack" && r.s === 0 && r.i === mode.from) ||
 		(mode.m === "place" && r.s === 0 && r.i === mode.slot) ||
-		((mode.m === "skill" || mode.m === "hero") &&
-			r.s === 0 &&
-			r.i < 0 &&
-			!isTarget)
+		(mode.m === "skill" && r.s === 0 && r.i < 0 && !isTarget)
 	) {
 		cancelSel();
 		return;
@@ -1321,7 +1264,6 @@ const onRef = (r: Ref) => {
 		if (mode.m === "attack")
 			return void act({ t: "attack", from: mode.from, to: r });
 		if (mode.m === "skill") return void act({ t: "tension", target: r });
-		if (mode.m === "hero") return void act({ t: "hero", target: r });
 	}
 	if (r.s === 0 && (r.i < 0 ? g.canLeaderAttack(0) : g.canUnitAttack(0, r.i))) {
 		mode = { m: "attack", from: r.i };
@@ -1345,8 +1287,7 @@ const showRefInfo = (r: Ref) => {
 			? `　武器：${card(p.weapon.id).name}（攻撃${p.weapon.atk}・のこり${p.weapon.dur}回）`
 			: "";
 		const sk = vg.skillOf(r.s);
-		const hs = vg.heroSkill(r.s);
-		info = `<b style="color:${l.color}">${l.job} ${l.name}</b> <small>HP ${p.hp}/${START_HP}${w}</small><br>スキル「${esc(sk.name)}」：${esc(sk.text)}${hs ? `<br>ヒーロー Lv${p.hero?.lv}「${esc(hs.name)}」（${hs.cost}MP）：${esc(hs.text)}` : ""}`;
+		info = `<b style="color:${l.color}">${l.job} ${l.name}</b> <small>HP ${p.hp}/${START_HP}${w}</small><br>スキル「${esc(sk.name)}」：${esc(sk.text)}`;
 	} else info = "";
 	render();
 };
@@ -2120,16 +2061,6 @@ const play = async (evs: Ev[]): Promise<void> => {
 				} else await fx.wait(300);
 				break;
 			}
-			case "terrain": {
-				show(e);
-				const p = ptOf(e.ref);
-				if (p && e.t) {
-					fx.floatText(p, TERRAIN[e.t].name, "buff");
-					fx.ring(p, "#9ad0ff", 90, 420);
-				}
-				await fx.wait(e.t ? 360 : 120);
-				break;
-			}
 			case "move": {
 				show(e);
 				const p = ptOf(e.to);
@@ -2140,7 +2071,7 @@ const play = async (evs: Ev[]): Promise<void> => {
 							? "味方になった！"
 							: e.pull
 								? "引き出された！"
-								: "すべった！",
+								: "入れかわった！",
 						"buff",
 					);
 				await fx.wait(300);
@@ -2153,31 +2084,6 @@ const play = async (evs: Ev[]): Promise<void> => {
 				const m = document.querySelector(`#board .bar-${e.side} .mana`);
 				if (m) fx.floatText(fx.center(m), "まほうのせいすい", "buff");
 				await fx.wait(380);
-				break;
-			}
-			case "hero": {
-				const d = card(e.id);
-				const hs = e.snap?.heroSkill(e.side);
-				show(e);
-				se.skill();
-				const from = ptOf({ s: e.side, i: -1 });
-				if (from) {
-					fx.floatText(from, e.lvup ? "レベルアップ！" : d.name, "max");
-					fx.ring(from, "#ffd76a", 140, 480);
-				}
-				const to = e.target ? ptOf(e.target) : null;
-				if (from && to) await fx.projectile(from, to, "#ffd76a", 300, "★");
-				else await fx.wait(420);
-				if (hs && !e.target && e.lvup)
-					info = `ヒーロー Lv${e.snap?.p[e.side].hero?.lv}「${esc(hs.name)}」`;
-				break;
-			}
-			case "choice": {
-				show(e);
-				const p = ptOf(e.ref);
-				if (p && e.pick !== undefined)
-					fx.floatText(p, STRATEGIES[e.pick].name, "buff");
-				await fx.wait(e.pick !== undefined ? 520 : 200);
 				break;
 			}
 			case "finisher": {
@@ -2221,12 +2127,6 @@ const describeCpuAction = (a: Action): string => {
 			: "CPU：テンションをためた";
 	}
 	if (a.t === "seisui") return "CPU：まほうのせいすい（MP+1）";
-	if (a.t === "hero") {
-		const hs = g.heroSkill(1);
-		return `CPU：ヒーロースキル「${esc(hs?.name ?? "")}」<br>${esc(hs?.text ?? "")}`;
-	}
-	if (a.t === "choose" && g.choice)
-		return `CPU：さくせん「${esc(STRATEGIES[g.choice.opts[a.i]].name)}」`;
 	return "CPU：ターン終了";
 };
 

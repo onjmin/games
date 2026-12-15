@@ -80,10 +80,8 @@ ICON = {
     "n_heaven_judge": "light-sky-3.png",  # 天の裁き
     "mg_mana_burst": "explosion-magenta-3.png",  # マナの大解放
     "mk_devour": "horror-red-3.png",  # はらわた喰らい
-    "mk_barrier_floor": "lightning-magenta-3.png",  # 邪気の床
     "mg_ice_cage": "ice-jade-3.png",  # 凍てつく檻
     "t_ice": "ice-blue-3.png",  # 氷塊
-    "t_light_orb": "light-royal-3.png",  # 光の玉
 }
 
 SIZE, PAD = 256, 5

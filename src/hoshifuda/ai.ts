@@ -7,7 +7,6 @@
  *   「このターンで勝てる」順番（におうだちを倒してからリーダー、など）も見つけやすい。
  * MPがふえる手（このターンだけMP+1など）は、どの強さでも、ふえたMPで打てる手まで見て点をつける。
  * テンションスキルと必殺技も、どの強さでも、そのあとの1手まで見て点をつける（ためたテンションはほぼ点から引かない）。
- * さくせんを選ぶ間は、いちばん点の高いものを選ぶ（ターン終了はできない）。
  *
  * 試算は乱数のたねをかえてから行う（占い・ランダムの結果や山札の中をのぞき見しない）。
  * 相手の手札の中身は見ない（枚数だけ）。
@@ -47,11 +46,6 @@ const unitValue = (g: Game, s: Side, i: number, u: Unit): number => {
 	if (has("superPierce")) v += 0.8 + u.atk * 0.4;
 	if (has("hardMetal")) v += 1.5 + u.hp * 0.8;
 	if (has("rush")) v += 0.3;
-	if (has("dark")) v += 2;
-	// 絶好調のおまけは攻撃するとなくなるので、半分ほどしか数えない（でないと攻撃をしぶる）
-	if (has("hot")) v -= (card(u.id).hotAtk ?? 0) * 0.6;
-	// しあわせの国にいるユニットは攻撃できない
-	if (g.p[s].terrain[i] === "paradise") v -= u.atk * 0.6;
 	if (u.poisoned) v -= 0.8;
 	if (u.frozen || u.asleep) v -= u.atk * 0.5;
 	// 死相：じきに倒れる
@@ -128,10 +122,6 @@ export const evaluate = (g: Game, me: Side): number => {
 	// 必殺技を持っているあいだは、テンションをスキルに使わずにとっておく
 	if (P.tension >= MAX_TENSION && P.hand.some((h) => card(h.id).finisher))
 		v += 2.5;
-	// ヒーロー（レベルが高いほど強い技が使える）
-	const heroVal = (p: typeof P) =>
-		p.hero ? 2.5 + p.hero.lv * 1.2 + p.hero.uses * 0.2 : 0;
-	v += heroVal(P) - heroVal(O);
 	if (g.wall(me) && g.units(me).length) v += 1.5;
 	// 守りの危なさ／攻めの見こみ
 	const danger = threat(g, me);
@@ -162,16 +152,6 @@ export const chooseAction = (g: Game, level: Level): Action => {
 	const me = g.cur;
 	const acts = g.legal().filter((a) => a.t !== "end" && !waits(g, a));
 	if (!acts.length) return { t: "end" };
-	// さくせんを選ぶ間はほかの手がない
-	if (g.choice) {
-		let best = acts[0];
-		let bv = -Infinity;
-		for (const a of acts) {
-			const v = evaluate(tryAct(g, a), me);
-			if (v > bv) [best, bv] = [a, v];
-		}
-		return best;
-	}
 	const base = evaluate(g, me);
 	const scored = acts.map((a) => {
 		const c = tryAct(g, a);

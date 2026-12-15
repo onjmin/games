@@ -11,14 +11,11 @@
  * - 毒：毒のユニットがダメージを与えた相手は毒状態になり、毎ターン終了時に1ダメージを受ける。
  *
  * - ステルスのユニットは、ブロックにもウォールにもならない。建物（building）もならない。
- * - 地形：マスごとに地形を置ける（TERRAIN）。ユニットがそのマスに入ると「踏んだ」効果が起きる。
  *
  * テンション：1ターンに1回、1MPで1ためる。3あればテンションスキルを何回でも使える（使うと0になる）。
  *   おうえん（使うとテンション+1）・テンションリンク（テンションが上がったとき）・スキルリンク（スキルを使ったとき）・
  *   スキルブースト（スキルを使った回数ぶん強い）・れんけい（テンション3で出したとき）・必殺技（テンション3で使え、テンションを全部使う）。
  * 後攻：テンション2と「まほうのせいすい」（1回だけ、このターンMP+1。最大MPをこえてもふえる。カードではない）。
- * ヒーロー：ヒーローカードを使うと、ヒーロースキルが使える（1ターンに1回。使うたびに経験がたまり、レベル3まで上がる）。
- * さくせん：ランダムな3つの効果から1つ選んでユニットにつける。
  *
  * MP：最大MPは毎ターン1増える（10まで）。効果で「このターンだけMPを増やす」「最大MPを増やす（空のMPがふえる）」こともある。
  * 踏み倒し：山札や手札から効果でユニットを出すときは、コストを払わず召喚時の効果も起きない。
@@ -39,7 +36,7 @@
  * 両方のリーダーのHPが同時に0になったら両者敗北（winner 3）。
  */
 
-import { CARDS, EXTRA_SKILLS, SKILLS, STRATEGIES } from "./cards";
+import { CARDS, EXTRA_SKILLS, SKILLS } from "./cards";
 
 export type Side = 0 | 1;
 export type Rarity = "N" | "R" | "SR" | "LR";
@@ -55,9 +52,7 @@ export type Kw =
 	| "metal"
 	| "rush"
 	| "hardMetal"
-	| "superPierce"
-	| "dark"
-	| "hot";
+	| "superPierce";
 
 export const KW_NAME: Record<Kw, string> = {
 	taunt: "におうだち",
@@ -71,8 +66,6 @@ export const KW_NAME: Record<Kw, string> = {
 	rush: "先制",
 	hardMetal: "ハードメタルボディ",
 	superPierce: "超貫通",
-	dark: "闇の衣",
-	hot: "絶好調",
 };
 
 /** 盤面のユニットにつけるキーワードのアイコン */
@@ -88,8 +81,6 @@ export const KW_ICON: Record<Kw, string> = {
 	rush: "💢",
 	hardMetal: "💎",
 	superPierce: "☄️",
-	dark: "🌑",
-	hot: "🔥",
 };
 
 export const KW_HELP: Record<Kw, string> = {
@@ -107,64 +98,6 @@ export const KW_HELP: Record<Kw, string> = {
 	hardMetal: "5以下のダメージを1にする",
 	superPierce:
 		"ユニットを攻撃すると、その後ろのユニットと敵リーダーにも同じダメージを与える",
-	dark: "ダメージを受けず、どんな効果も受けない（光の玉で封印される）",
-	hot: "絶好調の状態で場に出る。攻撃すると絶好調でなくなる",
-};
-
-/** 地形（マスに置く。ユニットがそのマスに入ることを「踏む」という） */
-export type Terrain =
-	| "slide"
-	| "chest"
-	| "barrier"
-	| "blade"
-	| "circle"
-	| "bless"
-	| "paradise"
-	| "oracle";
-export const TERRAIN: Record<
-	Terrain,
-	{ name: string; icon: string; help: string }
-> = {
-	slide: {
-		name: "すべる床",
-		icon: "⏫",
-		help: "このマスのユニットは、前のマスが空いていれば前列にすべる",
-	},
-	chest: {
-		name: "宝箱",
-		icon: "🎁",
-		help: "ユニットが踏むと、商人の特技か武器のカードを1枚手札に加える。そのあと宝箱はなくなる",
-	},
-	barrier: {
-		name: "バリア床",
-		icon: "⚡",
-		help: "このマスを踏んだユニットは1ダメージを受ける",
-	},
-	blade: {
-		name: "刃の紋章",
-		icon: "🗡️",
-		help: "このマスにユニットがいると、リーダーの武器で与えるダメージ+1",
-	},
-	circle: {
-		name: "魔法陣",
-		icon: "🔯",
-		help: "このマスにユニットがいると、特技で与えるダメージ+1",
-	},
-	bless: {
-		name: "祝福の聖域",
-		icon: "🕊️",
-		help: "このマスのユニットは、攻撃力がHPと同じになる",
-	},
-	paradise: {
-		name: "しあわせの国",
-		icon: "🌈",
-		help: "このマスのユニットは攻撃できない",
-	},
-	oracle: {
-		name: "天啓の神域",
-		icon: "📜",
-		help: "このマスのユニットが倒れると、そのコスト+1のカードを山札から1枚手札に加える。そのあと地形はなくなる",
-	},
 };
 
 /** マスかリーダー（i = -1） */
@@ -212,7 +145,7 @@ export interface CardDef {
 	set?: CardSet;
 	/** 同じキャラの別の姿（同じ chara のユニットは攻撃力・HPをそろえ、コストの差は効果で出す） */
 	chara?: string;
-	type: "unit" | "spell" | "weapon" | "hero";
+	type: "unit" | "spell" | "weapon";
 	cost: number;
 	/** 建物（type は unit）。マスを1つ使うが、攻撃せず、攻撃や効果の対象にならず、ブロック・ウォールにもならない。hp は耐久値 */
 	building?: boolean;
@@ -232,8 +165,6 @@ export interface CardDef {
 	handShrink?: number;
 	/** この対戦で倒れた味方ユニットの数だけ、手札のこのカードのコストが下がる */
 	deadDiscount?: boolean;
-	/** ヒーローカードのヒーロースキル（レベル1〜3） */
-	heroSkills?: HeroSkill[];
 	atk?: number;
 	hp?: number;
 	/** 武器の使用回数 */
@@ -276,8 +207,6 @@ export interface CardDef {
 	backShot?: boolean;
 	/** 戦闘以外のダメージ（特技・効果・毒など）を受けない */
 	combatOnly?: boolean;
-	/** 絶好調の間だけ攻撃力がこれだけ高い */
-	hotAtk?: number;
 	/** ブロック・ウォールにならない（氷塊） */
 	noGuard?: boolean;
 	/** 攻撃されたとき（攻撃と反撃のあと、生きていれば。c.side は持ち主） */
@@ -321,18 +250,6 @@ export interface SkillDef {
 	name: string;
 	text: string;
 	target?: TargetKind;
-	run: Effect;
-}
-
-export interface HeroSkill extends SkillDef {
-	cost: number;
-	/** このレベルでこの回数使うと次のレベルへ（最後のレベルにはない） */
-	up?: number;
-}
-
-/** さくせん：ユニットにつける効果（3つ出て1つ選ぶ） */
-export interface Strategy {
-	name: string;
 	run: Effect;
 }
 
@@ -383,10 +300,6 @@ export interface Player {
 	skillOnce?: string;
 	/** まほうのせいすいがある（後攻。1回だけ） */
 	seisui: boolean;
-	/** ヒーロー（lv 1〜3・uses このレベルで使った回数・used このターンに使った回数） */
-	hero: { id: string; lv: number; uses: number; used: number } | null;
-	/** マスの地形（0〜5） */
-	terrain: (Terrain | null)[];
 	deck: string[];
 	hand: HandCard[];
 	field: (Unit | null)[];
@@ -462,16 +375,10 @@ export type Ev = (
 	| { k: "turn"; side: Side }
 	/** ユニットが消滅した */
 	| { k: "exile"; ref: Ref; id: string }
-	/** マスの地形が変わった（t が null ならなくなった） */
-	| { k: "terrain"; ref: Ref; t: Terrain | null }
-	/** ユニットが別のマスへ動いた（すべる床） */
+	/** ユニットが別のマスへ動いた（引きよせ・入れかえ・奪う） */
 	| { k: "move"; from: Ref; to: Ref; pull?: boolean; steal?: boolean }
 	/** まほうのせいすいを使った */
 	| { k: "seisui"; side: Side }
-	/** ヒーローカードを出した・ヒーロースキルを使った（lvup：レベルが上がった） */
-	| { k: "hero"; side: Side; id: string; target?: Ref; lvup?: boolean }
-	/** さくせん（opts の中から選ぶ）・選んだ */
-	| { k: "choice"; side: Side; ref: Ref; opts: number[]; pick?: number }
 	/** 必殺技でテンションを使った */
 	| { k: "finisher"; side: Side; id: string }
 ) & { snap?: Game };
@@ -481,9 +388,6 @@ export type Action =
 	| { t: "attack"; from: number; to: Ref }
 	| { t: "tension"; target?: Ref }
 	| { t: "seisui" }
-	| { t: "hero"; target?: Ref }
-	/** さくせん：出た効果の i 番目を選ぶ */
-	| { t: "choose"; i: number }
 	| { t: "end" };
 
 export const START_HP = 25;
@@ -526,8 +430,6 @@ const newPlayer = (cls: Cls, deck: string[]): Player => ({
 	tensionUp: false,
 	skillCount: 0,
 	seisui: false,
-	hero: null,
-	terrain: [null, null, null, null, null, null],
 	deck: [...deck],
 	hand: [],
 	field: [null, null, null, null, null, null],
@@ -548,8 +450,6 @@ export class Game {
 	seed: number;
 	/** null＝つづく・0/1＝勝った側・2＝引き分け（ターンの上限）・3＝両者敗北 */
 	winner: Side | 2 | 3 | null = null;
-	/** さくせんの選択待ち（opts は STRATEGIES の番号） */
-	choice: { side: Side; uid: number; opts: number[] } | null = null;
 	/** 特技の効果を起こしている間、その特技を使った側（特技ダメージ+のため） */
 	spellSide: Side | null = null;
 	uidSeq = 1;
@@ -595,14 +495,9 @@ export class Game {
 			hand: p.hand.map((h) => ({ ...h })),
 			field: p.field.map((u) => (u ? { ...u, kw: [...u.kw] } : null)),
 			weapon: p.weapon ? { ...p.weapon } : null,
-			hero: p.hero ? { ...p.hero } : null,
-			terrain: [...p.terrain],
 			later: [...(p.later ?? [])],
 			dead: [...(p.dead ?? [])],
 		})) as [Player, Player];
-		g.choice = this.choice
-			? { ...this.choice, opts: [...this.choice.opts] }
-			: null;
 		g.spellSide = this.spellSide;
 		g.cur = this.cur;
 		g.first = this.first;
@@ -697,25 +592,12 @@ export class Game {
 	private guards(u: Unit | null): boolean {
 		return !!u && !u.bld && !this.has(u, "stealth") && !card(u.id).noGuard;
 	}
-	/** 闇の衣：ダメージも効果も受けない */
-	immune(u: Unit | null): boolean {
-		return !!u && this.has(u, "dark");
-	}
 	/** テンションスキル（変わっていればそちら） */
 	skillOf(s: Side): SkillDef {
 		const p = this.p[s];
 		const k = p.skillOnce ?? p.skill;
 		if (k?.startsWith("cls:")) return SKILLS[k.slice(4) as Cls];
 		return (k && EXTRA_SKILLS[k]) || SKILLS[p.cls];
-	}
-	/** ヒーロースキル（いまのレベル） */
-	heroSkill(s: Side): HeroSkill | null {
-		const h = this.p[s].hero;
-		return h ? (card(h.id).heroSkills?.[h.lv - 1] ?? null) : null;
-	}
-	/** s の味方で、地形 t のマスにいるユニットの数 */
-	onTerrain(s: Side, t: Terrain): number {
-		return this.units(s).filter((r) => this.p[s].terrain[r.i] === t).length;
 	}
 	emptySlots(s: Side): number[] {
 		const out: number[] = [];
@@ -739,9 +621,7 @@ export class Game {
 	}
 	leaderAtk(s: Side): number {
 		const p = this.p[s];
-		// 刃の紋章：武器で与えるダメージ+1
-		const blade = p.weapon ? this.onTerrain(s, "blade") : 0;
-		return (p.weapon?.atk ?? 0) + p.tempAtk + blade;
+		return (p.weapon?.atk ?? 0) + p.tempAtk;
 	}
 	/** 手札のカードの今のコスト（前列にいる tax のユニットのぶんを足す） */
 	costOf(s: Side, h: HandCard): number {
@@ -765,11 +645,11 @@ export class Game {
 		const elusive = (u: Unit) => !u.silenced && !!card(u.id).elusive;
 		const enemyUnits = this.units(o).filter((r) => {
 			const u = this.unitAt(r) as Unit;
-			return !this.has(u, "stealth") && !this.immune(u) && !elusive(u);
+			return !this.has(u, "stealth") && !elusive(u);
 		});
 		const allyUnits = this.units(s).filter((r) => {
 			const u = this.unitAt(r) as Unit;
-			return !this.immune(u) && !elusive(u);
+			return !elusive(u);
 		});
 		switch (kind) {
 			case "enemy":
@@ -801,7 +681,6 @@ export class Game {
 		if (!u || u.bld || u.frozen || u.asleep || u.atk <= 0) return false;
 		if (this.calm(u)) return false;
 		if (card(u.id).noAttack && !u.silenced) return false;
-		if (this.p[s].terrain[slot] === "paradise") return false;
 		if (u.attacks >= (this.has(u, "double") ? 2 : 1)) return false;
 		if (u.sick && !this.has(u, "haste")) {
 			// 先制：出したターンでも敵ユニットなら攻撃できる
@@ -844,9 +723,6 @@ export class Game {
 		if (this.winner !== null) return [];
 		const s = this.cur;
 		const p = this.p[s];
-		// さくせんの選択待ちなら、選ぶ手だけ
-		if (this.choice)
-			return this.choice.opts.map((_, i) => ({ t: "choose", i }) as Action);
 		const out: Action[] = [];
 		const seen = new Set<string>();
 		p.hand.forEach((h, idx) => {
@@ -890,13 +766,6 @@ export class Game {
 			else out.push({ t: "tension" });
 		} else if (!p.tensionUp && p.mana >= 1) out.push({ t: "tension" });
 		if (p.seisui) out.push({ t: "seisui" });
-		const hs = this.heroSkill(s);
-		if (hs && p.hero && p.hero.used < 1 && hs.cost <= p.mana) {
-			if (hs.target)
-				for (const target of this.targets(s, hs.target))
-					out.push({ t: "hero", target });
-			else out.push({ t: "hero" });
-		}
 		out.push({ t: "end" });
 		return out;
 	}
@@ -905,16 +774,9 @@ export class Game {
 
 	apply(a: Action): void {
 		if (this.winner !== null) return;
-		if (this.choice && a.t !== "choose") return;
 		switch (a.t) {
-			case "choose":
-				this.choose(a.i);
-				break;
 			case "seisui":
 				this.useSeisui();
-				break;
-			case "hero":
-				this.useHero(a.target);
 				break;
 			case "play":
 				this.playCard(a.h, a.slot, a.target);
@@ -940,7 +802,6 @@ export class Game {
 		p.tensionUp = false;
 		p.spells = 0;
 		p.leaderAttacks = 0;
-		if (p.hero) p.hero.used = 0;
 		for (const u of p.field)
 			if (u) {
 				u.sick = false;
@@ -1074,7 +935,6 @@ export class Game {
 			const u = this.makeUnit(d.id);
 			p.field[slot] = u;
 			this.ev({ k: "summon", ref: { s, i: slot }, id: d.id, hand: true });
-			if (!u.bld) this.enter(s, slot);
 			const at = this.findUid(u.uid)?.i ?? slot;
 			this.source = d.id;
 			if (d.play && (!d.target || target)) {
@@ -1091,10 +951,6 @@ export class Game {
 			}
 		} else if (d.type === "weapon") {
 			this.equip(s, d.id);
-			d.play?.(this, { side: s, target });
-		} else if (d.type === "hero") {
-			p.hero = { id: d.id, lv: 1, uses: 0, used: 0 };
-			this.ev({ k: "hero", side: s, id: d.id });
 			d.play?.(this, { side: s, target });
 		} else {
 			const hit =
@@ -1125,7 +981,7 @@ export class Game {
 		this.resolve();
 	}
 
-	// ───────── テンション・せいすい・ヒーロー・さくせん ─────────
+	// ───────── テンション・せいすい ─────────
 
 	/** テンションを上げる（3まで）。上がったらテンションリンクが起きる */
 	gainTension(s: Side, n: number): void {
@@ -1156,63 +1012,6 @@ export class Game {
 		p.mana += 1;
 		this.ev({ k: "seisui", side: s });
 		this.ev({ k: "mana", side: s, n: 1, max: false });
-	}
-
-	/** ヒーロースキルを使う（1ターンに1回。使った回数でレベルが上がる） */
-	private useHero(target?: Ref): void {
-		const s = this.cur;
-		const p = this.p[s];
-		const h = p.hero;
-		const hs = this.heroSkill(s);
-		if (!h || !hs || h.used >= 1 || hs.cost > p.mana) return;
-		if (hs.target && !target) return;
-		p.mana -= hs.cost;
-		h.used++;
-		h.uses++;
-		let lvup = false;
-		if (hs.up && h.uses >= hs.up && h.lv < 3) {
-			h.lv++;
-			h.uses = 0;
-			lvup = true;
-		}
-		this.source = h.id;
-		this.ev({ k: "hero", side: s, id: h.id, target, lvup });
-		this.say(`${s === 0 ? "あなた" : "CPU"}：ヒーロースキル「${hs.name}」`);
-		hs.run(this, { side: s, target });
-		this.resolve();
-	}
-
-	/** さくせん：ユニットにランダムな3つの効果を出し、1つ選ばせる（相手のターンならランダム） */
-	strategy(r: Ref): void {
-		const u = this.unitAt(r);
-		if (!u || u.hp <= 0 || this.immune(u)) return;
-		const pool = STRATEGIES.map((_, i) => i);
-		const opts: number[] = [];
-		for (let k = 0; k < 3 && pool.length; k++)
-			opts.push(pool.splice(Math.floor(this.rand() * pool.length), 1)[0]);
-		this.ev({ k: "choice", side: r.s, ref: r, opts });
-		if (r.s !== this.cur || this.choice) {
-			this.runStrategy(r, opts[Math.floor(this.rand() * opts.length)]);
-			return;
-		}
-		this.choice = { side: r.s, uid: u.uid, opts };
-	}
-
-	private runStrategy(r: Ref, n: number): void {
-		const u = this.unitAt(r);
-		if (!u) return;
-		this.ev({ k: "choice", side: r.s, ref: r, opts: [n], pick: n });
-		STRATEGIES[n].run(this, { side: r.s, uid: u.uid, slot: r.i, target: r });
-	}
-
-	private choose(i: number): void {
-		const c = this.choice;
-		if (!c) return;
-		this.choice = null;
-		const r = this.findUid(c.uid);
-		const n = c.opts[i] ?? c.opts[0];
-		if (r) this.runStrategy(r, n);
-		this.resolve();
 	}
 
 	/** 特技を使ったあと、味方ユニットの「特技を使うたび」を起こす */
@@ -1254,11 +1053,10 @@ export class Game {
 
 	makeUnit(id: string): Unit {
 		const d = card(id);
-		const hot = d.kw?.includes("hot") ? (d.hotAtk ?? 0) : 0;
 		return {
 			uid: this.uidSeq++,
 			id,
-			atk: (d.atk ?? 0) + hot,
+			atk: d.atk ?? 0,
 			hp: d.hp ?? 1,
 			maxHp: d.hp ?? 1,
 			kw: [...(d.kw ?? [])],
@@ -1313,8 +1111,7 @@ export class Game {
 			const u = p.field[from];
 			if (!u || !this.canUnitAttack(s, from)) return;
 			u.attacks++;
-			const wasHot = this.has(u, "hot");
-			// ステルスは攻撃すると解ける。絶好調も攻撃したあと終わる
+			// ステルスは攻撃すると解ける
 			u.kw = u.kw.filter((k) => k !== "stealth");
 			if (!u.silenced && card(u.id).onAttack)
 				this.ev({ k: "trig", side: s, id: u.id });
@@ -1340,7 +1137,6 @@ export class Game {
 			// 後列から攻撃すると反撃を受けない（backShot）
 			const safe = !isFront(from) && !u.silenced && !!card(u.id).backShot;
 			if (tu && !safe) this.dmg(fromRef, tu.atk, tu.uid);
-			if (wasHot) this.coolDown(u);
 		}
 		const hu = to.i >= 0 ? this.unitAt(to) : null;
 		if (hu && hu.hp > 0 && !hu.silenced && card(hu.id).attacked) {
@@ -1391,11 +1187,9 @@ export class Game {
 	/** ダメージ（src はダメージ元のユニット。毒の判定に使う） */
 	dmg(r: Ref, n: number, src?: number): number {
 		if (n <= 0) return 0;
-		// 魔法陣：特技で与えるダメージ+1（特技を使った側の、魔法陣のマスにいるユニットの数だけ）
+		// 特技ダメージ+（特技を使った側の）
 		if (this.spellSide !== null && src === undefined)
-			n +=
-				this.onTerrain(this.spellSide, "circle") +
-				this.spellPower(this.spellSide);
+			n += this.spellPower(this.spellSide);
 		if (r.i < 0) {
 			const p = this.p[r.s];
 			p.hp -= n;
@@ -1404,10 +1198,6 @@ export class Game {
 		}
 		const u = this.unitAt(r);
 		if (!u || u.hp <= 0) return 0;
-		if (this.immune(u)) {
-			this.ev({ k: "guard", ref: r });
-			return 0;
-		}
 		// 戦闘以外のダメージを受けない
 		if (src === undefined && !u.silenced && card(u.id).combatOnly) {
 			this.ev({ k: "guard", ref: r });
@@ -1474,7 +1264,7 @@ export class Game {
 			return;
 		}
 		const u = this.unitAt(r);
-		if (!u || this.immune(u)) return;
+		if (!u) return;
 		const got = Math.min(n, u.maxHp - u.hp);
 		if (got > 0) {
 			u.hp += got;
@@ -1484,7 +1274,7 @@ export class Game {
 
 	buff(r: Ref, atk: number, hp: number): void {
 		const u = this.unitAt(r);
-		if (!u || this.immune(u)) return;
+		if (!u) return;
 		u.atk = Math.max(0, u.atk + atk);
 		u.hp += hp;
 		u.maxHp += hp;
@@ -1493,7 +1283,7 @@ export class Game {
 
 	addKw(r: Ref, k: Kw): void {
 		const u = this.unitAt(r);
-		if (u && !u.kw.includes(k) && !this.immune(u)) {
+		if (u && !u.kw.includes(k)) {
 			u.kw.push(k);
 			this.ev({ k: "kw", ref: r, kw: k });
 		}
@@ -1501,7 +1291,7 @@ export class Game {
 
 	kill(r: Ref): void {
 		const u = this.unitAt(r);
-		if (!u || this.immune(u)) return;
+		if (!u) return;
 		u.hp = 0;
 		this.ev({ k: "kill", ref: r });
 	}
@@ -1509,7 +1299,7 @@ export class Game {
 	/** 次のターン攻撃不能にする（持ち主の次のターンの終わりまで） */
 	freeze(r: Ref): void {
 		const u = this.unitAt(r);
-		if (!u || this.immune(u)) return;
+		if (!u) return;
 		u.frozen = true;
 		this.ev({ k: "freeze", ref: r });
 	}
@@ -1517,7 +1307,7 @@ export class Game {
 	/** 眠らせる（持ち主の次のターンの終わりまで攻撃できない。ダメージを受けると目を覚ます） */
 	sleep(r: Ref): void {
 		const u = this.unitAt(r);
-		if (!u || u.bld || this.immune(u)) return;
+		if (!u || u.bld) return;
 		u.asleep = true;
 		this.ev({ k: "sleep", ref: r });
 	}
@@ -1525,16 +1315,15 @@ export class Game {
 	/** 死相をつける（持ち主の次のターンの終わりに倒れる） */
 	doom(r: Ref): void {
 		const u = this.unitAt(r);
-		if (!u || u.bld || this.immune(u)) return;
+		if (!u || u.bld) return;
 		u.doomAt = this.turn + (r.s === this.cur ? 2 : 1);
 		this.ev({ k: "doom", ref: r });
 	}
 
-	/** 封印（force：闇の衣も封じる。光の玉） */
-	silence(r: Ref, force = false): void {
+	/** 封印 */
+	silence(r: Ref): void {
 		const u = this.unitAt(r);
-		if (!u || (!force && this.immune(u))) return;
-		this.coolDown(u);
+		if (!u) return;
 		u.silenced = true;
 		u.kw = [];
 		u.frozen = false;
@@ -1546,17 +1335,10 @@ export class Game {
 		this.ev({ k: "silence", ref: r });
 	}
 
-	/** 絶好調が終わる（攻撃力のおまけもなくなる） */
-	private coolDown(u: Unit): void {
-		if (!u.kw.includes("hot")) return;
-		u.kw = u.kw.filter((k) => k !== "hot");
-		u.atk = Math.max(0, u.atk - (card(u.id).hotAtk ?? 0));
-	}
-
 	/** 消滅：場からいなくなる（死亡時の効果は起きない） */
 	exile(r: Ref): void {
 		const u = this.unitAt(r);
-		if (!u || this.immune(u)) return;
+		if (!u) return;
 		this.p[r.s].field[r.i] = null;
 		this.ev({ k: "exile", ref: r, id: u.id });
 	}
@@ -1567,68 +1349,6 @@ export class Game {
 		if (!u || u.hp <= 0) return;
 		u.hp -= n;
 		this.ev({ k: "dmg", ref: r, n });
-	}
-
-	// ───────── 地形 ─────────
-
-	/** マスの地形を変える（keep：もう地形があれば上書きしない） */
-	setTerrain(r: Ref, t: Terrain | null, keep = false): void {
-		if (r.i < 0) return;
-		const tr = this.p[r.s].terrain;
-		if (keep && tr[r.i]) return;
-		if (tr[r.i] === t) return;
-		tr[r.i] = t;
-		this.ev({ k: "terrain", ref: r, t });
-	}
-
-	/** ユニットがマスに入った（地形を踏む） */
-	enter(s: Side, i: number): void {
-		const p = this.p[s];
-		const u = p.field[i];
-		const t = p.terrain[i];
-		if (!u || u.bld || !t) return;
-		const r = { s, i };
-		if (t === "barrier") this.dmg(r, 1);
-		else if (t === "chest") {
-			const pool = Object.values(CARDS).filter(
-				(d) =>
-					d.cls === "mc" &&
-					!d.token &&
-					(d.type === "spell" || d.type === "weapon"),
-			);
-			const got = this.pick(pool);
-			if (got) this.giveHand(s, got.id);
-			this.setTerrain(r, null);
-		} else if (t === "slide") this.slide(s, i);
-	}
-
-	/** すべる床：後列のユニットを、空いている前のマスへ動かす */
-	private slide(s: Side, i: number): boolean {
-		const f = this.p[s].field;
-		const u = f[i];
-		if (isFront(i) || !u || u.bld || f[i - 3]) return false;
-		f[i - 3] = u;
-		f[i] = null;
-		this.ev({ k: "move", from: { s, i }, to: { s, i: i - 3 } });
-		this.enter(s, i - 3);
-		return true;
-	}
-
-	/** 山札からコスト n のカードを1枚引く（なければ何もしない） */
-	drawCost(s: Side, n: number): void {
-		const p = this.p[s];
-		const idx = p.deck
-			.map((id, i) => ({ id, i }))
-			.filter((x) => card(x.id).cost === n);
-		const got = this.pick(idx);
-		if (!got) return;
-		p.deck.splice(got.i, 1);
-		if (p.hand.length >= HAND_MAX) {
-			this.ev({ k: "burn", side: s, id: got.id });
-			return;
-		}
-		p.hand.push({ id: got.id, cost: card(got.id).cost });
-		this.ev({ k: "draw", side: s });
 	}
 
 	draw(s: Side, n: number): void {
@@ -1745,7 +1465,6 @@ export class Game {
 		f[at] = u;
 		this.ev({ k: "summon", ref: { s, i: at }, id, hand: false, cheat });
 		if (u.bld) return { s, i: at };
-		this.enter(s, at);
 		const now = this.findUid(u.uid) ?? { s, i: at };
 		this.triggerSummon(s, now.i);
 		return now;
@@ -1782,7 +1501,7 @@ export class Game {
 	/** ユニットを持ち主の手札に戻す（死亡時の効果は起きない。手札がいっぱいなら燃える） */
 	bounce(r: Ref): void {
 		const u = this.unitAt(r);
-		if (!u || this.immune(u)) return;
+		if (!u) return;
 		const p = this.p[r.s];
 		p.field[r.i] = null;
 		if (p.hand.length >= HAND_MAX) {
@@ -1797,7 +1516,7 @@ export class Game {
 	/** ユニットを別のユニットに変える（同じマス。出したばかりかどうかはひきつぐ） */
 	transform(r: Ref, id: string): void {
 		const u = this.unitAt(r);
-		if (!u || this.immune(u)) return;
+		if (!u) return;
 		const n = this.makeUnit(id);
 		n.sick = u.sick;
 		this.p[r.s].field[r.i] = n;
@@ -1809,7 +1528,6 @@ export class Game {
 		const f = this.p[s].field;
 		for (let l = 0; l < 3; l++) [f[l], f[l + 3]] = [f[l + 3], f[l]];
 		this.ev({ k: "swap", side: s });
-		for (let i = 0; i < 6; i++) if (f[i]) this.enter(s, i);
 	}
 
 	/** r のユニットを、同じ列の前列と後列で入れかえる（もう片方のマスが空ならそこへ動く） */
@@ -1818,7 +1536,6 @@ export class Game {
 		const l = laneOf(r.i);
 		[f[l], f[l + 3]] = [f[l + 3], f[l]];
 		this.ev({ k: "swap", side: r.s });
-		for (const i of [l, l + 3]) if (f[i]) this.enter(r.s, i);
 	}
 
 	/** s の後列のユニットを、空いている前のマスへ引き出す（建物は動かない） */
@@ -1826,7 +1543,7 @@ export class Game {
 		const f = this.p[s].field;
 		for (let l = 0; l < 3; l++) {
 			const u = f[l + 3];
-			if (!u || u.bld || f[l] || this.immune(u)) continue;
+			if (!u || u.bld || f[l]) continue;
 			f[l] = u;
 			f[l + 3] = null;
 			this.ev({
@@ -1835,7 +1552,6 @@ export class Game {
 				to: { s, i: l },
 				pull: true,
 			});
-			this.enter(s, l);
 		}
 	}
 
@@ -1880,7 +1596,7 @@ export class Game {
 	/** 受けるダメージ2倍にする */
 	makeVuln(r: Ref): void {
 		const u = this.unitAt(r);
-		if (!u || u.bld || this.immune(u)) return;
+		if (!u || u.bld) return;
 		u.vuln = true;
 		this.ev({ k: "vuln", ref: r });
 	}
@@ -1888,7 +1604,7 @@ export class Game {
 	/** 敵ユニットを s の空いているマスに移して味方にする（出たばかりあつかい） */
 	takeControl(s: Side, r: Ref): Ref | null {
 		const u = this.unitAt(r);
-		if (!u || u.bld || this.immune(u) || r.s === s) return null;
+		if (!u || u.bld || r.s === s) return null;
 		const f = this.p[s].field;
 		const at = SUMMON_ORDER.find((i) => !f[i]);
 		if (at === undefined) return null;
@@ -1897,7 +1613,6 @@ export class Game {
 		f[at] = u;
 		const to: Ref = { s, i: at };
 		this.ev({ k: "move", from: r, to, steal: true });
-		this.enter(s, at);
 		return this.findUid(u.uid) ?? to;
 	}
 
@@ -1940,14 +1655,12 @@ export class Game {
 	/** 倒れたユニットを片づけ、死亡時の効果を起こす。勝ち負けもここできめる */
 	resolve(): void {
 		for (let guard = 0; guard < 20; guard++) {
-			const moved = this.syncBoard();
 			const dead: { s: Side; i: number; u: Unit }[] = [];
 			for (const s of [this.cur, other(this.cur)] as Side[])
 				this.p[s].field.forEach((u, i) => {
 					if (u && u.hp <= 0) dead.push({ s, i, u });
 				});
 			if (!dead.length) {
-				if (moved) continue;
 				break;
 			}
 			for (const d of dead) {
@@ -1959,12 +1672,6 @@ export class Game {
 				}
 			}
 			for (const d of dead) {
-				// 天啓の神域：倒れたユニットのコスト+1のカードを山札から引き、地形はなくなる
-				if (!d.u.bld && this.p[d.s].terrain[d.i] === "oracle") {
-					this.source = "";
-					this.drawCost(d.s, card(d.u.id).cost + 1);
-					this.setTerrain({ s: d.s, i: d.i }, null);
-				}
 				if (d.u.silenced) continue;
 				this.source = d.u.id;
 				if (card(d.u.id).death) this.ev({ k: "trig", side: d.s, id: d.u.id });
@@ -1977,24 +1684,5 @@ export class Game {
 		if (a && b) this.winner = 3;
 		else if (a) this.winner = 1;
 		else if (b) this.winner = 0;
-	}
-
-	/** 地形のつづく効果：すべる床で前へ動かし、祝福の聖域の攻撃力をHPにそろえる。動いたら true */
-	private syncBoard(): boolean {
-		let moved = false;
-		for (const s of [0, 1] as Side[]) {
-			const p = this.p[s];
-			for (let i = 3; i < 6; i++)
-				if (
-					p.terrain[i] === "slide" &&
-					(p.field[i]?.hp ?? 0) > 0 &&
-					this.slide(s, i)
-				)
-					moved = true;
-			p.field.forEach((u, i) => {
-				if (u && !u.bld && u.hp > 0 && p.terrain[i] === "bless") u.atk = u.hp;
-			});
-		}
-		return moved;
 	}
 }
