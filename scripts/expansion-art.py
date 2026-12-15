@@ -25,7 +25,6 @@ ART = {
     "im_kmr": f"{INM}/一軍その１/KMRまとめ/KMR素材/KMRの眼光png.png",
     "im_mur": f"{INM}/一軍その１/MURまとめ/MUR素材/ニヤリMUR.png",
     "im_hide": f"{INM}/一軍その４/ひでまとめ/ひで素材/ひでangry face.png",
-    "t_im_darkhide": f"{INM}/一軍その４/ひでまとめ/ひで素材/反逆の影　ひで素材/ひでサイボーグ2.png",
     "im_karate": f"{INM}/【INM】オブジェクト/空手部関係/ミウキム.png",
     "im_tnok": f"{INM}/一軍その１/TNOKまとめ/TNOK素材/えらそうなTNOKの顔.png",
     "im_cyclops": f"{INM}/一軍その１/野獣先輩まとめ/野獣先輩素材/サイクロップス先輩/サイクロプス先輩 立ち.png",

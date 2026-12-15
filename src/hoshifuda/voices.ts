@@ -52,11 +52,6 @@ export const VOICES: Record<string, CardVoice> = {
 			{ side: "enemy", to: "im_ojisan", file: "im_hide-enemy-im_ojisan.mp3" },
 		],
 	},
-	t_im_darkhide: {
-		summon: "t_im_darkhide-summon.mp3",
-		hurt: "t_im_darkhide-hurt.mp3",
-		death: "t_im_darkhide-death.mp3",
-	},
 	im_tnok: {
 		summon: "im_tnok-summon.mp3",
 		attack: "im_tnok-attack.mp3",

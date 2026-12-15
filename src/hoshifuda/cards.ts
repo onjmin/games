@@ -2689,8 +2689,6 @@ const list: CardDef[] = [
 		hp: 3,
 		kw: ["metal"],
 		icon: "🧒",
-		text: "死亡時：「ダークネスひで」（2/3）を出す",
-		death: (g, c) => void g.summon(c.side, "t_im_darkhide", c.slot),
 	},
 	{
 		id: "im_karate",
@@ -3108,7 +3106,7 @@ const list: CardDef[] = [
 		atk: 2,
 		hp: 3,
 		icon: "⚰️",
-		text: "召喚時：ほかの味方ユニットを全員倒し、1体につき自分に+2/+3。死亡時：「ダークネスひで」（2/3）を出す",
+		text: "召喚時：ほかの味方ユニットを全員倒し、1体につき自分に+2/+3",
 		aiValue: 1,
 		// 倒す味方が2体そろうまで出さない
 		aiWait: (g, s) =>
@@ -3123,7 +3121,6 @@ const list: CardDef[] = [
 			const me = self(g, c);
 			if (me && n) g.buff(me, 2 * n, 3 * n);
 		},
-		death: (g, c) => void g.summon(c.side, "t_im_darkhide", c.slot),
 	},
 	{
 		id: "im_htn",
@@ -3865,12 +3862,11 @@ const list: CardDef[] = [
 		hp: 3,
 		icon: "😈",
 		target: "enemyUnit",
-		text: "召喚時：自分のリーダーに2ダメージ。敵ユニット1体に4ダメージ。死亡時：「ダークネスひで」（2/3）を出す",
+		text: "召喚時：自分のリーダーに2ダメージ。敵ユニット1体に4ダメージ",
 		play: (g, c) => {
 			g.dmg(leader(c.side), 2);
 			if (c.target) g.dmg(c.target, 4);
 		},
-		death: (g, c) => void g.summon(c.side, "t_im_darkhide", c.slot),
 	},
 	{
 		id: "im_symdb",
@@ -4032,19 +4028,6 @@ const list: CardDef[] = [
 			const me = self(g, c);
 			if (me) g.buff(me, 1, 0);
 		},
-	},
-	{
-		id: "t_im_darkhide",
-		name: "ダークネスひで",
-		set: "inmu",
-		chara: "hide",
-		cls: "mk",
-		type: "unit",
-		cost: 3,
-		atk: 2,
-		hp: 3,
-		icon: "😈",
-		token: true,
 	},
 	{
 		id: "t_im_kbs_k",

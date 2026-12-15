@@ -22,9 +22,8 @@ export interface CardVoice {
 }
 
 const BASE = `${import.meta.env.BASE_URL}hoshifuda/voice/`;
-/** トークンは元のキャラとして数える（ダークネスひで） */
+/** トークンは元のキャラとして数える */
 const ALIAS: Record<string, string> = {
-	t_im_darkhide: "im_hide",
 };
 const who = (id: string) => ALIAS[id] ?? id;
 
