@@ -435,8 +435,9 @@ const migrate = (p: Profile): void => {
 	for (const dk of p.decks)
 		if (dk) dk.cards = dk.cards.map((id) => ren[id] ?? id);
 	p.fresh = p.fresh.map((id) => ren[id] ?? id);
-	// 消えたカードは捨てる
-	const alive = (id: string) => CARD_LIST.some((d) => d.id === id);
+	// 消えたカードと、効果で出るだけになったカード（トークン）は捨てる
+	const alive = (id: string) =>
+		CARD_LIST.some((d) => d.id === id && !d.token);
 	for (const id of Object.keys(p.coll)) if (!alive(id)) delete p.coll[id];
 	for (const dk of p.decks) if (dk) dk.cards = dk.cards.filter(alive);
 	p.fresh = p.fresh.filter(alive);

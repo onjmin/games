@@ -549,7 +549,6 @@ VOICE = [
     ("ck_udk2", "hurt", "Pandora's Box/クッキー☆/UDK姉貴/うわぁぁぁぁ.wav"),
     ("ck_udk2", "death", "Pandora's Box/クッキー☆/UDK姉貴/このザマだ‥.wav"),
     ("ck_bakeyuh", "summon", "Pandora's Box/クッキー☆/YUH姉貴/02. ひわいな言葉枠/おっま～んこっ、おっま～んこっ、おまんこじゃないよ～.wav"),
-    ("ck_bakeyuh", "effect", "Pandora's Box/クッキー☆/YUH姉貴/02. ひわいな言葉枠/これ以上、人を傷つけないで！01.wav"),
     ("ck_bakeyuh", "attack", "Pandora's Box/クッキー☆/YUH姉貴/02. ひわいな言葉枠/おしじゃあケツ出せ！.wav"),
     ("ck_bakeyuh", "hurt", "Pandora's Box/クッキー☆/YUH姉貴/02. ひわいな言葉枠/あああああああああ痛い痛い痛い痛い！.wav"),
     ("ck_bakeyuh", "death", "Pandora's Box/クッキー☆/YUH姉貴/02. ひわいな言葉枠/おしまいですよ、おしまいっ.wav"),

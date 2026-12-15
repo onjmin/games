@@ -4560,8 +4560,15 @@ const list: CardDef[] = [
 		atk: 1,
 		hp: 2,
 		icon: "🧹",
-		text: "召喚時：カードを1枚引く",
-		play: draw(1),
+		text: "自分のターン開始時：手札が6枚以上なら「ばけものYUH姉貴」（5/5）に変身し、ほかのユニット全員に1ダメージ",
+		turnStart: (g, c) => {
+			const me = self(g, c);
+			if (!me || g.p[c.side].hand.length < 6) return;
+			g.transform(me, "ck_bakeyuh");
+			const uid = g.unitAt(me)?.uid;
+			for (const s of [0, 1] as const)
+				for (const r of g.units(s)) if (g.unitAt(r)?.uid !== uid) g.dmg(r, 1);
+		},
 	},
 	{
 		id: "ck_nisenyn",
@@ -5200,11 +5207,7 @@ const list: CardDef[] = [
 		atk: 5,
 		hp: 5,
 		icon: "👹",
-		text: "召喚時：ほかのユニット全員に1ダメージ",
-		play: (g, c) => {
-			for (const s of [0, 1] as const)
-				for (const r of g.units(s)) if (g.unitAt(r)?.uid !== c.uid) g.dmg(r, 1);
-		},
+		token: true,
 	},
 	{
 		id: "ck_astk",
