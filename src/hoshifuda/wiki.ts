@@ -44,7 +44,9 @@ import {
 	esc,
 	kindsIn,
 	kwHelpHtml,
+	loadPref,
 	relatedHtml,
+	savePref,
 	sortBarHtml,
 	typeName,
 } from "./view";
@@ -203,6 +205,8 @@ const cardsHtml = (filter: string, pack: string, kind: string) => {
 				: !c.token && (filter === "all" || c.cls === filter)) &&
 			(pack === "all" || (c.set ?? "base") === pack),
 	);
+	// のこした種別がいまの条件のカードにないときは全種別にする
+	if (kind !== "all" && !kindsIn(base).includes(kind)) kind = "all";
 	const list = base
 		.filter((c) => kind === "all" || typeName(c) === kind)
 		.sort(compareCards);
@@ -234,7 +238,10 @@ const cardsHtml = (filter: string, pack: string, kind: string) => {
 };
 
 /** 持っていないカードは灰色（効果で出るカードは持てないので灰色にしない） */
-const row = (d: CardDef, owned = true) => `<div class="wcard${owned ? "" : " unowned"}" data-id="${d.id}">
+const row = (
+	d: CardDef,
+	owned = true,
+) => `<div class="wcard${owned ? "" : " unowned"}" data-id="${d.id}">
 	${cardHtml(d)}
 	<div class="wc-text">
 		<b style="color:${clsColor(d)}">${esc(d.name)}</b>${d.rarity ? ` <b class="rt rt-${d.rarity}">${d.rarity}</b>` : ""}
@@ -289,10 +296,14 @@ export const openCardInfo = (id: string) => {
 
 export const renderWiki = (root: HTMLElement, onClose: () => void) => {
 	let tab: Tab = "rule";
-	let filter = "all";
-	let pack = "all";
-	let kind = "all";
+	// 図鑑のフィルタはのこしておく
+	let { filter, pack, kind } = loadPref("wiki", {
+		filter: "all",
+		pack: "all",
+		kind: "all",
+	});
 	const draw = () => {
+		savePref("wiki", { filter, pack, kind });
 		const body =
 			tab === "rule"
 				? RULE

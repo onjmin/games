@@ -42,7 +42,9 @@ import {
 	esc,
 	kindsIn,
 	kwHelpHtml,
+	loadPref,
 	relatedHtml,
+	savePref,
 	sortBarHtml,
 	typeName,
 } from "./view";
@@ -62,9 +64,12 @@ export const renderDeck = (
 	let deck: string[] = [];
 	/** 削除の「もう一度押す」を待っている */
 	let sureDel = false;
-	let cost = 0;
-	let kind = "all";
-	let onlyOwned = false;
+	// カード一覧のフィルタはのこしておく
+	let { cost, kind, onlyOwned } = loadPref("deck", {
+		cost: 0,
+		kind: "all",
+		onlyOwned: false,
+	});
 	// NEWのしるしはこの画面で1回見せたら消す
 	const fresh = new Set(prof.fresh);
 	prof.fresh = [];
@@ -302,6 +307,15 @@ export const renderDeck = (
 	let hintTimer = 0;
 
 	const draw = () => {
+		// のこした種別がこの職業にないときは全種別にもどす
+		if (
+			kind !== "all" &&
+			!kindsIn(
+				all.filter((d) => d.cls === cls || d.cls === "neutral"),
+			).includes(kind)
+		)
+			kind = "all";
+		savePref("deck", { cost, kind, onlyOwned });
 		app.innerHTML = `<div class="deck-ed">
 			<header class="dk-top">
 				<button class="mini" id="back">◀ デッキ一覧</button>

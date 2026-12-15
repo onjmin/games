@@ -344,10 +344,28 @@ const SORT_NAME: Record<SortKey, string> = {
 	name: "名前",
 };
 const RAR_RANK = { N: 0, R: 1, SR: 2, LR: 3 } as const;
-export const cardSort: { key: SortKey; desc: boolean } = {
-	key: "cost",
-	desc: false,
+/** 画面の選んだ条件（フィルタ・ならび）をこの端末にのこす。読めなければ def */
+export const loadPref = <T>(name: string, def: T): T => {
+	try {
+		const s = localStorage.getItem(`hoshifuda:pref:${name}`);
+		return s ? { ...def, ...JSON.parse(s) } : def;
+	} catch {
+		return def;
+	}
 };
+export const savePref = (name: string, v: unknown): void => {
+	try {
+		localStorage.setItem(`hoshifuda:pref:${name}`, JSON.stringify(v));
+	} catch {
+		// のこせなくても動く
+	}
+};
+
+export const cardSort: { key: SortKey; desc: boolean } = loadPref("sort", {
+	key: "cost" as SortKey,
+	desc: false,
+});
+if (!(cardSort.key in SORT_NAME)) cardSort.key = "cost";
 
 const sortVal = (d: CardDef, k: SortKey): number =>
 	k === "cost"
@@ -397,6 +415,7 @@ export const bindSort = (root: HTMLElement, redraw: () => void): void => {
 				// レア・攻撃・体力は高いほうから見たいことが多い
 				cardSort.desc = k === "rarity" || k === "atk" || k === "hp";
 			}
+			savePref("sort", cardSort);
 			redraw();
 		};
 };
