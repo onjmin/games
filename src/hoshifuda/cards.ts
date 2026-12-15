@@ -3230,7 +3230,27 @@ const list: CardDef[] = [
 		hp: 3,
 		icon: "😁",
 		text: "召喚時：「淫夢之一太刀」（2/2）を装備する",
-		play: (g, c) => g.equip(c.side, "ck_ichitachi"),
+		play: (g, c) => g.equip(c.side, "im_ichitachi"),
+	},
+	// YMN姉貴の「淫夢の人たち」から（淫夢三大ウェポンの1つ）。虐待おじさんが召喚時に装備する
+	{
+		id: "im_ichitachi",
+		name: "淫夢之一太刀",
+		set: "inmu",
+		cls: "sw",
+		type: "weapon",
+		cost: 3,
+		rarity: "R",
+		atk: 2,
+		dur: 2,
+		icon: "🗡️",
+		text: "攻撃時：味方の淫夢拡張パックのユニット1体につき、このターンのリーダーの攻撃力+1（淫夢の人たち）",
+		onAttack: (g, c) => {
+			const n = g
+				.units(c.side)
+				.filter((r) => CARDS[g.unitAt(r)?.id ?? ""]?.set === "inmu").length;
+			g.p[c.side].tempAtk += n;
+		},
 	},
 	{
 		id: "im_pinky",
@@ -5874,26 +5894,6 @@ const list: CardDef[] = [
 		noAttack: true,
 		text: "攻撃できない",
 		token: true,
-	},
-	// YMN姉貴の「淫夢の人たち」から（淫夢三大ウェポンの1つだが、由来はクッキー☆）。虐待おじさんが召喚時に装備する
-	{
-		id: "ck_ichitachi",
-		name: "淫夢之一太刀",
-		set: "cookie",
-		cls: "sw",
-		type: "weapon",
-		cost: 3,
-		rarity: "R",
-		atk: 2,
-		dur: 2,
-		icon: "🗡️",
-		text: "攻撃時：味方の淫夢拡張パックのユニット1体につき、このターンのリーダーの攻撃力+1（淫夢の人たち）",
-		onAttack: (g, c) => {
-			const n = g
-				.units(c.side)
-				.filter((r) => CARDS[g.unitAt(r)?.id ?? ""]?.set === "inmu").length;
-			g.p[c.side].tempAtk += n;
-		},
 	},
 	// SZ姉貴のチェーンソー（殺人鬼になったSZ姉貴の武器）。数字と効果はライバルズの盗賊のブラッドナイフとおなじ
 	{
