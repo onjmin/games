@@ -550,6 +550,8 @@ let vg: Game;
 let level: Level = 1;
 let mode: Mode = { m: "idle" };
 let busy = false;
+/** busy になった時刻（そのすぐあとのタップでははやおくりしない） */
+let busySince = 0;
 let info = "";
 /** タップして中身を見ているユニット（uid がちがえばもういない）。w はリーダーの装備中の武器を見ているとき */
 let peek: { r: Ref; uid: number; w?: boolean } | null = null;
@@ -1080,7 +1082,12 @@ const bind = () => {
 	});
 	on("menu", showMenu);
 	on("auto", toggleAuto);
-	board.onpointerdown = () => {
+	board.onpointerdown = (e) => {
+		// はやおくりは、相手のターンになってすこしたってから、何もない所をタップしたときだけ
+		// （ターン終了の押しなおしや、ユニット・カードを見るタップではやおくりしない）
+		const t = e.target as HTMLElement;
+		if (t.closest("[data-h],[data-s],button,select,.preview")) return;
+		if (performance.now() - busySince < 800) return;
 		if (busy && g.cur === 1 && !fx.rush) {
 			fx.setRush(true);
 			const h = board.querySelector(".skip-hint");
@@ -1344,6 +1351,7 @@ const act = async (a: Action) => {
 	peek = null;
 	aimTo = null;
 	busy = true;
+	busySince = performance.now();
 	render();
 	g.apply(a);
 	await play(g.events.splice(0));
@@ -2209,6 +2217,7 @@ const describeCpuAction = (a: Action): string => {
 
 const cpuTurn = async () => {
 	const my = matchId;
+	if (!busy) busySince = performance.now();
 	busy = true;
 	render();
 	let guard = 0;
