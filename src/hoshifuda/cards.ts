@@ -5840,6 +5840,21 @@ const list: CardDef[] = [
 		token: true,
 	},
 	{
+		id: "t_ck_chocolate",
+		name: "板チョコ",
+		set: "cookie",
+		cls: "neutral",
+		type: "spell",
+		cost: 0,
+		icon: "🍫",
+		token: true,
+		text: "味方ユニット1体に+1/+1",
+		target: "allyUnit",
+		play: (g, c) => {
+			if (c.target) g.buff(c.target, 1, 1);
+		},
+	},
+	{
 		id: "t_ck_cookie",
 		name: "クッキー",
 		set: "cookie",
@@ -6754,6 +6769,31 @@ const list: CardDef[] = [
 		icon: "🍺",
 		combatOnly: true,
 		text: "戦闘以外のダメージを受けない",
+	},
+	// クッキー☆のお菓子作りの材料屋さん（店員はNYN姉貴）。お菓子の材料を売っているはずが、たいてい「ないです」。
+	// 「チョコレート★」ではほとんど売り切れで、残っていた板チョコ2枚だけが買えた
+	{
+		id: "ck_okashi_shop",
+		name: "お菓子作りの材料屋さん",
+		set: "cookie",
+		cls: "mc",
+		type: "unit",
+		building: true,
+		cost: 1,
+		rarity: "R",
+		atk: 0,
+		hp: 2,
+		icon: "🧁",
+		text: "建物。材料はほとんど売り切れ（ないです）。自分のターン終了時：耐久値-1。壊れたとき：残っていた「板チョコ」を2枚手札に加える",
+		turnEnd: (g, c) => {
+			const r = self(g, c);
+			if (r) g.wear(r, 1);
+		},
+		death: (g, c) => {
+			g.giveHand(c.side, "t_ck_chocolate");
+			g.giveHand(c.side, "t_ck_chocolate");
+		},
+		aiValue: 1.5,
 	},
 	// クッキー☆では紅魔館がこう呼ばれている
 	{
