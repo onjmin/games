@@ -12,6 +12,7 @@ ally:<id>／enemy:<id>（召喚したとき、その id のキャラが味方／
 
     python scripts/expansion-voice.py
     python scripts/expansion-voice.py win lose   # その種類の mp3 だけ作りなおす（voices.ts は全部書く）
+    python scripts/expansion-voice.py ck_sik     # そのカードの mp3 だけ作りなおす
 """
 
 import os
@@ -423,7 +424,9 @@ VOICE = [
     ("ck_snnn", "death", "Pandora's Box/クッキー☆/★クッキー☆☆3期/SNNN姉貴/はぁ…….wav"),
     ("ck_sik", "attack", "Pandora's Box/クッキー☆/★クッキー☆/立教大学前まで/YMN/SIK「あっまい！」.wav"),
     ("ck_sik", "hurt", "Pandora's Box/クッキー☆/★クッキー☆/立教大学前まで/YMN/SIK「イカすみ焼き？」.wav"),
-    ("ck_sik", "death", "Pandora's Box/クッキー☆/★クッキー☆/立教大学前まで/YMN/SIK「わたしも食べさせるぅ＾～」.wav"),
+    # 「わたしも食べさせるぅ＾～」は倒れたときの声に合わないので、SIK役のYMN姉貴の声にする
+    ("ck_sik", "death", "クッキー☆/クッキー☆音声スターターパック/YMN姉貴/うぐぅ.wav"),
+    ("ck_sik", "lose", "クッキー☆/クッキー☆音声スターターパック/YMN姉貴/ぐぬぬぬぬ.wav"),
     ("ck_diyusi", "effect", "Pandora's Box/クッキー☆/★クッキー☆/0070大妖精「隣の垣根に囲いが出来たんですって！」.wav"),
     ("im_eahon", "summon", "Pandora's Box/その他/エア本さんスターターセット/すばわが2(エア本さん)/124 これからもよろしくお願いいたしまー.wav"),
     ("im_eahon", "effect", "Pandora's Box/その他/エア本さんスターターセット/すばわが2(エア本さん)/135 パーン！ってなりましたね頭が.wav"),
@@ -783,7 +786,7 @@ if __name__ == "__main__":
     import sys
     only = set(sys.argv[1:])
     for cid, kind, src in VOICE:
-        if only and kind.split(":")[0] not in only:
+        if only and kind.split(":")[0] not in only and cid not in only:
             continue
         # 「パス@開始-終了」（秒）なら、その部分だけを切りだす
         cut = []
