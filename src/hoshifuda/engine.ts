@@ -1333,7 +1333,7 @@ export class Game {
 		const legalTo = this.attackTargets(s, from);
 		if (!legalTo.some((r) => r.s === to.s && r.i === to.i)) return;
 		const fromRef: Ref = { s, i: from };
-		this.ev({ k: "attack", from: fromRef, to });
+		// 「攻撃」のイベントは攻撃時の効果のあとに出す（画面では、効果が出てからとびかかってダメージ）
 		if (from < 0) {
 			if (!this.canLeaderAttack(s)) return;
 			p.leaderAttacks++;
@@ -1343,6 +1343,7 @@ export class Game {
 				this.source = w.id;
 				w.onAttack(this, { side: s, target: to });
 			}
+			this.ev({ k: "attack", from: fromRef, to });
 			const atk = this.leaderAtk(s);
 			const tu = this.unitAt(to);
 			// リーダーの攻撃も戦闘（src -1）
@@ -1377,6 +1378,7 @@ export class Game {
 					slot: from,
 					target: to,
 				});
+			this.ev({ k: "attack", from: fromRef, to });
 			const tu = this.unitAt(to);
 			this.dmg(to, u.atk, u.uid);
 			// 貫通：後ろのユニットにも同じダメージ（反撃は攻撃した相手からだけ）

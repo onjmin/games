@@ -854,10 +854,9 @@ const list: CardDef[] = [
 		atk: 2,
 		dur: 3,
 		icon: "🩸",
-		text: "リーダーがこの武器で攻撃したあと：自分のリーダーを、リーダーの攻撃力と同じだけ回復",
+		text: "攻撃時：自分のリーダーを、リーダーの攻撃力と同じだけ回復",
 		aiValue: 2,
-		// 攻撃してから回復する（ライバルズのきせきのつるぎも「ダメージを与えた時」）
-		afterAttack: (g, c) => g.heal(leader(c.side), g.leaderAtk(c.side)),
+		onAttack: (g, c) => g.heal(leader(c.side), g.leaderAtk(c.side)),
 	},
 	{
 		id: "sw_bandit_saber",
