@@ -4903,12 +4903,9 @@ const list: CardDef[] = [
 		cost: 2,
 		rarity: "N",
 		atk: 2,
-		hp: 1,
+		hp: 2,
 		kw: ["stealth"],
 		icon: "🃏",
-		target: "enemyUnit",
-		text: "召喚時：敵ユニット1体の攻撃力-2",
-		play: buffTarget(-2, 0),
 	},
 	{
 		id: "ck_hsi",
