@@ -104,6 +104,14 @@ export const renderDeck = (
 	let sureListDel = -1;
 	const LIST_HINT = "デッキをタッチで編成　空いている枠で新しいデッキを作る";
 
+	/** デッキを消す。使用中のデッキなら、のこっているデッキのうち先頭のものを使用中にする */
+	const delDeck = (k: number) => {
+		prof.decks[k] = null;
+		if (prof.main !== k) return;
+		const next = prof.decks.findIndex((d) => d);
+		if (next >= 0) prof.main = next;
+	};
+
 	/** デッキ一覧（枠をならべる。空きの枠は新しいデッキ。デッキはコピー・削除できる） */
 	const drawList = (msg = "") => {
 		app.innerHTML = `<div class="deck-ed dk-slots-view">
@@ -166,12 +174,6 @@ export const renderDeck = (
 			b.onclick = (e) => {
 				e.stopPropagation();
 				const k = Number(b.closest<HTMLElement>(".dslot")?.dataset.k);
-				if (k === prof.main) {
-					se.ng();
-					sureListDel = -1;
-					drawList("使用中のデッキは削除できない");
-					return;
-				}
 				if (sureListDel !== k) {
 					sureListDel = k;
 					se.pick();
@@ -179,7 +181,7 @@ export const renderDeck = (
 					return;
 				}
 				sureListDel = -1;
-				prof.decks[k] = null;
+				delDeck(k);
 				se.coin();
 				save();
 				drawList();
@@ -321,18 +323,13 @@ export const renderDeck = (
 			save();
 		};
 		q("#del").onclick = () => {
-			if (prof.main === slot) {
-				se.ng();
-				ng(q("#del"), "使用中のデッキは削除できない");
-				return;
-			}
 			if (!sureDel) {
 				sureDel = true;
 				se.pick();
 				draw();
 				return;
 			}
-			prof.decks[slot] = null;
+			delDeck(slot);
 			se.coin();
 			save();
 			drawList();
