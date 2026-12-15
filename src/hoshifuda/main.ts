@@ -938,7 +938,8 @@ const render = () => {
 			return cardHtml(
 				card(h.id),
 				vg.costOf(0, h),
-				`${vg === g && playable(i, acts) ? "can" : ""}${sel ? " sel" : ""}`,
+				// 光るのは、自分のターンでMPが足りるカード（ねらう相手がいない・場がいっぱいでも光る）
+				`${vg === g && acts.length && vg.costOf(0, h) <= me.mana ? "can" : ""}${sel ? " sel" : ""}`,
 				`data-h="${i}" ${style}`,
 			);
 		})
