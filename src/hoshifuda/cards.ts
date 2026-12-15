@@ -6665,6 +6665,33 @@ const list: CardDef[] = [
 		aiValue: 1.5,
 	},
 	{
+		id: "ck_nico_hq",
+		name: "ニコニコ本社",
+		set: "cookie",
+		cls: "neutral",
+		type: "unit",
+		building: true,
+		cost: 2,
+		rarity: "SR",
+		atk: 0,
+		hp: 2,
+		icon: "💥",
+		text: "建物。自分のターン終了時：耐久値-1。壊れたとき：爆発してほかのユニット全員（味方も）に4ダメージ",
+		// 爆発は味方も巻きこむので、敵のユニットのほうが多いときだけ出す
+		aiWait: (g, s) => {
+			const n = (x: 0 | 1) => g.units(x).filter((r) => !g.unitAt(r)?.bld).length;
+			return n(s === 0 ? 1 : 0) <= n(s);
+		},
+		turnEnd: (g, c) => {
+			const r = self(g, c);
+			if (r) g.wear(r, 1);
+		},
+		death: (g) => {
+			for (const s of [0, 1] as const)
+				for (const r of g.units(s)) if (!g.unitAt(r)?.bld) g.dmg(r, 4);
+		},
+	},
+	{
 		id: "ck_honobono_shrine",
 		name: "ほのぼの神社",
 		set: "cookie",
