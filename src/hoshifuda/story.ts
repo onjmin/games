@@ -1516,6 +1516,38 @@ export const chapterBgm = (
 const EMOS = ["joy", "angry", "shock", "sad", "evil"];
 
 /** 表情つきの立ち絵（その表情の絵がなければ norm、それもなければカードの絵） */
+/**
+ * 立ち絵の向き（見る人から見て、顔が左むき l・右むき r。正面のものは書かない）。
+ * 左の枠では右むき、右の枠では左むきになるように、ちがえば絵を左右反転する。
+ * キーは face/ の表情（id_感情）・card/ のカードid・leader/ の職業。
+ */
+const FACE_DIR: Record<string, "l" | "r"> = {
+	ck_alc_evil: "l",
+	ck_alc_norm: "r",
+	ck_alc_shock: "r",
+	ck_icg_angry: "r",
+	ck_sik_evil: "l",
+	ck_sik_sad: "l",
+	ck_sik_shock: "l",
+	im_akys_angry: "l",
+	im_go_joy: "r",
+	im_hide_angry: "l",
+	im_hirano_angry: "l",
+	im_hirano_evil: "l",
+	im_kmr_norm: "l",
+	im_mur_angry: "r",
+	im_mur_shock: "r",
+	im_ojisan_sad: "l",
+	ck_blackknn: "r",
+	im_tono: "r",
+	mg: "r",
+	bt: "r",
+	as: "l",
+};
+/** 絵のURLから向きを出す */
+const dirOf = (url: string): "l" | "r" | undefined =>
+	FACE_DIR[/(?:face|card|leader)\/([^/.]+)\.webp/.exec(url)?.[1] ?? ""];
+
 const faceOf = (id: string, fx: string): string => {
 	const emo = fx.split(" ").find((x) => EMOS.includes(x));
 	if (emo && FACES.has(`${id}_${emo}`)) return faceUrl(id, emo);
@@ -1633,6 +1665,9 @@ export const playScene = (
 					);
 				}
 				last = i;
+				// そっぽを向かないように：左の枠は右むき、右の枠は左むきにそろえる
+				const dir = dirOf(sp.img);
+				faces[i].classList.toggle("flip", dir === (i ? "r" : "l"));
 				faces.forEach((f, j) => {
 					f.classList.toggle("on", j === i);
 					f.classList.toggle("off", j !== i && slots[j] !== "");

@@ -5503,6 +5503,10 @@ select {
 		filter 0.25s,
 		transform 0.25s;
 }
+/* 立ち絵の左右反転（そっぽを向かないように） */
+.sc-face.flip {
+	scale: -1 1;
+}
 .sc-face.l {
 	left: 2%;
 }
