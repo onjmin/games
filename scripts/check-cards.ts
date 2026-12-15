@@ -5,8 +5,8 @@
 //
 // 点の数え方：攻撃+HP+キーワード − (コスト×2+1)。キーワードは1点（速攻1.5・メタルボディ2・超貫通2・ハードメタルボディ3。
 // 闇の衣・絶好調は効果として見る）。おうえんも1点。建物は調べない。
-// 上限は職業ごとの許し幅。プラスの許し幅は数字だけのユニット向けで、効果つきは0まで（占いは占いのぶん+1）。
-// 攻撃が低い壁（攻撃 ≤ HP−3）は+1。代償つき（自分のリーダーへのダメージ・相手が引く・味方に死相）は+1（魔剣士は+2）。
+// 上限は職業によらず0（効果つきの重いユニットは EFFECT_MAX まで）。代償つき（自分のリーダーへのダメージ・相手が引く・
+// 味方に死相・攻撃できない）は+2。どちらもライバルズの全カード一覧（gameconductor）でたしかめた（RESEARCH.md）。
 // 速攻の0.5点ぶんは見のがす。
 // 同じキャラ（chara）のユニットは攻撃力・HPをそろえ、コストの差は効果で出す。
 // 生け贄（ほかの味方1体を倒して自分を強くする）は、強くなったあとの数字が基準+3まで（倒す味方がランダムなら+4まで）。
@@ -30,9 +30,12 @@ const KW_PT: Record<string, number> = {
 	hot: 0,
 };
 
-/** 代償つきか（自分のリーダーへのダメージ・相手にカードを引かせる・味方に死相をつける） */
+/** 代償つきか（自分のリーダーへのダメージ・相手にカードを引かせる・味方に死相をつける・攻撃できない） */
 const hasCost = (c: CardDef): boolean =>
-	/自分のリーダーに\d+ダメージ|相手はカードを|味方ユニット1体に死相/.test(c.text ?? "");
+	!!c.noAttack ||
+	/自分のリーダーに\d+ダメージ|相手はカードを|味方ユニット1体に死相|攻撃できない/.test(
+		c.text ?? "",
+	);
 
 /**
  * 効果つきユニットの上限（コスト別）。ライバルズの効果つきユニットの基準からの差の中央値
@@ -40,24 +43,6 @@ const hasCost = (c: CardDef): boolean =>
  */
 const EFFECT_MAX = (cost: number): number =>
 	cost <= 4 ? 0 : cost <= 6 ? -1 : cost <= 7 ? -2 : cost <= 8 ? -3 : -4;
-
-/** 効果のない数字だけのユニットに許す、基準からの上ずれ */
-const allow = (c: CardDef): number => {
-	switch (c.cls) {
-		case "mg":
-			return -1;
-		case "mk":
-			return c.cost <= 2 ? -1 : c.cost >= 7 ? 1 : 0;
-		case "mc":
-			return 2;
-		case "th":
-			return c.cost >= 5 ? -1 : 0;
-		case "as":
-			return (c.text ?? "").includes("占い") ? 1 : 0;
-		default:
-			return 0;
-	}
-};
 
 const kw = (c: CardDef, k: string): boolean => !!c.kw?.includes(k as never);
 const text = (c: CardDef): string => c.text ?? "";
@@ -147,12 +132,10 @@ for (const c of CARD_LIST) {
 		c.hotAtk ||
 		c.boostCost
 	);
-	const fortune = c.cls === "as" && (c.text ?? "").includes("占い");
-	let max = effect && !fortune ? Math.min(allow(c), 0) : allow(c);
+	let max = 0;
 	// 重いユニットは数字より効果で勝負する（ライバルズの効果つきユニットは高いほど数字が低い）
-	if (effect) max = Math.min(max, EFFECT_MAX(c.cost) + (fortune ? 1 : 0));
-	if ((c.atk ?? 0) <= (c.hp ?? 0) - 3) max += 1;
-	if (hasCost(c)) max += c.cls === "mk" ? 2 : 1;
+	if (effect) max = Math.min(max, EFFECT_MAX(c.cost));
+	if (hasCost(c)) max += 2;
 	if (diff > max + 0.5) bad.push(`${tag}：基準より ${diff} 点（上限 ${max}）`);
 	// 生け贄：味方1枚を失うぶん、強くなったあとは基準+3まで（ランダムなら+4まで）
 	const sac = /ほかの味方ユニット1体を倒し、自分に\+(\d+)\/\+(\d+)/.exec(c.text ?? "");
