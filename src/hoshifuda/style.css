@@ -6467,3 +6467,22 @@ button.di-job {
 	font-size: 0.8rem;
 	opacity: 0.8;
 }
+
+/* 闘技場：勇気の扉で選んだカードがめくれる */
+.ar-dim {
+	opacity: 0.35;
+	transition: opacity 0.2s;
+}
+.ar-got .card.big {
+	box-shadow: 0 0 18px 4px #4ca4ff;
+}
+.ar-got-lr .card.big {
+	box-shadow: 0 0 24px 6px #ff8a1c;
+}
+/* 闘技場：選んだカードはタッチで中身を見る */
+.ar-item[data-info] {
+	cursor: pointer;
+}
+.ar-item[data-info]:active {
+	background: #ffffff30;
+}

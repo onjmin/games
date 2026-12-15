@@ -14,6 +14,7 @@ import { type CardDef, type Cls, card } from "./engine";
 import { alchemyOk, collectible, type Profile } from "./save";
 import { se } from "./sound";
 import { bigCardHtml, esc } from "./view";
+import { openCardInfo } from "./wiki";
 
 export const ARENA_PRICE = 300;
 export const ARENA_WINS = 10;
@@ -211,8 +212,7 @@ const doorChoices = (cls: Cls, picks: string[]): Door[] => {
 	if (kins.length) common.push("kin");
 	const out: Door[] = [];
 	while (out.length < 3) {
-		const kind =
-			Math.random() < 0.22 ? pickOne(rare) : pickOne(common);
+		const kind = Math.random() < 0.22 ? pickOne(rare) : pickOne(common);
 		if (out.some((d) => d.kind === kind)) continue;
 		out.push(kind === "kin" ? { kind, kin: pickOne(kins) } : { kind });
 	}
@@ -421,7 +421,7 @@ export const renderArena = (
 						.map((id) => {
 							const n = run.picks.filter((x) => x === id).length;
 							const d = card(id);
-							return `<span class="ar-item r-${d.rarity ?? "N"}"><i>${d.cost}</i>${esc(d.name)}${n > 1 ? `<b>×${n}</b>` : ""}</span>`;
+							return `<span class="ar-item r-${d.rarity ?? "N"}" data-info="${id}" role="button" tabindex="0"><i>${d.cost}</i>${esc(d.name)}${n > 1 ? `<b>×${n}</b>` : ""}</span>`;
 						})
 						.join("")}</div></div>`
 				: "";
@@ -471,15 +471,46 @@ export const renderArena = (
 				draw();
 			};
 		});
+		// 選んだカードの詳しい中身
+		app.querySelectorAll<HTMLElement>("[data-info]").forEach((el) => {
+			el.onclick = () => openCardInfo(el.dataset.info as string);
+		});
+		let flipping = false;
 		app.querySelectorAll<HTMLElement>("[data-pick]").forEach((el) => {
-			el.onclick = () => {
+			el.onclick = async () => {
 				const r = prof.arena;
-				if (!r?.offer) return;
+				if (!r?.offer || flipping) return;
 				const id = r.offer[Number(el.dataset.pick)];
-				reveal = r.door?.kind === "brave" ? id : null;
+				const brave = r.door?.kind === "brave";
+				reveal = brave ? id : null;
+				if (brave) {
+					// 勇気の扉：選んだカードだけめくって見せる
+					flipping = true;
+					for (const o of app.querySelectorAll<HTMLElement>("[data-pick]"))
+						if (o !== el) o.classList.add("ar-dim");
+					se.pick();
+					await el.animate(
+						[{ transform: "rotateY(0)" }, { transform: "rotateY(90deg)" }],
+						{ duration: 180, easing: "ease-in", fill: "forwards" },
+					).finished;
+					el.classList.remove("back");
+					el.innerHTML = bigCardHtml(card(id));
+					const lr = card(id).rarity === "LR";
+					(lr ? se.legend : se.buff)();
+					el.classList.add(lr ? "ar-got-lr" : "ar-got");
+					await el.animate(
+						[
+							{ transform: "rotateY(90deg)" },
+							{ transform: "rotateY(0) scale(1.08)" },
+							{ transform: "scale(1)" },
+						],
+						{ duration: 420, easing: "ease-out", fill: "forwards" },
+					).finished;
+					await new Promise((ok) => setTimeout(ok, 1100));
+				}
 				choosePick(r, id);
 				save();
-				se.pick();
+				if (!brave) se.pick();
 				draw();
 			};
 		});
