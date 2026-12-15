@@ -3417,6 +3417,7 @@ select {
 }
 .op-book .pack {
 	--pw: min(50vw, 220px);
+	z-index: 1;
 }
 .op-book.float {
 	animation: bookfloat 3s ease-in-out infinite;
@@ -3426,13 +3427,14 @@ select {
 		transform: translateY(-14px) rotate(-2deg);
 	}
 }
+/* パックのまわりを回る光の玉。動きは shop.ts の orbit。
+   奥の半分はパック（z-index 1）のうしろを通るので、ここに transform をつけない（重なりの順がこの中に閉じてしまう） */
 .bk-sparkles {
 	position: absolute;
 	left: 50%;
 	top: 50%;
 	width: 0;
 	height: 0;
-	transform: scaleY(0.35) rotate(-10deg);
 }
 .bk-sparkles i {
 	position: absolute;
@@ -3444,19 +3446,6 @@ select {
 	box-shadow:
 		0 0 8px #ffd76a,
 		0 0 16px #ffd76a;
-	animation: orbit 3.6s linear infinite;
-	animation-delay: calc(var(--k) * -0.36s);
-}
-@keyframes orbit {
-	from {
-		transform: rotate(0deg) translateX(min(36vw, 160px)) scale(1);
-	}
-	50% {
-		transform: rotate(180deg) translateX(min(36vw, 160px)) scale(0.4);
-	}
-	to {
-		transform: rotate(360deg) translateX(min(36vw, 160px)) scale(1);
-	}
 }
 .op-touch {
 	margin: 30px 0 0;

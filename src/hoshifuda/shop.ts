@@ -257,6 +257,35 @@ const anim = (
 			() => undefined,
 		);
 
+/**
+ * パックを輪の中に入れて、まわりを光の玉が回る（土星の輪のように少しかたむける）。
+ * 下の半分が手前、上の半分が奥。奥の玉は小さく暗くして、パックのうしろを通す。
+ */
+const orbit = (wrap: HTMLElement, pw: number): void => {
+	const rx = pw * 0.73;
+	const ry = rx * 0.35;
+	const tilt = (-10 * Math.PI) / 180;
+	const steps = 36;
+	const frames: Keyframe[] = Array.from({ length: steps + 1 }, (_, j) => {
+		const a = (j / steps) * Math.PI * 2;
+		const x0 = Math.cos(a) * rx;
+		const y0 = Math.sin(a) * ry;
+		const x = x0 * Math.cos(tilt) - y0 * Math.sin(tilt);
+		const y = x0 * Math.sin(tilt) + y0 * Math.cos(tilt);
+		const front = Math.sin(a);
+		return {
+			transform: `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${(0.7 + 0.3 * front).toFixed(2)})`,
+			opacity: 0.7 + 0.3 * front,
+			zIndex: front > 0 ? 2 : 0,
+		};
+	});
+	for (let k = 0; k < 10; k++) {
+		const d = document.createElement("i");
+		wrap.appendChild(d);
+		d.animate(frames, { duration: 3600, iterations: Infinity, delay: -k * 360 });
+	}
+};
+
 /** 六角形のならび（たて長の画面はたての六角形） */
 const layout = (
 	vw: number,
@@ -334,9 +363,13 @@ const openSeq = async (
 		bottom.innerHTML = "";
 
 		// ① パックがうかぶ
-		stage.innerHTML = `<div class="op-book">${packHtml(hero, kind)}<div class="bk-sparkles">${Array.from({ length: 10 }, (_, k) => `<i style="--k:${k}"></i>`).join("")}</div></div><p class="op-touch">タッチであける</p>`;
+		stage.innerHTML = `<div class="op-book">${packHtml(hero, kind)}<div class="bk-sparkles"></div></div><p class="op-touch">タッチであける</p>`;
 		const opBook = stage.querySelector(".op-book") as HTMLElement;
 		const book = stage.querySelector(".pack") as HTMLElement;
+		orbit(
+			stage.querySelector(".bk-sparkles") as HTMLElement,
+			book.offsetWidth,
+		);
 		await anim(
 			opBook,
 			[
