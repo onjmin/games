@@ -398,7 +398,7 @@ const showHome = () => {
 			<li>モンスター素材：<a href="https://xn--zckm7hwc3bw468bgeql23b.jp/" target="_blank" rel="noopener">無料モンスター素材屋 ～商用OKの敵キャラ立ち絵フリー素材～</a></li>
 			<li>特技の絵：<a href="https://opengameart.org/content/painterly-spell-icons-part-1" target="_blank" rel="noopener">Painterly Spell Icons</a>（J. W. Bjerk・CC-BY 3.0）</li>
 			<li>効果音：<a href="https://rpgen.org/" target="_blank" rel="noopener">RPGEN</a></li>
-			<li>拡張パックの絵：淫夢アルティメットスターターパック2024・正規化済み汎用クッキー☆静画素材パック・道路標識☆（杉苔さん）・ニコニコ動画のBB</li>
+			<li>拡張パックの絵：淫夢アルティメットスターターパック2024・正規化済み汎用クッキー☆静画素材パック・道路標識☆（杉苔さん）・ニコニコ動画のBB・ニコニコ大百科のお絵カキコ</li>
 			<li>拡張パックのボイス：Pandora's Box・クッキー☆音声スターターパック・簡易版BB・音声スターターパック</li>
 			<li>ストーリーの曲：ほのぼの神社（ISAo.）とそのアレンジ（YouTube）</li>
 		</ul>

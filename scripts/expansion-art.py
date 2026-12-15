@@ -116,7 +116,8 @@ ART = {
     "ck_ktk": f"{AIC}/sm23196891/KTK_小悪魔.png",
     "ck_tis": f"{AIC}/sm25027312/TIS_パチュリー.png",
     "ck_mspark": f"{AIC}/sm27039700/八卦炉.png",
-    "im_eahon": f"{M}/AI/淫夢/BB/sm34255758/エア本さん_透過.png",
+    # 頭がパーンのポーズの絵（ニコニコ大百科「エア本さん」のお絵カキコ oekaki/7054）
+    "im_eahon": f"{M}/AI/淫夢/静画/エア本さん_パーン_大百科お絵カキコ7054.png",
     "im_billy": f"{M}/AI/淫夢/BB/sm24936336/ビリー_エアピアノ.png",
     "im_batman": f"{M}/AI/淫夢/切り抜き/バットマン_立ち.png",
     "im_devilhide": f"{M}/AI/淫夢/切り抜き/デビルひで_翼.png",
