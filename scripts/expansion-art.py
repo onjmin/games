@@ -189,6 +189,7 @@ ART = {
     "ck_web": f"{AIC}/sm34544151/Web_立ち_透過.png",
     "ck_annyi": f"{AIC}/sm40475079/ANNYI_透過.png",
     "ck_maru": f"{AIC}/sm33130153/maru_透過.png",
+    "t_ck_maru_reimu": f"{AIC}/sm33130153/maru_透過.png",
     "ck_agcl": f"{AIC}/sm38950526/AGCL_透過.png",
     "im_hagger": f"{M}/AI/淫夢/切り抜き/ハガー市長_胸.png",
     "im_kbtit2": f"{M}/AI/淫夢/BB/sm36206580/KBTIT卍解_透過.png",
@@ -214,6 +215,8 @@ ART = {
 }
 # 色を変えて別の姿にするもの（黒KNN＝黒く）
 TINT = {"ck_blackknn", "im_jaken_full"}
+# 左右反転（同じ人のもう一役など）
+FLIP = {"t_ck_maru_reimu"}
 # ニコニコ静画から落とした素材（D:/音MAD素材/AI/ に置いた）。「道路標識☆」杉苔さん im9957633。
 # 1枚に標識がならんでいるので、(左, 上, 右, 下) の割合で切りぬく
 SIGN = f"{M}/AI/クッキー☆/標識/im9957633_道路標識☆_杉苔.png"
@@ -290,6 +293,8 @@ def make(cid: str, src, size: int) -> Image.Image:
     im = key_out(im, KEY.get(cid))
     if cid in TINT:
         im = tint(im)
+    if cid in FLIP:
+        im = im.transpose(Image.FLIP_LEFT_RIGHT)
     bbox = im.getchannel("A").getbbox()
     if bbox:
         im = im.crop(bbox)

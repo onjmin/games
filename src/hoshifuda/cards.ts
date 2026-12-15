@@ -5544,11 +5544,22 @@ const list: CardDef[] = [
 		atk: 1,
 		hp: 2,
 		icon: "⚡",
-		text: "召喚時：ランダムな敵1体に2ダメージ",
-		play: (g, c) => {
-			const r = randomEnemy(g, c, true);
-			if (r) g.dmg(r, 2);
-		},
+		// イースター☆で射命丸文と博麗霊夢を一人二役で演じた（ニコニコ大百科「Maru姉貴」）
+		text: "召喚時：「maru姉貴（霊夢役）」（1/1）を出す（一人二役）",
+		play: (g, c) => void g.summon(c.side, "t_ck_maru_reimu"),
+	},
+	{
+		id: "t_ck_maru_reimu",
+		name: "maru姉貴（霊夢役）",
+		set: "cookie",
+		cls: "mg",
+		type: "unit",
+		kin: "none",
+		cost: 1,
+		atk: 1,
+		hp: 1,
+		icon: "🚬",
+		token: true,
 	},
 	{
 		id: "ck_agcl",
