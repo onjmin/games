@@ -4712,8 +4712,8 @@ const list: CardDef[] = [
 		kin: "none",
 		cost: 4,
 		rarity: "SR",
-		atk: 4,
-		hp: 5,
+		atk: 3,
+		hp: 4,
 		icon: "🌑",
 		text: "召喚時：ランダムなほかの味方ユニット1体を倒し、自分に+3/+3",
 		play: (g, c) => {
