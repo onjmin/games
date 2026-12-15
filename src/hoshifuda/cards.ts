@@ -5074,7 +5074,7 @@ const list: CardDef[] = [
 	},
 	{
 		id: "ck_niwatori",
-		name: "にわとり",
+		name: "クッキー☆の中盤あたりに出てくるニワトリ",
 		set: "cookie",
 		cls: "neutral",
 		type: "unit",
