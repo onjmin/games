@@ -151,7 +151,7 @@ export const renderShop = (
 				<small>${left <= 1 ? "次のパックでレジェンドレア確定" : `あと${left}パックでレジェンドレア確定`}</small>
 			</div>
 			<div class="buy">
-				${prof.tickets[kind] > 0 ? `<button class="buy-btn tk" id="tk"><b>無料チケットで1パック</b><small>${esc(ticketName(kind))} のこり${prof.tickets[kind]}枚</small></button>` : ""}
+				${prof.tickets[kind] > 0 ? `<button class="buy-btn tk" id="tk"><b>無料チケットで<wbr>1パック</b><small>${esc(ticketName(kind))} のこり${prof.tickets[kind]}枚</small></button>` : ""}
 				<button class="buy-btn" id="one"${prof.gold < PACK_PRICE ? " disabled" : ""}><b>1パック</b><small>${coin}${PACK_PRICE}G</small></button>
 				<button class="buy-btn ten" id="ten"${prof.gold < PACK_PRICE * 10 ? " disabled" : ""}><b>10パック</b><small>${coin}${PACK_PRICE * 10}G</small></button>
 			</div>

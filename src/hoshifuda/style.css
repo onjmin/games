@@ -24,6 +24,8 @@ body {
 	background-color: var(--bg);
 	color: #fff;
 	font-family: "DotGothic16", system-ui, sans-serif;
+	/* 日本語を文節で折り返す（対応していないブラウザではふつうの折り返し） */
+	word-break: auto-phrase;
 	-webkit-user-select: none;
 	user-select: none;
 	-webkit-tap-highlight-color: transparent;
@@ -2363,10 +2365,17 @@ select {
 	gap: 4px;
 	padding: 0 8px;
 	border-bottom: 1px solid var(--line);
+	/* せまい画面では折り返さず横にずらす */
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+.tabs::-webkit-scrollbar {
+	display: none;
 }
 .tab {
-	flex: 1;
-	padding: 6px 0;
+	flex: 1 0 auto;
+	white-space: nowrap;
+	padding: 6px 6px;
 	border: none;
 	background: none;
 	cursor: pointer;
@@ -3194,6 +3203,7 @@ select {
 .buy-btn b {
 	font-weight: normal;
 	font-size: 1.05rem;
+	word-break: keep-all;
 }
 .buy-btn small {
 	display: flex;
@@ -3681,10 +3691,31 @@ select {
 	gap: 6px;
 	align-items: center;
 }
+.dk-top .mini {
+	flex: none;
+	white-space: nowrap;
+}
 .dk-title {
 	flex: 1;
+	min-width: 0;
 	font-size: 1.1rem;
 	text-align: center;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+/* せまい画面：見出しとボタンを小さくして1行におさめる */
+@media (max-width: 420px) {
+	.dk-top {
+		gap: 4px;
+	}
+	.dk-top .mini {
+		padding: 3px 6px;
+		font-size: 0.75rem;
+	}
+	.dk-title {
+		font-size: 0.85rem;
+	}
 }
 .dk-sum {
 	display: grid;
