@@ -2693,14 +2693,14 @@ const list: CardDef[] = [
 		cost: 1,
 		rarity: "N",
 		icon: "👊",
-		target: "enemyUnit",
-		text: "敵ユニット1体に2ダメージ。味方に迫真空手部（野獣先輩・MUR・KMR・AKYS。覚醒した姿もふくむ）がいれば3ダメージ",
+		target: "enemyFrontUnit",
+		text: "敵の前列のユニット1体に3ダメージ。味方に迫真空手部（野獣先輩・MUR・KMR・AKYS。覚醒した姿もふくむ）がいれば4ダメージ",
 		play: (g, c) => {
 			if (!c.target) return;
 			const club = g
 				.units(c.side)
 				.some((r) => KARATE_CLUB.includes(g.unitAt(r)?.id ?? ""));
-			g.dmg(c.target, club ? 3 : 2);
+			g.dmg(c.target, club ? 4 : 3);
 		},
 	},
 	{
@@ -4357,9 +4357,9 @@ const list: CardDef[] = [
 		atk: 5,
 		hp: 5,
 		icon: "👊",
-		target: "enemyUnit",
-		text: "召喚時：敵ユニット1体に4ダメージ。死亡時：「生き返ったKNN姉貴」（4/4）を出す",
-		play: dmgTarget(4),
+		target: "enemyFrontUnit",
+		text: "召喚時：敵の前列のユニット1体に5ダメージ。死亡時：「生き返ったKNN姉貴」（4/4）を出す",
+		play: dmgTarget(5),
 		death: (g, c) => void g.summon(c.side, "t_ck_knn", c.slot),
 	},
 	{
@@ -4468,10 +4468,11 @@ const list: CardDef[] = [
 		hp: 5,
 		kw: ["double"],
 		icon: "🖤",
-		target: "enemyUnit",
-		text: "召喚時：敵ユニット1体を倒す",
+		text: "召喚時：正面の敵ユニットを倒す",
 		play: (g, c) => {
-			if (c.target) g.kill(c.target);
+			if (c.slot === undefined) return;
+			const f = g.facing(c.side, c.slot);
+			if (f) g.kill(f);
 		},
 	},
 	{
