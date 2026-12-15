@@ -4926,9 +4926,17 @@ const list: CardDef[] = [
 		kin: "none",
 		cost: 2,
 		rarity: "N",
-		atk: 2,
-		hp: 2,
+		atk: 3,
+		hp: 3,
 		icon: "💀",
+		text: "召喚時：ランダムなほかの味方ユニット1体に死相をつける（いなければ自分に）。死相のついたユニットは、次の自分のターンの終わりに倒れる",
+		play: (g, c) => {
+			const others = g
+				.units(c.side)
+				.filter((r) => g.unitAt(r)?.uid !== c.uid && !g.unitAt(r)?.bld);
+			const r = g.pick(others) ?? self(g, c);
+			if (r) g.doom(r);
+		},
 	},
 	{
 		id: "ck_rk",

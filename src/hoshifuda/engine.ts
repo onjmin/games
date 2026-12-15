@@ -30,6 +30,7 @@
  * 手札に戻す：死亡時の効果は起きず、元のコストのカードとして持ち主の手札に入る（手札がいっぱいなら燃える）。
  * 消滅：場からいなくなる。死亡時の効果は起きない。
  * 攻撃不能（frozen）：持ち主の次のターンの終わりまで攻撃できない。封印で解ける。
+ * 死相（doomAt）：持ち主の次のターンの終わりに倒れる。封印で消える。
  * 眠り（asleep）：攻撃不能とおなじく持ち主の次のターンの終わりまで攻撃できないが、ダメージを受けると目を覚ます。封印でも解ける。
  * 両方のリーダーのHPが同時に0になったら両者敗北（winner 3）。
  */
@@ -335,6 +336,8 @@ export interface Unit {
 	frozen: boolean;
 	/** 眠り（攻撃できない。ダメージを受けるか、持ち主の次のターンの終わりに目を覚ます） */
 	asleep?: boolean;
+	/** 死相：このターン（Game.turn）の終わりに倒れる */
+	doomAt?: number;
 	silenced: boolean;
 	/** 毒状態（毎ターン終了時に1ダメージ） */
 	poisoned: boolean;
@@ -426,6 +429,7 @@ export type Ev = (
 	| { k: "kill"; ref: Ref }
 	| { k: "freeze"; ref: Ref }
 	| { k: "sleep"; ref: Ref }
+	| { k: "doom"; ref: Ref }
 	/** 眠っていたユニットがダメージで目を覚ました */
 	| { k: "wake"; ref: Ref }
 	| { k: "silence"; ref: Ref }
@@ -978,6 +982,15 @@ export class Game {
 			});
 		this.resolve();
 		if (this.winner !== null) return;
+		// 死相：その時が来たユニットは倒れる
+		this.p[s].field.forEach((u, i) => {
+			if (u?.doomAt !== undefined && this.turn >= u.doomAt && u.hp > 0) {
+				u.doomAt = undefined;
+				this.kill({ s, i });
+			}
+		});
+		this.resolve();
+		if (this.winner !== null) return;
 		const p = this.p[s];
 		for (const u of p.field)
 			if (u) {
@@ -1500,6 +1513,14 @@ export class Game {
 		this.ev({ k: "sleep", ref: r });
 	}
 
+	/** 死相をつける（持ち主の次のターンの終わりに倒れる） */
+	doom(r: Ref): void {
+		const u = this.unitAt(r);
+		if (!u || u.bld || this.immune(u)) return;
+		u.doomAt = this.turn + (r.s === this.cur ? 2 : 1);
+		this.ev({ k: "doom", ref: r });
+	}
+
 	/** 封印（force：闇の衣も封じる。光の玉） */
 	silence(r: Ref, force = false): void {
 		const u = this.unitAt(r);
@@ -1509,6 +1530,7 @@ export class Game {
 		u.kw = [];
 		u.frozen = false;
 		u.asleep = false;
+		u.doomAt = undefined;
 		// 毒も止まる
 		u.poisoned = false;
 		this.ev({ k: "silence", ref: r });

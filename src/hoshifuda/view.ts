@@ -234,6 +234,7 @@ export const unitPeekHtml = (d: CardDef, u: Unit, enemy: boolean): string => {
 		enemy ? "相手" : "味方",
 		u.frozen ? "攻撃不能" : "",
 		u.asleep ? "眠り" : "",
+		u.doomAt !== undefined ? "死相（次の自分のターンの終わりに倒れる）" : "",
 		u.silenced ? "封印" : "",
 		u.poisoned ? "毒状態" : "",
 		u.sick && !kw.includes("haste") ? "出たばかり" : "",

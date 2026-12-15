@@ -895,6 +895,13 @@ select {
 	animation: none;
 	filter: drop-shadow(0 3px 2px #000a) brightness(0.7) saturate(0.7);
 }
+/* 死相：じきに倒れる */
+.unit.doomed .u-img {
+	filter: drop-shadow(0 3px 2px #000a) grayscale(0.7) brightness(0.8);
+}
+.unit.doomed .u-name::before {
+	content: "🕯 ";
+}
 .unit.asleep .u-name::before {
 	content: "💤 ";
 }

@@ -761,6 +761,7 @@ const unitHtml = (
 		u.poisoned ? "poisoned" : "",
 		u.frozen ? "frozen" : "",
 		u.asleep ? "asleep" : "",
+		u.doomAt !== undefined ? "doomed" : "",
 		u.silenced ? "silenced" : "",
 		u.bld ? "building" : "",
 		has("dark") ? "dark" : "",
@@ -1812,6 +1813,25 @@ const play = async (evs: Ev[]): Promise<void> => {
 						speed: [20, 60],
 						gravity: -40,
 						dur: 900,
+						size: [8, 12],
+					});
+				}
+				await fx.wait(340);
+				break;
+			}
+			case "doom": {
+				show(e);
+				const p = ptOf(e.ref);
+				if (p) {
+					se.seal();
+					fx.floatText(p, "死相", "seal");
+					fx.burst(p, {
+						n: 8,
+						chars: ["🕯"],
+						colors: ["#c8b0e0", "#fff"],
+						speed: [20, 60],
+						gravity: -30,
+						dur: 800,
 						size: [8, 12],
 					});
 				}

@@ -54,6 +54,8 @@ const unitValue = (g: Game, s: Side, i: number, u: Unit): number => {
 	if (g.p[s].terrain[i] === "paradise") v -= u.atk * 0.6;
 	if (u.poisoned) v -= 0.8;
 	if (u.frozen || u.asleep) v -= u.atk * 0.5;
+	// 死相：じきに倒れる
+	if (u.doomAt !== undefined) v *= 0.3;
 	// HPが減るまで攻撃できない
 	if (g.calm(u)) v -= u.atk * 0.5;
 	if (!u.silenced) {
