@@ -62,7 +62,6 @@ ART = {
     "ck_rrm": f"{CK}/RRM/RRM_60i_ヤンデレ_03怒.png",
     "ck_diyusi": f"{CK}/DIYUSI/DIYUSI_35i.png",
     "ck_knn": f"{CK}/KNN/KNN_45i.png",
-    "t_ck_knn": f"{CK}/KNN/KNN_63i.png",
     "ck_alc": f"{CK}/HNS/HNS_70i.png",
     "ck_mgr": f"{AIC}/sm32447027/MGR_ノリノリ.png",
     "ck_rma": f"{AIC}/sm43978987/RMA_そーなのかー.png",

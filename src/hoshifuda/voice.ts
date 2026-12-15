@@ -22,9 +22,8 @@ export interface CardVoice {
 }
 
 const BASE = `${import.meta.env.BASE_URL}hoshifuda/voice/`;
-/** トークンは元のキャラとして数える（生き返ったKNN姉貴・ダークネスひで） */
+/** トークンは元のキャラとして数える（ダークネスひで） */
 const ALIAS: Record<string, string> = {
-	t_ck_knn: "ck_knn",
 	t_im_darkhide: "im_hide",
 };
 const who = (id: string) => ALIAS[id] ?? id;

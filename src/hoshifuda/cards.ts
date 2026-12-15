@@ -1361,6 +1361,52 @@ const list: CardDef[] = [
 		},
 	},
 	{
+		id: "bt_pull",
+		name: "たぐり寄せの縄",
+		cls: "bt",
+		type: "spell",
+		cost: 1,
+		rarity: "N",
+		icon: "🪢",
+		text: "敵の後列のユニットすべてを、空いている前のマスへ引き出す。そのあと敵の前列のユニット全員に1ダメージ",
+		play: (g, c) => {
+			g.pullForward(opp(c));
+			for (const r of g.units(opp(c))) if (r.i < 3) g.dmg(r, 1);
+		},
+	},
+	{
+		id: "bt_sweep_leg",
+		name: "足払い",
+		cls: "bt",
+		type: "spell",
+		cost: 1,
+		rarity: "N",
+		icon: "🦵",
+		target: "enemyUnit",
+		text: "敵ユニット1体を、同じ列の前列と後列で入れかえ、1ダメージを与える",
+		play: (g, c) => {
+			if (!c.target) return;
+			const u = g.unitAt(c.target);
+			g.swapLane(c.target);
+			const r = u && g.findUid(u.uid);
+			if (r) g.dmg(r, 1);
+		},
+	},
+	{
+		id: "bt_palmbeat",
+		name: "掌打ちの拍子番",
+		cls: "bt",
+		type: "unit",
+		kin: "none",
+		cost: 2,
+		rarity: "N",
+		atk: 2,
+		hp: 2,
+		icon: "🖐️",
+		text: "召喚時：「掌底」を1枚手札に加える",
+		play: (g, c) => g.giveHand(c.side, "t_palm"),
+	},
+	{
 		id: "bt_tampknuckle",
 		name: "つちこぶしのふんばり",
 		cls: "bt",
@@ -4358,9 +4404,9 @@ const list: CardDef[] = [
 		hp: 5,
 		icon: "👊",
 		target: "enemyFrontUnit",
-		text: "召喚時：敵の前列のユニット1体に5ダメージ。死亡時：「生き返ったKNN姉貴」（4/4）を出す",
+		text: "召喚時：敵の前列のユニット1体に5ダメージ。死亡時：次の自分のターンのはじめに「KNN姉貴」を1枚手札に加える",
 		play: dmgTarget(5),
-		death: (g, c) => void g.summon(c.side, "t_ck_knn", c.slot),
+		death: (g, c) => g.giveLater(c.side, "ck_knn"),
 	},
 	{
 		id: "ck_alc",
@@ -5339,20 +5385,6 @@ const list: CardDef[] = [
 		play: (g, c) => {
 			for (const r of g.units(opp(c))) g.sleep(r);
 		},
-	},
-	{
-		id: "t_ck_knn",
-		cutin: true,
-		name: "生き返ったKNN姉貴",
-		set: "cookie",
-		cls: "bt",
-		type: "unit",
-		cost: 4,
-		atk: 4,
-		hp: 4,
-		icon: "♨️",
-		rarity: "LR",
-		token: true,
 	},
 	{
 		id: "t_ck_skr",

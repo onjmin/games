@@ -2075,7 +2075,7 @@ const play = async (evs: Ev[]): Promise<void> => {
 			case "move": {
 				show(e);
 				const p = ptOf(e.to);
-				if (p) fx.floatText(p, "すべった！", "buff");
+				if (p) fx.floatText(p, e.pull ? "引き出された！" : "すべった！", "buff");
 				await fx.wait(300);
 				break;
 			}

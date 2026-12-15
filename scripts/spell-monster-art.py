@@ -22,6 +22,8 @@ ART = {
     "sw_great": "minotaur",  # ミノタウロスの大斧
     "sw_sweep": "gale_funnel",  # 大旋風
     "bt_seiken": "mon-0889-janiform-threshold-warden",  # 正拳突き
+    "bt_pull": "mon-0470-twinend-knotdragger",  # たぐり寄せの縄
+    "bt_sweep_leg": "mon-0899-whitecrown-zhuyan",  # 足払い
     "mg_tome": "living_book",  # しゃべる魔導書
     "mg_fireball": "will_o_wisp",  # 青い鬼火
     "mg_storm": "thunder_cloud",  # 雷雲

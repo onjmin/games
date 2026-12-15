@@ -24,6 +24,7 @@ ART = {
     "n_gyre": "mon-0251-verticalgyre_warden",  # 縦渦の瀬主
     "n_sleeper": "mon-0974-doublecarapace-dormant-colossus",  # 眠り巨像
     "bt_tampknuckle": "mon-0782-tampknuckle-bracer",  # つちこぶしのふんばり
+    "bt_palmbeat": "mon-0712-palmbeat-captain",  # 掌打ちの拍子番
     "bt_lanecrusher": "mon-0686-sunkenhead-lanecrusher",  # 沈み頭の車線潰し
     "n_pudding": "mon-0739-threecup-pudding",  # ぷるぷる三つ足
     "n_mole": "giant_mole",  # 穴ぐらモグラ

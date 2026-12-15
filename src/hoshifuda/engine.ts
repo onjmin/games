@@ -385,6 +385,8 @@ export interface Player {
 	fatigue: number;
 	/** 次の自分のターン、MPがこれだけ減る */
 	manaDown: number;
+	/** 次の自分のターンのはじめに手札に加わるカード */
+	later?: string[];
 }
 
 /**
@@ -442,7 +444,7 @@ export type Ev = (
 	/** マスの地形が変わった（t が null ならなくなった） */
 	| { k: "terrain"; ref: Ref; t: Terrain | null }
 	/** ユニットが別のマスへ動いた（すべる床） */
-	| { k: "move"; from: Ref; to: Ref }
+	| { k: "move"; from: Ref; to: Ref; pull?: boolean }
 	/** まほうのせいすいを使った */
 	| { k: "seisui"; side: Side }
 	/** ヒーローカードを出した・ヒーロースキルを使った（lvup：レベルが上がった） */
@@ -578,6 +580,7 @@ export class Game {
 			hero: p.hero ? { ...p.hero } : null,
 			badges: [...p.badges],
 			terrain: [...p.terrain],
+			later: [...(p.later ?? [])],
 		})) as [Player, Player];
 		g.choice = this.choice
 			? { ...this.choice, opts: [...this.choice.opts] }
@@ -939,6 +942,11 @@ export class Game {
 			}
 		}
 		this.draw(s, 1);
+		if (p.later?.length) {
+			const ids = p.later;
+			p.later = [];
+			for (const id of ids) this.giveHand(s, id);
+		}
 		this.trigger(s, "turnStart");
 		this.resolve();
 	}
@@ -1795,6 +1803,25 @@ export class Game {
 		[f[l], f[l + 3]] = [f[l + 3], f[l]];
 		this.ev({ k: "swap", side: r.s });
 		for (const i of [l, l + 3]) if (f[i]) this.enter(r.s, i);
+	}
+
+	/** s の後列のユニットを、空いている前のマスへ引き出す（建物は動かない） */
+	pullForward(s: Side): void {
+		const f = this.p[s].field;
+		for (let l = 0; l < 3; l++) {
+			const u = f[l + 3];
+			if (!u || u.bld || f[l] || this.immune(u)) continue;
+			f[l] = u;
+			f[l + 3] = null;
+			this.ev({ k: "move", from: { s, i: l + 3 }, to: { s, i: l }, pull: true });
+			this.enter(s, l);
+		}
+	}
+
+	/** s の次のターンのはじめに id のカードを手札に加える */
+	giveLater(s: Side, id: string): void {
+		const p = this.p[s];
+		p.later = [...(p.later ?? []), id];
 	}
 
 	/** s の次のターンのMPを減らす */

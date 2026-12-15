@@ -275,11 +275,6 @@ export const VOICES: Record<string, CardVoice> = {
 		effect: "ck_knn-effect.mp3",
 		talk: [{ side: "ally", to: "im_go", file: "ck_knn-ally-im_go.mp3" }],
 	},
-	t_ck_knn: {
-		summon: "t_ck_knn-summon.mp3",
-		hurt: "t_ck_knn-hurt.mp3",
-		death: "t_ck_knn-death.mp3",
-	},
 	ck_sik: {
 		summon: "ck_sik-summon.mp3",
 		attack: "ck_sik-attack.mp3",
