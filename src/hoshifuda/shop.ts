@@ -152,6 +152,7 @@ export const renderShop = (
 			</div>
 			<div class="buy">
 				${prof.tickets[kind] > 0 ? `<button class="buy-btn tk" id="tk"><b>無料チケットで<wbr>1パック</b><small>${esc(ticketName(kind))} のこり${prof.tickets[kind]}枚</small></button>` : ""}
+				${prof.tickets[kind] > 1 ? `<button class="buy-btn tk" id="tkall"><b>無料チケットで<wbr>${Math.min(prof.tickets[kind], 10)}パック</b><small>まとめて使う</small></button>` : ""}
 				<button class="buy-btn" id="one"${prof.gold < PACK_PRICE ? " disabled" : ""}><b>1パック</b><small>${coin}${PACK_PRICE}G</small></button>
 				<button class="buy-btn ten" id="ten"${prof.gold < PACK_PRICE * 10 ? " disabled" : ""}><b>10パック</b><small>${coin}${PACK_PRICE * 10}G</small></button>
 			</div>
@@ -160,7 +161,7 @@ export const renderShop = (
 		const q = (s: string) => app.querySelector(s) as HTMLElement | null;
 		(q("#back") as HTMLElement).onclick = back;
 		const buy = (n: number, pay: Pay) => {
-			if (pay === "ticket") prof.tickets[kind]--;
+			if (pay === "ticket") prof.tickets[kind] -= n;
 			else prof.gold -= PACK_PRICE * n;
 			// さきに中身をきめて保存する（開封のとちゅうで閉じてもカードはのこる）
 			const packs = Array.from({ length: n }, () => openPack(prof, kind));
@@ -174,6 +175,8 @@ export const renderShop = (
 			if (b) b.onclick = f;
 		};
 		on("#tk", () => buy(1, "ticket"));
+		// チケットを何枚も持っているときは、まとめて（10枚まで）使える
+		on("#tkall", () => buy(Math.min(prof.tickets[kind], 10), "ticket"));
 		on("#one", () => buy(1, "gold"));
 		on("#ten", () => buy(10, "gold"));
 		on("#rates", () => showRates(app, kind));
