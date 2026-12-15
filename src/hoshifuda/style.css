@@ -6436,3 +6436,11 @@ select {
 .sc-rest {
 	visibility: hidden;
 }
+
+/* 図鑑：持っていないカード */
+.wcard.unowned .card {
+	filter: grayscale(1) brightness(0.7);
+}
+.wcard.unowned .wc-text {
+	opacity: 0.55;
+}

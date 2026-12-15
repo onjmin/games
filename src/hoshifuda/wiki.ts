@@ -22,6 +22,7 @@ import {
 	DUST,
 	DUST_PREMIUM,
 	LEGEND_PT,
+	loadProfile,
 	PACK_PRICE,
 	PACK_SIZE,
 	PACKS,
@@ -194,6 +195,7 @@ const leaderHtml = () =>
 
 /** pack：all か PACKS の kind（基本パックは set のないカード） */
 const cardsHtml = (filter: string, pack: string, kind: string) => {
+	const coll = loadProfile().coll;
 	const base = CARD_LIST.filter(
 		(c) =>
 			(filter === "token"
@@ -228,10 +230,11 @@ const cardsHtml = (filter: string, pack: string, kind: string) => {
 	</div>
 	${sortBarHtml()}
 	<p class="count">${list.length}種</p>
-	<div class="wcards">${list.map((d) => row(d)).join("")}</div>`;
+	<div class="wcards">${list.map((d) => row(d, d.token || (coll[d.id] ?? 0) > 0)).join("")}</div>`;
 };
 
-const row = (d: CardDef) => `<div class="wcard" data-id="${d.id}">
+/** 持っていないカードは灰色（効果で出るカードは持てないので灰色にしない） */
+const row = (d: CardDef, owned = true) => `<div class="wcard${owned ? "" : " unowned"}" data-id="${d.id}">
 	${cardHtml(d)}
 	<div class="wc-text">
 		<b style="color:${clsColor(d)}">${esc(d.name)}</b>${d.rarity ? ` <b class="rt rt-${d.rarity}">${d.rarity}</b>` : ""}
