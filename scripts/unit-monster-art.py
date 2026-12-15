@@ -27,7 +27,6 @@ ART = {
     "n_mole": "giant_mole",  # 穴ぐらモグラ
     "as_toad": "giant-frog",  # 雨読みのガマ
     "as_tanuki": "mon-0177-bake_danuki",  # 見習い化け狸
-    "t_ck_stone": "mon-0411-ridgebolster-stonebeast",  # 石像（ASTK姉貴の歌で石になったユニット）
     # ライバルズのあとの弾のしくみのカード
     "n_cheer_cat": "mon-0429-cradlebur-chestnut",  # おうえん栗坊
     "n_watch_gargoyle": "mon-0687-sideknuckle-hushshell",  # 横拳の見張り

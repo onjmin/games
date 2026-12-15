@@ -133,6 +133,8 @@ ART = {
     "im_popo": f"{M}/AI/淫夢/切り抜き/POPO_走る.png",
     "im_heitei": f"{M}/AI/淫夢/切り抜き/閉廷おじさん_両手.png",
     "im_kbs": f"{M}/AI/淫夢/切り抜き/KBSトリオ.png",
+    # ASTK姉貴の歌で石になったユニット。古代の石像（Wikimedia Commons「Statue-Augustus transparent background」Omicroñ'R・CC BY-SA 4.0）
+    "t_ck_stone": f"{M}/AI/クッキー☆/写真/Statue-Augustus_transparent_background.png",
     # KBSトリオから出る3人（金・暴力・SEX）
     "t_im_kbs_k": f"{INM}/一軍その２/KBSトリオまとめ/KBSトリオ素材/KBS_K_BF4.png",
     "t_im_kbs_b": f"{INM}/一軍その２/KBSトリオまとめ/KBSトリオ素材/KBS_B_BF4.png",
