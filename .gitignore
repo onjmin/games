@@ -163,3 +163,4 @@ build/
 
 # 戦車ゲームの訓練記録（/tank/?record）
 recordings/
+__pycache__/

@@ -226,6 +226,8 @@ LEGEND = {"im_jaken_full", "im_yajuu", "im_go", "im_akys", "im_kbtit", "im_thana
 LONG = {"ck_metalhsi": 0.5, "im_kirin": 1.0}
 # 素材の解像度が低く、切ったあと小さくなるので絵いっぱいに広げるもの
 UPSCALE = {"im_emt"}
+# 暗い色が札の背景と同化するので、白っぽいふちどりをつける
+EDGE = {"im_jaken"}
 # 上から何割を使うか（立ち絵の上半身だけにしたいもの）
 TOP = {"im_cyclops": 0.5, "im_nikuoja": 0.6, "im_mahiro": 0.5}
 
@@ -312,6 +314,12 @@ def make(cid: str, src, size: int) -> Image.Image:
     x = (size - im.width) // 2
     y = size - im.height if cropped else (size - im.height) // 2
     canvas.paste(im, (x, y), im)
+    if cid in EDGE:
+        a = canvas.getchannel("A").filter(ImageFilter.MaxFilter(size // 64 * 2 + 1))
+        edge = Image.new("RGBA", canvas.size, (235, 225, 255, 0))
+        edge.putalpha(a.point(lambda v: v * 0.85))
+        edge.alpha_composite(canvas)
+        canvas = edge
     return canvas
 
 
