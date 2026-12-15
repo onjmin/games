@@ -9,7 +9,7 @@
 // - ライバルズでは相手もほかの闘技場の人だった。星札はCPUが同じやり方でデッキを作る。
 
 import { leaderUrl } from "./art";
-import { KIN, LEADERS, leaderOf } from "./cards";
+import { CARDS, KIN, LEADERS, leaderOf } from "./cards";
 import { type CardDef, type Cls, card } from "./engine";
 import { alchemyOk, collectible, type Profile } from "./save";
 import { se } from "./sound";
@@ -251,6 +251,27 @@ export const newRun = (): ArenaRun => {
 	};
 };
 
+/**
+ * 消えたカードが闘技場の記録に残っていたら直す（カードを消したあとの古いセーブ）。
+ * 選んだカードは、同じ職業で出るカードにとりかえる。出ている3枚に消えたカードがあれば出しなおす
+ */
+const repairRun = (run: ArenaRun): boolean => {
+	if (!run.cls) return false;
+	const cls = run.cls;
+	const ok = (id: string) => !!CARDS[id];
+	let fixed = false;
+	run.picks = run.picks.map((id) => {
+		if (ok(id)) return id;
+		fixed = true;
+		return makeOffer(cls, { kind: "start" }, 0, run.picks)[0];
+	});
+	if (run.offer?.some((id) => !ok(id)) && run.door) {
+		run.offer = makeOffer(cls, run.door, run.picks.length % PER_DOOR, run.picks);
+		fixed = true;
+	}
+	return fixed;
+};
+
 const chooseCls = (run: ArenaRun, cls: Cls) => {
 	run.cls = cls;
 	nextDoor(run);
@@ -359,6 +380,7 @@ export const renderArena = (
 ) => {
 	let sure = false;
 	let reveal: string | null = null;
+	if (prof.arena && repairRun(prof.arena)) save();
 	const draw = () => {
 		const run = prof.arena;
 		let body = "";
