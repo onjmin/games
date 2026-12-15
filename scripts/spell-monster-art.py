@@ -32,6 +32,10 @@ ART = {
     "pr_eros_bow": "mon-0367-arrowwing-swallow",  # 恋の弓
     "bt_eagle_claw": "mon-0333-scythehand-therizino",  # 大鷲の爪
     "th_bronze_knife": "mon-0319-razorshell-sinker",  # 青銅のナイフ
+    "pr_raise": "mon-0976-offsetsegment-regrower",  # 蘇生の祈り
+    "pr_full_raise": "mon-1004-threefold-regrowth-falsegod",  # 完全なる蘇生
+    "pr_zao_staff": "mon-0652-offsetloop-roadstay",  # 蘇りの杖
+    "pr_revive_staff": "mon-0826-reachspan-joiner",  # 復活の大杖
     "bt_seiken": "mon-0889-janiform-threshold-warden",  # 正拳突き
     "bt_pull": "mon-0470-twinend-knotdragger",  # たぐり寄せの縄
     "bt_sweep_leg": "mon-0899-whitecrown-zhuyan",  # 足払い

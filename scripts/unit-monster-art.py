@@ -25,6 +25,8 @@ ART = {
     "n_sleeper": "mon-0974-doublecarapace-dormant-colossus",  # 眠り巨像
     "bt_tampknuckle": "mon-0782-tampknuckle-bracer",  # つちこぶしのふんばり
     "bt_palmbeat": "mon-0712-palmbeat-captain",  # 掌打ちの拍子番
+    "pr_prayer": "mon-0288-brinepouch_supplicant",  # よみがえりの祈り手
+    "n_stack_stone": "mon-0858-offsetstone-hillrocker",  # 身代わりの重ね石
     "bt_lanecrusher": "mon-0686-sunkenhead-lanecrusher",  # 沈み頭の車線潰し
     "n_pudding": "mon-0739-threecup-pudding",  # ぷるぷる三つ足
     "n_mole": "giant_mole",  # 穴ぐらモグラ
@@ -72,7 +74,7 @@ ART = {
     "n_star_library": "mon-0619-blank-tally-register",  # 白紙の印字機
     "bt_fist_dojo": "mon-0294-echoport_spire",  # 鼓舞の音孔塔
 }
-LEGEND = {"n_dandelion", "n_knell", "n_sleeper", "n_rival_blade", "pr_dawn_maiden", "sw_general", "mc_diamond_slime", "n_dark_lord", "n_star_hero"}
+LEGEND = {"pr_prayer", "n_dandelion", "n_knell", "n_sleeper", "n_rival_blade", "pr_dawn_maiden", "sw_general", "mc_diamond_slime", "n_dark_lord", "n_star_hero"}
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "public", "hoshifuda")
 

@@ -396,6 +396,8 @@ export interface Player {
 	manaDown: number;
 	/** 次の自分のターンのはじめに手札に加わるカード */
 	later?: string[];
+	/** この対戦で倒れた味方ユニット（復活でえらぶ。建物はふくまない） */
+	dead?: string[];
 }
 
 /**
@@ -591,6 +593,7 @@ export class Game {
 			badges: [...p.badges],
 			terrain: [...p.terrain],
 			later: [...(p.later ?? [])],
+			dead: [...(p.dead ?? [])],
 		})) as [Player, Player];
 		g.choice = this.choice
 			? { ...this.choice, opts: [...this.choice.opts] }
@@ -1850,6 +1853,28 @@ export class Game {
 		}
 	}
 
+	/** この対戦で倒れた味方ユニットを1体よみがえらせる（ok に合うものからランダム。highest ならコストがいちばん高いものから。召喚時の効果は起きない） */
+	revive(
+		s: Side,
+		ok: (d: CardDef) => boolean = () => true,
+		highest = false,
+	): Ref | null {
+		const p = this.p[s];
+		if (!p.field.some((u) => !u)) return null;
+		let ids = (p.dead ?? []).filter((id) => ok(card(id)));
+		if (highest && ids.length) {
+			const top = Math.max(...ids.map((id) => card(id).cost));
+			ids = ids.filter((id) => card(id).cost === top);
+		}
+		const id = this.pick(ids);
+		if (!id) return null;
+		const dead = [...(p.dead ?? [])];
+		dead.splice(dead.indexOf(id), 1);
+		p.dead = dead;
+		this.say(`${card(id).name}が復活した`);
+		return this.summon(s, id);
+	}
+
 	/** s の次のターンのはじめに id のカードを手札に加える */
 	giveLater(s: Side, id: string): void {
 		const p = this.p[s];
@@ -1902,6 +1927,10 @@ export class Game {
 			for (const d of dead) {
 				this.p[d.s].field[d.i] = null;
 				this.ev({ k: "die", ref: { s: d.s, i: d.i }, id: d.u.id });
+				if (!d.u.bld) {
+					const p = this.p[d.s];
+					p.dead = [...(p.dead ?? []), d.u.id];
+				}
 			}
 			for (const d of dead) {
 				// 天啓の神域：倒れたユニットのコスト+1のカードを山札から引き、地形はなくなる
