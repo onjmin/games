@@ -168,7 +168,7 @@ for (const c of CARD_LIST) {
 	const sac = /ほかの味方ユニット1体を倒し、自分に\+(\d+)\/\+(\d+)/.exec(c.text ?? "");
 	if (sac) {
 		const after = diff + Number(sac[1]) + Number(sac[2]);
-		const cap = -9 + 0 * 0 + ((c.text ?? "").includes("ランダムなほかの味方ユニット1体を倒し") ? 4 : 3) * 0 - 9;
+		const cap = (c.text ?? "").includes("ランダムなほかの味方ユニット1体を倒し") ? 4 : 3;
 		if (after > cap)
 			bad.push(`${tag}：生け贄のあと基準より ${after} 点（上限 ${cap}）`);
 	}
