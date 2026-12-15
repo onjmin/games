@@ -33,6 +33,10 @@ ART = {
     "im_bb": f"{INM}/【INM】オブジェクト/アクシード三銃士・カーリー関係/061966bc.jpg",
     # 胴着の AKYS は「気合を溜めるAKYS.mp4」の2秒目のコマ（D:/音MAD素材/AI/ に置いた）
     "im_akys": f"{M}/AI/淫夢/AKYS/気合を溜めるAKYS_2秒.png",
+    # 建物。野獣邸は4章の野獣邸、ほのぼの神社と新宿調教センターはニコニコ静画（im10744921・im11591741）
+    "im_yajuutei": f"{INM}/【INM】オブジェクト/4章関係/野獣邸.png",
+    "im_shinjuku_center": f"{M}/AI/淫夢/静画/im11591741/thumb_l.jpg",
+    "ck_honobono_shrine": f"{M}/AI/クッキー☆/静画/im10744921/thumb_l.jpg",
     # 淫夢三大ウェポン。ニコニコ静画の絵（淫夢ノ一太刀 im6846630・邪剣「夜」くんGB im11567185・聖剣≪月≫を手に入れたYMN姉貴 im5417664）
     "im_ichitachi": (f"{M}/AI/淫夢/静画/im6846630/thumb_l.jpg", (0.2, 0.0, 1.0, 0.8)),
     "im_jaken": (f"{M}/AI/淫夢/静画/im11567185/thumb_l.jpg", (0.0, 0.0, 0.7, 1.0)),

@@ -6621,6 +6621,72 @@ const list: CardDef[] = [
 		aiValue: 1.5,
 	},
 
+	{
+		id: "im_yajuutei",
+		name: "野獣邸",
+		set: "inmu",
+		cls: "bt",
+		type: "unit",
+		building: true,
+		cost: 3,
+		rarity: "SR",
+		atk: 0,
+		hp: 3,
+		icon: "🏠",
+		text: "建物。自分のターン終了時：ランダムな敵ユニット1体を眠らせる。耐久値-1",
+		turnEnd: (g, c) => {
+			const e = g.pick(g.units(opp(c)));
+			if (e) g.sleep(e);
+			const r = self(g, c);
+			if (r) g.wear(r, 1);
+		},
+		aiValue: 1.5,
+	},
+	{
+		id: "im_shinjuku_center",
+		name: "新宿調教センター",
+		set: "inmu",
+		cls: "sw",
+		type: "unit",
+		building: true,
+		cost: 3,
+		rarity: "R",
+		atk: 0,
+		hp: 3,
+		icon: "🏢",
+		text: "建物。自分のターン終了時：ランダムなほかの味方ユニット1体に+1/+1。耐久値-1",
+		turnEnd: (g, c) => {
+			const a = g.pick(
+				g.units(c.side).filter((r) => !g.unitAt(r)?.bld),
+			);
+			if (a) g.buff(a, 1, 1);
+			const r = self(g, c);
+			if (r) g.wear(r, 1);
+		},
+		aiValue: 1.5,
+	},
+	{
+		id: "ck_honobono_shrine",
+		name: "ほのぼの神社",
+		set: "cookie",
+		cls: "neutral",
+		type: "unit",
+		building: true,
+		cost: 2,
+		rarity: "R",
+		atk: 0,
+		hp: 4,
+		icon: "⛩️",
+		text: "建物。自分のターン終了時：自分のリーダーと味方ユニット全員を1回復。耐久値-1",
+		turnEnd: (g, c) => {
+			g.heal(leader(c.side), 1);
+			for (const r of g.units(c.side)) if (!g.unitAt(r)?.bld) g.heal(r, 1);
+			const r = self(g, c);
+			if (r) g.wear(r, 1);
+		},
+		aiValue: 1.5,
+	},
+
 	// ───────────── 効果で出るユニット・手札に加わるカード（デッキには入らない） ─────────────
 	// 常闇の魔王が相手の山札に置く
 	{
