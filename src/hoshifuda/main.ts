@@ -2124,11 +2124,29 @@ const play = async (evs: Ev[]): Promise<void> => {
 				break;
 			}
 			case "seisui": {
-				show(e);
+				// すぐあとの「MP+1」はここでいっしょに見せる（効果音が2回鳴らないように）
+				const nx = evs[i + 1];
+				if (nx?.k === "mana" && nx.side === e.side) {
+					i++;
+					show(nx);
+				} else show(e);
 				se.tension();
 				const m = document.querySelector(`#board .bar-${e.side} .mana`);
-				if (m) fx.floatText(fx.center(m), "まほうのせいすい", "buff");
-				await fx.wait(380);
+				if (m) {
+					const p = fx.center(m);
+					fx.floatText(p, "まほうのせいすい MP+1", "buff");
+					fx.burst(p, {
+						n: 12,
+						chars: ["◆"],
+						colors: ["#bfe4ff", "#6ab8ff", "#fff"],
+						rise: true,
+						speed: [30, 90],
+						gravity: -20,
+						dur: 600,
+						size: [4, 8],
+					});
+				}
+				await fx.wait(420);
 				break;
 			}
 			case "hero": {
