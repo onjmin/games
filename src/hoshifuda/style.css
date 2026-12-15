@@ -3629,6 +3629,34 @@ select {
 .oc.open.g-SR .oc-aura {
 	opacity: 0.55;
 }
+/* 伏せていたレジェンドレアが出るときの魔法陣 */
+.oc-circle {
+	position: absolute;
+	inset: -34px;
+	border-radius: 50%;
+	pointer-events: none;
+	border: 2px solid #ffb45c;
+	background:
+		radial-gradient(circle, transparent 52%, #ff8a1c55 53%, transparent 56%),
+		repeating-conic-gradient(#ffb45c88 0 4deg, transparent 4deg 30deg),
+		radial-gradient(circle, #ff8a1c44, transparent 70%);
+	box-shadow:
+		0 0 18px #ff8a1c,
+		inset 0 0 18px #ff8a1c;
+	animation: spin 3s linear infinite;
+}
+.oc.open .oc-circle {
+	opacity: 0.4;
+}
+.op-hint {
+	margin: 0;
+	width: 100%;
+	text-align: center;
+	font-size: 1rem;
+	color: #ffd76a;
+	text-shadow: 0 0 8px #ff8a1c;
+	animation: badge 0.8s ease-in-out infinite alternate;
+}
 .oc-new {
 	position: absolute;
 	top: -8px;

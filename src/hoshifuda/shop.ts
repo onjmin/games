@@ -1,8 +1,10 @@
 // カードパック：ショップと開封の演出。
 // 開封の流れはもとのゲームをまねた（くわしくは RESEARCH.md）：
 // 星空にうかぶカードパック→「タッチであける」→パックがふるえて上の帯がやぶれ、光と玉があふれる→
-// 「1パック目」の光の柱→裏むきの6枚が六角形にならぶ（レアほど裏の光がつよい）→タッチで1枚ずつめくる。
-// レジェンドレアはめくると光がまわり、キャラの絵のカットインが入る。
+// 「1パック目」の光の柱→裏むきの6枚が六角形にならび、光るカードの色が変わる→タッチで1枚ずつめくる。
+// 裏の光はライバルズとおなじ（白はレア、青はスーパーレア、オレンジはレジェンドレア）。
+// レジェンドレアはときどき白や光なしで伏せてあり、めくると（光なしなら魔法陣が出て）オレンジに変わる。
+// レジェンドレアはゆっくり開き、光がまわって、キャラの絵のカットインが入る。
 
 import { artImg, artUrl, bigArtUrl, warmArt } from "./art";
 import { card, type Rarity } from "./engine";
@@ -29,20 +31,25 @@ import { openCardInfo } from "./wiki";
 
 type Pay = "gold" | "ticket";
 
-/** レアリティごとの光の色 */
+/** レアリティごとの裏の光の色（ライバルズとおなじ：白はレア、青はスーパーレア、オレンジはレジェンドレア） */
 const GLOW: Record<Rarity, string> = {
 	N: "#cfd6e6",
-	R: "#e0904c",
-	SR: "#dce6f4",
-	LR: "#ffc43c",
+	R: "#ffffff",
+	SR: "#4ca4ff",
+	LR: "#ff8a1c",
+};
+
+/**
+ * 裏で見せるレアリティ。レジェンドレアはときどき白（レア）や光なしで伏せておき、
+ * めくるときにオレンジに変わる（ライバルズの「白く光るカードがオレンジに光ってゆっくり開く」「魔法陣」）
+ */
+const disguise = (p: Pull): Rarity => {
+	if (p.rarity !== "LR") return p.rarity;
+	const r = Math.random();
+	return r < 0.25 ? "R" : r < 0.4 ? "N" : "LR";
 };
 
 const rarityRank = (r: Rarity) => RARITY_ORDER.indexOf(r);
-const best = (pack: Pull[]): Rarity =>
-	pack.reduce<Rarity>(
-		(m, p) => (rarityRank(p.rarity) > rarityRank(m) ? p.rarity : m),
-		"N",
-	);
 
 /**
  * パックの表紙（パックごとに色・柄・ロゴ・キャラがちがう）。
@@ -313,7 +320,12 @@ const openSeq = async (
 
 	for (let n = 0; n < packs.length && !skipped; n++) {
 		const pack = packs[n];
-		const top = best(pack);
+		const shown = pack.map(disguise);
+		// パックの光は、裏で見せるいちばん上のレアリティ（伏せたレジェンドレアは明かさない）
+		const top = shown.reduce<Rarity>(
+			(m, r) => (rarityRank(r) > rarityRank(m) ? r : m),
+			"N",
+		);
 		const color = GLOW[top];
 		count.textContent =
 			packs.length > 1 ? `${n + 1} / ${packs.length}パック` : "";
@@ -420,7 +432,7 @@ const openSeq = async (
 				(
 					p,
 					i,
-				) => `<div class="oc g-${p.rarity}" data-i="${i}" style="--k:${k};--rc:${GLOW[p.rarity]}">
+				) => `<div class="oc g-N" data-i="${i}" style="--k:${k};--rc:${GLOW[shown[i]]}">
 				<div class="oc-aura"></div>
 				<div class="oc-in">
 					<div class="oc-back"><span class="ob-frame"></span><span class="ob-star">✦</span></div>
@@ -452,6 +464,27 @@ const openSeq = async (
 		);
 		rays.classList.remove("on");
 
+		// ④' 並んだカードの色が変わる（光るものだけ、ひとつずつ）
+		for (let i = 0; i < pack.length; i++) {
+			const r = shown[i];
+			if (r === "N" || skipped) continue;
+			await fx.wait(r === "LR" ? 380 : 200);
+			cards[i].classList.replace("g-N", `g-${r}`);
+			(r === "LR" ? se.legend : r === "SR" ? se.buff : se.reveal)();
+			const c = fx.center(cards[i]);
+			fx.ring(c, GLOW[r], r === "LR" ? 160 : 90, 480);
+			if (r !== "R")
+				fx.burst(c, {
+					n: r === "LR" ? 30 : 14,
+					chars: ["✦", "●"],
+					colors: [GLOW[r], "#fff"],
+					speed: [60, r === "LR" ? 260 : 160],
+					gravity: 0,
+					dur: 600,
+					size: [3, 7],
+				});
+		}
+
 		// ⑤ めくる（6枚めくり終わるかスキップでつぎへ）
 		const flipped = new Set<number>();
 		let busy = Promise.resolve();
@@ -464,7 +497,7 @@ const openSeq = async (
 			if (flipped.has(i)) return busy;
 			flipped.add(i);
 			busy = busy
-				.then(() => doFlip(cards[i], pack[i]))
+				.then(() => doFlip(cards[i], pack[i], shown[i]))
 				.then(() => {
 					if (flipped.size === pack.length) allOpen();
 				});
@@ -478,12 +511,15 @@ const openSeq = async (
 		});
 		bottom.innerHTML = `<button class="big-btn" id="all">すべてめくる</button>`;
 		const all = bottom.querySelector("#all") as HTMLElement;
+		// 光っていないカードだけめくる。光るカードは自分でタッチしてめくる
 		all.onclick = async () => {
 			all.remove();
 			for (let i = 0; i < pack.length; i++) {
 				if (skipped) return;
-				if (!flipped.has(i)) await flip(i);
+				if (!flipped.has(i) && shown[i] === "N") await flip(i);
 			}
+			if (flipped.size < pack.length && !skipped)
+				bottom.innerHTML = `<p class="op-hint">光るカードをタッチ！</p>`;
 		};
 		await allDone;
 		if (skipped) break;
@@ -500,11 +536,40 @@ const openSeq = async (
 	fx.clearFx();
 };
 
-/** 1枚めくる */
-const doFlip = async (el: HTMLElement, p: Pull): Promise<void> => {
+/** 1枚めくる（shown は裏で見せていたレアリティ） */
+const doFlip = async (
+	el: HTMLElement,
+	p: Pull,
+	shown: Rarity,
+): Promise<void> => {
 	const d = card(p.id);
 	const inner = el.querySelector(".oc-in") as HTMLElement;
 	const c = fx.center(el);
+	if (p.rarity === "LR" && shown !== "LR") {
+		// 伏せていたレジェンドレア：光っていなければ魔法陣が出て、白く光っていればそのまま、オレンジに変わる
+		if (shown === "N") {
+			const mc = document.createElement("div");
+			mc.className = "oc-circle";
+			el.prepend(mc);
+			se.whoosh();
+			await anim(
+				mc,
+				[
+					{ transform: "scale(0) rotate(0deg)", opacity: 0 },
+					{ transform: "scale(1) rotate(180deg)", opacity: 1 },
+				],
+				700,
+				{ easing: "cubic-bezier(.2,.8,.3,1)" },
+			);
+		}
+		el.style.setProperty("--rc", GLOW.LR);
+		el.classList.remove(`g-${shown}`);
+		el.classList.add("g-LR");
+		se.legend();
+		fx.screenFlash(GLOW.LR, 300, 0.5);
+		fx.ring(c, GLOW.LR, 200, 600);
+		await fx.wait(380);
+	}
 	if (p.rarity === "LR") {
 		// ためてふるえる→光がまわる
 		el.classList.add("charge");
@@ -531,7 +596,8 @@ const doFlip = async (el: HTMLElement, p: Pull): Promise<void> => {
 			{ transform: `rotateY(0deg) scale(${p.rarity === "LR" ? 1.1 : 1})` },
 			{ transform: "rotateY(180deg) scale(1)" },
 		],
-		p.rarity === "LR" ? 520 : 300,
+		// レジェンドレアはゆっくり開く
+		p.rarity === "LR" ? 1100 : 300,
 		{ easing: "cubic-bezier(.4,0,.2,1)" },
 	);
 	el.classList.remove("charge");
