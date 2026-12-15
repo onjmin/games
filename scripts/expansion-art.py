@@ -227,7 +227,7 @@ LONG = {"ck_metalhsi": 0.5, "im_kirin": 1.0}
 # 素材の解像度が低く、切ったあと小さくなるので絵いっぱいに広げるもの
 UPSCALE = {"im_emt"}
 # 暗い色が札の背景と同化するので、白っぽいふちどりをつける
-EDGE = {"im_jaken"}
+EDGE = {"im_jaken_full"}
 # 上から何割を使うか（立ち絵の上半身だけにしたいもの）
 TOP = {"im_cyclops": 0.5, "im_nikuoja": 0.6, "im_mahiro": 0.5}
 
