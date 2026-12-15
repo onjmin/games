@@ -6633,10 +6633,9 @@ const list: CardDef[] = [
 		atk: 0,
 		hp: 3,
 		icon: "🏠",
-		text: "建物。自分のターン終了時：ランダムな敵ユニット1体を眠らせる。耐久値-1",
+		text: "建物。自分のターン終了時：「ホモガキ」（1/2）を出す。耐久値-1",
 		turnEnd: (g, c) => {
-			const e = g.pick(g.units(opp(c)));
-			if (e) g.sleep(e);
+			g.summon(c.side, "im_homogaki");
 			const r = self(g, c);
 			if (r) g.wear(r, 1);
 		},
