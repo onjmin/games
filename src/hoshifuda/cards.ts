@@ -6691,6 +6691,27 @@ const list: CardDef[] = [
 				for (const r of g.units(s)) if (!g.unitAt(r)?.bld) g.dmg(r, 4);
 		},
 	},
+	// クッキー☆では紅魔館がこう呼ばれている
+	{
+		id: "ck_rikkyo",
+		name: "立教大学",
+		set: "cookie",
+		cls: "neutral",
+		type: "unit",
+		building: true,
+		cost: 3,
+		rarity: "R",
+		atk: 0,
+		hp: 3,
+		icon: "🏛️",
+		text: "建物。自分のターン終了時：カードを1枚引く。耐久値-1",
+		turnEnd: (g, c) => {
+			g.draw(c.side, 1);
+			const r = self(g, c);
+			if (r) g.wear(r, 1);
+		},
+		aiValue: 1.5,
+	},
 	{
 		id: "ck_honobono_shrine",
 		name: "ほのぼの神社",

@@ -38,6 +38,7 @@ ART = {
     "im_shinjuku_center": f"{M}/AI/淫夢/静画/im11591741/thumb_l.jpg",
     "ck_honobono_shrine": f"{M}/AI/クッキー☆/静画/im10744921/thumb_l.jpg",
     "ck_nico_hq": f"{M}/AI/クッキー☆/静画/im10387478/thumb_l.jpg",
+    "ck_rikkyo": f"{M}/AI/クッキー☆/静画/im10746165/thumb_l.jpg",
     # 淫夢三大ウェポン。ニコニコ静画の絵（淫夢ノ一太刀 im6846630・邪剣「夜」くんGB im11567185・聖剣≪月≫を手に入れたYMN姉貴 im5417664）
     "im_ichitachi": (f"{M}/AI/淫夢/静画/im6846630/thumb_l.jpg", (0.2, 0.0, 1.0, 0.8)),
     "im_jaken": (f"{M}/AI/淫夢/静画/im11567185/thumb_l.jpg", (0.0, 0.0, 0.7, 1.0)),
