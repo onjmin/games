@@ -15,7 +15,14 @@ import {
 } from "../shared/audio";
 import { chooseAction, chooseMulligan, LEVEL_NAME, type Level } from "./ai";
 import { artImg, artUrl, bigArtUrl, leaderUrl, warmArt } from "./art";
-import { CARD_LIST, DECKS, LEADERS, leaderOf, SKILLS, STRATEGIES } from "./cards";
+import {
+	CARD_LIST,
+	DECKS,
+	LEADERS,
+	leaderOf,
+	SKILLS,
+	STRATEGIES,
+} from "./cards";
 import type { CustomHost } from "./custom";
 import { renderDeck } from "./deck";
 import {
@@ -801,9 +808,12 @@ const extrasHtml = (s: Side): string => {
 		out.push(
 			`<span class="x-badge" title="${esc(p.badges.map((id) => `${card(id).name}：${card(id).badge?.text ?? ""}`).join("\n"))}">🎖️${p.badges.length}</span>`,
 		);
-	if (s === 1 && p.seisui) out.push(`<span class="x-sei" title="まほうのせいすい">💧</span>`);
+	if (s === 1 && p.seisui)
+		out.push(`<span class="x-sei" title="まほうのせいすい">💧</span>`);
 	if (s === 0 && g.cur === 0 && vg === g && turnLeft < 30_000)
-		out.push(`<span class="x-timer" id="timer">⏳${Math.ceil(turnLeft / 1000)}</span>`);
+		out.push(
+			`<span class="x-timer" id="timer">⏳${Math.ceil(turnLeft / 1000)}</span>`,
+		);
 	return out.length ? `<div class="extras">${out.join("")}</div>` : "";
 };
 
@@ -1551,20 +1561,25 @@ const play = async (evs: Ev[]): Promise<void> => {
 						show(e);
 						// 武器は呪文の音を出さない（装備の音は weapon のイベントで鳴る）
 						if (d.type === "weapon") se.play();
-						else se.spell();
+						else if (!d.cutin) se.spell();
 						const to =
 							d.type === "weapon" ? ptOf({ s: 0, i: -1 }) : (tgt ?? null);
-						await fx.showCard(bigCardHtml(d), from, 380, to);
+						// カットインで見せた特技は、カードをもう一度飛ばさない
+						if (!d.cutin) await fx.showCard(bigCardHtml(d), from, 380, to);
 					}
 				} else {
 					const ch = document.querySelectorAll("#board .cpu-hand i")[e.h];
 					const from = ch ? fx.center(ch) : null;
 					show(e);
 					if (d.type !== "unit") {
-						se.reveal();
-						const to =
-							d.type === "weapon" ? ptOf({ s: 1, i: -1 }) : (tgt ?? null);
-						await fx.showCard(bigCardHtml(d), from, 900, to);
+						if (d.cutin) {
+							// カットインで見せた特技は、カードをもう一度飛ばさない
+						} else {
+							se.reveal();
+							const to =
+								d.type === "weapon" ? ptOf({ s: 1, i: -1 }) : (tgt ?? null);
+							await fx.showCard(bigCardHtml(d), from, 900, to);
+						}
 					} else if (!d.legend) {
 						// CPUのユニットはカードを見せてから場へ（レジェンドはカットインで見せる）
 						se.reveal();
@@ -2119,7 +2134,16 @@ const play = async (evs: Ev[]): Promise<void> => {
 			case "move": {
 				show(e);
 				const p = ptOf(e.to);
-				if (p) fx.floatText(p, e.steal ? "味方になった！" : e.pull ? "引き出された！" : "すべった！", "buff");
+				if (p)
+					fx.floatText(
+						p,
+						e.steal
+							? "味方になった！"
+							: e.pull
+								? "引き出された！"
+								: "すべった！",
+						"buff",
+					);
 				await fx.wait(300);
 				break;
 			}
@@ -2162,7 +2186,8 @@ const play = async (evs: Ev[]): Promise<void> => {
 				const to = e.target ? ptOf(e.target) : null;
 				if (from && to) await fx.projectile(from, to, "#ffd76a", 300, "★");
 				else await fx.wait(420);
-				if (hs && !e.target && e.lvup) info = `ヒーロー Lv${e.snap?.p[e.side].hero?.lv}「${esc(hs.name)}」`;
+				if (hs && !e.target && e.lvup)
+					info = `ヒーロー Lv${e.snap?.p[e.side].hero?.lv}「${esc(hs.name)}」`;
 				break;
 			}
 			case "badge": {
@@ -2568,10 +2593,10 @@ const gameOver = async () => {
 			arenaOn
 				? `${arenaEnd ? "" : `<button class="big-btn" id="arena-next">次の対戦</button>`}<button class="btn" id="arena-back">闘技場へ</button>`
 				: st
-				? win
-					? `<button class="big-btn" id="story-next">つづきへ</button>`
-					: `<button class="big-btn" id="again">もう一度</button><button class="btn" id="story-back">ストーリーへ</button>`
-				: `<button class="big-btn" id="again">次の対戦</button><button class="btn" id="home">ホームへ</button>`
+					? win
+						? `<button class="big-btn" id="story-next">つづきへ</button>`
+						: `<button class="big-btn" id="again">もう一度</button><button class="btn" id="story-back">ストーリーへ</button>`
+					: `<button class="big-btn" id="again">次の対戦</button><button class="btn" id="home">ホームへ</button>`
 		}
 	</div>`;
 	const h = ov.querySelector("h2") as HTMLElement;
