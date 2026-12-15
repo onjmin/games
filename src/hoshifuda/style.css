@@ -3867,6 +3867,13 @@ select {
 	margin-left: 4px;
 	font-size: 0.7rem;
 }
+/* 共通・職業専用のボタンと種別のボタンのあいだ */
+.cf-sep {
+	width: 1px;
+	align-self: stretch;
+	margin: 2px 3px;
+	background: #ffffff33;
+}
 .dk-grid {
 	flex: 1;
 	min-height: 0;

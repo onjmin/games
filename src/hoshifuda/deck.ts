@@ -65,9 +65,11 @@ export const renderDeck = (
 	/** 削除の「もう一度押す」を待っている */
 	let sureDel = false;
 	// カード一覧のフィルタはのこしておく
-	let { cost, kind, onlyOwned } = loadPref("deck", {
+	// side：all（すべて）・job（職業専用）・neutral（共通）
+	let { cost, kind, side, onlyOwned } = loadPref("deck", {
 		cost: 0,
 		kind: "all",
+		side: "all",
 		onlyOwned: false,
 	});
 	// NEWのしるしはこの画面で1回見せたら消す
@@ -76,9 +78,15 @@ export const renderDeck = (
 	save();
 
 	const all = collectible();
+	/** この職業で使えるカードを、共通・職業専用でしぼったもの */
+	const usable = () =>
+		all.filter(
+			(d) =>
+				(d.cls === cls && side !== "neutral") ||
+				(d.cls === "neutral" && side !== "job"),
+		);
 	const pool = () =>
-		all
-			.filter((d) => d.cls === cls || d.cls === "neutral")
+		usable()
 			.filter((d) => {
 				if (cost === 0) return true;
 				const c = Number.parseInt(COSTS[cost], 10);
@@ -308,14 +316,9 @@ export const renderDeck = (
 
 	const draw = () => {
 		// のこした種別がこの職業にないときは全種別にもどす
-		if (
-			kind !== "all" &&
-			!kindsIn(
-				all.filter((d) => d.cls === cls || d.cls === "neutral"),
-			).includes(kind)
-		)
-			kind = "all";
-		savePref("deck", { cost, kind, onlyOwned });
+		if (kind !== "all" && !kindsIn(usable()).includes(kind)) kind = "all";
+		savePref("deck", { cost, kind, side, onlyOwned });
+		const leader = LEADERS.find((l) => l.cls === cls) ?? LEADERS[0];
 		app.innerHTML = `<div class="deck-ed">
 			<header class="dk-top">
 				<button class="mini" id="back">◀ デッキ一覧</button>
@@ -341,7 +344,20 @@ export const renderDeck = (
 						${COSTS.map((c, i) => `<button class="cf${i === cost ? " on" : ""}" data-c="${i}">${c}</button>`).join("")}
 					</div>
 					<div class="dk-filter">
-						${["all", ...kindsIn(all.filter((d) => d.cls === cls || d.cls === "neutral"))].map((k) => `<button class="cf kf${k === kind ? " on" : ""}" data-k="${k}">${k === "all" ? "全種別" : k}</button>`).join("")}
+						${(
+							[
+								["all", "すべて"],
+								["job", leader.job],
+								["neutral", "共通"],
+							] as const
+						)
+							.map(
+								([s, label]) =>
+									`<button class="cf sf${s === side ? " on" : ""}" data-s="${s}">${label}</button>`,
+							)
+							.join("")}
+						<span class="cf-sep"></span>
+						${["all", ...kindsIn(usable())].map((k) => `<button class="cf kf${k === kind ? " on" : ""}" data-k="${k}">${k === "all" ? "全種別" : k}</button>`).join("")}
 						<label class="own"><input type="checkbox" id="own"${onlyOwned ? " checked" : ""}>持っているものだけ</label>
 					</div>
 					<div class="dk-sort">${sortBarHtml()}</div>
@@ -415,7 +431,13 @@ export const renderDeck = (
 				se.pick();
 				draw();
 			};
-		for (const b of app.querySelectorAll<HTMLElement>(".cf:not(.kf)"))
+		for (const b of app.querySelectorAll<HTMLElement>(".cf.sf"))
+			b.onclick = () => {
+				side = b.dataset.s as string;
+				se.pick();
+				draw();
+			};
+		for (const b of app.querySelectorAll<HTMLElement>(".cf[data-c]"))
 			b.onclick = () => {
 				cost = Number(b.dataset.c);
 				se.pick();
