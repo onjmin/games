@@ -554,7 +554,6 @@ VOICE = [
     ("ck_bakeyuh", "hurt", "Pandora's Box/クッキー☆/YUH姉貴/02. ひわいな言葉枠/あああああああああ痛い痛い痛い痛い！.wav"),
     ("ck_bakeyuh", "death", "Pandora's Box/クッキー☆/YUH姉貴/02. ひわいな言葉枠/おしまいですよ、おしまいっ.wav"),
     ("ck_skrnbu", "summon", "AI/クッキー☆/音声スターターパック/SKRNBU姉貴/SKRNBU姉貴/SKRNBU姉貴　音声切り抜き+BBから抜粋/005花咲く森のみちんぽこどっこいしょ.wav"),
-    ("ck_skrnbu", "effect", "AI/クッキー☆/音声スターターパック/SKRNBU姉貴/SKRNBU姉貴/SKRNBU姉貴　音声切り抜き+BBから抜粋/029弁償してもらおか.wav"),
     ("ck_skrnbu", "attack", "AI/クッキー☆/音声スターターパック/SKRNBU姉貴/SKRNBU姉貴/SKRNBU姉貴　音声切り抜き+BBから抜粋/027ホンマ蹴るで.wav"),
     ("ck_skrnbu", "hurt", "AI/クッキー☆/音声スターターパック/SKRNBU姉貴/SKRNBU姉貴/SKRNBU姉貴　音声切り抜き+BBから抜粋/026何勝手に食べてんねん.wav"),
     ("ck_skrnbu", "death", "AI/クッキー☆/音声スターターパック/SKRNBU姉貴/SKRNBU姉貴/SKRNBU姉貴　音声切り抜き+BBから抜粋/001ある～貧血.wav"),

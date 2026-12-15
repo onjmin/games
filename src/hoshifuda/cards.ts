@@ -1161,11 +1161,9 @@ const list: CardDef[] = [
 		cost: 4,
 		rarity: "R",
 		atk: 2,
-		hp: 5,
+		hp: 6,
 		kw: ["taunt"],
 		icon: "⛪",
-		text: "召喚時：自分のリーダーを3回復",
-		play: (g, c) => g.heal(leader(c.side), 3),
 	},
 	{
 		id: "pr_bless",
@@ -1229,15 +1227,9 @@ const list: CardDef[] = [
 		cost: 3,
 		rarity: "R",
 		atk: 2,
-		hp: 4,
+		hp: 5,
 		kw: ["taunt"],
 		icon: "🐘",
-		text: "自分のターン終了時：ランダムな味方1体を2回復",
-		aiValue: 1,
-		turnEnd: (g, c) => {
-			const r = g.pick([...g.units(c.side), leader(c.side)]);
-			if (r) g.heal(r, 2);
-		},
 	},
 	{
 		id: "pr_tiger",
@@ -1581,11 +1573,9 @@ const list: CardDef[] = [
 		kin: "corpse",
 		cost: 2,
 		rarity: "N",
-		atk: 3,
+		atk: 2,
 		hp: 2,
 		icon: "🧟",
-		text: "召喚時：自分のリーダーに2ダメージ",
-		play: (g, c) => void g.dmg(leader(c.side), 2),
 	},
 	{
 		id: "mk_imp",
@@ -1672,12 +1662,10 @@ const list: CardDef[] = [
 		kin: "corpse",
 		cost: 5,
 		rarity: "R",
-		atk: 4,
+		atk: 5,
 		hp: 5,
+		kw: ["taunt"],
 		icon: "🧻",
-		text: "死亡時：山札からランダムなコスト5以下のユニット1体を出す",
-		aiValue: 2,
-		death: (g, c) => g.summonFromDeck(c.side, (d) => d.cost <= 5),
 	},
 	{
 		id: "mk_gate",
@@ -1824,11 +1812,9 @@ const list: CardDef[] = [
 		kin: "giant",
 		cost: 4,
 		rarity: "R",
-		atk: 4,
+		atk: 5,
 		hp: 5,
 		icon: "👹",
-		text: "召喚時：相手はカードを1枚引く",
-		play: (g, c) => g.draw(opp(c), 1),
 	},
 	{
 		id: "mc_fox",
@@ -1873,11 +1859,9 @@ const list: CardDef[] = [
 		kin: "none",
 		cost: 6,
 		rarity: "R",
-		atk: 6,
-		hp: 6,
+		atk: 7,
+		hp: 7,
 		icon: "🦛",
-		text: "召喚時：ランダムな道具を1枚手札に加える",
-		play: (g, c) => giveItem(g, c, 1),
 	},
 	{
 		id: "mc_elephant",
@@ -2224,11 +2208,9 @@ const list: CardDef[] = [
 		cost: 3,
 		rarity: "R",
 		atk: 2,
-		hp: 4,
+		hp: 5,
 		kw: ["taunt"],
 		icon: "🪐",
-		text: "召喚時：自分のリーダーを3回復",
-		play: (g, c) => g.heal(leader(c.side), 3),
 	},
 	{
 		id: "as_omen",
@@ -2258,21 +2240,8 @@ const list: CardDef[] = [
 		cost: 5,
 		rarity: "R",
 		atk: 5,
-		hp: 5,
+		hp: 6,
 		icon: "🌍",
-		text: "召喚時：占い（+2/+2／におうだちを得る）",
-		play: (g, c) =>
-			g.fortune(
-				c,
-				(g2, c2) => {
-					const r = self(g2, c2);
-					if (r) g2.buff(r, 2, 2);
-				},
-				(g2, c2) => {
-					const r = self(g2, c2);
-					if (r) g2.addKw(r, "taunt");
-				},
-			),
 	},
 	{
 		id: "as_collapse",
@@ -2321,10 +2290,6 @@ const list: CardDef[] = [
 		atk: 3,
 		hp: 4,
 		icon: "🌃",
-		text: "死亡時：占い（カードを1枚引く／敵リーダーに2ダメージ）",
-		aiValue: 1,
-		death: (g, c) =>
-			g.fortune(c, draw(1), (g2, c2) => g2.dmg(leader(opp(c2)), 2)),
 	},
 	{
 		id: "as_sphinx",
@@ -4936,11 +4901,8 @@ const list: CardDef[] = [
 		cost: 2,
 		rarity: "N",
 		atk: 2,
-		hp: 2,
+		hp: 3,
 		icon: "💃",
-		text: "召喚時：敵1体に1ダメージ",
-		target: "enemy",
-		play: dmgTarget(1),
 	},
 	{
 		id: "ck_kglion",
@@ -4965,13 +4927,8 @@ const list: CardDef[] = [
 		cost: 2,
 		rarity: "N",
 		atk: 2,
-		hp: 1,
+		hp: 2,
 		icon: "💀",
-		text: "死亡時：ランダムな敵ユニット1体に1ダメージ",
-		death: (g, c) => {
-			const r = g.pick(g.units(opp(c)));
-			if (r) g.dmg(r, 1);
-		},
 	},
 	{
 		id: "ck_rk",
@@ -5149,11 +5106,9 @@ const list: CardDef[] = [
 		kin: "none",
 		cost: 3,
 		rarity: "R",
-		atk: 3,
+		atk: 4,
 		hp: 4,
 		icon: "🎎",
-		text: "召喚時：ランダムな道具を1枚手札に加える",
-		play: (g, c) => giveItem(g, c, 1),
 	},
 	{
 		id: "ck_jgn",
@@ -6000,8 +5955,6 @@ const list: CardDef[] = [
 		atk: 2,
 		hp: 2,
 		icon: "⛄",
-		text: "死亡時：敵のランダムな空きマスに氷塊を1つ出す",
-		death: (g, c) => iceBlocks(g, c, 1),
 	},
 	{
 		id: "mg_ice_cage",
@@ -6025,18 +5978,9 @@ const list: CardDef[] = [
 		kin: "none",
 		cost: 4,
 		rarity: "N",
-		atk: 3,
-		hp: 3,
+		atk: 4,
+		hp: 4,
 		icon: "🐉",
-		text: "召喚時：敵のランダムな空きマスに氷塊を1つ出す。自分のターン終了時：敵の場に氷塊があれば、敵リーダーに2ダメージ",
-		play: (g, c) => iceBlocks(g, c, 1),
-		turnEnd: (g, c) => {
-			const has = g
-				.units(opp(c))
-				.some((r) => (g.unitAt(r) as Unit).id === "t_ice");
-			if (has) g.dmg(leader(opp(c)), 2);
-		},
-		aiValue: 1,
 	},
 	// ヒーロー
 	{

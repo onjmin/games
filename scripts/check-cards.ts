@@ -9,6 +9,9 @@
 // 攻撃が低い壁（攻撃 ≤ HP−3）は+1。代償つき（自分のリーダーへのダメージ・相手が引く）は+1（魔剣士は+2）。
 // 速攻の0.5点ぶんは見のがす。
 // 系統（kin）：トークン以外のユニットは系統が必須で、系統ごとの特徴（cards.ts の KIN）をもつこと。
+//   効果のないユニット（数字だけ・キーワードだけ）は特徴がなくてよい。
+// シンプルなカード：効果のないユニット（数字だけ・キーワードだけ）を、基本カードは職業ごとに、
+//   拡張パックはパックごとに、ユニットの SIMPLE_MIN 以上おく（遊びやすさのため）。
 
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
@@ -118,7 +121,7 @@ for (const c of CARD_LIST) {
 	const tag = `${c.name}（${c.id}）${c.cost}コスト ${c.atk}/${c.hp}`;
 	if (!c.kin || !KIN[c.kin])
 		bad.push(`${tag}：系統（kin）がない。cards.ts の KIN から選ぶ`);
-	else if (!KIN_TEST[c.kin](c))
+	else if (c.text && !KIN_TEST[c.kin](c))
 		bad.push(
 			`${tag}：系統「${KIN[c.kin].name}」の特徴（${KIN[c.kin].trait}）がない`,
 		);
@@ -168,6 +171,23 @@ if (skipped.length) {
 	console.log("基準外として認めているカード：");
 	for (const s of skipped) console.log(`  ${s}`);
 }
+// シンプルなカードの割合
+const SIMPLE_MIN = 0.2;
+const groups = new Map<string, { n: number; simple: number }>();
+for (const c of CARD_LIST) {
+	if (c.type !== "unit" || c.token || c.building) continue;
+	const key = c.set ? `拡張パック「${c.set}」` : `基本カードの職業「${c.cls}」`;
+	const g = groups.get(key) ?? { n: 0, simple: 0 };
+	g.n++;
+	if (!c.text) g.simple++;
+	groups.set(key, g);
+}
+for (const [key, g] of groups)
+	if (g.simple < g.n * SIMPLE_MIN)
+		bad.push(
+			`${key}：効果のないユニット（数字だけ・キーワードだけ）が ${g.simple}/${g.n} 枚。${Math.ceil(g.n * SIMPLE_MIN)} 枚以上にする`,
+		);
+
 if (bad.length) {
 	console.error("マナレシオ・職業・系統の特徴にあっていないカード：");
 	for (const b of bad) console.error(`  ${b}`);
