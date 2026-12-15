@@ -4236,7 +4236,7 @@ const list: CardDef[] = [
 		dur: 2,
 		icon: "🗡️",
 	},
-	// 淫夢三大ウェポン。邪剣「夜」は野獣先輩の「じゃけん夜行きましょうね」から
+	// 淫夢三大ウェポン。邪剣「夜」は野獣先輩の「じゃけん夜行きましょうね」、聖剣「月」はAKYSの台詞から
 	{
 		id: "im_jaken",
 		name: "邪剣「夜」",
@@ -4258,7 +4258,7 @@ const list: CardDef[] = [
 		id: "im_seiken",
 		name: "聖剣「月」",
 		set: "inmu",
-		cls: "sw",
+		cls: "bt",
 		type: "weapon",
 		cost: 4,
 		rarity: "SR",
