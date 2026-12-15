@@ -196,8 +196,10 @@ const leaderHtml = () =>
 	).join("");
 
 /** pack：all か PACKS の kind（基本パックは set のないカード） */
-const cardsHtml = (filter: string, pack: string, kind: string) => {
+/** own：all（すべて）・have（持っている）・miss（持っていない）。効果で出るカードは持てないので own で絞らない */
+const cardsHtml = (filter: string, pack: string, kind: string, own: string) => {
 	const coll = loadProfile().coll;
+	const has = (d: CardDef) => !!d.token || (coll[d.id] ?? 0) > 0;
 	const base = CARD_LIST.filter(
 		(c) =>
 			(filter === "token"
@@ -209,11 +211,14 @@ const cardsHtml = (filter: string, pack: string, kind: string) => {
 	if (kind !== "all" && !kindsIn(base).includes(kind)) kind = "all";
 	const list = base
 		.filter((c) => kind === "all" || typeName(c) === kind)
+		.filter((c) => own === "all" || c.token || has(c) === (own === "have"))
 		.sort(compareCards);
 	const kbtn = (v: string, label: string) =>
 		`<button class="chip${v === kind ? " on" : ""}" data-k="${v}" style="--lc:#8fd0ff">${label}</button>`;
 	const btn = (v: string, label: string, color = "#9aa0b4") =>
 		`<button class="chip${v === filter ? " on" : ""}" data-f="${v}" style="--lc:${color}">${label}</button>`;
+	const obtn = (v: string, label: string) =>
+		`<button class="chip${v === own ? " on" : ""}" data-o="${v}" style="--lc:#b8f08a">${label}</button>`;
 	const pbtn = (v: string, label: string) =>
 		`<button class="chip${v === pack ? " on" : ""}" data-p="${v}" style="--lc:#e8c15a">${label}</button>`;
 	return `<div class="chips">
@@ -227,6 +232,9 @@ const cardsHtml = (filter: string, pack: string, kind: string) => {
 		${btn("token", "効果で出る")}
 	</div>
 	<div class="chips">
+		${obtn("all", "持っている・いない")}${obtn("have", "持っている")}${obtn("miss", "持っていない")}
+	</div>
+	<div class="chips">
 		${kbtn("all", "全種別")}
 		${kindsIn(base)
 			.map((k) => kbtn(k, k))
@@ -234,7 +242,7 @@ const cardsHtml = (filter: string, pack: string, kind: string) => {
 	</div>
 	${sortBarHtml()}
 	<p class="count">${list.length}種</p>
-	<div class="wcards">${list.map((d) => row(d, d.token || (coll[d.id] ?? 0) > 0)).join("")}</div>`;
+	<div class="wcards">${list.map((d) => row(d, has(d))).join("")}</div>`;
 };
 
 /** 持っていないカードは灰色（効果で出るカードは持てないので灰色にしない） */
@@ -297,13 +305,14 @@ export const openCardInfo = (id: string) => {
 export const renderWiki = (root: HTMLElement, onClose: () => void) => {
 	let tab: Tab = "rule";
 	// 図鑑のフィルタはのこしておく
-	let { filter, pack, kind } = loadPref("wiki", {
+	let { filter, pack, kind, own } = loadPref("wiki", {
 		filter: "all",
 		pack: "all",
 		kind: "all",
+		own: "all",
 	});
 	const draw = () => {
-		savePref("wiki", { filter, pack, kind });
+		savePref("wiki", { filter, pack, kind, own });
 		const body =
 			tab === "rule"
 				? RULE
@@ -315,7 +324,7 @@ export const renderWiki = (root: HTMLElement, onClose: () => void) => {
 							? leaderHtml()
 							: tab === "pack"
 								? PACK()
-								: cardsHtml(filter, pack, kind);
+								: cardsHtml(filter, pack, kind, own);
 		root.innerHTML = `<div class="wiki">
 			<div class="wiki-head">
 				<button class="mini" id="wclose">← 戻る</button>
@@ -339,6 +348,12 @@ export const renderWiki = (root: HTMLElement, onClose: () => void) => {
 		root.querySelectorAll<HTMLElement>("[data-k]").forEach((b) => {
 			b.onclick = () => {
 				kind = b.dataset.k as string;
+				draw();
+			};
+		});
+		root.querySelectorAll<HTMLElement>("[data-o]").forEach((b) => {
+			b.onclick = () => {
+				own = b.dataset.o as string;
 				draw();
 			};
 		});
