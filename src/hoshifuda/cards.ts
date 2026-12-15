@@ -3663,7 +3663,7 @@ const list: CardDef[] = [
 		rarity: "N",
 		atk: 3,
 		hp: 3,
-		kw: ["taunt"],
+		kw: ["stealth"],
 		icon: "🏈",
 	},
 	{
@@ -4600,7 +4600,8 @@ const list: CardDef[] = [
 		cost: 2,
 		rarity: "N",
 		atk: 2,
-		hp: 2,
+		hp: 1,
+		kw: ["stealth"],
 		icon: "🃏",
 		target: "enemyUnit",
 		text: "召喚時：敵ユニット1体の攻撃力-2",
