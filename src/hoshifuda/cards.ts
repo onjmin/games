@@ -3108,6 +3108,9 @@ const list: CardDef[] = [
 		icon: "⚰️",
 		text: "召喚時：ほかの味方ユニットを全員倒し、1体につき自分に+3/+3。死亡時：「ダークネスひで」（3/2）を出す",
 		aiValue: 1,
+		// 倒す味方が2体そろうまで出さない
+		aiWait: (g, s) =>
+			g.units(s).filter((r) => !g.unitAt(r)?.bld).length < 2,
 		play: (g, c) => {
 			let n = 0;
 			for (const r of g.units(c.side)) {

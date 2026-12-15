@@ -151,10 +151,17 @@ const tryAct = (g: Game, a: Action): Game => {
 	return c;
 };
 
+/** CPUが今は打たない手（カードの aiWait） */
+const waits = (g: Game, a: Action): boolean => {
+	if (a.t !== "play") return false;
+	const h = g.p[g.cur].hand[a.h];
+	return !!h && !!card(h.id).aiWait?.(g, g.cur);
+};
+
 /** つぎの1手（"end" ならターン終了） */
 export const chooseAction = (g: Game, level: Level): Action => {
 	const me = g.cur;
-	const acts = g.legal().filter((a) => a.t !== "end");
+	const acts = g.legal().filter((a) => a.t !== "end" && !waits(g, a));
 	if (!acts.length) return { t: "end" };
 	// さくせんを選ぶ間はほかの手がない
 	if (g.choice) {
@@ -179,7 +186,7 @@ export const chooseAction = (g: Game, level: Level): Action => {
 		const h = s.a.t === "play" ? g.p[me].hand[s.a.h] : undefined;
 		const cost = h ? g.costOf(me, h) : 0;
 		if (s.c.p[me].mana <= mana - cost) continue;
-		for (const b of s.c.legal()) {
+		for (const b of s.c.legal().filter((b) => !waits(s.c, b))) {
 			if (b.t !== "play") continue;
 			const v2 = evaluate(tryAct(s.c, b), me);
 			if (v2 > s.v) s.v = v2;
@@ -195,7 +202,7 @@ export const chooseAction = (g: Game, level: Level): Action => {
 			if (s.a.t !== "tension" && !fin) continue;
 			s.v += refund;
 			if (s.c.cur !== me || s.c.winner !== null) continue;
-			for (const b of s.c.legal()) {
+			for (const b of s.c.legal().filter((b) => !waits(s.c, b))) {
 				if (b.t === "end") continue;
 				const v2 = evaluate(tryAct(s.c, b), me) + refund;
 				if (v2 > s.v) s.v = v2;
@@ -208,7 +215,7 @@ export const chooseAction = (g: Game, level: Level): Action => {
 		for (const s of scored.slice(0, 10)) {
 			if (s.c.winner !== null || s.c.cur !== me) continue;
 			let best = s.v;
-			for (const b of s.c.legal()) {
+			for (const b of s.c.legal().filter((b) => !waits(s.c, b))) {
 				if (b.t === "end") continue;
 				const v2 = evaluate(tryAct(s.c, b), me);
 				if (v2 > best) best = v2;

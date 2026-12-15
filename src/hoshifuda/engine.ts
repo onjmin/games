@@ -283,6 +283,8 @@ export interface CardDef {
 	allySummon?: Effect;
 	/** CPUの見つもりに足す値（毎ターンの効果など） */
 	aiValue?: number;
+	/** CPUはこれが true の間、このカードを出さない（生け贄にする味方がいないなど） */
+	aiWait?: (g: Game, s: Side) => boolean;
 	/** CPUの見つもり：前列にいるときにさらに足す値 */
 	aiFront?: number;
 	/** CPUの見つもり：持ち主の次のターンのはじめに、ほかのユニットがみな倒れる（once の効果がまだ起きていない間） */
