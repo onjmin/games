@@ -477,7 +477,7 @@ export type Action =
 	| { t: "choose"; i: number }
 	| { t: "end" };
 
-export const START_HP = 30;
+export const START_HP = 25;
 export const MAX_MANA = 10;
 export const HAND_MAX = 10;
 export const MAX_TENSION = 3;
