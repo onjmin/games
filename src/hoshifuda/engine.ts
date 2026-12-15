@@ -277,6 +277,8 @@ export interface CardDef {
 	/** 相手の特技でねらわれたとき（c.spell はその特技） */
 	spellHit?: Effect;
 	onAttack?: Effect;
+	/** 武器：リーダーがこの武器で攻撃したあと（ダメージのあと。c.target は攻撃した相手。倒したかは g.unitAt(c.target) の hp で見る） */
+	afterAttack?: Effect;
 	/** 自分が特技を使うたび（特技の効果のあと） */
 	onSpell?: Effect;
 	/** ほかの味方ユニットが出るたび（c.target は出たユニットのマス） */
@@ -1311,6 +1313,10 @@ export class Game {
 				if (bu && !bu.bld) this.dmg(back, atk);
 			}
 			if (tu) this.dmg(fromRef, tu.atk - (w?.guard ?? 0));
+			if (w?.afterAttack) {
+				this.source = w.id;
+				w.afterAttack(this, { side: s, target: to });
+			}
 			if (p.weapon) {
 				p.weapon.dur--;
 				if (p.weapon.dur <= 0) this.breakWeapon(s);

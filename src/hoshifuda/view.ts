@@ -111,8 +111,8 @@ export const EFFECT_MARKS: {
 	{
 		icon: "⚡",
 		name: "攻撃時",
-		help: "攻撃するたびに効果が起きる",
-		has: (d) => !!d.onAttack,
+		help: "攻撃するたびに効果が起きる（武器はリーダーが攻撃するたび）",
+		has: (d) => !!d.onAttack || !!d.afterAttack,
 	},
 	{
 		icon: "♾️",

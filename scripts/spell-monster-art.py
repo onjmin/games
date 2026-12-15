@@ -21,6 +21,17 @@ ART = {
     "sw_steel": "living_sword",  # 赤目の魔剣
     "sw_great": "minotaur",  # ミノタウロスの大斧
     "sw_sweep": "gale_funnel",  # 大旋風
+    "sw_bandit_saber": "mon-0925-twinblade-rubbleclip",  # 山賊の曲刀
+    "sw_maneater": "saber_tooth",  # 人食いの刃
+    "sw_thunder": "mon-0553-threeblade-resonance-cradle",  # 雷鳴の大剣
+    "sw_lightning": "mon-0876-valkyrie-spearwarden",  # 稲妻の剣
+    "mc_abacus": "mon-0439-rockpan-marketbalance",  # 商人のそろばん
+    "mc_gem_abacus": "mon-0592-singlecrest-softtripod-sovereign",  # 踊る宝石のそろばん
+    "mc_mallet_abacus": "mon-0846-maulclaw-forgeback",  # 打ち出のそろばん
+    "pr_charity_staff": "mon-0427-wingstaff-marsh-heron",  # 博愛の杖
+    "pr_eros_bow": "mon-0367-arrowwing-swallow",  # 恋の弓
+    "bt_eagle_claw": "mon-0333-scythehand-therizino",  # 大鷲の爪
+    "th_bronze_knife": "mon-0319-razorshell-sinker",  # 青銅のナイフ
     "bt_seiken": "mon-0889-janiform-threshold-warden",  # 正拳突き
     "bt_pull": "mon-0470-twinend-knotdragger",  # たぐり寄せの縄
     "bt_sweep_leg": "mon-0899-whitecrown-zhuyan",  # 足払い
