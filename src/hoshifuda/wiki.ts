@@ -238,7 +238,7 @@ const row = (
 ) => `<div class="wcard${owned ? "" : " unowned"}" data-id="${d.id}">
 	${cardHtml(d)}
 	<div class="wc-text">
-		<b style="color:${clsColor(d)}">${esc(d.name)}</b>${d.rarity ? ` <b class="rt rt-${d.rarity}">${d.rarity}</b>` : ""}
+		<i class="wc-cls" style="--lc:${clsColor(d)}">${clsName(d)}</i><b style="color:${clsColor(d)}">${esc(d.name)}</b>${d.rarity ? ` <b class="rt rt-${d.rarity}">${d.rarity}</b>` : ""}
 		<small>${d.cost}MP ${typeName(d)}${d.type === "unit" ? ` ${d.atk}/${d.hp}` : d.type === "weapon" ? ` 攻撃${d.atk}・${d.dur}回` : ""}</small>
 		<p>${esc(cardText(d) || "（効果なし）")}</p>
 	</div>
