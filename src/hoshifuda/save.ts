@@ -328,6 +328,8 @@ const KEY = "hoshifuda:profile";
 const STARTER_V = 4;
 /** 職業の整理で名前（ID）がかわったカード */
 const RENAMED: Record<string, string> = {
+	ck_nico_hq: "im_nico_hq",
+	ck_kirin: "im_kirin",
 	bt_pup: "n_pup",
 	bt_bear: "n_bear",
 	bt_king: "n_wolfking",

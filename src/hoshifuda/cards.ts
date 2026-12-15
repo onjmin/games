@@ -2984,6 +2984,7 @@ const list: CardDef[] = [
 	},
 
 	// ───────────── 淫夢拡張パック（set: "inmu"。カードパックの「淫夢拡張パック」からだけ出る） ─────────────
+	// クッキー☆のキャラとネタだけをクッキー☆パックに入れ、それ以外のネタ（エア本さん・ビリー・ニコニコ本社・KIRINくんなど）は淫夢パックに入れる
 	// キャラの役どころは research/battle-cookie-inmu.md（バトル淫夢での扱い）にあわせた
 	{
 		id: "im_inmukun",
@@ -6665,9 +6666,9 @@ const list: CardDef[] = [
 		aiValue: 1.5,
 	},
 	{
-		id: "ck_nico_hq",
+		id: "im_nico_hq",
 		name: "ニコニコ本社",
-		set: "cookie",
+		set: "inmu",
 		cls: "neutral",
 		type: "unit",
 		building: true,
@@ -6693,9 +6694,9 @@ const list: CardDef[] = [
 	},
 	// ニコニコ本社の向かいのKIRINの看板。走って逃げるので本社の爆発に巻きこまれない
 	{
-		id: "ck_kirin",
+		id: "im_kirin",
 		name: "KIRINくん",
-		set: "cookie",
+		set: "inmu",
 		cls: "neutral",
 		type: "unit",
 		kin: "none",
