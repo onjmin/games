@@ -37,6 +37,7 @@ ART = {
     "im_yajuutei": f"{INM}/【INM】オブジェクト/4章関係/野獣邸.png",
     "im_shinjuku_center": f"{M}/AI/淫夢/静画/im11591741/thumb_l.jpg",
     "im_shimokita": f"{INM}/【INM】オブジェクト/下北沢・聖地関係/背景素材_下北沢駅.jpg",
+    "im_akagi_realty": f"{INM}/【INM】オブジェクト/カーリー関係/_職場淫猥白書9赤城不動産編/143000円の家の窓BB.png",
     "ck_honobono_shrine": f"{M}/AI/クッキー☆/静画/im10744921/thumb_l.jpg",
     "ck_rikkyo": f"{M}/AI/クッキー☆/静画/im10746165/thumb_l.jpg",
     # ニコニコ本社とKIRINくんは淫夢素材パックの「ニコニコ本社(爆発物)」から（KIRINくんは「自ら逃げることを覚えたKIRINくんBB」の6秒目のコマ）
@@ -224,7 +225,7 @@ TOP = {"im_cyclops": 0.5, "im_nikuoja": 0.6, "im_mahiro": 0.5}
 
 
 # 人物が四隅にかかっていて背景の色を見つけられないもの（抜く色をここで決める）
-KEY = {"t_im_kbs_k": (0, 23, 255, 255)}
+KEY = {"t_im_kbs_k": (0, 23, 255, 255), "im_akagi_realty": (0, 0, 255, 255)}
 
 
 def key_out(im: Image.Image, bg=None) -> Image.Image:
