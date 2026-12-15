@@ -44,7 +44,8 @@ ART = {
     "im_ondisk": f"{INM}/一軍その２/ONDISKまとめ/ONDISK素材/立ち姿ONDISK.png",
     "im_hirano": f"{INM}/一軍その４/平野店長まとめ/平野店長素材/HRN_語り手.png",
     "im_yajuu": f"{INM}/一軍その１/野獣先輩まとめ/野獣先輩素材/yj_笑う.png",
-    "im_go": f"{INM}/一軍その１/GOまとめ/GO素材/黙祷を捧げる神.png",
+    # 翼の生えた GO は「GO_羽.mp4」の5.5秒目のコマ（D:/音MAD素材/AI/ に置いた）
+    "im_go": f"{M}/AI/淫夢/GO/GO_羽_5.5秒.png",
     "ck_sik": f"{CK}/SIK/SIK_56i.png",
     "ck_ri": f"{CK}/RI/RI_09i.png",
     "ck_bnkrg": f"{CK}/BNKRG/BNKRG_27i_立ち_閃き.png",

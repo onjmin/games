@@ -1248,14 +1248,18 @@ select {
 		#ffd76a
 	);
 	background-size: 300% 300%;
-	animation: rainbow 5s linear infinite;
+	/* 斜めのグラデーションはくり返すと継ぎ目が見えるので、はしまで行ったら戻る */
+	animation: rainbow 5s ease-in-out infinite alternate;
 	box-shadow:
 		0 3px 0 #0008,
 		0 0 10px #ffd76aaa;
 }
 @keyframes rainbow {
+	from {
+		background-position: 0% 50%;
+	}
 	to {
-		background-position: 300% 0;
+		background-position: 100% 50%;
 	}
 }
 /* レア度ごとの装飾（N は地味、R・SR・LR の順に豪華にする） */
@@ -1411,15 +1415,17 @@ select {
 		transparent 60%
 	);
 	background-size: 250% 100%;
+	background-repeat: no-repeat;
 	animation: foil 2.6s linear infinite;
 	pointer-events: none;
 }
 @keyframes foil {
+	/* 光の帯が絵の外から入って外へ出る（はじめとおわりで帯が見えないので、ループの切れ目が出ない） */
 	from {
 		background-position: 150% 0;
 	}
 	to {
-		background-position: -100% 0;
+		background-position: -50% 0;
 	}
 }
 .card.can {
@@ -2514,6 +2520,8 @@ select {
 .home > :not(.home-bg) {
 	position: relative;
 	z-index: 1;
+	/* 画面が低いとき、ボタンがつぶれないようにスクロールさせる */
+	flex-shrink: 0;
 }
 .home-bg {
 	position: fixed;
@@ -3846,13 +3854,17 @@ select {
 	opacity: 0.6;
 }
 
-/* 素材のクレジット */
-.credit {
-	font-size: 0.62rem;
-	opacity: 0.6;
+/* 素材のクレジット（ボタンで小窓を出す） */
+.credit-list {
+	text-align: left;
 	margin: 0;
+	padding-left: 1.2em;
+	font-size: 0.8rem;
+	line-height: 1.6;
+	max-height: 60vh;
+	overflow-y: auto;
 }
-.credit a {
+.credit-list a {
 	color: inherit;
 }
 

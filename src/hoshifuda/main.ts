@@ -362,9 +362,9 @@ const showHome = () => {
 				<option value="0.55"${settings.speed < 1 ? " selected" : ""}>はやい</option>
 			</select></label>
 			<a class="btn" href="${import.meta.env.BASE_URL}">ソフト棚へ</a>
+			<button class="btn" id="credit">クレジット</button>
 			${import.meta.env.DEV ? `<button class="btn" id="custom">オリカ作成</button>` : ""}
 		</div>
-		<p class="credit">モンスター素材：<a href="https://xn--zckm7hwc3bw468bgeql23b.jp/" target="_blank" rel="noopener">無料モンスター素材屋 ～商用OKの敵キャラ立ち絵フリー素材～</a>／特技の絵：<a href="https://opengameart.org/content/painterly-spell-icons-part-1" target="_blank" rel="noopener">Painterly Spell Icons</a>（J. W. Bjerk・CC-BY 3.0）／効果音：<a href="https://rpgen.org/" target="_blank" rel="noopener">RPGEN</a>／拡張パックの絵：淫夢アルティメットスターターパック2024・正規化済み汎用クッキー☆静画素材パック・道路標識☆（杉苔さん）・ニコニコ動画のBB／拡張パックのボイス：Pandora's Box・クッキー☆音声スターターパック・簡易版BB・音声スターターパック／ストーリーの曲：ほのぼの神社（ISAo.）とそのアレンジ（YouTube）</p>
 	</div>
 	<div id="overlay"></div>`;
 	const q = (s: string) => app.querySelector(s) as HTMLElement;
@@ -389,6 +389,24 @@ const showHome = () => {
 	(q("#spd") as HTMLSelectElement).onchange = () => {
 		settings.speed = Number((q("#spd") as HTMLSelectElement).value);
 		saveJson(SETTINGS_KEY, settings);
+	};
+	q("#credit").onclick = () => {
+		const ov = overlay();
+		ov.innerHTML = `<div class="modal credits">
+		<h2>クレジット</h2>
+		<ul class="credit-list">
+			<li>モンスター素材：<a href="https://xn--zckm7hwc3bw468bgeql23b.jp/" target="_blank" rel="noopener">無料モンスター素材屋 ～商用OKの敵キャラ立ち絵フリー素材～</a></li>
+			<li>特技の絵：<a href="https://opengameart.org/content/painterly-spell-icons-part-1" target="_blank" rel="noopener">Painterly Spell Icons</a>（J. W. Bjerk・CC-BY 3.0）</li>
+			<li>効果音：<a href="https://rpgen.org/" target="_blank" rel="noopener">RPGEN</a></li>
+			<li>拡張パックの絵：淫夢アルティメットスターターパック2024・正規化済み汎用クッキー☆静画素材パック・道路標識☆（杉苔さん）・ニコニコ動画のBB</li>
+			<li>拡張パックのボイス：Pandora's Box・クッキー☆音声スターターパック・簡易版BB・音声スターターパック</li>
+			<li>ストーリーの曲：ほのぼの神社（ISAo.）とそのアレンジ（YouTube）</li>
+		</ul>
+		<div class="row"><button class="btn" id="close">閉じる</button></div>
+	</div>`;
+		(ov.querySelector("#close") as HTMLElement).onclick = () => {
+			ov.innerHTML = "";
+		};
 	};
 	q("#mute").onclick = () => {
 		setMuted(!isMuted());
