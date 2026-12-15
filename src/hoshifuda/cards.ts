@@ -4930,12 +4930,12 @@ const list: CardDef[] = [
 		hp: 2,
 		kw: ["double"],
 		icon: "💀",
-		text: "召喚時：ランダムなほかの味方ユニット1体に死相をつける（いなければ自分に）。死相のついたユニットは、次の自分のターンの終わりに倒れる",
+		text: "召喚時：ランダムなほかの味方ユニット1体に死相をつける。死相のついたユニットは、次の自分のターンの終わりに倒れる",
 		play: (g, c) => {
 			const others = g
 				.units(c.side)
 				.filter((r) => g.unitAt(r)?.uid !== c.uid && !g.unitAt(r)?.bld);
-			const r = g.pick(others) ?? self(g, c);
+			const r = g.pick(others);
 			if (r) g.doom(r);
 		},
 	},
