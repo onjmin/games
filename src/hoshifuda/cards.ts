@@ -5541,11 +5541,20 @@ const list: CardDef[] = [
 		kin: "none",
 		cost: 2,
 		rarity: "N",
-		atk: 3,
-		hp: 1,
-		kw: ["poison"],
-		// イースター☆の、パーカーを羽織って煙草に火をつけるダウナーな霊夢の演技から（ニコニコ大百科「Maru姉貴」）。煙草の毒
-		icon: "🚬",
+		atk: 2,
+		hp: 2,
+		kw: ["stealth"],
+		// クッキー☆解説Wiki「Maru」：ゲンガーMARU姉貴の素材は背景色と同化しすぎる（ステルス）。
+		// ニコニコでは Web姉貴・kofji姉貴の友達として出ることが多い
+		icon: "👻",
+		text: "召喚時：味方の場にWeb姉貴かkofji姉貴がいれば、+1/+1",
+		play: (g, c) => {
+			const friend = g
+				.units(c.side)
+				.some((r) => ["ck_web", "ck_kofji"].includes(g.unitAt(r)?.id ?? ""));
+			const me = self(g, c);
+			if (friend && me) g.buff(me, 1, 1);
+		},
 	},
 	{
 		id: "ck_agcl",
