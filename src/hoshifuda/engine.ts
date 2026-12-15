@@ -178,6 +178,8 @@ export type TargetKind =
 	| "enemyUnit"
 	/** 敵の前列のユニット */
 	| "enemyFrontUnit"
+	/** 前列のユニット（敵味方） */
+	| "frontUnit"
 	| "damagedEnemyUnit"
 	| "ally"
 	| "allyUnit"
@@ -799,6 +801,8 @@ export class Game {
 				return enemyUnits;
 			case "enemyFrontUnit":
 				return enemyUnits.filter((r) => isFront(r.i));
+			case "frontUnit":
+				return [...allyUnits, ...enemyUnits].filter((r) => isFront(r.i));
 			case "damagedEnemyUnit":
 				return enemyUnits.filter((r) => {
 					const u = this.unitAt(r) as Unit;

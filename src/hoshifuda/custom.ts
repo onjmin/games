@@ -74,6 +74,7 @@ const TARGET_NAME: Record<TargetKind, string> = {
 	enemy: "敵1体",
 	enemyUnit: "敵ユニット1体",
 	enemyFrontUnit: "敵の前列のユニット1体",
+	frontUnit: "前列のユニット1体",
 	damagedEnemyUnit: "ダメージを受けた敵ユニット1体",
 	ally: "味方1体",
 	allyUnit: "味方ユニット1体",

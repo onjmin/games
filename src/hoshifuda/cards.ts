@@ -127,8 +127,8 @@ const list: CardDef[] = [
 		atk: 1,
 		hp: 1,
 		icon: "🧚",
-		target: "enemy",
-		text: "召喚時：敵1体に1ダメージ",
+		target: "any",
+		text: "召喚時：1ダメージを与える",
 		play: dmgTarget(1),
 	},
 	{
@@ -256,8 +256,8 @@ const list: CardDef[] = [
 		atk: 2,
 		hp: 2,
 		icon: "🧙",
-		target: "enemyUnit",
-		text: "召喚時：敵ユニット1体に2ダメージ",
+		target: "anyUnit",
+		text: "召喚時：ユニット1体に2ダメージ",
 		play: dmgTarget(2),
 	},
 	{
@@ -1265,8 +1265,8 @@ const list: CardDef[] = [
 		cost: 0,
 		rarity: "N",
 		icon: "🔥",
-		target: "enemy",
-		text: "敵1体に1ダメージ",
+		target: "any",
+		text: "1ダメージを与える",
 		play: dmgTarget(1),
 	},
 	{
@@ -1382,8 +1382,8 @@ const list: CardDef[] = [
 		cost: 4,
 		rarity: "SR",
 		icon: "🌋",
-		target: "enemy",
-		text: "敵1体に5ダメージ",
+		target: "any",
+		text: "5ダメージを与える",
 		play: dmgTarget(5),
 	},
 	{
@@ -1463,8 +1463,8 @@ const list: CardDef[] = [
 		cost: 1,
 		rarity: "N",
 		icon: "✨",
-		target: "ally",
-		text: "味方1体を5回復",
+		target: "any",
+		text: "HPを5回復",
 		play: healTarget(5),
 	},
 	{
@@ -1558,8 +1558,8 @@ const list: CardDef[] = [
 		cost: 5,
 		rarity: "SR",
 		icon: "🌩️",
-		target: "enemyUnit",
-		text: "敵ユニット1体を倒す",
+		target: "anyUnit",
+		text: "ユニット1体を倒す",
 		play: (g, c) => {
 			if (c.target) g.kill(c.target);
 		},
@@ -1719,8 +1719,8 @@ const list: CardDef[] = [
 		cost: 2,
 		rarity: "N",
 		icon: "👊",
-		target: "enemyFrontUnit",
-		text: "敵の前列のユニット1体に4ダメージ",
+		target: "frontUnit",
+		text: "前列のユニット1体に4ダメージ",
 		play: (g, c) => {
 			if (c.target) g.dmg(c.target, 4);
 		},
@@ -6912,8 +6912,8 @@ const list: CardDef[] = [
 		cost: 0,
 		icon: "🌀",
 		token: true,
-		target: "enemy",
-		text: "敵1体に1ダメージ",
+		target: "any",
+		text: "1ダメージを与える",
 		play: dmgTarget(1),
 	},
 	{
