@@ -5848,8 +5848,11 @@ const list: CardDef[] = [
 		cost: 0,
 		icon: "🍫",
 		token: true,
-		text: "自分のリーダーを2回復",
-		play: (g, c) => void g.heal(leader(c.side), 2),
+		target: "any",
+		text: "HPを2回復",
+		play: (g, c) => {
+			if (c.target) g.heal(c.target, 2);
+		},
 	},
 	{
 		id: "t_ck_cookie",
