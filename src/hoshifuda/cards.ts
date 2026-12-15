@@ -4478,6 +4478,27 @@ const list: CardDef[] = [
 			if (r) g.sleep(r);
 		},
 	},
+	// 邪剣「夜」の全部の名前。ネットのネタでは「夜」は夜だけ働き、「逝」は刃にふれた者が逝く。値段は1145141919810円
+	{
+		id: "im_jaken_full",
+		name: "邪剣・夜逝魔衝音",
+		set: "inmu",
+		cls: "bt",
+		type: "weapon",
+		cost: 8,
+		rarity: "LR",
+		atk: 4,
+		dur: 2,
+		icon: "🌑",
+		text: "リーダーがこの武器で攻撃した敵ユニットは倒れる（逝）。リーダーがこの武器で攻撃したあと：敵ユニット全員を眠らせる（夜）",
+		afterAttack: (g, c) => {
+			if (c.target && c.target.i >= 0) {
+				const u = g.unitAt(c.target);
+				if (u && u.hp > 0) g.kill(c.target);
+			}
+			for (const r of g.units(opp(c))) g.sleep(r);
+		},
+	},
 	{
 		id: "im_seiken",
 		name: "聖剣「月」",

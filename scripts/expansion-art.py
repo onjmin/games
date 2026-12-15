@@ -48,6 +48,8 @@ ART = {
     # 淫夢三大ウェポン（由来はばらばら。淫夢之一太刀はクッキー☆パック）。ニコニコ静画の絵（淫夢ノ一太刀 im6846630・邪剣「夜」くんGB im11567185・聖剣≪月≫を手に入れたYMN姉貴 im5417664）
     "ck_ichitachi": (f"{M}/AI/淫夢/静画/im6846630/thumb_l.jpg", (0.2, 0.0, 1.0, 0.8)),
     "im_jaken": (f"{M}/AI/淫夢/静画/im11567185/thumb_l.jpg", (0.0, 0.0, 0.7, 1.0)),
+    # 邪剣・夜逝魔衝音は、野獣先輩BB作成キットのおまけの刀を暗い紫にしたもの
+    "im_jaken_full": f"{INM}/一軍その１/野獣先輩まとめ/野獣先輩素材/野獣先輩BB作成キット/おまけ/刀.png",
     "im_seiken": (f"{M}/AI/淫夢/静画/im5417664/thumb_l.jpg", (0.0, 0.0, 0.75, 0.75)),
     "im_ojisan": f"{INM}/一軍その４/おじさんまとめ/おじさん素材/虐待おじさん_立ち.png",
     # 植木鉢くんから出る虐待おじさんは「高い植木鉢を壊されてカンカンなおじさんBB」（sm25585889）の1秒目のコマ
@@ -209,7 +211,7 @@ ART = {
     "im_murkakka": f"{INM}/一軍その１/MURまとめ/MUR素材/MUR閣下/MUR閣下静止画BB/151109-010.png",
 }
 # 色を変えて別の姿にするもの（黒KNN＝黒く）
-TINT = {"ck_blackknn"}
+TINT = {"ck_blackknn", "im_jaken_full"}
 # ニコニコ静画から落とした素材（D:/音MAD素材/AI/ に置いた）。「道路標識☆」杉苔さん im9957633。
 # 1枚に標識がならんでいるので、(左, 上, 右, 下) の割合で切りぬく
 SIGN = f"{M}/AI/クッキー☆/標識/im9957633_道路標識☆_杉苔.png"
@@ -217,7 +219,7 @@ ART["t_ck_stop"] = (SIGN, (0.515, 0.62, 0.616, 0.765))
 ART["t_ck_rock"] = (SIGN, (0.482, 0.211, 0.592, 0.39))
 ART["t_ck_closed"] = (SIGN, (0.012, 0.746, 0.127, 0.923))
 
-LEGEND = {"im_yajuu", "im_go", "im_akys", "im_kbtit", "im_thanatos", "im_eahon", "im_billy", "ck_knn", "ck_alc", "ck_blackknn", "ck_swk", "ck_astk", "ck_udk2", "ck_sik2"}
+LEGEND = {"im_jaken_full", "im_yajuu", "im_go", "im_akys", "im_kbtit", "im_thanatos", "im_eahon", "im_billy", "ck_knn", "ck_alc", "ck_blackknn", "ck_swk", "ck_astk", "ck_udk2", "ck_sik2"}
 # 細長い全身の絵で、上から何割を縦長のまま使うか（ふつうは幅×1.15で切るので顔だけになる）
 LONG = {"ck_metalhsi": 0.5, "im_kirin": 1.0}
 # 素材の解像度が低く、切ったあと小さくなるので絵いっぱいに広げるもの
