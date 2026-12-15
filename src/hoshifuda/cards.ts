@@ -6642,7 +6642,7 @@ const list: CardDef[] = [
 		},
 		aiValue: 1.5,
 	},
-	// 職場淫猥白書9の赤城不動産編（家賃14万3千円の物件）。高いので最大MPのコスト
+	// 職場淫猥白書9の赤城不動産編（家賃14万3千円の物件）。コストは14で、売れ残るほど安くなる
 	{
 		id: "im_akagi_realty",
 		name: "赤城不動産",
@@ -6650,12 +6650,13 @@ const list: CardDef[] = [
 		cls: "mc",
 		type: "unit",
 		building: true,
-		cost: 10,
+		handShrink: 1,
+		cost: 14,
 		rarity: "SR",
 		atk: 0,
 		hp: 3,
 		icon: "🏘️",
-		text: "建物。自分のターン終了時：手札のカードすべてのコスト-2（家賃の値下げ交渉）。耐久値-1",
+		text: "建物。手札にある間、自分のターンが終わるたびにこのカードのコスト-1（売れ残り）。自分のターン終了時：手札のカードすべてのコスト-2（家賃の値下げ交渉）。耐久値-1",
 		turnEnd: (g, c) => {
 			g.discount(c.side, 2, () => true);
 			const r = self(g, c);

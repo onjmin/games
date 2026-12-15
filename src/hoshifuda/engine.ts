@@ -230,6 +230,8 @@ export interface CardDef {
 	skillLink?: Effect;
 	/** スキルブースト：テンションスキルを使った回数1回につき、手札のこのカードのコストがこれだけ下がる */
 	boostCost?: number;
+	/** 手札にある間、自分のターンが終わるたびにこのカードのコストがこれだけ下がる */
+	handShrink?: number;
 	/** BET：コインで起きる効果 */
 	bet?: Effect;
 	/** パワフルバッジ：手札から出たときリーダーにつき、ずっと効く */
@@ -1022,6 +1024,11 @@ export class Game {
 				u.frozen = false;
 				u.asleep = false;
 			}
+		// 手札にある間に安くなっていくカード
+		for (const h of p.hand) {
+			const n = card(h.id).handShrink;
+			if (n) h.cost = Math.max(0, h.cost - n);
+		}
 		p.tempAtk = 0;
 		p.tempPierce = false;
 		if (this.turn >= TURN_LIMIT) {
