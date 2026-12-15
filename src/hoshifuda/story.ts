@@ -1652,9 +1652,14 @@ export const playScene = (
 			box.classList.remove("full");
 			let n = 0;
 			clearInterval(typing);
+			// まだ出ていない字も見えないまま置いておく（打つとちゅうで行の切れ目が動かないように）
+			const step = () => {
+				t.innerHTML = `${esc(text.slice(0, n))}<span class="sc-rest">${esc(text.slice(n))}</span>`;
+			};
+			step();
 			typing = window.setInterval(() => {
 				n++;
-				t.textContent = text.slice(0, n);
+				step();
 				if (n >= text.length) finish();
 			}, 28);
 			if (fx.includes("shake")) {

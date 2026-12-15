@@ -6397,3 +6397,8 @@ select {
 	top: 2px;
 	bottom: auto;
 }
+
+/* ストーリー：まだ出ていない字（場所だけとる） */
+.sc-rest {
+	visibility: hidden;
+}
