@@ -39,6 +39,8 @@ Vite のマルチページ構成で、`src/` がルートです。各ソフト�
 
 特技・武器のカードの絵は、モンスター素材と、J. W. Bjerk（eleazzaar）さんの [Painterly Spell Icons](https://opengameart.org/content/painterly-spell-icons-part-1)（part 1〜4、[CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/)、[www.jwbjerk.com/art](http://www.jwbjerk.com/art)）を縮小したもの（`scripts/spell-monster-art.py`）。
 
+武器のうち、杖・弓・爪・ナイフ・剣・そろばんの絵は、実物の写真の背景を抜いたもの（`scripts/item-art.py`）。メトロポリタン美術館の [Open Access](https://www.metmuseum.org/about-the-met/policies-and-documents/open-access)（CC0）の Head of a Crozier（464234）・Lismore Crozier（463132）・Crozier Head（464501）・Bow（25830）・Tiger's Claw (Bagh Nakh)（30162）・Dagger（325829）・Sword (Shamshir)（30975）・Sword（23367・27458）と、Wikimedia Commons の CC0 の写真 [Abacus Kit](https://commons.wikimedia.org/wiki/File:Abacus_Kit.jpg)・["Swiss Army Knife" Abacus](https://commons.wikimedia.org/wiki/File:%22Swiss_Army_Knife%22_Abacus.jpg)・[Abacus at Soda Hall - with flash](https://commons.wikimedia.org/wiki/File:Abacus_at_Soda_Hall_-_with_flash.jpg) から作った。
+
 星札デュエルとふわふわポムの効果音は RPGEN の素材）。
 - ダウンロードした素材を使うときは `public/<id>/` に置き、下の「素材提供」に出どころとライセンスを書く。
 - CDN の直リンクは使わない。
