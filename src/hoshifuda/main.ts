@@ -957,7 +957,8 @@ const render = () => {
 					? `MPがたりない（${g.costOf(0, h)}MP）`
 					: "今は使えません";
 		else if (d.type === "unit") infoHtml = "出すマスを選んでください";
-		else if (d.target) infoHtml = "ねらう相手を選んでください";
+		else if (d.target && g.targets(0, d.target).length)
+			infoHtml = "ねらう相手を選んでください";
 		else {
 			infoHtml = "「使う」を押すと使います";
 			infoBtns += `<button class="mini go" id="use">使う</button>`;

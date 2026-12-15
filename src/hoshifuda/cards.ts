@@ -5895,6 +5895,26 @@ const list: CardDef[] = [
 		text: "攻撃できない",
 		token: true,
 	},
+	// 石☆（石（クッキー☆））。ALCが持って投げつける石。数字と効果はライバルズの戦士のはじゃのつるぎ（3コスト 2/2・召喚時：横1列にいる全ての敵ユニットに1ダメージ）とおなじ
+	{
+		id: "ck_stone",
+		name: "石☆",
+		set: "cookie",
+		cls: "mk",
+		type: "weapon",
+		cost: 3,
+		rarity: "SR",
+		atk: 2,
+		dur: 2,
+		icon: "🪨",
+		target: "enemyUnit",
+		text: "装備したとき：えらんだ敵ユニットと同じ列（前列か後列）にいる敵ユニット全員に1ダメージ",
+		play: (g, c) => {
+			if (!c.target) return;
+			const front = c.target.i < 3;
+			for (const r of g.units(c.target.s)) if (r.i < 3 === front) g.dmg(r, 1);
+		},
+	},
 	// SZ姉貴のチェーンソー（殺人鬼になったSZ姉貴の武器）。数字と効果はライバルズの盗賊のブラッドナイフとおなじ
 	{
 		id: "ck_chainsaw",

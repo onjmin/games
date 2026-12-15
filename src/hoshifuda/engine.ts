@@ -895,8 +895,10 @@ export class Game {
 					else out.push({ t: "play", h: idx, slot });
 				}
 			} else if (d.target) {
-				for (const target of this.targets(s, d.target))
-					out.push({ t: "play", h: idx, target });
+				const ts = this.targets(s, d.target);
+				for (const target of ts) out.push({ t: "play", h: idx, target });
+				// 武器は、ねらう相手がいなくても装備できる（効果は出ない）
+				if (!ts.length && d.type === "weapon") out.push({ t: "play", h: idx });
 			} else out.push({ t: "play", h: idx });
 		});
 		p.field.forEach((_, i) => {

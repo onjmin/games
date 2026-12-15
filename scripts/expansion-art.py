@@ -9,7 +9,7 @@ public/hoshifuda/card/<id>.webp（レジェンドレアは big/<id>.webp も）�
 
 import os
 
-from PIL import Image, ImageEnhance, ImageOps
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageOps
 
 M = "D:/音MAD素材"
 INM = f"{M}/淫夢/淫夢アルティメットスターターパック2024ver1.1"
@@ -41,6 +41,7 @@ ART = {
     "ck_honobono_shrine": f"{M}/AI/クッキー☆/静画/im10744921/thumb_l.jpg",
     "ck_rikkyo": f"{M}/AI/クッキー☆/静画/im10746165/thumb_l.jpg",
     "ck_chainsaw": f"{M}/AI/クッキー☆/静画/im11462027/thumb_l.jpg",
+    "ck_stone": (f"{M}/AI/クッキー☆/静画/im11581663/thumb_l.jpg", (0.15, 0.05, 0.85, 0.95)),
     "ck_okashi_shop": f"{M}/AI/クッキー☆/静画/im10398226/thumb_l.jpg",
     "t_ck_chocolate": f"{M}/AI/クッキー☆/静画/im6029882/thumb_l.jpg",
     # ニコニコ本社とKIRINくんは淫夢素材パックの「ニコニコ本社(爆発物)」から（KIRINくんは「自ら逃げることを覚えたKIRINくんBB」の6秒目のコマ）
@@ -230,7 +231,7 @@ TOP = {"im_cyclops": 0.5, "im_nikuoja": 0.6, "im_mahiro": 0.5}
 
 
 # 人物が四隅にかかっていて背景の色を見つけられないもの（抜く色をここで決める）
-KEY = {"t_im_kbs_k": (0, 23, 255, 255), "im_akagi_realty": (0, 0, 255, 255)}
+KEY = {"t_im_kbs_k": (0, 23, 255, 255), "ck_stone": (0, 0, 0, 255), "im_akagi_realty": (0, 0, 255, 255)}
 
 
 def key_out(im: Image.Image, bg=None) -> Image.Image:
@@ -242,6 +243,15 @@ def key_out(im: Image.Image, bg=None) -> Image.Image:
     bg = bg or max(corners, key=corners.count)
     r, g, b, a = bg
     if a == 0:
+        return im
+    if r + g + b < 30:
+        # 黒い背景は、ふちからつながった暗いところだけ抜く（石の影を残す）
+        m = ImageOps.grayscale(im.convert("RGB")).point(lambda v: 255 if v > 40 else 0)
+        for x, y in [(0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)]:
+            if m.getpixel((x, y)) == 0:
+                ImageDraw.floodfill(m, (x, y), 128)
+        alpha = m.point(lambda v: 0 if v == 128 else 255).filter(ImageFilter.GaussianBlur(1))
+        im.putalpha(alpha)
         return im
     if not (b > 60 and b > r + 40 and b > g + 40) and not (
         g > 150 and g > r + 80 and g > b + 80
