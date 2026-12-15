@@ -133,6 +133,10 @@ ART = {
     "im_popo": f"{M}/AI/淫夢/切り抜き/POPO_走る.png",
     "im_heitei": f"{M}/AI/淫夢/切り抜き/閉廷おじさん_両手.png",
     "im_kbs": f"{M}/AI/淫夢/切り抜き/KBSトリオ.png",
+    # KBSトリオから出る3人（金・暴力・SEX）
+    "t_im_kbs_k": f"{INM}/一軍その２/KBSトリオまとめ/KBSトリオ素材/KBS_K_BF4.png",
+    "t_im_kbs_b": f"{INM}/一軍その２/KBSトリオまとめ/KBSトリオ素材/KBS_B_BF4.png",
+    "t_im_kbs_s": f"{INM}/一軍その２/KBSトリオまとめ/KBSトリオ素材/KBS_S_BF4.png",
     "im_mahiro": f"{M}/AI/淫夢/切り抜き/まひろ_立ち.png",
     "im_saber": f"{INM}/一軍その２/セイバー姉貴まとめ/セイバー姉貴素材/モーツァルト_前篇_汚濁の御子_.mp4_snapshot_03.09.225-removebg-preview.png",
     "im_genba": (f"{M}/AI/淫夢/切り抜き/現場監督_ジャケット.png", (0.5, 0, 1, 1)),
@@ -207,13 +211,17 @@ UPSCALE = {"im_emt"}
 TOP = {"im_cyclops": 0.5, "im_nikuoja": 0.6, "im_mahiro": 0.5}
 
 
-def key_out(im: Image.Image) -> Image.Image:
+# 人物が四隅にかかっていて背景の色を見つけられないもの（抜く色をここで決める）
+KEY = {"t_im_kbs_k": (0, 23, 255, 255)}
+
+
+def key_out(im: Image.Image, bg=None) -> Image.Image:
     """四隅が青か緑（透明でない）なら、その色を抜く"""
     im = im.convert("RGBA")
     w, h = im.size
     px = im.load()
     corners = [px[0, 0], px[w - 1, 0], px[0, h - 1], px[w - 1, h - 1]]
-    bg = max(corners, key=corners.count)
+    bg = bg or max(corners, key=corners.count)
     r, g, b, a = bg
     if a == 0:
         return im
@@ -249,7 +257,7 @@ def make(cid: str, src, size: int) -> Image.Image:
         im = im.crop((int(l * w), int(t * h), int(r * w), int(b * h)))
     else:
         im = Image.open(src)
-    im = key_out(im)
+    im = key_out(im, KEY.get(cid))
     if cid in TINT:
         im = tint(im)
     bbox = im.getchannel("A").getbbox()

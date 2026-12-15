@@ -3523,8 +3523,16 @@ const list: CardDef[] = [
 		cost: 3,
 		rarity: "N",
 		atk: 3,
-		hp: 4,
+		hp: 3,
 		icon: "🕶️",
+		text: "召喚時：このユニットを消滅させ、「金」「暴力」「SEX」を出す",
+		play: (g, c) => {
+			const me = self(g, c);
+			if (!me) return;
+			g.transform(me, "t_im_kbs_k");
+			g.summon(c.side, "t_im_kbs_b");
+			g.summon(c.side, "t_im_kbs_s");
+		},
 	},
 	{
 		id: "im_mahiro",
@@ -3963,6 +3971,42 @@ const list: CardDef[] = [
 		atk: 3,
 		hp: 2,
 		icon: "😈",
+		token: true,
+	},
+	{
+		id: "t_im_kbs_k",
+		name: "金",
+		set: "inmu",
+		cls: "neutral",
+		type: "unit",
+		cost: 1,
+		atk: 1,
+		hp: 2,
+		icon: "💰",
+		token: true,
+	},
+	{
+		id: "t_im_kbs_b",
+		name: "暴力",
+		set: "inmu",
+		cls: "neutral",
+		type: "unit",
+		cost: 1,
+		atk: 2,
+		hp: 1,
+		icon: "👊",
+		token: true,
+	},
+	{
+		id: "t_im_kbs_s",
+		name: "SEX",
+		set: "inmu",
+		cls: "neutral",
+		type: "unit",
+		cost: 1,
+		atk: 1,
+		hp: 1,
+		icon: "💋",
 		token: true,
 	},
 	{
