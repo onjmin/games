@@ -3230,7 +3230,7 @@ const list: CardDef[] = [
 		hp: 3,
 		icon: "😁",
 		text: "召喚時：「淫夢之一太刀」（3/2）を装備する",
-		play: (g, c) => g.equip(c.side, "im_ichitachi"),
+		play: (g, c) => g.equip(c.side, "ck_ichitachi"),
 	},
 	{
 		id: "im_pinky",
@@ -4460,19 +4460,7 @@ const list: CardDef[] = [
 		icon: "💋",
 		token: true,
 	},
-	{
-		id: "im_ichitachi",
-		name: "淫夢之一太刀",
-		set: "inmu",
-		cls: "sw",
-		type: "weapon",
-		cost: 3,
-		rarity: "R",
-		atk: 3,
-		dur: 2,
-		icon: "🗡️",
-	},
-	// 淫夢三大ウェポン。邪剣「夜」は野獣先輩の「じゃけん夜行きましょうね」、聖剣「月」はAKYSの台詞から
+	// 淫夢三大ウェポンのうちの2つ。由来はばらばらで、邪剣「夜」は野獣先輩の「じゃけん夜行きましょうね」、聖剣「月」はAKYSの「正拳突き」から
 	{
 		id: "im_jaken",
 		name: "邪剣「夜」",
@@ -5862,6 +5850,19 @@ const list: CardDef[] = [
 		noAttack: true,
 		text: "攻撃できない",
 		token: true,
+	},
+	// YMN姉貴の「淫夢の人たち」から（淫夢三大ウェポンの1つだが、由来はクッキー☆）。虐待おじさんが召喚時に装備する
+	{
+		id: "ck_ichitachi",
+		name: "淫夢之一太刀",
+		set: "cookie",
+		cls: "sw",
+		type: "weapon",
+		cost: 3,
+		rarity: "R",
+		atk: 3,
+		dur: 2,
+		icon: "🗡️",
 	},
 	{
 		id: "t_ck_chocolate",
