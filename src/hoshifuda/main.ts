@@ -92,6 +92,7 @@ import {
 	effectVoice,
 	resultVoice,
 	summonVoice,
+	transformVoice,
 	unitAt,
 	unitVoice,
 } from "./voice";
@@ -1626,9 +1627,11 @@ const play = async (evs: Ev[]): Promise<void> => {
 				if (el) {
 					const d = card(e.id);
 					const c = clsColor(d);
+					// 変身の台詞（ばけものYUH姉貴への覚醒など）があればそれを鳴らす
+					const said = transformVoice(d.id);
 					if (d.cutin) {
 						// レジェンドレアの変身した姿は、召喚と同じカットインとボイス
-						summonVoice(d.id, e.snap, e.ref);
+						if (!said) summonVoice(d.id, e.snap, e.ref);
 						el.style.visibility = "hidden";
 						se.whoosh();
 						setTimeout(se.legend, fx.ms(270));

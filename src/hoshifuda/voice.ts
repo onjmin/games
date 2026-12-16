@@ -2,8 +2,9 @@
 // 召喚・攻撃・ダメージ・死亡で鳴る。召喚したとき、かけあいの相手が味方／敵の場にいれば
 // 召喚ボイスのかわりにかけあいのボイスを鳴らす（味方を先に見る。同じ側は書いた順）。
 // 効果が起きたとき（召喚時・死亡時など）は、そのあとに効果の台詞。
+// 変身してその姿になったとき（ばけものYUH姉貴への覚醒など）は、変身の台詞。
 // ストーリーの対戦が終わったときは、敵の勝ち・負けの台詞。
-// 鳴るのはいつも1つだけ：死亡 > 召喚・攻撃 > ダメージ の順で、鳴っている途中に弱いものが来たら鳴らさない。
+// 鳴るのはいつも1つだけ：変身 > 死亡 > 召喚・攻撃 > ダメージ の順で、鳴っている途中に弱いものが来たら鳴らさない。
 
 import { isMuted } from "../shared/audio";
 import type { Game, Ref } from "./engine";
@@ -15,6 +16,8 @@ export interface CardVoice {
 	hurt?: string;
 	death?: string;
 	effect?: string;
+	/** 変身してこの姿になったとき */
+	transform?: string;
 	/** ストーリーの敵として勝った／負けたとき */
 	win?: string;
 	lose?: string;
@@ -27,7 +30,8 @@ const ALIAS: Record<string, string> = {
 };
 const who = (id: string) => ALIAS[id] ?? id;
 
-const PRIO = { hurt: 1, summon: 2, attack: 2, death: 3 } as const;
+/** 変身の台詞は、そのあとの全体ダメージで倒れたユニットの死亡ボイスでも切らない */
+const PRIO = { hurt: 1, summon: 2, attack: 2, death: 3, transform: 4 } as const;
 let now: { a: HTMLAudioElement; p: number } | null = null;
 /** 効果の台詞は、鳴っているボイスが終わってから鳴らす（待つのは1つだけ） */
 let next: string | null = null;
@@ -71,6 +75,13 @@ export const summonVoice = (id: string, g?: Game, ref?: Ref) => {
 			file;
 	}
 	say(file, PRIO.summon);
+};
+
+/** 変身してこの姿になったとき。変身の台詞がなければ false */
+export const transformVoice = (id: string): boolean => {
+	const f = VOICES[id]?.transform;
+	say(f, PRIO.transform);
+	return !!f;
 };
 
 export const unitVoice = (

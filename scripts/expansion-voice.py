@@ -6,6 +6,7 @@ BGM が混じっているものは demucs で声だけを取りだす（判定�
 src/hoshifuda/voices.ts（どのカードにどのボイスがあるか）もここで書き出す。
 
 種類：summon（召喚）・attack（攻撃）・hurt（ダメージを受けた）・death（死亡）・effect（効果が起きた）・
+transform（変身してこの姿になった）・
 win／lose（ストーリーの敵として対戦に勝った／負けた）、
 ally:<id>／enemy:<id>（召喚したとき、その id のキャラが味方／敵の場にいたら召喚ボイスのかわりに鳴るかけあい）。
 かけあいは書いた順が優先（味方を先に見る）。
@@ -348,7 +349,6 @@ VOICE = [
     ("ck_yuh", "attack", "Pandora's Box/クッキー☆/YUH姉貴/03. ベジータ兄貴完結編/いそげー.wav"),
     ("ck_yuh", "hurt", "Pandora's Box/クッキー☆/YUH姉貴/02. ひわいな言葉枠/う゛っ.wav"),
     ("ck_yuh", "death", "Pandora's Box/クッキー☆/YUH姉貴/02. ひわいな言葉枠/おやすみ.wav"),
-    ("ck_yuh", "effect", "Pandora's Box/クッキー☆/YUH姉貴/02. ひわいな言葉枠/やった！.wav"),
     ("ck_zrkl", "summon", "Pandora's Box/クッキー☆/ZRKL姉貴/妖夢-ぜるかろ/046「幽々子さまぁ」.wav"),
     ("ck_zrkl", "attack", "Pandora's Box/クッキー☆/ZRKL姉貴/同人声優さんに２０の質問sm33130588/はい！.wav"),
     ("ck_zrkl", "effect", "Pandora's Box/クッキー☆/ZRKL姉貴/nanikore.wav"),
@@ -552,6 +552,8 @@ VOICE = [
     ("ck_bakeyuh", "attack", "Pandora's Box/クッキー☆/YUH姉貴/02. ひわいな言葉枠/おしじゃあケツ出せ！.wav"),
     ("ck_bakeyuh", "hurt", "Pandora's Box/クッキー☆/YUH姉貴/02. ひわいな言葉枠/あああああああああ痛い痛い痛い痛い！.wav"),
     ("ck_bakeyuh", "death", "Pandora's Box/クッキー☆/YUH姉貴/02. ひわいな言葉枠/おしまいですよ、おしまいっ.wav"),
+    # YUH姉貴が手札6枚でばけものYUHに覚醒したとき（YUH姉貴の効果の台詞のかわり）
+    ("ck_bakeyuh", "transform", "Pandora's Box/クッキー☆/YUH姉貴/02. ひわいな言葉枠/お友達がね、起きた.wav"),
     ("ck_skrnbu", "summon", "AI/クッキー☆/音声スターターパック/SKRNBU姉貴/SKRNBU姉貴/SKRNBU姉貴　音声切り抜き+BBから抜粋/005花咲く森のみちんぽこどっこいしょ.wav"),
     ("ck_skrnbu", "attack", "AI/クッキー☆/音声スターターパック/SKRNBU姉貴/SKRNBU姉貴/SKRNBU姉貴　音声切り抜き+BBから抜粋/027ホンマ蹴るで.wav"),
     ("ck_skrnbu", "hurt", "AI/クッキー☆/音声スターターパック/SKRNBU姉貴/SKRNBU姉貴/SKRNBU姉貴　音声切り抜き+BBから抜粋/026何勝手に食べてんねん.wav"),
@@ -822,7 +824,7 @@ if __name__ == "__main__":
         "export const VOICES: Record<string, CardVoice> = {",
     ]
     for cid, c in cards.items():
-        parts = [f'{k}: "{c[k]}"' for k in ("summon", "attack", "hurt", "death", "effect", "win", "lose") if k in c]
+        parts = [f'{k}: "{c[k]}"' for k in ("summon", "attack", "hurt", "death", "effect", "transform", "win", "lose") if k in c]
         if c["talk"]:
             talk = ", ".join(f'{{ side: "{s}", to: "{t}", file: "{f}" }}' for s, t, f in sorted(c["talk"], key=lambda x: x[0] != "ally"))
             parts.append(f"talk: [{talk}]")
