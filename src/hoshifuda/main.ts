@@ -1886,7 +1886,7 @@ const hitFx = (e: Hit) => {
 	if (e.k === "guard") {
 		fx.floatText({ x: p.x, y: p.y - 36 }, "ダメージ0", "metal");
 		fx.ring(p, "#9fe8ff", 120, 400);
-		se.glass();
+		se.guard();
 		return;
 	}
 	if (e.k === "poisoned") {
@@ -2103,7 +2103,7 @@ const play = async (evs: Ev[]): Promise<void> => {
 				const to = document.querySelector(
 					e.ref.s === 0 ? "#board .hand" : "#board .cpu-hand",
 				);
-				se.whoosh();
+				se.bounce();
 				if (el && to) {
 					const p = fx.center(el);
 					fx.floatText(p, "手札へ", "seal");
@@ -2137,7 +2137,7 @@ const play = async (evs: Ev[]): Promise<void> => {
 						);
 						el.style.visibility = "";
 					}
-					se.whoosh();
+					se.transform();
 					fx.floatText(fx.center(el), d.name, "buff");
 					setTimeout(se.land, fx.ms(250));
 					await fx.landUnit(el, c, true);
@@ -2146,7 +2146,7 @@ const play = async (evs: Ev[]): Promise<void> => {
 			}
 			case "swap": {
 				show(e);
-				se.whoosh();
+				se.swap();
 				for (const u of e.snap?.units(e.side) ?? []) {
 					const el = elOf(u);
 					if (el) fx.flashEl(el, "#6ac8ff");
@@ -2228,7 +2228,7 @@ const play = async (evs: Ev[]): Promise<void> => {
 				// 弱体化（-N/-N）は強化とは逆に、紫のしずくが沈む
 				const down = (b: (typeof bs)[number]) =>
 					b.k === "buff" && (b.atk < 0 || b.hp < 0);
-				if (bs.some(down)) se.seal();
+				if (bs.some(down)) se.debuff();
 				else se.buff();
 				for (const b of bs) {
 					const p = ptOf(b.ref);
@@ -2292,7 +2292,7 @@ const play = async (evs: Ev[]): Promise<void> => {
 				show(e);
 				const p = ptOf(e.ref);
 				if (p) {
-					se.sleep(0.75);
+					se.sleep();
 					fx.floatText(p, "眠り", "sleep");
 					fx.burst(p, {
 						n: 8,
@@ -2311,7 +2311,7 @@ const play = async (evs: Ev[]): Promise<void> => {
 				show(e);
 				const p = ptOf(e.ref);
 				if (p) {
-					se.seal();
+					se.vuln();
 					fx.floatText(p, "受けるダメージ2倍", "seal");
 				}
 				await fx.wait(300);
@@ -2321,7 +2321,7 @@ const play = async (evs: Ev[]): Promise<void> => {
 				show(e);
 				const p = ptOf(e.ref);
 				if (p) {
-					se.seal();
+					se.doom();
 					fx.floatText(p, "死相", "seal");
 					fx.burst(p, {
 						n: 8,
@@ -2499,7 +2499,7 @@ const play = async (evs: Ev[]): Promise<void> => {
 			}
 			case "mana": {
 				show(e);
-				se.tension();
+				(e.n < 0 ? se.manaDown : se.mana)();
 				const m = document.querySelector(`#board .bar-${e.side} .mana`);
 				if (m) {
 					const p = fx.center(m);
@@ -2538,7 +2538,7 @@ const play = async (evs: Ev[]): Promise<void> => {
 					const cards = document.querySelectorAll("#board [data-h]");
 					const el = cards[cards.length - 1];
 					if (el && cards.length > prevN) {
-						se.draw();
+						(e.from ? se.steal : se.draw)();
 						if (e.from) fx.floatText(fx.center(el), "ぬすんだ！", "buff");
 						await fx.drawCard(el, src ? fx.center(src) : fx.center(el));
 					}
@@ -2560,7 +2560,7 @@ const play = async (evs: Ev[]): Promise<void> => {
 			case "cost": {
 				show(e);
 				if (e.side === 0) {
-					se.buff();
+					se.discount();
 					const hand = document.querySelector("#board .hand");
 					if (hand) fx.floatText(fx.center(hand), `コスト-${e.n}`, "buff");
 					for (const el of document.querySelectorAll(
@@ -2575,7 +2575,7 @@ const play = async (evs: Ev[]): Promise<void> => {
 				const el = elOf(e.ref);
 				const gh = el ? fx.ghost(el) : null;
 				show(e);
-				se.seal();
+				se.exile();
 				if (gh) {
 					fx.floatText(fx.center(gh), "消滅", "seal");
 					await fx.shatter(gh, "#8a5cff");
@@ -2601,7 +2601,7 @@ const play = async (evs: Ev[]): Promise<void> => {
 			case "seisui": {
 				show(e);
 				// せいすいを飲む音（このあとの「MP+1」は MP がふえる音）
-				se.heal();
+				se.drink();
 				const m = document.querySelector(`#board .bar-${e.side} .mana`);
 				if (m) fx.floatText(fx.center(m), "まほうのせいすい", "buff");
 				await fx.wait(380);
@@ -2609,7 +2609,7 @@ const play = async (evs: Ev[]): Promise<void> => {
 			}
 			case "finisher": {
 				show(e);
-				se.skill();
+				se.finisher();
 				await fx.bannerFx("必殺技！", "#ff5c3c", card(e.id).name);
 				break;
 			}

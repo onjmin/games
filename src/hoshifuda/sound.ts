@@ -46,13 +46,29 @@ const LOUD: Record<string, Loud> = {
 	n0UqyV: [-24.1, -20.9, 60], // ﾄﾞﾗｸｴ5回復
 	jVuw6M: [-10.8, -0.6, 40], // [ツクール]バフ
 	VocXum: [-17, -7.1, 0], // FF 盾ガード
+	GVcUB2: [-18.8, -0.5, 0], // [Minecraft]石1
 	S2cI2P: [-12.9, -0.3, 10], // ガラス
 	nxfqEP: [-5.4, 2.5, 40], // [ツクール]氷系
+	"5gsQbG": [-11.9, -11.9, 0], // [マリオRPG]睡眠
 	eak6tQ: [-11, 0.7, 90], // [ツクール]沈黙
+	WiZ0AR: [-9.1, -0.1, 10], // [ツクール]デバフ
+	DUfPo9: [-15.9, -0.4, 0], // [Minecraft]武器破損
+	"9g1Fwk": [-12.2, -8.7, 10], // 幽霊音(低)
+	QWmAiA: [-14.2, -2, 0], // 消滅
+	AeNs0l: [-11.3, -6, 50], // ﾄﾞﾗｸｴﾐｽ
 	NpQzGz: [-21.2, -14.3, 10], // 雷
+	MmQnbe: [-10.1, -0.8, 40], // [ツクール]逃走
+	jVZwZE: [-11.6, 0, 10], // [ツクール]場所移動
+	etf6Rz: [-3.4, 2.2, 30], // 龍騎/変身音
+	rlDCFo: [-17, -10.6, 0], // [マリオRPG]いいもの
 	s4Y8HY: [-13.5, -1.4, 30], // [ツクール]装備
 	Tth1RZ: [-5.9, 1.3, 0], // [FF7CC]パワーサージ
 	"3c5WT6": [-19.4, -9.8, 70], // FF 魔法効果
+	"7rvdIi": [-9.2, -4.5, 0], // [マリオRPG]Sフラワー
+	TEz1SV: [-15.8, -6.3, 0], // 萎縮
+	"538Qz4": [-12.6, 0.5, 0], // [Minecraft]飲物
+	FM2G43: [-13.8, -0.4, 40], // [ツクール]売買
+	"90yFhr": [-13.2, -5.9, 70], // FF 斬鉄剣
 	FMcGao: [-6.4, 0.9, 40], // [ツクール]聖2
 	OwFJHF: [-22.2, -11.6, 10], // FF ターン開始時
 	Kyp5z7: [-21.3, -16.7, 0], // 決定
@@ -129,12 +145,9 @@ export const se = {
 	buff: def("jVuw6M", "battle", () =>
 		jingle(["c5", "g5", "c6"], 0.05, { type: "square", vol: 0.06 }),
 	),
-	shield: def("VocXum", "battle", () =>
-		tone({ freq: 1600, to: 900, dur: 0.15, type: "triangle", vol: 0.15 }),
-	),
-	/** におうだちの石垣がせり上がる（着地の音を小さく低く。いくつも同時に建っても1回） */
+	/** におうだちの石垣がせり上がる（石を置く音を小さく低く。いくつも同時に建っても1回） */
 	wallRise: def(
-		"kRaKfN",
+		"GVcUB2",
 		"ui",
 		() => noise({ dur: 0.2, freq: 300, to: 120, vol: 0.12 }),
 		{ gap: 0.15 },
@@ -154,17 +167,56 @@ export const se = {
 		noise({ dur: 0.3, freq: 6000, to: 2000, q: 4, vol: 0.12 });
 		tone({ freq: 1800, to: 2600, dur: 0.2, type: "sine", vol: 0.08 });
 	}),
-	/** 眠らせる（回復とおなじ素材を低く鳴らす） */
-	sleep: def("s4F8yQ", "battle", () =>
+	/** 眠らせる */
+	sleep: def("5gsQbG", "battle", () =>
 		jingle(["e5", "c5", "a4"], 0.12, { type: "sine", vol: 0.08 }),
 	),
+	/** 封印（効果を消す） */
 	seal: def("eak6tQ", "battle", () =>
 		tone({ freq: 300, to: 150, dur: 0.3, type: "square", vol: 0.08 }),
+	),
+	/** 弱体化（-N/-N） */
+	debuff: def("WiZ0AR", "battle", () =>
+		jingle(["c6", "g5", "c5"], 0.06, { type: "square", vol: 0.06 }),
+	),
+	/** 受けるダメージ2倍（守りがくだける） */
+	vuln: def("DUfPo9", "battle", () => {
+		noise({ dur: 0.15, freq: 3000, to: 800, q: 2, vol: 0.14 });
+		tone({ freq: 700, to: 350, dur: 0.15, type: "square", vol: 0.05 });
+	}),
+	/** 死相（やがて死ぬ） */
+	doom: def("9g1Fwk", "battle", () =>
+		tone({ freq: 220, to: 180, dur: 0.6, type: "sine", vol: 0.12 }),
+	),
+	/** 消滅 */
+	exile: def("QWmAiA", "battle", () =>
+		noise({ dur: 0.5, freq: 4000, to: 600, q: 1.2, vol: 0.12 }),
+	),
+	/** ダメージ0（戦闘以外のダメージを受けない・受けるダメージを0にする） */
+	guard: def("AeNs0l", "battle", () =>
+		jingle(["g5", "e5", "c5"], 0.04, { type: "square", vol: 0.06 }),
 	),
 	bolt: def("NpQzGz", "battle", () => {
 		noise({ dur: 0.4, freq: 3000, to: 200, vol: 0.34 });
 		tone({ freq: 90, to: 40, dur: 0.35, type: "sawtooth", vol: 0.16 });
 	}),
+	/** ユニットが手札へもどる */
+	bounce: def("MmQnbe", "battle", () =>
+		noise({ dur: 0.25, freq: 1200, to: 3000, q: 1.5, vol: 0.12 }),
+	),
+	/** 前列と後列が入れかわる */
+	swap: def("jVZwZE", "battle", () => {
+		noise({ dur: 0.12, freq: 2000, to: 800, q: 1.5, vol: 0.1 });
+		noise({ dur: 0.12, freq: 800, to: 2000, q: 1.5, vol: 0.1, at: 0.14 });
+	}),
+	/** ユニットが別のユニットに変わる */
+	transform: def("etf6Rz", "battle", () =>
+		tone({ freq: 400, to: 1600, dur: 0.4, type: "sawtooth", vol: 0.06 }),
+	),
+	/** 相手のカードをぬすむ */
+	steal: def("rlDCFo", "battle", () =>
+		jingle(["c5", "e5", "g5", "c6"], 0.05, { type: "square", vol: 0.06 }),
+	),
 	clang: def("s4Y8HY", "field", () => {
 		tone({ freq: 1250, dur: 0.25, type: "square", vol: 0.06 });
 		tone({ freq: 1870, dur: 0.2, type: "triangle", vol: 0.1, at: 0.01 });
@@ -176,6 +228,28 @@ export const se = {
 	tensionMax: def("3c5WT6", "battle", () =>
 		jingle(["c6", "e6", "g6"], 0.05, { type: "square", vol: 0.07, hold: 5 }),
 	),
+	/** MP・最大MPがふえる */
+	mana: def("7rvdIi", "battle", () =>
+		jingle(["c6", "e6", "g6", "c7"], 0.04, { type: "triangle", vol: 0.1 }),
+	),
+	/** MP がへる */
+	manaDown: def("TEz1SV", "battle", () =>
+		tone({ freq: 800, to: 250, dur: 0.3, type: "triangle", vol: 0.1 }),
+	),
+	/** まほうのせいすいを飲む */
+	drink: def("538Qz4", "battle", () => {
+		for (let i = 0; i < 3; i++)
+			noise({ dur: 0.08, freq: 500, to: 300, vol: 0.12, at: i * 0.12 });
+	}),
+	/** 手札のコストが下がる */
+	discount: def("FM2G43", "battle", () =>
+		jingle(["e6", "c6"], 0.06, { type: "square", vol: 0.06 }),
+	),
+	/** 必殺技（テンションを使う札） */
+	finisher: def("90yFhr", "impact", () => {
+		noise({ dur: 0.2, freq: 2000, to: 400, vol: 0.25 });
+		jingle(["c5", "g5", "c6"], 0.06, { type: "sawtooth", vol: 0.06, hold: 6 });
+	}),
 	skill: def("FMcGao", "battle", () => {
 		noise({ dur: 0.5, freq: 400, to: 3000, q: 1, vol: 0.2 });
 		jingle(["c5", "e5", "g5", "c6", "e6", "g6"], 0.05, {
