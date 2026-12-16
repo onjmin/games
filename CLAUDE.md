@@ -2,7 +2,7 @@
 
 ## カードを足す・数字を変えるとき
 
-1. `src/hoshifuda/RESEARCH.md` の「職業ごとの得意なこととマナレシオ」を読み、その職業の得意な効果と数字にあわせて作る。
+1. `src/hoshifuda/RESEARCH.md` の「職業ごとの得意なこととマナレシオ」を読み、その職業の得意な効果と数字にあわせて作る。「少ない・ないこと」にある効果（ほかの職業の色）はまねない。
 2. 見た目の似たモンスターがいれば（`node scripts/check-cards.ts --kin` で系統ごとに見られる）、同じ系統（`kin`）に入れ、その効果と数字を参考に系譜としてつながるデザインにする。いなければ `kin: "none"`。新しい系統を作るときは `cards.ts` の `KIN` と `scripts/check-cards.ts` の `KIN_TEST` に足す。
 3. `pnpm check` を通す（`scripts/check-cards.ts` がマナレシオ・職業の数字の傾向・系統の特徴を調べる。`pnpm build` でも走る）。
 4. はずれたら数字や効果を直す。わざと基準を外すときだけ、カードに `ratioOk` で理由を書く。
