@@ -2027,8 +2027,8 @@ const play = async (evs: Ev[]): Promise<void> => {
 				const c = clsColor(d);
 				if (e.hand && d.voice) playVoice(d.voice);
 				summonVoice(d.id, e.snap, e.ref);
-				if (d.legend && !d.token && !storyRun) {
-					// レジェンドレアが出たら、試合の BGM をそのテーマに（後から出たほうで上書き）。ストーリーはほのぼの神社のまま
+				if (d.legend && !d.token) {
+					// レジェンドレアが出たら、試合の BGM をそのテーマに（後から出たほうで上書き）。ストーリーでも同じ
 					const m = legendBgm(d.id);
 					bgm(m, voices(m));
 				}
