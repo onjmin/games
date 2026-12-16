@@ -12,7 +12,13 @@ import { leaderUrl } from "./art";
 import { CARDS, KIN, LEADERS, leaderOf } from "./cards";
 import { type CardDef, type Cls, card } from "./engine";
 import { gi } from "./icons";
-import { alchemyOk, collectible, type Profile } from "./save";
+import {
+	alchemyOk,
+	collectible,
+	type Profile,
+	rewardGifts,
+	sendGifts,
+} from "./save";
 import { se } from "./sound";
 import { bigCardHtml, esc } from "./view";
 import { openCardInfo } from "./wiki";
@@ -352,8 +358,11 @@ export const finishArena = (
 	const run = p.arena;
 	if (!run) return null;
 	const rw = ARENA_REWARD[Math.min(run.wins, ARENA_WINS)];
-	p.gold += rw.gold;
-	p.tickets.base += rw.packs;
+	sendGifts(
+		p,
+		`闘技場 ${run.wins}勝${run.losses}敗`,
+		rewardGifts(rw.gold, { base: rw.packs }),
+	);
 	p.arena = null;
 	p.arenaBest = Math.max(p.arenaBest ?? 0, run.wins);
 	return { ...rw, wins: run.wins, losses: run.losses };
@@ -394,7 +403,7 @@ export const renderArena = (
 			body = `<div class="ar-done">
 				<h2>闘技場おわり</h2>
 				<p class="ar-big">${result.wins}勝${result.losses}敗</p>
-				<p>報酬：パックの無料チケット${result.packs}枚・${result.gold}G</p>
+				<p>報酬：パックの無料チケット${result.packs}枚・${result.gold}G<br><small>ホームのプレゼントに届きました</small></p>
 				<button class="big-btn" id="ok">OK</button>
 			</div>`;
 		} else if (!run) {

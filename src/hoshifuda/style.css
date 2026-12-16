@@ -6577,3 +6577,106 @@ button.di-job {
 .ar-item[data-info]:active {
 	background: #ffffff30;
 }
+
+/* ───────── プレゼント ───────── */
+
+.top-money {
+	display: contents;
+}
+.gift-btn {
+	position: relative;
+	font-size: 1.05rem;
+	line-height: 1;
+	color: var(--gold);
+}
+.gift-btn .badge {
+	top: -9px;
+	right: -9px;
+	font-size: 0.62rem;
+	padding: 0 5px;
+}
+.gift-note {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	color: var(--gold);
+}
+.modal.gifts {
+	max-height: calc(100dvh - 32px);
+}
+.gift-list {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	overflow-y: auto;
+	min-height: 0;
+	max-height: 52vh;
+	padding: 2px;
+}
+.gift {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	background: #0006;
+	border: 1px solid #ffffff22;
+	border-radius: 10px;
+	padding: 6px 8px;
+	text-align: left;
+}
+.gift-ic {
+	flex: none;
+	width: 62px;
+	display: grid;
+	place-items: center;
+}
+.gift-ic .coin-ic {
+	width: 28px;
+	height: 28px;
+}
+.gift-ic .vc-ic {
+	width: 40px;
+	height: 26px;
+}
+.gift-ic .vc-ic::before {
+	font-size: 16px;
+}
+.gift-info {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+}
+.gift-info b {
+	font-weight: normal;
+	color: var(--gold);
+	font-size: 0.9rem;
+}
+.gift-info small {
+	font-size: 0.7rem;
+	opacity: 0.8;
+}
+.gift-info .gift-left.soon {
+	color: #ff9a9a;
+	opacity: 1;
+}
+.gift-get {
+	flex: none;
+	padding: 6px 10px;
+	font-size: 0.8rem;
+}
+.gift-empty {
+	opacity: 0.7;
+	padding: 18px 0;
+}
+.modal .gift-msg {
+	color: var(--hp);
+}
+.big-btn:disabled {
+	filter: grayscale(0.8) brightness(0.7);
+	cursor: default;
+}
+.big-btn:disabled::after {
+	animation: none;
+}

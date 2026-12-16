@@ -224,6 +224,9 @@ export interface Rank {
 	season: string;
 	/** このシーズンに上がったいちばん上のランク（それより下のランクには落ちない。ダイヤモンドはのぞく） */
 	top: number;
+	/** このシーズンのランクマッチの勝ち・負け（シーズンの結果発表に出す。0勝0敗なら結果発表はしない） */
+	sWin: number;
+	sLose: number;
 }
 
 /** シーズンは1か月ごと */
@@ -288,6 +291,8 @@ export interface Profile {
 	tickets: Tickets;
 	/** 引換券（好きなカード1枚と交換できる。その月にはじめてレジェンドに上がったときと、ストーリーの最終章をはじめてクリアしたときにもらえる） */
 	vouchers: number;
+	/** プレゼント（報酬はここに届き、受け取ると持ちものにふえる。受け取らないまま GIFT_DAYS 日たつと消える） */
+	gifts: Gift[];
 	/** クリアしたストーリーの章（story.ts の chapterKey） */
 	story: string[];
 	/** ログインボーナスをもらった日数 */
@@ -383,6 +388,7 @@ const fresh = (): Profile => ({
 	stones: 0,
 	tickets: noTickets(),
 	vouchers: 0,
+	gifts: [],
 	story: [],
 	loginDays: 0,
 	coll: starter(),
@@ -398,6 +404,8 @@ const fresh = (): Profile => ({
 		pts: LEGEND_PT.start,
 		season: "",
 		top: 0,
+		sWin: 0,
+		sLose: 0,
 	},
 	best: 0,
 	freeDay: "",
@@ -532,8 +540,101 @@ export const loginBonus = (p: Profile): number | null => {
 	const day = p.loginDays % LOGIN_REWARDS.length;
 	p.loginDays++;
 	const r = LOGIN_REWARDS[day];
-	p.tickets[r.kind] += r.n;
+	sendGifts(p, `ログインボーナス ${day + 1}日目`, [
+		{ type: "ticket", pack: r.kind, n: r.n },
+	]);
 	return day;
+};
+
+// ───────── プレゼント ─────────
+
+/** プレゼントの中身 */
+export type GiftItem =
+	| { type: "gold"; n: number }
+	| { type: "ticket"; pack: PackKind; n: number }
+	| { type: "voucher"; n: number };
+export interface Gift {
+	id: number;
+	item: GiftItem;
+	/** どこからのプレゼントか（「ランクアップ ダイヤモンド」など） */
+	from: string;
+	/** 届いた時刻（ミリ秒） */
+	at: number;
+}
+/** 受け取らないまま、届いてからこの日数たつと消える */
+export const GIFT_DAYS = 7;
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** 消える時刻 */
+export const giftLimit = (g: Gift): number => g.at + GIFT_DAYS * DAY_MS;
+
+export const giftName = (it: GiftItem): string =>
+	it.type === "gold"
+		? `${it.n}G`
+		: it.type === "ticket"
+			? `${ticketName(it.pack)} ${it.n}枚`
+			: `引換券 ${it.n}枚`;
+
+/** ゴールド・チケット・引換券をプレゼントにする（0のものは送らない） */
+export const rewardGifts = (
+	gold: number,
+	tickets: Partial<Tickets>,
+	vouchers = 0,
+): GiftItem[] => {
+	const out: GiftItem[] = [];
+	if (gold > 0) out.push({ type: "gold", n: gold });
+	for (const pk of PACKS) {
+		const n = tickets[pk.kind] ?? 0;
+		if (n > 0) out.push({ type: "ticket", pack: pk.kind, n });
+	}
+	if (vouchers > 0) out.push({ type: "voucher", n: vouchers });
+	return out;
+};
+
+/** プレゼントを届ける（中身1つごとに1通） */
+export const sendGifts = (
+	p: Profile,
+	from: string,
+	items: GiftItem[],
+	now = Date.now(),
+): void => {
+	let id = p.gifts.reduce((m, g) => Math.max(m, g.id), 0);
+	for (const item of items)
+		if (item.n > 0) p.gifts.push({ id: ++id, item, from, at: now });
+};
+
+/** 期限の切れたプレゼントを消す。消した数を返す */
+export const pruneGifts = (p: Profile, now = Date.now()): number => {
+	const before = p.gifts.length;
+	p.gifts = p.gifts.filter((g) => giftLimit(g) > now);
+	return before - p.gifts.length;
+};
+
+const addItem = (p: Profile, it: GiftItem): void => {
+	if (it.type === "gold") p.gold += it.n;
+	else if (it.type === "ticket") p.tickets[it.pack] += it.n;
+	else p.vouchers += it.n;
+};
+
+/** 1通受け取る（期限が切れていたら受け取れない） */
+export const receiveGift = (
+	p: Profile,
+	id: number,
+	now = Date.now(),
+): Gift | null => {
+	const g = p.gifts.find((x) => x.id === id);
+	if (!g || giftLimit(g) <= now) return null;
+	addItem(p, g.item);
+	p.gifts = p.gifts.filter((x) => x !== g);
+	return g;
+};
+
+/** ぜんぶ受け取る。受け取ったものを返す */
+export const receiveAll = (p: Profile, now = Date.now()): Gift[] => {
+	pruneGifts(p, now);
+	const got = p.gifts;
+	for (const g of got) addItem(p, g.item);
+	p.gifts = [];
+	return got;
 };
 
 // ───────── デッキ ─────────
@@ -691,6 +792,8 @@ export const applyRank = (p: Profile, win: boolean): RankResult => {
 		tierUp: false,
 		reward: { gold: 0, tickets: noTickets(), vouchers: 0 },
 	};
+	if (win) r.sWin++;
+	else r.sLose++;
 	if (r.tier >= LEGEND_TIER) {
 		// レジェンドは星のかわりにポイントがふえへりする
 		if (win) {
@@ -748,9 +851,10 @@ export const applyRank = (p: Profile, win: boolean): RankResult => {
 		}
 	}
 	p.best = Math.max(p.best, r.tier);
-	p.gold += res.reward.gold;
-	p.vouchers += res.reward.vouchers;
-	for (const k of Object.keys(res.reward.tickets) as PackKind[])
-		p.tickets[k] += res.reward.tickets[k];
+	sendGifts(
+		p,
+		`ランクアップ ${TIERS[r.tier].name}`,
+		rewardGifts(res.reward.gold, res.reward.tickets, res.reward.vouchers),
+	);
 	return res;
 };

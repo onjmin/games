@@ -44,6 +44,11 @@ import {
 	cpuFor,
 	DECK_SIZE,
 	deckProblem,
+	GIFT_DAYS,
+	type Gift,
+	type GiftItem,
+	giftLimit,
+	giftName,
 	LEGEND_TIER,
 	LOGIN_REWARDS,
 	loadProfile,
@@ -52,9 +57,12 @@ import {
 	PACKS,
 	type PackKind,
 	playDeck,
+	pruneGifts,
 	type Rank,
 	type RankResult,
 	rankLabel,
+	receiveAll,
+	receiveGift,
 	saveProfile,
 	starterDeck,
 	streakBonus,
@@ -302,7 +310,7 @@ const showLoginBonus = () => {
 				],
 				{ duration: 480, easing: "cubic-bezier(.2,.9,.3,1.3)", fill: "both" },
 			);
-			msg.textContent = `今日は「${ticketName(r.kind)}」を${r.n}枚プレゼント！ ショップで1パック引いてみてくださいね。`;
+			msg.textContent = `今日は「${ticketName(r.kind)}」を${r.n}枚プレゼント！ ホームのプレゼントから受け取って、ショップで1パック引いてみてくださいね。`;
 			root.classList.add("done");
 		}, 260);
 	};
@@ -322,6 +330,126 @@ const showLoginBonus = () => {
 	};
 };
 
+// ───────── プレゼント ─────────
+
+const HOUR_MS = 60 * 60 * 1000;
+/** のこり時間（あと6日・あと5時間・あと30分） */
+const leftText = (ms: number): string =>
+	ms >= 24 * HOUR_MS
+		? `あと${Math.floor(ms / (24 * HOUR_MS))}日`
+		: ms >= HOUR_MS
+			? `あと${Math.floor(ms / HOUR_MS)}時間`
+			: `あと${Math.max(1, Math.ceil(ms / 60000))}分`;
+
+const giftIcon = (it: GiftItem): string =>
+	it.type === "gold"
+		? `<i class="coin-ic"></i>`
+		: it.type === "ticket"
+			? ticketHtml(it.pack, it.n)
+			: `<i class="vc-ic"></i>`;
+
+/** 受け取ったものをまとめた文（1200G・星札パック無料チケット 3枚 など） */
+const gotText = (gs: Gift[]): string => {
+	const sum = new Map<string, GiftItem>();
+	for (const { item } of gs) {
+		const key = item.type === "ticket" ? `t:${item.pack}` : item.type;
+		const s = sum.get(key);
+		sum.set(key, s ? { ...s, n: s.n + item.n } : { ...item });
+	}
+	return [...sum.values()].map(giftName).join("・");
+};
+
+const giftBtnInner = (): string =>
+	`${gi("present")}${prof.gifts.length ? `<i class="badge">${prof.gifts.length}</i>` : ""}`;
+const shopBadge = (): string =>
+	ticketTotal(prof.tickets) ? `<i class="badge">無料</i>` : "";
+
+/** ホームのゴールド・チケット・バッジを書きなおす（受け取ったあと） */
+const refreshHome = () => {
+	const m = document.querySelector(".top-money");
+	if (m) m.innerHTML = moneyHtml();
+	const gb = document.querySelector("#gift");
+	if (gb) gb.innerHTML = giftBtnInner();
+	const shop = document.querySelector("#shop");
+	if (shop) {
+		shop.querySelector(".badge")?.remove();
+		shop.insertAdjacentHTML("beforeend", shopBadge());
+	}
+};
+
+/** 受け取ったときの演出 */
+const gotFx = (el: Element) => {
+	se.coin();
+	fx.burst(fx.center(el), {
+		n: 18,
+		chars: ["★", "✦"],
+		colors: ["#ffd76a", "#fff", "#9fe8ff"],
+		speed: [80, 220],
+		gravity: 200,
+		dur: 900,
+		size: [5, 10],
+	});
+};
+
+/** プレゼント（報酬の受け取り）。1通ずつ「受け取る」か「一括受け取り」。期限が切れたものは消える */
+const openGifts = () => {
+	const ov = overlay();
+	let msg = "";
+	const draw = () => {
+		if (pruneGifts(prof)) saveProf();
+		const now = Date.now();
+		// 新しく届いたものから。同時に届いたものは届けた順
+		const list = [...prof.gifts].sort((a, b) => b.at - a.at || a.id - b.id);
+		ov.innerHTML = `<div class="modal gifts">
+			<h2>${gi("present")} プレゼント</h2>
+			<p class="small">受け取らないまま${GIFT_DAYS}日たつと消えます</p>
+			${msg ? `<p class="gift-msg">${esc(msg)}</p>` : ""}
+			<div class="gift-list">${
+				list.length
+					? list
+							.map((g) => {
+								const left = giftLimit(g) - now;
+								return `<div class="gift" data-id="${g.id}">
+					<span class="gift-ic">${giftIcon(g.item)}</span>
+					<span class="gift-info"><b>${esc(giftName(g.item))}</b><small>${esc(g.from)}</small><small class="gift-left${left < 24 * HOUR_MS ? " soon" : ""}">${leftText(left)}</small></span>
+					<button class="btn gift-get">受け取る</button>
+				</div>`;
+							})
+							.join("")
+					: `<p class="gift-empty">プレゼントはありません</p>`
+			}</div>
+			<button class="big-btn" id="gift-all" ${list.length ? "" : "disabled"}>一括受け取り</button>
+			<button class="btn" id="gift-close">閉じる</button>
+		</div>`;
+		for (const row of ov.querySelectorAll<HTMLElement>(".gift")) {
+			(row.querySelector(".gift-get") as HTMLElement).onclick = () => {
+				const g = receiveGift(prof, Number(row.dataset.id));
+				if (g) {
+					saveProf();
+					gotFx(row);
+					msg = `${giftName(g.item)}を受け取りました`;
+				}
+				draw();
+				refreshHome();
+			};
+		}
+		const all = ov.querySelector("#gift-all") as HTMLElement;
+		all.onclick = () => {
+			const got = receiveAll(prof);
+			if (!got.length) return;
+			saveProf();
+			gotFx(all);
+			msg = `${gotText(got)}を受け取りました`;
+			draw();
+			refreshHome();
+		};
+		(ov.querySelector("#gift-close") as HTMLElement).onclick = () => {
+			ov.innerHTML = "";
+		};
+	};
+	draw();
+};
+
 const showHome = () => {
 	matchId++;
 	fx.clearFx();
@@ -330,13 +458,15 @@ const showHome = () => {
 	const past = newSeason(prof);
 	if (past) saveProf();
 	if (staleArena(prof)) saveProf();
+	// 受け取らないまま期限が切れたプレゼントは消える
+	if (pruneGifts(prof)) saveProf();
 	const r = prof.rank;
 	const hero = LEGENDS[Math.floor(Math.random() * LEGENDS.length)];
 	const cpu = cpuFor(r);
 	app.innerHTML = `
 	<div class="home">
 		<div class="home-bg" style="--hc:${clsColor(hero)}"><div class="hb-rays"></div><img class="hb-hero" src="${bigArtUrl(hero)}" alt=""><div class="hb-fade"></div></div>
-		<header class="home-top">${moneyHtml()}<button class="mini" id="mute" aria-label="音">${muteIcon()}</button></header>
+		<header class="home-top"><span class="top-money">${moneyHtml()}</span><button class="mini gift-btn" id="gift" aria-label="プレゼント">${giftBtnInner()}</button><button class="mini" id="mute" aria-label="音">${muteIcon()}</button></header>
 		<h1 class="logo"><span>星札</span>デュエル</h1>
 		<p class="hero-name">${esc(hero.name)}</p>
 		<div class="rank-card" style="--tc:${TIERS[r.tier].color}">
@@ -350,7 +480,7 @@ const showHome = () => {
 		${useDeckHtml()}
 		<button class="big-btn" id="rank">ランクマッチ<small>相手：CPU（${LEVEL_NAME[cpu.level]}）・勝利で${WIN_GOLD.rank}G</small></button>
 		<div class="home-grid">
-			<button class="tile" id="shop"><span class="tile-ic">${gi("card-random")}</span>カードパック${ticketTotal(prof.tickets) ? `<i class="badge">無料</i>` : ""}</button>
+			<button class="tile" id="shop"><span class="tile-ic">${gi("card-random")}</span>カードパック${shopBadge()}</button>
 			<button class="tile" id="deck"><span class="tile-ic">${gi("poker-hand")}</span>デッキ${prof.fresh.length ? `<i class="badge new">NEW</i>` : ""}</button>
 			<button class="tile" id="story"><span class="tile-ic">${gi("open-book")}</span>ストーリー</button>
 			<button class="tile" id="free"><span class="tile-ic">${gi("sword-clash")}</span>フリー対戦</button>
@@ -376,6 +506,7 @@ const showHome = () => {
 		void startMatch(true);
 	};
 	q("#free").onclick = pickFree;
+	q("#gift").onclick = openGifts;
 	q("#arena").onclick = () => openArena();
 	q("#story").onclick = () => openStory();
 	q("#usedeck").onclick = openDeck;
@@ -2486,6 +2617,7 @@ const gameOver = async () => {
 		${gold ? `<p class="gold-get"><i class="coin-ic"></i>+${gold}G</p>` : ""}
 		${sReward && st ? `<p class="tier-up sub">はじめてのクリア！<small>報酬：${esc(rewardText(st.story, sReward))}</small></p>` : ""}
 		${arenaEnd ? `<p class="tier-up">闘技場おわり！<small>報酬：パックの無料チケット${arenaEnd.packs}枚・${arenaEnd.gold}G</small></p>` : ""}
+		${(tierUp && res?.reward.gold) || sReward || arenaEnd ? `<p class="gift-note">${gi("present")}報酬はホームのプレゼントに届きました</p>` : ""}
 		${
 			arenaOn
 				? `${arenaEnd ? "" : `<button class="big-btn" id="arena-next">次の対戦</button>`}<button class="btn" id="arena-back">闘技場へ</button>`

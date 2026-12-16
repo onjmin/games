@@ -13,6 +13,8 @@ import {
 	maxCopies,
 	type PackKind,
 	type Profile,
+	rewardGifts,
+	sendGifts,
 	ticketName,
 } from "./save";
 import { se } from "./sound";
@@ -1511,9 +1513,11 @@ export const giveReward = (
 	if (prof.story.includes(key)) return null;
 	prof.story.push(key);
 	const r = rewardOf(p, i);
-	prof.gold += r.gold;
-	prof.tickets[s.pack] += r.tickets;
-	prof.vouchers += r.vouchers;
+	sendGifts(
+		prof,
+		`ストーリー初クリア ${p.title} 第${i + 1}話`,
+		rewardGifts(r.gold, { [s.pack]: r.tickets }, r.vouchers),
+	);
 	return r;
 };
 
