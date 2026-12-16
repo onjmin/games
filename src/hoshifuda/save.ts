@@ -280,11 +280,14 @@ const SEASON_ARENA_GOLD = 300;
 /** そのシーズンにとどいたいちばん上の段（rankOrd） */
 export const seasonPeak = (r: Rank): number =>
 	Math.max(r.peak ?? 0, rankOrd(r.tier, r.sub), rankOrd(r.top, SUBS));
-/** rankOrd を「ダイヤモンド2」「レジェンド」に */
+/** rankOrd のランク（TIERS の番号） */
+export const ordTier = (ord: number): number =>
+	Math.min(LEGEND_TIER, Math.floor(ord / SUBS));
+/** rankOrd を「ダイヤモンド 2」「レジェンド」に（rankLabel と同じ書き方） */
 export const ordLabel = (ord: number): string =>
 	ord >= LEGEND_TIER * SUBS
 		? TIERS[LEGEND_TIER].name
-		: `${TIERS[Math.floor(ord / SUBS)].name}${SUBS - (ord % SUBS)}`;
+		: `${TIERS[ordTier(ord)].name} ${SUBS - (ord % SUBS)}`;
 export const seasonReward = (last: Rank): GiftItem[] => {
 	const peak = seasonPeak(last);
 	const gold =
@@ -330,7 +333,10 @@ export const newSeason = (p: Profile): SeasonEnd | null => {
 	const played = last.sWin + last.sLose > 0;
 	const gifts = played ? seasonReward(last) : [];
 	sendGifts(p, `${seasonName(last.season)}シーズンの報酬`, gifts);
-	return { season: last.season, last, next: { ...r }, played, gifts };
+	const end = { season: last.season, last, next: { ...r }, played, gifts };
+	// 遊んでいなかったシーズンは結果発表を出さない（前の月の見ていない結果発表も古くなるので消す）
+	p.seasonEnd = played ? end : null;
+	return end;
 };
 
 export const rankLabel = (r: Rank): string =>
@@ -401,6 +407,8 @@ export interface Profile {
 	arena: ArenaRun | null;
 	/** 闘技場のいちばんの勝ち数 */
 	arenaBest?: number;
+	/** まだ見せていないシーズンの結果発表（見せたら null。とちゅうで閉じても次に開いたときに出す） */
+	seasonEnd?: SeasonEnd | null;
 }
 
 const KEY = "hoshifuda:profile";

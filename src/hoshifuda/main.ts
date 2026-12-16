@@ -7,6 +7,7 @@
 
 import "./style.css";
 import {
+	audioReady,
 	bgm,
 	isMuted,
 	preloadBgm,
@@ -55,6 +56,7 @@ import {
 	loginBonus,
 	newSeason,
 	ordLabel,
+	ordTier,
 	PACKS,
 	type PackKind,
 	playDeck,
@@ -334,72 +336,286 @@ const showLoginBonus = () => {
 	};
 };
 
-/** まだ見せていないシーズンの結果発表（ホームにもどったときに出す） */
-let seasonPending: SeasonEnd | null = null;
+/** 数字を0から数え上げる（data-n の数まで。数えるあいだ、ときどき音） */
+const countUp = (els: HTMLElement[], dur: number, stopped: () => boolean) => {
+	if (!els.length) return;
+	const t0 = performance.now();
+	const d = fx.ms(dur);
+	let tick = 0;
+	const step = (t: number) => {
+		if (stopped()) return;
+		const k = Math.min(1, (t - t0) / d);
+		for (const el of els)
+			el.textContent = String(
+				Math.round(Number(el.dataset.n) * (1 - (1 - k) ** 3)),
+			);
+		if (k < 1) {
+			if (t - tick > 70) {
+				se.tick();
+				tick = t;
+			}
+			requestAnimationFrame(step);
+		}
+	};
+	requestAnimationFrame(step);
+};
 
 /**
- * シーズンの結果発表（月末の23:59をすぎて、はじめてホームを開いたとき。そのシーズンにランクマッチを遊んでいなければ出さない）。
- * 成績と報酬を見せてから、ランクのリセットを見せる。タッチで先へ進み、おわったら then
+ * シーズンの結果発表（月がかわって、はじめてホームを開いたとき。そのシーズンにランクマッチを遊んでいなければ出さない）。
+ * 1枚目は表彰式：ドラムロールのあと、最高ランクのしるしが光の中からあらわれ、表彰状に判をおし、成績と報酬を数え上げる。
+ * 2枚目は新しいシーズンの開幕：前のランクのしるしが消え、新しいランクのしるしが落ちてくる。
+ * 演出のとちゅうでタッチするとその枚のおわりまでとばし、おわっていれば次へ。見おわるまでは prof.seasonEnd にのこす
  */
 const showSeasonEnd = (s: SeasonEnd, then: () => void) => {
 	const { last, next } = s;
+	const peak = seasonPeak(last);
+	const pt = ordTier(peak);
+	const peakName = ordLabel(peak);
+	const games = last.sWin + last.sLose;
+	const rate = games ? Math.round((last.sWin / games) * 100) : 0;
+	const same = last.tier === next.tier && last.sub === next.sub;
+	const num = (n: number) => `<em data-n="${n}">0</em>`;
+	const gifts = s.gifts.length
+		? `<div class="sn-gifts"><p>シーズン報酬</p><div class="sn-gift-list">${s.gifts
+				.map((it) =>
+					it.type === "gold"
+						? `<span class="sn-gift"><i class="coin-ic"></i><b>${num(it.n)}G</b></span>`
+						: `<span class="sn-gift">${giftIcon(it)}<b>${esc(giftName(it))}</b></span>`,
+				)
+				.join(
+					"",
+				)}</div><small>${gi("present")}プレゼントに届きました</small></div>`
+		: "";
 	const ov = overlay();
-	ov.innerHTML = `<div class="season-end">
-		<div class="sn-panel" style="--tc:${TIERS[last.tier].color}">
-			<p class="sn-kicker">シーズン結果発表</p>
-			<h2>${seasonName(s.season)}シーズン</h2>
-			<div class="sn-rank">${emblemHtml(last.tier, "pop")}<b class="rk-name">${rankLabel(last)}</b></div>
+	ov.innerHTML = `<div class="season-end${pt >= LEGEND_TIER ? " legend" : ""}" style="--tc:${TIERS[pt].color}">
+		<i class="sn-spot l"></i><i class="sn-spot r"></i>
+		<button class="btn sn-skip">スキップ</button>
+		<section class="sn-page sn-award">
+			<div class="sn-title"><small>シーズン結果発表</small><h2>${seasonName(s.season)}シーズン</h2></div>
+			<div class="sn-stage">
+				<i class="sn-rays"></i>
+				<span class="sn-laurel">${gi("laurels")}</span>
+				<span class="sn-emb">${emblemHtml(pt)}</span>
+			</div>
+			<div class="sn-peak"><small>最高ランク</small><b>${peakName}</b></div>
+			<div class="sn-cert">
+				<h3>表彰状</h3>
+				<p>あなたは${seasonName(s.season)}シーズンのランクマッチで<br><b>${peakName}</b>に到達しました<br>その健闘をたたえ ここに表彰します</p>
+				<p class="sn-sign">星札デュエル</p>
+				<i class="sn-seal">星札</i>
+			</div>
 			<div class="sn-stats">
-				<span><small>最高ランク</small><b>${ordLabel(seasonPeak(last))}</b></span>
-				<span><small>成績</small><b>${last.sWin}勝${last.sLose}敗</b></span>
-				${last.tier >= LEGEND_TIER ? `<span><small>レジェンドで</small><b>${last.legendWins}勝</b></span>` : ""}
+				<span style="--i:0"><small>最終ランク</small><b>${rankLabel(last)}</b></span>
+				<span style="--i:1"><small>成績</small><b>${num(last.sWin)}勝${num(last.sLose)}敗</b></span>
+				<span style="--i:2"><small>勝率</small><b>${num(rate)}%</b></span>
+				${last.tier >= LEGEND_TIER ? `<span style="--i:3"><small>レジェンドで</small><b>${num(last.legendWins)}勝</b></span>` : ""}
 			</div>
-			${
-				s.gifts.length
-					? `<div class="sn-gifts"><p>シーズン報酬 <small>プレゼントに届きました</small></p><div class="sn-gift-list">${s.gifts
-							.map(
-								(it) =>
-									`<span class="sn-gift">${giftIcon(it)}<small>${esc(giftName(it))}</small></span>`,
-							)
-							.join("")}</div></div>`
-					: ""
-			}
-			<div class="sn-reset">
-				<p>新しいシーズン</p>
-				<div class="sn-move"><span class="sn-old">${emblemHtml(last.tier)}</span><span class="sn-arrow">▶</span><span class="sn-new">${emblemHtml(next.tier)}</span></div>
-				<b class="rk-name" style="--tc:${TIERS[next.tier].color}">${rankLabel(next)}からスタート</b>
+			${gifts}
+		</section>
+		<section class="sn-page sn-next${same ? " same" : ""}">
+			<div class="sn-title"><small>新しいシーズン開幕</small><h2>${seasonName(next.season)}シーズン</h2></div>
+			<div class="sn-swap" style="--tc:${TIERS[next.tier].color}">
+				<i class="sn-rays"></i>
+				${same ? "" : `<span class="sn-from">${emblemHtml(last.tier)}</span>`}
+				<span class="sn-to">${emblemHtml(next.tier)}</span>
 			</div>
-		</div>
-		<p class="lb-close">タッチで閉じる</p>
+			<b class="sn-start" style="--tc:${TIERS[next.tier].color}">${rankLabel(next)}からスタート</b>
+			<p class="sn-move">${same ? "ランクはそのまま" : `${rankLabel(last)} ▶ ${rankLabel(next)}`}</p>
+			<p class="sn-cheer">めざせ レジェンド！</p>
+		</section>
+		<p class="sn-tap">タッチで次へ</p>
 	</div>`;
 	const root = ov.firstElementChild as HTMLElement;
-	se.reveal();
-	let stage = 0;
-	let timer = 0;
-	// ランクのリセット：前のランクのしるしがゆれて消え、新しいランクのしるしが落ちてくる
-	const reset = () => {
-		if (stage > 0) return;
-		stage = 1;
-		clearTimeout(timer);
-		root.classList.add("reset");
-		const old = root.querySelector(".sn-old") as HTMLElement;
-		const nw = root.querySelector(".sn-new") as HTMLElement;
-		fx.shake(old, 5, 300);
-		timer = window.setTimeout(() => {
-			se.slam();
-			fx.ring(fx.center(nw), TIERS[next.tier].color, 90, 450);
-			root.classList.add("done");
-			stage = 2;
-		}, fx.ms(700));
+	const $ = (sel: string) => root.querySelector(sel) as HTMLElement;
+	const award = $(".sn-award");
+	const nextPage = $(".sn-next");
+	const tapText = $(".sn-tap");
+	let timers: number[] = [];
+	const at = (t: number, f: () => void) => {
+		timers.push(window.setTimeout(f, fx.ms(t)));
 	};
-	timer = window.setTimeout(reset, fx.ms(2600));
-	root.onclick = () => {
-		if (stage === 0) reset();
-		else if (stage === 2) {
-			clearTimeout(timer);
-			ov.innerHTML = "";
-			then();
+	const stopTimers = () => {
+		for (const t of timers) clearTimeout(t);
+		timers = [];
+	};
+	/** 演出のとちゅう（タッチでとばす）か、見おわって次を待っているか */
+	let playing = true;
+	let page = 0;
+	const step = (el: HTMLElement, ...cls: string[]) => el.classList.add(...cls);
+	/** とばしたとき：その枚の動き（くりかえすものはのぞく）をすぐおわりの形に */
+	const finish = (el: HTMLElement) => {
+		for (const a of el.getAnimations({ subtree: true }))
+			if (a.effect?.getTiming().iterations !== Number.POSITIVE_INFINITY)
+				a.finish();
+	};
+	const nums = (sel: string) => [
+		...root.querySelectorAll<HTMLElement>(`${sel} em[data-n]`),
+	];
+	const ready = (text: string) => {
+		stopTimers();
+		playing = false;
+		tapText.textContent = text;
+		root.classList.add("tap");
+	};
+
+	// ── 1枚目：表彰式 ──
+	let revealed = false;
+	const reveal = () => {
+		revealed = true;
+		step(award, "a3");
+		se.win();
+		const c = fx.center($(".sn-emb"));
+		fx.screenFlash(TIERS[pt].color, 500, 0.55);
+		fx.ring(c, "#fff", 240, 650);
+		fx.burst(c, {
+			n: 36,
+			chars: ["★", "✦"],
+			colors: ["#ffd76a", "#fff", TIERS[pt].color],
+			speed: [140, 340],
+			gravity: 160,
+			dur: 1400,
+			size: [6, 12],
+		});
+		fx.confetti(pt >= LEGEND_TIER ? 120 : 70);
+		if (pt >= LEGEND_TIER) at(450, se.fortune);
+	};
+	const stamp = () => {
+		step(award, "a5");
+		se.slam();
+		const seal = $(".sn-seal");
+		fx.ring(fx.center(seal), "#e0303a", 80, 420);
+		fx.shake($(".sn-cert"), 4, 260);
+	};
+	const stats = () => {
+		step(award, "a6");
+		se.reveal();
+		countUp(nums(".sn-stats"), 900, () => !root.isConnected || !playing);
+	};
+	const reward = () => {
+		step(award, "a7");
+		se.coin();
+		const g = $(".sn-gifts");
+		fx.burst(fx.center(g), {
+			n: 20,
+			chars: ["✦"],
+			colors: ["#ffd76a", "#fff"],
+			speed: [60, 180],
+			gravity: 120,
+			dur: 900,
+			size: [5, 9],
+			rise: true,
+		});
+		countUp(nums(".sn-gifts"), 800, () => !root.isConnected || !playing);
+	};
+	const endAward = () => {
+		step(award, "a1", "a2", "a3", "a4", "a5", "a6", "a7");
+		for (const el of nums(".sn-award")) el.textContent = el.dataset.n ?? "";
+		ready("タッチで次へ");
+	};
+	const skipAward = () => {
+		stopTimers();
+		// とばしても、しるしがあらわれる瞬間の祝福はのこす
+		if (!revealed) reveal();
+		endAward();
+		finish(award);
+	};
+	const startAward = () => {
+		root.classList.remove("tap", "gate");
+		se.whoosh();
+		at(300, () => step(award, "a2"));
+		// ドラムロール（だんだん速く）
+		let roll = 500;
+		for (let gap = 150; roll < 1600; gap = Math.max(36, gap * 0.82)) {
+			at(roll, se.tick);
+			roll += gap;
 		}
+		at(1650, reveal);
+		at(2700, () => {
+			step(award, "a4");
+			se.draw();
+		});
+		at(3400, stamp);
+		at(4000, stats);
+		const hasGifts = s.gifts.length > 0;
+		if (hasGifts) at(5100, reward);
+		at(hasGifts ? 6000 : 5100, endAward);
+	};
+	step(award, "a1");
+	// ページを開いてまだ一度も触れていないと音が出ないので、タッチで幕を開ける
+	let gate = !audioReady();
+	if (gate) {
+		// しるしの影だけ見せて待つ
+		step(award, "a2");
+		tapText.textContent = "タッチで開く";
+		root.classList.add("tap", "gate");
+	} else startAward();
+
+	// ── 2枚目：新しいシーズン ──
+	const startNext = () => {
+		page = 1;
+		playing = true;
+		root.classList.remove("tap");
+		root.classList.add("p2");
+		se.whoosh();
+		step(nextPage, "b1");
+		const to = $(".sn-to");
+		const color = TIERS[next.tier].color;
+		root.style.setProperty("--tc", color);
+		if (same)
+			at(1000, () => {
+				step(nextPage, "b3");
+				se.reveal();
+				fx.ring(fx.center(to), color, 160, 550);
+			});
+		else {
+			at(1100, () => {
+				step(nextPage, "b2");
+				se.glass();
+			});
+			at(1750, () => {
+				step(nextPage, "b3");
+				se.slam();
+				fx.ring(fx.center(to), color, 180, 550);
+				fx.burst(fx.center(to), {
+					n: 22,
+					chars: ["★"],
+					colors: [color, "#fff"],
+					speed: [100, 240],
+					gravity: 140,
+					dur: 1000,
+					size: [5, 10],
+				});
+			});
+		}
+		at(same ? 1600 : 2400, () => {
+			step(nextPage, "b4");
+			se.cutStop();
+		});
+		at(same ? 2000 : 2800, () => ready("タッチで閉じる"));
+	};
+	const close = () => {
+		stopTimers();
+		prof.seasonEnd = null;
+		saveProf();
+		ov.innerHTML = "";
+		then();
+	};
+	$(".sn-skip").onclick = (e) => {
+		e.stopPropagation();
+		close();
+	};
+	root.onclick = () => {
+		if (gate) {
+			gate = false;
+			startAward();
+		} else if (page === 0) {
+			if (playing) skipAward();
+			else startNext();
+		} else if (playing) {
+			step(nextPage, "b1", "b2", "b3", "b4");
+			ready("タッチで閉じる");
+			finish(nextPage);
+		} else close();
 	};
 };
 
@@ -530,7 +746,6 @@ const showHome = () => {
 	// 毎月シーズンがかわり、ランクがもどる
 	const past = newSeason(prof);
 	if (past) saveProf();
-	if (past?.played) seasonPending = past;
 	if (staleArena(prof)) saveProf();
 	// 受け取らないまま期限が切れたプレゼントは消える
 	if (pruneGifts(prof)) saveProf();
@@ -589,8 +804,7 @@ const showHome = () => {
 	const ov = q("#overlay");
 	setTimeout(() => {
 		if (!ov.isConnected || ov.childElementCount) return;
-		const s = seasonPending;
-		seasonPending = null;
+		const s = prof.seasonEnd;
 		if (s)
 			showSeasonEnd(s, () => {
 				refreshHome();

@@ -99,6 +99,9 @@ document.addEventListener("visibilitychange", () => {
 
 export const isMuted = (): boolean => muted;
 
+/** もう音を出せるか（ページを開いてから一度も触れていないと、ブラウザが音を止めている） */
+export const audioReady = (): boolean => ctx !== null;
+
 export const setMuted = (m: boolean): void => {
 	muted = m;
 	try {

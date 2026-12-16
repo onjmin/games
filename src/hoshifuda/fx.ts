@@ -161,6 +161,37 @@ export const ring = (p: Pt, color = "#fff", size = 90, dur = 420): void => {
 	void done(a).then(() => d.remove());
 };
 
+/** 紙ふぶき（画面の上からひらひら落ちる） */
+export const confetti = (
+	n = 60,
+	colors = ["#ffd76a", "#ff7ad9", "#6cc4ff", "#6bff8a", "#fff"],
+): void => {
+	const w = window.innerWidth;
+	const h = window.innerHeight;
+	for (let i = 0; i < n; i++) {
+		const d = div("pt");
+		d.style.left = `${rnd(0, w)}px`;
+		d.style.top = "-16px";
+		d.style.width = `${rnd(6, 10)}px`;
+		d.style.height = `${rnd(9, 15)}px`;
+		d.style.background = colors[i % colors.length];
+		const sway = rnd(30, 70) * (Math.random() < 0.5 ? -1 : 1);
+		const spin = rnd(300, 900);
+		const flip = rnd(540, 1440);
+		const fall = h + 40;
+		const a = anim(
+			d,
+			[0, 0.25, 0.5, 0.75, 1].map((t, k) => ({
+				transform: `translate(${k % 2 ? sway : -sway / 3}px, ${fall * t}px) rotate(${spin * t}deg) rotateX(${flip * t}deg)`,
+				opacity: t < 0.85 ? 1 : 0.6,
+			})),
+			rnd(2200, 3600),
+			{ delay: ms(rnd(0, 700)), easing: "linear" },
+		);
+		void done(a).then(() => d.remove());
+	}
+};
+
 /** 飛ぶ数字・ことば */
 export const floatText = (
 	p: Pt,

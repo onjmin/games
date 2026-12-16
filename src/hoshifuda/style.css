@@ -6681,78 +6681,394 @@ button.di-job {
 	animation: none;
 }
 
-/* ───────── シーズンの結果発表 ───────── */
+/* ───────── シーズンの結果発表（表彰式） ───────── */
 
 .season-end {
 	position: fixed;
 	inset: 0;
 	z-index: 30;
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	justify-content: center;
-	gap: 10px;
-	padding: 12px;
-	background: radial-gradient(circle at 50% 35%, #3b2d7acc, #0a0818ee 70%);
-	cursor: pointer;
-	animation: lbfade 0.3s ease-out;
-}
-.sn-panel {
-	width: min(100%, 440px);
-	padding: 16px 14px;
-	border-radius: 18px;
-	text-align: center;
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	gap: 10px;
-	background: linear-gradient(
-		170deg,
-		color-mix(in srgb, var(--tc) 30%, #1a1538),
-		#120f26 75%
+	display: grid;
+	place-items: center;
+	padding: 14px 12px 34px;
+	overflow: hidden auto;
+	background: radial-gradient(
+		ellipse at 50% 28%,
+		color-mix(in srgb, var(--tc) 30%, #1b1440),
+		#07060f 72%
 	);
-	border: 2px solid color-mix(in srgb, var(--tc) 70%, #fff3);
-	box-shadow:
-		0 0 24px color-mix(in srgb, var(--tc) 40%, transparent),
-		0 10px 30px #000a;
-	animation: lbdrop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+	cursor: pointer;
+	animation: lbfade 0.4s ease-out;
 }
-.sn-kicker {
+/* 上からさすスポットライト（左右からゆっくりゆれる） */
+.sn-spot {
+	position: fixed;
+	top: -8%;
+	width: 46vmax;
+	height: 125vh;
+	background: linear-gradient(#ffffff40, transparent 80%);
+	clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%);
+	transform-origin: 50% 0;
+	mix-blend-mode: screen;
+	pointer-events: none;
+	opacity: 0.55;
+}
+.sn-spot.l {
+	left: -18vmax;
+	animation: snsweepl 3.6s ease-in-out infinite alternate;
+}
+.sn-spot.r {
+	right: -18vmax;
+	animation: snsweepr 3.1s ease-in-out infinite alternate;
+}
+@keyframes snsweepl {
+	from {
+		transform: rotate(-38deg);
+	}
+	to {
+		transform: rotate(-14deg);
+	}
+}
+@keyframes snsweepr {
+	from {
+		transform: rotate(38deg);
+	}
+	to {
+		transform: rotate(14deg);
+	}
+}
+.sn-skip {
+	position: absolute;
+	top: 10px;
+	right: 10px;
+	z-index: 2;
+}
+.sn-page {
+	grid-area: 1 / 1;
+	position: relative;
+	width: min(100%, 420px);
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 8px;
+	text-align: center;
+}
+.sn-next {
+	visibility: hidden;
+}
+.season-end.p2 .sn-award {
+	animation: snout 0.35s ease-in both;
+	pointer-events: none;
+}
+.season-end.p2 .sn-next {
+	visibility: visible;
+}
+@keyframes snout {
+	to {
+		opacity: 0;
+		transform: translateX(-40px) scale(0.96);
+		visibility: hidden;
+	}
+}
+.sn-tap {
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 10px;
 	margin: 0;
 	font-size: 0.8rem;
-	letter-spacing: 0.3em;
+	text-align: center;
+	opacity: 0;
+	pointer-events: none;
+}
+.season-end.tap .sn-tap {
+	opacity: 0.85;
+	animation: snblink 1.6s ease-in-out infinite;
+}
+.season-end.gate .sn-tap {
+	bottom: 22px;
+	font-size: 1.05rem;
+	letter-spacing: 0.2em;
 	color: var(--gold);
 }
-.sn-panel h2 {
+@keyframes snblink {
+	50% {
+		opacity: 0.35;
+	}
+}
+
+/* 見出し */
+.sn-title {
+	opacity: 0;
+}
+.sn-title small {
+	display: block;
+	font-size: 0.78rem;
+	letter-spacing: 0.35em;
+	color: var(--gold);
+}
+.sn-title h2 {
 	margin: 0;
-	font-size: 1.3rem;
+	font-size: 1.35rem;
 	font-weight: normal;
 	text-shadow: 0 2px 0 #000;
 }
-.sn-rank {
-	display: flex;
-	align-items: center;
-	gap: 12px;
+.a1 > .sn-title,
+.b1 > .sn-title {
+	opacity: 1;
+	animation: sntitle 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
 }
-.sn-rank .emblem {
-	width: 70px;
-	height: 80px;
+@keyframes sntitle {
+	from {
+		opacity: 0;
+		transform: translateY(-24px) scale(1.25);
+	}
 }
+
+/* 表彰台：光の筋・月桂樹・ランクのしるし */
+.sn-stage {
+	position: relative;
+	width: 220px;
+	height: 220px;
+	display: grid;
+	grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+	place-items: center;
+}
+.sn-stage > * {
+	grid-area: 1 / 1;
+}
+.sn-rays {
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	margin: -190px 0 0 -190px;
+	width: 380px;
+	height: 380px;
+	border-radius: 50%;
+	background: repeating-conic-gradient(
+		color-mix(in srgb, var(--tc) 55%, #ffd76a) 0 8deg,
+		transparent 8deg 18deg
+	);
+	mask-image: radial-gradient(circle, #000 12%, transparent 60%);
+	pointer-events: none;
+	opacity: 0;
+	scale: 0.3;
+	transition:
+		opacity 0.5s,
+		scale 0.8s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+	animation: snspin 18s linear infinite;
+}
+.a3 .sn-rays {
+	opacity: 0.55;
+	scale: 1;
+}
+@keyframes snspin {
+	to {
+		rotate: 360deg;
+	}
+}
+.sn-laurel {
+	width: 214px;
+	height: 214px;
+	color: #ffd76a;
+	filter: drop-shadow(0 0 8px #ffb84c99) drop-shadow(0 2px 0 #000a);
+	opacity: 0;
+	scale: 0.4;
+	transition:
+		opacity 0.4s 0.15s,
+		scale 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.4) 0.15s;
+}
+.sn-laurel .gi {
+	width: 100%;
+	height: 100%;
+}
+.a3 .sn-laurel {
+	opacity: 1;
+	scale: 1;
+}
+.legend .sn-laurel {
+	color: #ffe9a0;
+	filter: drop-shadow(0 0 10px #ff7ad9) drop-shadow(0 0 4px #fff)
+		drop-shadow(0 2px 0 #000a);
+}
+.sn-emb {
+	position: relative;
+	opacity: 0;
+	transform: translateY(70px);
+}
+.sn-emb .emblem {
+	scale: 1.8;
+}
+/* はじめは光るふちだけの影 → 光ってあらわれる */
+.a2 .sn-emb {
+	opacity: 1;
+	transform: none;
+	filter: brightness(0) drop-shadow(0 0 2px #fff)
+		drop-shadow(0 0 12px var(--tc));
+	transition:
+		transform 1.2s cubic-bezier(0.2, 0.8, 0.3, 1),
+		opacity 0.5s;
+}
+.a3 .sn-emb {
+	filter: none;
+	animation: snreveal 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+@keyframes snreveal {
+	from {
+		filter: brightness(4) drop-shadow(0 0 30px #fff);
+		transform: scale(1.3);
+	}
+}
+.sn-peak {
+	opacity: 0;
+}
+.sn-peak small {
+	display: block;
+	font-size: 0.72rem;
+	opacity: 0.75;
+}
+.sn-peak b {
+	font-size: 1.75rem;
+	letter-spacing: 0.06em;
+	color: #fff;
+	text-shadow:
+		0 0 14px var(--tc),
+		0 3px 0 #000;
+}
+.legend .sn-peak b {
+	background: linear-gradient(
+		90deg,
+		#ff7ad9,
+		#ffd76a,
+		#6bff8a,
+		#6cc4ff,
+		#c77dff,
+		#ff7ad9
+	);
+	background-size: 200% 100%;
+	-webkit-background-clip: text;
+	background-clip: text;
+	color: transparent;
+	text-shadow: none;
+	filter: drop-shadow(0 0 8px #ff7ad9aa) drop-shadow(0 3px 0 #000);
+	animation: snrainbow 3s linear infinite;
+}
+@keyframes snrainbow {
+	to {
+		background-position: 200% 0;
+	}
+}
+.a3 .sn-peak {
+	opacity: 1;
+	animation: snslam 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.3) 0.25s both;
+}
+@keyframes snslam {
+	from {
+		opacity: 0;
+		transform: scale(2.6);
+	}
+}
+
+/* 表彰状 */
+.sn-cert {
+	position: relative;
+	width: 100%;
+	padding: 10px 16px 12px;
+	border-radius: 4px;
+	color: #3b2a12;
+	background: radial-gradient(ellipse at 50% 40%, #fffaf0, #f0dfb6 85%);
+	border: 2px solid #b8862b;
+	box-shadow:
+		inset 0 0 0 4px #f6ecd2,
+		inset 0 0 0 5px #b8862b99,
+		0 8px 22px #000a;
+	font-family:
+		"Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "Noto Serif JP", serif;
+	opacity: 0;
+	transform: translateY(40px);
+}
+.a4 .sn-cert {
+	opacity: 1;
+	transform: none;
+	transition:
+		opacity 0.35s,
+		transform 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+.sn-cert h3 {
+	margin: 0 0 4px;
+	padding-left: 0.6em;
+	font-size: 1.15rem;
+	letter-spacing: 0.6em;
+}
+.sn-cert p {
+	margin: 0;
+	font-size: 0.82rem;
+	line-height: 1.75;
+}
+.sn-cert p b {
+	font-size: 1rem;
+	color: color-mix(in srgb, var(--tc) 45%, #2a1a00);
+}
+.sn-cert .sn-sign {
+	margin-top: 2px;
+	padding-right: 46px;
+	text-align: right;
+	font-size: 0.8rem;
+}
+.sn-seal {
+	position: absolute;
+	right: 14px;
+	bottom: 8px;
+	width: 40px;
+	height: 40px;
+	display: grid;
+	place-items: center;
+	border: 2.5px solid #c8202a;
+	border-radius: 6px;
+	background: #c8202a14;
+	color: #c8202a;
+	font-style: normal;
+	font-weight: bold;
+	font-size: 0.85rem;
+	line-height: 1;
+	writing-mode: vertical-rl;
+	rotate: -8deg;
+	opacity: 0;
+}
+.a5 .sn-seal {
+	opacity: 0.9;
+	animation: snstamp 0.35s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+@keyframes snstamp {
+	from {
+		opacity: 0;
+		transform: scale(2.6);
+	}
+	70% {
+		transform: scale(0.92);
+	}
+}
+
+/* 成績 */
 .sn-stats {
 	display: flex;
-	gap: 8px;
+	gap: 6px;
 	justify-content: center;
 	flex-wrap: wrap;
-	animation: snup 0.4s ease-out 1.4s both;
 }
 .sn-stats span {
 	display: flex;
 	flex-direction: column;
-	min-width: 88px;
-	padding: 4px 10px;
+	min-width: 70px;
+	padding: 4px 8px;
 	border-radius: 10px;
-	background: #0006;
-	border: 1px solid #ffffff22;
+	background: #0009;
+	border: 1px solid color-mix(in srgb, var(--tc) 50%, #fff2);
+	opacity: 0;
+}
+.a6 .sn-stats span {
+	opacity: 1;
+	animation: snpop 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.4) both;
+	animation-delay: calc(var(--i) * 0.12s);
 }
 .sn-stats small {
 	font-size: 0.68rem;
@@ -6762,116 +7078,179 @@ button.di-job {
 	font-weight: normal;
 	color: var(--gold);
 }
-@keyframes snup {
+.sn-page em {
+	font-style: normal;
+	font-variant-numeric: tabular-nums;
+}
+@keyframes snpop {
 	from {
-		transform: translateY(12px);
 		opacity: 0;
+		transform: translateY(14px) scale(0.8);
 	}
 }
+
+/* シーズン報酬 */
 .sn-gifts {
 	width: 100%;
-	animation: snup 0.4s ease-out 1.8s both;
+	padding: 6px 10px 8px;
+	border-radius: 12px;
+	background: linear-gradient(#3a2a08aa, #1a1204aa);
+	border: 1px solid #ffd76a77;
+	opacity: 0;
+}
+.a7 .sn-gifts {
+	opacity: 1;
+	animation: snpop 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.4) both;
 }
 .sn-gifts p {
-	margin: 0 0 6px;
-	font-size: 0.85rem;
+	margin: 0 0 2px;
+	font-size: 0.8rem;
+	letter-spacing: 0.2em;
 	color: var(--gold);
-}
-.sn-gifts p small {
-	color: #fff;
-	opacity: 0.7;
-	font-size: 0.7rem;
 }
 .sn-gift-list {
 	display: flex;
-	gap: 8px;
+	gap: 14px;
 	justify-content: center;
 	flex-wrap: wrap;
 }
 .sn-gift {
 	display: flex;
-	flex-direction: column;
-	align-items: center;
-	gap: 3px;
-	max-width: 96px;
-}
-.sn-gift small {
-	font-size: 0.62rem;
-	line-height: 1.2;
-}
-.sn-gift .coin-ic {
-	width: 26px;
-	height: 26px;
-}
-.sn-gift .vc-ic {
-	width: 36px;
-	height: 24px;
-}
-.sn-reset {
-	width: 100%;
-	padding-top: 10px;
-	border-top: 1px dashed #ffffff33;
-	display: flex;
-	flex-direction: column;
 	align-items: center;
 	gap: 6px;
-	opacity: 0;
+	font-size: 1.35rem;
 }
-.season-end.reset .sn-reset {
-	opacity: 1;
-	animation: snup 0.35s ease-out both;
+.sn-gift b {
+	color: #fff;
+	text-shadow: 0 0 10px #ffd76a;
 }
-.sn-reset p {
-	margin: 0;
-	font-size: 0.85rem;
+.sn-gift .coin-ic {
+	width: 28px;
+	height: 28px;
 }
-.sn-move {
+.sn-gift .vc-ic {
+	width: 38px;
+	height: 26px;
+}
+.sn-gifts > small {
 	display: flex;
 	align-items: center;
-	gap: 14px;
+	justify-content: center;
+	gap: 4px;
+	margin-top: 4px;
+	font-size: 0.7rem;
+	opacity: 0.8;
 }
-.sn-arrow {
+
+/* 2枚目：新しいシーズン */
+.sn-swap {
+	position: relative;
+	width: 170px;
+	height: 170px;
+	display: grid;
+	place-items: center;
+}
+.sn-swap > span {
+	grid-area: 1 / 1;
+	opacity: 0;
+}
+.sn-next.b3 .sn-rays {
+	opacity: 0.4;
+	scale: 0.85;
+}
+.sn-swap .emblem {
+	scale: 1.9;
+}
+.b1 .sn-from,
+.sn-next.same.b1 .sn-to {
+	opacity: 1;
+	animation: snpop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.3) 0.2s both;
+}
+.b2 .sn-from {
+	animation: snleave 0.6s ease-in both;
+}
+@keyframes snleave {
+	30% {
+		filter: brightness(2.5);
+		transform: scale(1.08);
+	}
+	to {
+		opacity: 0;
+		filter: grayscale(1) brightness(1.4);
+		transform: translateY(-60px) scale(0.5);
+	}
+}
+.b3 .sn-to {
+	opacity: 1;
+	animation: snfall 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+.sn-next.same.b3 .sn-to {
+	animation: snglow 0.7s ease-out both;
+}
+@keyframes snfall {
+	from {
+		opacity: 0;
+		transform: translateY(-90px) scale(1.5);
+	}
+}
+@keyframes snglow {
+	40% {
+		filter: brightness(2.2) drop-shadow(0 0 20px #fff);
+		transform: scale(1.12);
+	}
+}
+.sn-start {
+	font-size: 1.45rem;
+	color: #fff;
+	text-shadow:
+		0 0 14px var(--tc),
+		0 3px 0 #000;
+	opacity: 0;
+}
+.b4 .sn-start {
+	opacity: 1;
+	animation: snslam 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+.sn-move {
+	margin: 0;
+	font-size: 0.85rem;
+	opacity: 0;
+}
+.b4 .sn-move {
+	opacity: 0.8;
+	transition: opacity 0.4s 0.3s;
+}
+.sn-cheer {
+	margin: 6px 0 0;
+	font-size: 1rem;
+	letter-spacing: 0.15em;
 	color: var(--gold);
 	opacity: 0;
 }
-.sn-new {
-	opacity: 0;
-}
-.season-end.reset .sn-old {
-	animation: snfade 0.6s ease-in 0.2s both;
-}
-.season-end.done .sn-arrow {
+.b4 .sn-cheer {
 	opacity: 1;
-	transition: opacity 0.2s;
+	animation: snpop 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.4) 0.6s both;
 }
-.season-end.done .sn-new {
-	opacity: 1;
-	animation: sndrop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
-}
-.sn-reset .rk-name {
-	font-size: 1.05rem;
-	opacity: 0;
-}
-.season-end.done .sn-reset .rk-name {
-	opacity: 1;
-	animation: snup 0.35s ease-out 0.2s both;
-}
-@keyframes snfade {
-	to {
-		opacity: 0.35;
-		filter: grayscale(1);
-		transform: scale(0.85);
+/* 背の低い画面では表彰台を小さく */
+@media (max-height: 760px) {
+	.sn-page {
+		gap: 6px;
 	}
-}
-@keyframes sndrop {
-	from {
-		transform: translateY(-50px) scale(1.4);
-		opacity: 0;
+	.sn-stage {
+		width: 180px;
+		height: 180px;
 	}
-	to {
-		opacity: 1;
+	.sn-laurel {
+		width: 176px;
+		height: 176px;
 	}
-}
-.season-end.done .lb-close {
-	opacity: 0.8;
+	.sn-emb .emblem {
+		scale: 1.5;
+	}
+	.sn-peak b {
+		font-size: 1.5rem;
+	}
+	.sn-cert p {
+		line-height: 1.55;
+	}
 }
