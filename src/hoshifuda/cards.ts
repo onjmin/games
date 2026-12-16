@@ -3630,7 +3630,7 @@ const list: CardDef[] = [
 		id: "im_poitero",
 		name: "ポイテーロ",
 		set: "inmu",
-		cls: "bt",
+		cls: "sw",
 		type: "unit",
 		kin: "none",
 		rarity: "N",
