@@ -1258,11 +1258,8 @@ const raiseWalls = async (): Promise<void> => {
 	await Promise.all(
 		ws.map((w) =>
 			fx.buildWall(w, {
-				stone: (rate) => se.land(rate),
-				done: () => {
-					se.land(0.7);
-					se.shield();
-				},
+				rise: () => se.wallRise(0.8),
+				done: () => se.wallDone(),
 			}),
 		),
 	);

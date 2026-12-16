@@ -690,153 +690,59 @@ export const landUnit = async (
 	await done(a);
 };
 
-/** 石垣の1段の高さと、狭間の凸の幅（style.css の .w-ring・.w-top とそろえる） */
-const COURSE = 8;
-const MERLON = 12;
-
 /**
  * におうだちの石垣を組み上げる（w は .u-wall）。
- * 1. 石垣を下から1段ずつ積む（段ごとに左右へ石が落ちてくる）
- * 2. 上のふちに狭間の石を1つずつ落としてのせる
- * 3. できあがったら光って土けむりが立ち、「におうだち」と出る
- * 音は呼ぶ側から（stone：石を置く音・rate で高さ、done：できあがり）
+ * 石垣が下からせり上がり、上のふちに狭間がのって、ひと光りして「におうだち」と出る（約0.6秒）。
+ * 音は呼ぶ側から（rise：せり上がりはじめ、done：できあがり）
  */
 export const buildWall = async (
 	w: HTMLElement,
-	sfx: { stone: (rate: number) => void; done: () => void },
+	sfx: { rise: () => void; done: () => void },
 ): Promise<void> => {
 	const ringEl = w.querySelector<HTMLElement>(".w-ring");
 	const topEl = w.querySelector<HTMLElement>(".w-top");
 	w.classList.remove("w-pend");
-	const r = w.getBoundingClientRect();
-	if (!ringEl || !topEl || !r.width) return;
-	const h = r.height;
-
-	// 1. 下から1段ずつ（見えている高さを段の目地にそろえる）
-	const cuts: number[] = [h];
-	for (
-		let y = Math.floor((h - COURSE - 1) / COURSE) * COURSE;
-		y >= 0;
-		y -= COURSE
-	)
-		cuts.push(y);
-	const n = cuts.length - 1;
-	const step = Math.max(26, Math.min(40, 400 / n));
-	topEl.style.visibility = "hidden";
+	if (!ringEl || !topEl) return;
 	w.classList.add("w-build");
-	// 段 k は、その段に落とした石が着くとき（STONE_LAND 後）に見せる
-	const rise = anim(
-		ringEl,
-		cuts.map((y, k) => ({
-			clipPath: `inset(${y}px 0 0 0)`,
-			offset: k / n,
-			easing: "steps(1, start)",
-		})),
-		step * n,
-		{ fill: "backwards", delay: ms(STONE_LAND) },
+	sfx.rise();
+	await done(
+		anim(
+			ringEl,
+			[{ clipPath: "inset(100% 0 0 0)" }, { clipPath: "inset(0 0 0 0)" }],
+			280,
+			{ easing: "cubic-bezier(.25,.8,.35,1)", fill: "backwards" },
+		),
 	);
-	for (let k = 1; k <= n; k++) {
-		const y = r.top + cuts[k];
-		setTimeout(
-			() => {
-				for (const x of [r.left + 4, r.right - 4])
-					dropStone(x, y + COURSE / 2, 10, 7);
-				if (k % 2 || k === n) sfx.stone(1.5 + (k / n) * 0.6);
-			},
-			ms(step * (k - 1)),
-		);
-	}
-	await done(rise);
 	w.classList.remove("w-build");
-
-	// 2. 狭間の石を外から順にのせる（ならびは background-repeat: space とおなじ）
-	const m = Math.max(1, Math.floor(r.width / MERLON));
-	const gap = m > 1 ? (r.width - m * MERLON) / (m - 1) : 0;
-	const order = Array.from({ length: m }, (_, i) => i).sort(
-		(a, b) => Math.min(a, m - 1 - a) - Math.min(b, m - 1 - b),
+	await done(
+		anim(
+			topEl,
+			[
+				{ transform: "translateY(7px)", opacity: 0 },
+				{ transform: "translateY(-2px)", opacity: 1, offset: 0.7 },
+				{ transform: "none", opacity: 1 },
+			],
+			170,
+			{ easing: "ease-out", fill: "backwards" },
+		),
 	);
-	const fly: HTMLElement[] = [];
-	const drops = order.map((i, k) => {
-		const d = div("w-fly");
-		d.style.left = `${r.left + i * (MERLON + gap)}px`;
-		d.style.top = `${r.top + topEl.offsetTop}px`;
-		fly.push(d);
-		const at = Math.floor(k / 2) * 38;
-		if (k % 2 === 0) setTimeout(() => sfx.stone(2.1), ms(at + 150));
-		return done(
-			anim(
-				d,
-				[
-					{ transform: "translateY(-34px) rotate(-14deg)", opacity: 0 },
-					{
-						transform: "translateY(-12px) rotate(-6deg)",
-						opacity: 1,
-						offset: 0.5,
-					},
-					{ transform: "translateY(1px) scale(1.08,.85)", offset: 0.82 },
-					{ transform: "none", opacity: 1 },
-				],
-				190,
-				{ delay: ms(at), easing: "cubic-bezier(.5,0,.8,.6)" },
-			),
-		);
-	});
-	await Promise.all(drops);
-	topEl.style.visibility = "";
-	for (const d of fly) d.remove();
-
-	// 3. できあがり：光る・土けむり・「におうだち」
 	sfx.done();
-	const c = center(w);
 	anim(
 		w,
 		[
-			{ filter: "brightness(2.2) drop-shadow(0 0 6px #ffd36a)" },
-			{ filter: "brightness(1.2) drop-shadow(0 0 10px #ffd36a)", offset: 0.35 },
+			{ filter: "brightness(1.9) drop-shadow(0 0 5px #ffd36a)" },
 			{ filter: "none" },
 		],
-		520,
+		420,
 		{ easing: "ease-out", fill: "none" },
 	);
-	shake(w.parentElement, 3, 220);
-	ring(c, "#ffd36a", r.width * 1.7, 520);
-	burst(
-		{ x: c.x, y: r.bottom - 2 },
-		{
-			n: 14,
-			colors: ["#b8b4c0", "#8f8b98", "#d8c8a8"],
-			speed: [30, 80],
-			gravity: -10,
-			dur: 560,
-			size: [4, 9],
-			spread: r.width * 0.5,
-		},
+	const r = w.getBoundingClientRect();
+	floatText(
+		{ x: r.left + r.width / 2, y: r.top + 6 },
+		`${gi("shield")}におうだち`,
+		"taunt",
 	);
-	floatText({ x: c.x, y: r.top + 6 }, `${gi("shield")}におうだち`, "taunt");
-	await wait(260);
-};
-
-/** 石を落としてから着くまで（dropStone の 200ms の 55%） */
-const STONE_LAND = 110;
-/** 石を1つ上から落として置く（石垣を積むときの石。置いたら消える） */
-const dropStone = (x: number, y: number, w: number, h: number): void => {
-	const d = div("w-chip");
-	d.style.left = `${x - w / 2}px`;
-	d.style.top = `${y - h / 2}px`;
-	d.style.width = `${w}px`;
-	d.style.height = `${h}px`;
-	const a = anim(
-		d,
-		[
-			{ transform: `translateY(-18px) rotate(${rnd(-25, 25)}deg)`, opacity: 0 },
-			{ transform: "translateY(0) rotate(0deg)", opacity: 1, offset: 0.55 },
-			{ transform: "translateY(0) scale(1.1,.8)", opacity: 1, offset: 0.7 },
-			{ transform: "none", opacity: 0 },
-		],
-		200,
-		{ easing: "ease-in" },
-	);
-	void done(a).then(() => d.remove());
+	await wait(160);
 };
 
 // ───────── カードの見せ場 ─────────

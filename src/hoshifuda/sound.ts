@@ -132,6 +132,20 @@ export const se = {
 	shield: def("VocXum", "battle", () =>
 		tone({ freq: 1600, to: 900, dur: 0.15, type: "triangle", vol: 0.15 }),
 	),
+	/** におうだちの石垣がせり上がる（着地の音を小さく低く。いくつも同時に建っても1回） */
+	wallRise: def(
+		"kRaKfN",
+		"ui",
+		() => noise({ dur: 0.2, freq: 300, to: 120, vol: 0.12 }),
+		{ gap: 0.15 },
+	),
+	/** におうだちの石垣ができあがる（盾の音を小さく） */
+	wallDone: def(
+		"VocXum",
+		"ui",
+		() => tone({ freq: 1600, to: 900, dur: 0.12, type: "triangle", vol: 0.08 }),
+		{ gap: 0.15 },
+	),
 	glass: def("S2cI2P", "battle", () => {
 		noise({ dur: 0.2, freq: 5200, q: 3, vol: 0.12 });
 		tone({ freq: 2400, to: 1200, dur: 0.18, type: "triangle", vol: 0.08 });
