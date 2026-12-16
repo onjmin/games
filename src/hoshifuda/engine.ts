@@ -829,14 +829,16 @@ export class Game {
 				this.ev({ k: "mana", side: s, n: -n, max: false });
 			}
 		}
+		// ほかのカードゲームと同じく、ターン開始時の効果はドローより前に動く
+		this.trigger(s, "turnStart");
+		this.resolve();
+		if (this.winner !== null) return;
 		this.draw(s, 1);
 		if (p.later?.length) {
 			const ids = p.later;
 			p.later = [];
 			for (const id of ids) this.giveHand(s, id);
 		}
-		this.trigger(s, "turnStart");
-		this.resolve();
 	}
 
 	private endTurn(): void {
