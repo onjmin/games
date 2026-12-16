@@ -121,7 +121,8 @@ ART = {
     "ck_snk": f"{AIC}/sm27039700/SNK_立ち.png",
     "ck_hayakuchi": f"{AIC}/sm27477560/早口おばさん_立ち.png",
     "ck_zrkl": f"{AIC}/sm34366972/ZRKL_サンタ.png",
-    "ck_darkri": f"{AIC}/sm39418958/闇堕ちRI_立ち.png",
+    # 闇堕ちRI姉貴は、ふつうのRI姉貴と見分けられるように、白目になった顔のアップ（ズームイン版の44.5秒目）
+    "ck_darkri": (f"{AIC}/sm39418958/闇堕ちRI_白目.png", (0.05, 0.15, 0.6, 1.0)),
     "ck_osni": f"{AIC}/sm24099727/OSNI_立ち.png",
     "ck_ndk": f"{AIC}/sm31733757/NDK_お空.png",
     "ck_hns": f"{CK}/HNS/HNS_23i_ほんへ22_たてなが全身.png",
@@ -171,7 +172,8 @@ ART = {
     "ck_swk": f"{AIC}/sm25612354/SWK_飛ぶ_透過.png",
     "ck_astk": f"{M}/AI/クッキー☆/静画/im4584382/ASTK_透過.png",
     "ck_turikichi": f"{AIC}/sm23149882/釣りキチおばさん_顔.png",
-    "ck_udk2": f"{AIC}/sm37549899/覚醒UDK_立ち.png",
+    # 覚醒UDK姉貴は、ふつうのUDK姉貴と見分けられるように、使用例のカットインでめがねをかけて八卦炉を向けるコマ（142.6秒目）
+    "ck_udk2": (f"{AIC}/sm37549899/覚醒UDK_八卦炉.png", (0.17, 0.0, 0.73, 1.0)),
     # ばけものYUH姉貴は、ばけものゆうひぃでいちばん見られている nekubia さんの「MGR＆YUH(イチゴョVer)」（ニコニコ静画 im6574851）から、歯をむいた顔のあたりを切った
     "ck_bakeyuh": (f"{M}/AI/クッキー☆/静画/im6574851/thumb_l.jpg", (0.52, 0.1, 0.98, 0.52)),
     "ck_skrnbu": f"{AIC}/sm25595143/SKRNBU_立ち.png",
@@ -236,7 +238,7 @@ TOP = {"im_cyclops": 0.5, "im_nikuoja": 0.6, "im_mahiro": 0.5}
 
 
 # 人物が四隅にかかっていて背景の色を見つけられないもの（抜く色をここで決める）
-KEY = {"t_im_kbs_k": (0, 23, 255, 255), "ck_stone": (0, 0, 0, 255), "im_jaken": (0, 0, 0, 255), "im_akagi_realty": (0, 0, 255, 255)}
+KEY = {"t_im_kbs_k": (0, 23, 255, 255), "ck_darkri": (0, 0, 254, 255), "ck_stone": (0, 0, 0, 255), "im_jaken": (0, 0, 0, 255), "im_akagi_realty": (0, 0, 255, 255)}
 
 
 def key_out(im: Image.Image, bg=None) -> Image.Image:
