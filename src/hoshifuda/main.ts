@@ -1181,7 +1181,6 @@ const unitHtml = (
 		"unit",
 		d.legend ? "legend" : "",
 		has("taunt") && i < 3 ? "taunt" : "",
-		has("taunt") && i >= 3 ? "taunt-off" : "",
 		has("metal") ? "metal" : "",
 		has("stealth") ? "stealth" : "",
 		has("poison") ? "poison" : "",
@@ -1215,7 +1214,7 @@ const unitHtml = (
 						: undefined;
 	return `<div class="${cls}" ${ref} style="--cc:${clsColor(d)};--bob:${(i * 0.37) % 1}s">
 		<span class="u-art">${artImg(u.id, "u-img")}</span>
-		${has("taunt") ? '<span class="u-wall" aria-hidden="true"><i class="w-ring"></i><i class="w-top"></i></span>' : ""}
+		${has("taunt") && i < 3 ? '<span class="u-wall" aria-hidden="true"><i class="w-ring"></i><i class="w-top"></i></span>' : ""}
 		${u.frozen ? '<span class="u-ice" aria-hidden="true"></span>' : ""}${u.asleep ? '<span class="u-zzz" aria-hidden="true"><i>Z</i><i>z</i><i>z</i></span>' : ""}${u.poisoned ? `<span class="u-poison" aria-hidden="true">${"<i></i>".repeat(7)}</span>` : ""}
 		<span class="u-name">${st ? `<i class="u-st st-${st[0]}">${gi(st[1])}</i>` : ""}${esc(d.name)}</span>
 		<span class="u-marks">${marks}</span>

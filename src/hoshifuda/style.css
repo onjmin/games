@@ -939,9 +939,8 @@ select {
 .u-atk.up {
 	color: #6bff8a;
 }
-/* におうだち：ふちを石垣にして、上に城壁の狭間を立てる（後列では効かないので薄くする） */
-.unit.taunt,
-.unit.taunt-off {
+/* におうだち：ふちを石垣にして、上に城壁の狭間を立てる（効いているとき＝前列で封印されていないときだけ） */
+.unit.taunt {
 	border-radius: 4px;
 }
 .u-wall {
@@ -983,10 +982,6 @@ select {
 	top: -8px;
 	height: 10px;
 	background: var(--merlon) 0 0 / 12px 10px space no-repeat;
-}
-.unit.taunt-off .u-wall {
-	opacity: 0.3;
-	filter: grayscale(1);
 }
 /* ねらえる・選んでいる・攻撃できるときは、石垣のふちもその色で光らせる（狭間で光がかくれないように） */
 .unit.taunt.ready .u-wall {
