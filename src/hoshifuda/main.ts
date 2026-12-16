@@ -2457,16 +2457,20 @@ const gameOver = async () => {
 		</div>
 		${
 			tierUp
-				? `<p class="tier-up" style="--tc:${TIERS[res.after.tier].color}">ランクアップ！${TIERS[res.after.tier].name}<small>報酬：${res.reward.gold}G・${PACKS.filter(
-						(p) => res.reward.tickets[p.kind],
-					)
-						.map(
-							(p) =>
-								`${esc(ticketName(p.kind))}${res.reward.tickets[p.kind]}枚`,
-						)
-						.join(
-							"・",
-						)}${res.reward.vouchers ? `・引換券${res.reward.vouchers}枚` : ""}</small></p>`
+				? `<p class="tier-up" style="--tc:${TIERS[res.after.tier].color}">ランクアップ！${TIERS[res.after.tier].name}${
+						res.reward.gold
+							? `<small>報酬：${res.reward.gold}G・${PACKS.filter(
+									(p) => res.reward.tickets[p.kind],
+								)
+									.map(
+										(p) =>
+											`${esc(ticketName(p.kind))}${res.reward.tickets[p.kind]}枚`,
+									)
+									.join(
+										"・",
+									)}${res.reward.vouchers ? `・引換券${res.reward.vouchers}枚` : ""}</small>`
+							: ""
+					}</p>`
 				: res.reward.vouchers
 					? `<p class="tier-up sub">レジェンドで${res.after.legendWins}勝！<small>報酬：引換券${res.reward.vouchers}枚</small></p>`
 					: res.up

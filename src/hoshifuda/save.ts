@@ -204,8 +204,6 @@ const PLATINUM_TIER = 3;
 const DIAMOND_TIER = 4;
 /** レジェンドのポイント（はじめ・勝ち・負け。ライバルズの数字は分からなかった） */
 export const LEGEND_PT = { start: 1500, win: 25, lose: 20 } as const;
-/** このランク（プラチナ）から上に上がるたびに引換券を1枚 */
-export const VOUCHER_TIER = 3;
 /** 各ランクの段（3→2→1の順に上がる） */
 export const SUBS = 3;
 /** 連勝ボーナスの星（ブロンズ〜ゴールドだけ）。3連勝目から1勝ごとに+1 */
@@ -288,7 +286,7 @@ export interface Profile {
 	stones: number;
 	/** パックごとの無料チケット（ログインボーナスで1日1枚・ランクが上がったとき・ストーリーの報酬でもらえる） */
 	tickets: Tickets;
-	/** 引換券（好きなカード1枚と交換できる。プラチナ・ダイヤモンド・レジェンドに上がったときと、レジェンドで10勝ごとにもらえる） */
+	/** 引換券（好きなカード1枚と交換できる。その月にはじめてレジェンドに上がったときと、レジェンドで10勝ごと、ストーリーの最終章をはじめてクリアしたときにもらえる） */
 	vouchers: number;
 	/** クリアしたストーリーの章（story.ts の chapterKey） */
 	story: string[];
@@ -717,13 +715,18 @@ export const applyRank = (p: Profile, win: boolean): RankResult => {
 			res.delta++;
 			if (r.stars >= TIERS[r.tier].stars) {
 				res.up = true;
+				const top = r.top;
 				if (promote(r)) {
 					res.tierUp = true;
-					if (r.tier >= VOUCHER_TIER) res.reward.vouchers++;
-					const t = rankTickets(r.tier);
-					for (const k of Object.keys(t) as PackKind[])
-						res.reward.tickets[k] += t[k];
-					res.reward.gold += 200 * r.tier;
+					// 報酬は、そのシーズンにはじめて上がったときだけ（ダイヤモンドから落ちて戻ったときはなし）
+					if (r.tier > top) {
+						// 引換券はレジェンドに上がったときだけ（月に1枚）
+						if (r.tier === LEGEND_TIER) res.reward.vouchers++;
+						const t = rankTickets(r.tier);
+						for (const k of Object.keys(t) as PackKind[])
+							res.reward.tickets[k] += t[k];
+						res.reward.gold += 200 * r.tier;
+					}
 				}
 			}
 		}
