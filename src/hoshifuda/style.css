@@ -939,26 +939,64 @@ select {
 .u-atk.up {
 	color: #6bff8a;
 }
-.unit.taunt {
-	border-width: 3px;
-	border-radius: 10px 10px 26px 26px;
-	box-shadow:
-		0 4px 0 #0007,
-		inset 0 0 0 2px #ffffff55;
+/* におうだち：ふちを石垣にして、上に城壁の狭間を立てる（後列では効かないので薄くする） */
+.unit.taunt,
+.unit.taunt-off {
+	border-radius: 4px;
 }
-.u-taunt {
+.u-wall {
 	position: absolute;
-	top: -9px;
-	right: -5px;
-	font-size: 1rem;
-	line-height: 1;
-	color: #ffd36a;
-	filter: drop-shadow(0 1px 1px #000c);
-	z-index: 3;
+	inset: -2px;
+	z-index: 1;
 	pointer-events: none;
+	filter: drop-shadow(0 1px 1px #000c);
+	--stone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='16'%3E%3Crect width='24' height='16' fill='%232a2633'/%3E%3Crect x='0.5' y='0.5' width='11' height='7' rx='1.2' fill='%23aaa6b0'/%3E%3Crect x='1.5' y='0.5' width='9' height='1.2' fill='%23fff' opacity='.4'/%3E%3Crect x='1' y='6' width='10' height='1.5' fill='%23000' opacity='.28'/%3E%3Crect x='12.5' y='0.5' width='11' height='7' rx='1.2' fill='%2397939e'/%3E%3Crect x='13.5' y='0.5' width='9' height='1.2' fill='%23fff' opacity='.4'/%3E%3Crect x='13' y='6' width='10' height='1.5' fill='%23000' opacity='.28'/%3E%3Crect x='-5.5' y='8.5' width='11' height='7' rx='1.2' fill='%239e9aa5'/%3E%3Crect x='-4.5' y='8.5' width='9' height='1.2' fill='%23fff' opacity='.4'/%3E%3Crect x='-5' y='14' width='10' height='1.5' fill='%23000' opacity='.28'/%3E%3Crect x='6.5' y='8.5' width='11' height='7' rx='1.2' fill='%238b8792'/%3E%3Crect x='7.5' y='8.5' width='9' height='1.2' fill='%23fff' opacity='.4'/%3E%3Crect x='7' y='14' width='10' height='1.5' fill='%23000' opacity='.28'/%3E%3Crect x='18.5' y='8.5' width='11' height='7' rx='1.2' fill='%239e9aa5'/%3E%3Crect x='19.5' y='8.5' width='9' height='1.2' fill='%23fff' opacity='.4'/%3E%3Crect x='19' y='14' width='10' height='1.5' fill='%23000' opacity='.28'/%3E%3C/svg%3E");
+	--merlon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='10'%3E%3Crect x='.5' y='.5' width='11' height='10' rx='1.5' fill='%23a6a2ac' stroke='%232a2633'/%3E%3Crect x='1.5' y='1.2' width='9' height='1.4' fill='%23fff' opacity='.45'/%3E%3Crect x='8.5' y='2' width='2.5' height='8' fill='%23000' opacity='.22'/%3E%3C/svg%3E");
 }
-.unit.taunt-off .u-taunt {
-	opacity: 0.35;
+.u-wall i {
+	position: absolute;
+}
+/* 石垣（まん中をくりぬいた枠） */
+.w-ring {
+	inset: 0;
+	padding: 8px;
+	border-radius: 3px;
+	background: var(--stone) 0 0 / 24px 16px;
+	mask:
+		linear-gradient(#000 0 0) content-box exclude,
+		linear-gradient(#000 0 0);
+}
+/* 石垣の内がわのふちと、内へ落ちる影 */
+.u-wall::after {
+	content: "";
+	position: absolute;
+	inset: 8px;
+	border-radius: 1px;
+	box-shadow:
+		0 0 0 1px #000b,
+		inset 0 4px 6px #000b;
+}
+/* 上のふちの狭間（両はしにかならず凸がくるようにならべる） */
+.w-top {
+	left: 0;
+	right: 0;
+	top: -8px;
+	height: 10px;
+	background: var(--merlon) 0 0 / 12px 10px space no-repeat;
+}
+.unit.taunt-off .u-wall {
+	opacity: 0.3;
+	filter: grayscale(1);
+}
+/* ねらえる・選んでいる・攻撃できるときは、石垣のふちもその色で光らせる（狭間で光がかくれないように） */
+.unit.taunt.ready .u-wall {
+	filter: drop-shadow(0 0 1px #6bff8a) drop-shadow(0 0 3px #6bff8a);
+}
+.board .unit.taunt.sel .u-wall {
+	filter: drop-shadow(0 0 1px var(--gold)) drop-shadow(0 0 3px var(--gold));
+}
+.board .unit.taunt.tgt .u-wall {
+	filter: drop-shadow(0 0 1px var(--tgt)) drop-shadow(0 0 3px var(--tgt));
 }
 .unit.metal::before {
 	content: "";
