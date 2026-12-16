@@ -362,8 +362,8 @@ const countUp = (els: HTMLElement[], dur: number, stopped: () => boolean) => {
 
 /**
  * シーズンの結果発表（月がかわって、はじめてホームを開いたとき。そのシーズンにランクマッチを遊んでいなければ出さない）。
- * 1枚目は表彰式：ドラムロールのあと、最高ランクのしるしが光の中からあらわれ、表彰状に判をおし、成績と報酬を数え上げる。
- * 2枚目は新しいシーズンの開幕：前のランクのしるしが消え、新しいランクのしるしが落ちてくる。
+ * 1枚目は表彰式：ドラムロールのあと、最高ランクのしるしが光の中からあらわれ、表彰状に判をおし、成績と報酬を数え上げる（報酬は最高ランクで決まるので、ここには最高ランクだけを出す）。
+ * 2枚目は新しいシーズンの開幕：前のランクのしるしが消え、新しいランクのしるしが落ちてくる（シーズン終了時のランクはここに出す）。
  * 演出のとちゅうでタッチするとその枚のおわりまでとばし、おわっていれば次へ。見おわるまでは prof.seasonEnd にのこす
  */
 const showSeasonEnd = (s: SeasonEnd, then: () => void) => {
@@ -405,10 +405,9 @@ const showSeasonEnd = (s: SeasonEnd, then: () => void) => {
 				<i class="sn-seal">星札</i>
 			</div>
 			<div class="sn-stats">
-				<span style="--i:0"><small>最終ランク</small><b>${rankLabel(last)}</b></span>
-				<span style="--i:1"><small>成績</small><b>${num(last.sWin)}勝${num(last.sLose)}敗</b></span>
-				<span style="--i:2"><small>勝率</small><b>${num(rate)}%</b></span>
-				${last.tier >= LEGEND_TIER ? `<span style="--i:3"><small>レジェンドで</small><b>${num(last.legendWins)}勝</b></span>` : ""}
+				<span style="--i:0"><small>成績</small><b>${num(last.sWin)}勝${num(last.sLose)}敗</b></span>
+				<span style="--i:1"><small>勝率</small><b>${num(rate)}%</b></span>
+				${last.tier >= LEGEND_TIER ? `<span style="--i:2"><small>レジェンドで</small><b>${num(last.legendWins)}勝</b></span>` : ""}
 			</div>
 			${gifts}
 		</section>
@@ -420,7 +419,7 @@ const showSeasonEnd = (s: SeasonEnd, then: () => void) => {
 				<span class="sn-to">${emblemHtml(next.tier)}</span>
 			</div>
 			<b class="sn-start" style="--tc:${TIERS[next.tier].color}">${rankLabel(next)}からスタート</b>
-			<p class="sn-move">${same ? "ランクはそのまま" : `${rankLabel(last)} ▶ ${rankLabel(next)}`}</p>
+			<p class="sn-move"><small>シーズン終了時</small>${rankLabel(last)}${same ? "（ランクはそのまま）" : ` ▶ ${rankLabel(next)}`}</p>
 			<p class="sn-cheer">めざせ レジェンド！</p>
 		</section>
 		<p class="sn-tap">タッチで次へ</p>

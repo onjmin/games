@@ -7216,6 +7216,13 @@ button.di-job {
 	font-size: 0.85rem;
 	opacity: 0;
 }
+.sn-move small {
+	margin-right: 0.6em;
+	padding: 1px 6px;
+	border-radius: 6px;
+	background: #fff2;
+	font-size: 0.7rem;
+}
 .b4 .sn-move {
 	opacity: 0.8;
 	transition: opacity 0.4s 0.3s;
