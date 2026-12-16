@@ -54,6 +54,7 @@ import {
 	loadProfile,
 	loginBonus,
 	newSeason,
+	ordLabel,
 	PACKS,
 	type PackKind,
 	playDeck,
@@ -63,7 +64,10 @@ import {
 	rankLabel,
 	receiveAll,
 	receiveGift,
+	type SeasonEnd,
 	saveProfile,
+	seasonName,
+	seasonPeak,
 	starterDeck,
 	streakBonus,
 	TIERS,
@@ -330,6 +334,75 @@ const showLoginBonus = () => {
 	};
 };
 
+/** まだ見せていないシーズンの結果発表（ホームにもどったときに出す） */
+let seasonPending: SeasonEnd | null = null;
+
+/**
+ * シーズンの結果発表（月末の23:59をすぎて、はじめてホームを開いたとき。そのシーズンにランクマッチを遊んでいなければ出さない）。
+ * 成績と報酬を見せてから、ランクのリセットを見せる。タッチで先へ進み、おわったら then
+ */
+const showSeasonEnd = (s: SeasonEnd, then: () => void) => {
+	const { last, next } = s;
+	const ov = overlay();
+	ov.innerHTML = `<div class="season-end">
+		<div class="sn-panel" style="--tc:${TIERS[last.tier].color}">
+			<p class="sn-kicker">シーズン結果発表</p>
+			<h2>${seasonName(s.season)}シーズン</h2>
+			<div class="sn-rank">${emblemHtml(last.tier, "pop")}<b class="rk-name">${rankLabel(last)}</b></div>
+			<div class="sn-stats">
+				<span><small>最高ランク</small><b>${ordLabel(seasonPeak(last))}</b></span>
+				<span><small>成績</small><b>${last.sWin}勝${last.sLose}敗</b></span>
+				${last.tier >= LEGEND_TIER ? `<span><small>レジェンドで</small><b>${last.legendWins}勝</b></span>` : ""}
+			</div>
+			${
+				s.gifts.length
+					? `<div class="sn-gifts"><p>シーズン報酬 <small>プレゼントに届きました</small></p><div class="sn-gift-list">${s.gifts
+							.map(
+								(it) =>
+									`<span class="sn-gift">${giftIcon(it)}<small>${esc(giftName(it))}</small></span>`,
+							)
+							.join("")}</div></div>`
+					: ""
+			}
+			<div class="sn-reset">
+				<p>新しいシーズン</p>
+				<div class="sn-move"><span class="sn-old">${emblemHtml(last.tier)}</span><span class="sn-arrow">▶</span><span class="sn-new">${emblemHtml(next.tier)}</span></div>
+				<b class="rk-name" style="--tc:${TIERS[next.tier].color}">${rankLabel(next)}からスタート</b>
+			</div>
+		</div>
+		<p class="lb-close">タッチで閉じる</p>
+	</div>`;
+	const root = ov.firstElementChild as HTMLElement;
+	se.reveal();
+	let stage = 0;
+	let timer = 0;
+	// ランクのリセット：前のランクのしるしがゆれて消え、新しいランクのしるしが落ちてくる
+	const reset = () => {
+		if (stage > 0) return;
+		stage = 1;
+		clearTimeout(timer);
+		root.classList.add("reset");
+		const old = root.querySelector(".sn-old") as HTMLElement;
+		const nw = root.querySelector(".sn-new") as HTMLElement;
+		fx.shake(old, 5, 300);
+		timer = window.setTimeout(() => {
+			se.slam();
+			fx.ring(fx.center(nw), TIERS[next.tier].color, 90, 450);
+			root.classList.add("done");
+			stage = 2;
+		}, fx.ms(700));
+	};
+	timer = window.setTimeout(reset, fx.ms(2600));
+	root.onclick = () => {
+		if (stage === 0) reset();
+		else if (stage === 2) {
+			clearTimeout(timer);
+			ov.innerHTML = "";
+			then();
+		}
+	};
+};
+
 // ───────── プレゼント ─────────
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -457,6 +530,7 @@ const showHome = () => {
 	// 毎月シーズンがかわり、ランクがもどる
 	const past = newSeason(prof);
 	if (past) saveProf();
+	if (past?.played) seasonPending = past;
 	if (staleArena(prof)) saveProf();
 	// 受け取らないまま期限が切れたプレゼントは消える
 	if (pruneGifts(prof)) saveProf();
@@ -474,7 +548,7 @@ const showHome = () => {
 			<div class="rk-info">
 				<b class="rk-name">${rankLabel(r)}</b>
 				${starsHtml(r)}
-				<small>${past ? `新しいシーズン（前は${rankLabel(past)}）・` : ""}${r.streak >= 2 ? `${r.streak}連勝中・` : ""}${prof.win}勝${prof.lose}敗</small>
+				<small>${past ? `新しいシーズン（前は${rankLabel(past.last)}）・` : ""}${r.streak >= 2 ? `${r.streak}連勝中・` : ""}${prof.win}勝${prof.lose}敗</small>
 			</div>
 		</div>
 		${useDeckHtml()}
@@ -510,10 +584,19 @@ const showHome = () => {
 	q("#arena").onclick = () => openArena();
 	q("#story").onclick = () => openStory();
 	q("#usedeck").onclick = openDeck;
-	// ログインボーナスはメイン画面を見せてから少しおいて出す（そのあいだに別の画面へ移ったら出さない）
+	// ログインボーナスはメイン画面を見せてから少しおいて出す（そのあいだに別の画面へ移ったら出さない）。
+	// シーズンがおわっていたら、先にシーズンの結果発表
 	const ov = q("#overlay");
 	setTimeout(() => {
-		if (ov.isConnected && !ov.childElementCount) showLoginBonus();
+		if (!ov.isConnected || ov.childElementCount) return;
+		const s = seasonPending;
+		seasonPending = null;
+		if (s)
+			showSeasonEnd(s, () => {
+				refreshHome();
+				showLoginBonus();
+			});
+		else showLoginBonus();
 	}, 900);
 	q("#shop").onclick = () => renderShop(app, prof, saveProf, showHome);
 	q("#deck").onclick = openDeck;

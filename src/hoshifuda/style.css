@@ -6680,3 +6680,198 @@ button.di-job {
 .big-btn:disabled::after {
 	animation: none;
 }
+
+/* ───────── シーズンの結果発表 ───────── */
+
+.season-end {
+	position: fixed;
+	inset: 0;
+	z-index: 30;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 10px;
+	padding: 12px;
+	background: radial-gradient(circle at 50% 35%, #3b2d7acc, #0a0818ee 70%);
+	cursor: pointer;
+	animation: lbfade 0.3s ease-out;
+}
+.sn-panel {
+	width: min(100%, 440px);
+	padding: 16px 14px;
+	border-radius: 18px;
+	text-align: center;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 10px;
+	background: linear-gradient(
+		170deg,
+		color-mix(in srgb, var(--tc) 30%, #1a1538),
+		#120f26 75%
+	);
+	border: 2px solid color-mix(in srgb, var(--tc) 70%, #fff3);
+	box-shadow:
+		0 0 24px color-mix(in srgb, var(--tc) 40%, transparent),
+		0 10px 30px #000a;
+	animation: lbdrop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+.sn-kicker {
+	margin: 0;
+	font-size: 0.8rem;
+	letter-spacing: 0.3em;
+	color: var(--gold);
+}
+.sn-panel h2 {
+	margin: 0;
+	font-size: 1.3rem;
+	font-weight: normal;
+	text-shadow: 0 2px 0 #000;
+}
+.sn-rank {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+.sn-rank .emblem {
+	width: 70px;
+	height: 80px;
+}
+.sn-stats {
+	display: flex;
+	gap: 8px;
+	justify-content: center;
+	flex-wrap: wrap;
+	animation: snup 0.4s ease-out 1.4s both;
+}
+.sn-stats span {
+	display: flex;
+	flex-direction: column;
+	min-width: 88px;
+	padding: 4px 10px;
+	border-radius: 10px;
+	background: #0006;
+	border: 1px solid #ffffff22;
+}
+.sn-stats small {
+	font-size: 0.68rem;
+	opacity: 0.75;
+}
+.sn-stats b {
+	font-weight: normal;
+	color: var(--gold);
+}
+@keyframes snup {
+	from {
+		transform: translateY(12px);
+		opacity: 0;
+	}
+}
+.sn-gifts {
+	width: 100%;
+	animation: snup 0.4s ease-out 1.8s both;
+}
+.sn-gifts p {
+	margin: 0 0 6px;
+	font-size: 0.85rem;
+	color: var(--gold);
+}
+.sn-gifts p small {
+	color: #fff;
+	opacity: 0.7;
+	font-size: 0.7rem;
+}
+.sn-gift-list {
+	display: flex;
+	gap: 8px;
+	justify-content: center;
+	flex-wrap: wrap;
+}
+.sn-gift {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 3px;
+	max-width: 96px;
+}
+.sn-gift small {
+	font-size: 0.62rem;
+	line-height: 1.2;
+}
+.sn-gift .coin-ic {
+	width: 26px;
+	height: 26px;
+}
+.sn-gift .vc-ic {
+	width: 36px;
+	height: 24px;
+}
+.sn-reset {
+	width: 100%;
+	padding-top: 10px;
+	border-top: 1px dashed #ffffff33;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 6px;
+	opacity: 0;
+}
+.season-end.reset .sn-reset {
+	opacity: 1;
+	animation: snup 0.35s ease-out both;
+}
+.sn-reset p {
+	margin: 0;
+	font-size: 0.85rem;
+}
+.sn-move {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+}
+.sn-arrow {
+	color: var(--gold);
+	opacity: 0;
+}
+.sn-new {
+	opacity: 0;
+}
+.season-end.reset .sn-old {
+	animation: snfade 0.6s ease-in 0.2s both;
+}
+.season-end.done .sn-arrow {
+	opacity: 1;
+	transition: opacity 0.2s;
+}
+.season-end.done .sn-new {
+	opacity: 1;
+	animation: sndrop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+.sn-reset .rk-name {
+	font-size: 1.05rem;
+	opacity: 0;
+}
+.season-end.done .sn-reset .rk-name {
+	opacity: 1;
+	animation: snup 0.35s ease-out 0.2s both;
+}
+@keyframes snfade {
+	to {
+		opacity: 0.35;
+		filter: grayscale(1);
+		transform: scale(0.85);
+	}
+}
+@keyframes sndrop {
+	from {
+		transform: translateY(-50px) scale(1.4);
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
+}
+.season-end.done .lb-close {
+	opacity: 0.8;
+}

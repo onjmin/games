@@ -199,6 +199,7 @@ export const TIERS: TierDef[] = [
 	{ name: "レジェンド", color: "#ff7ad9", stars: 0 },
 ];
 export const LEGEND_TIER = TIERS.length - 1;
+const SILVER_TIER = 1;
 const GOLD_TIER = 2;
 const PLATINUM_TIER = 3;
 const DIAMOND_TIER = 4;
@@ -227,33 +228,109 @@ export interface Rank {
 	/** このシーズンのランクマッチの勝ち・負け（シーズンの結果発表に出す。0勝0敗なら結果発表はしない） */
 	sWin: number;
 	sLose: number;
+	/** このシーズンにとどいたいちばん上の段（rankOrd。シーズン報酬はこれで決まる） */
+	peak: number;
 }
 
-/** シーズンは1か月ごと */
+/** ランクの高さ（段もふくめる。ブロンズ3が0、レジェンドがいちばん大きい） */
+export const rankOrd = (tier: number, sub: number): number =>
+	tier >= LEGEND_TIER ? LEGEND_TIER * SUBS : tier * SUBS + (SUBS - sub);
+
+/** シーズンは1か月ごと（ライバルズとおなじく1日0:00〜月末23:59。そのあとにホームを開くと結果発表） */
 export const seasonOf = (d = new Date()): string =>
 	`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+/** 「2026年12月」 */
+export const seasonName = (s: string): string => {
+	const [y, m] = s.split("-").map(Number);
+	return `${y}年${m}月`;
+};
+/** a から b まで何か月か */
+const monthsBetween = (a: string, b: string): number => {
+	const [ay, am] = a.split("-").map(Number);
+	const [by, bm] = b.split("-").map(Number);
+	return (by - ay) * 12 + (bm - am);
+};
 
-/** 新しいシーズンのはじまりのランク：レジェンド・ダイヤモンドはプラチナ、それより下は1つ下のランクのいちばん下の段から */
-export const seasonStart = (tier: number): number =>
-	tier >= DIAMOND_TIER ? PLATINUM_TIER : Math.max(0, tier - 1);
+/**
+ * 新しいシーズンのはじまりのランク（ライバルズの2018年3月〜2020年8月とおなじ。RESEARCH.md）。
+ * おわったときのランクで決まる：レジェンド・ダイヤモンドはプラチナのいちばん下の段から。
+ * それより下は、いちばん下の段でおえたら1つ下のランクのいちばん下の段から、そうでなければ同じランクのいちばん下の段から。
+ * シルバーのいちばん下の段より下はそのまま
+ */
+export const seasonStart = (
+	tier: number,
+	sub: number,
+): { tier: number; sub: number } => {
+	if (tier >= DIAMOND_TIER) return { tier: PLATINUM_TIER, sub: SUBS };
+	if (rankOrd(tier, sub) <= rankOrd(SILVER_TIER, SUBS)) return { tier, sub };
+	return sub === SUBS ? { tier: tier - 1, sub: SUBS } : { tier, sub: SUBS };
+};
 
-/** シーズンがかわっていたらランクをもどす（もどしたら前のシーズンのランクを返す） */
-export const newSeason = (p: Profile): Rank | null => {
+/**
+ * シーズン報酬：そのシーズンにとどいたいちばん上の段で決まる（ライバルズの2019年の表。RESEARCH.md）。
+ * ライバルズの小さなメダルは星札にないので、闘技場とおなじく1枚6Gとしてゴールドにした。
+ * 段はライバルズの5・3・1段目を星札の3・2・1段目にあてた。順に rankOrd（ブロンズ3〜レジェンド）
+ */
+const SEASON_MEDALS = [
+	0, 3, 5, 25, 27, 30, 32, 36, 40, 60, 64, 68, 80, 90, 100, 120,
+];
+const MEDAL_GOLD = 6;
+/** シルバー1から上は闘技場チケットもついた。星札にはないので、闘技場の参加費（300G）をゴールドで渡す */
+const SEASON_ARENA_GOLD = 300;
+/** そのシーズンにとどいたいちばん上の段（rankOrd） */
+export const seasonPeak = (r: Rank): number =>
+	Math.max(r.peak ?? 0, rankOrd(r.tier, r.sub), rankOrd(r.top, SUBS));
+/** rankOrd を「ダイヤモンド2」「レジェンド」に */
+export const ordLabel = (ord: number): string =>
+	ord >= LEGEND_TIER * SUBS
+		? TIERS[LEGEND_TIER].name
+		: `${TIERS[Math.floor(ord / SUBS)].name}${SUBS - (ord % SUBS)}`;
+export const seasonReward = (last: Rank): GiftItem[] => {
+	const peak = seasonPeak(last);
+	const gold =
+		SEASON_MEDALS[peak] * MEDAL_GOLD +
+		(peak >= rankOrd(SILVER_TIER, 1) ? SEASON_ARENA_GOLD : 0);
+	return rewardGifts(gold, {});
+};
+
+/** シーズンのおわり（結果発表に出すもの） */
+export interface SeasonEnd {
+	/** おわったシーズン（YYYY-MM） */
+	season: string;
+	/** おわったときのランク（勝ち負け・いちばん上のランクもここ） */
+	last: Rank;
+	/** 新しいシーズンのはじまりのランク */
+	next: Rank;
+	/** 結果発表をするか（そのシーズンにランクマッチを遊んでいたら） */
+	played: boolean;
+	/** プレゼントに送った報酬 */
+	gifts: GiftItem[];
+}
+
+/** シーズンがかわっていたらランクをもどし、報酬をプレゼントに送る。何か月もあいていたら、その月の数だけもどす */
+export const newSeason = (p: Profile): SeasonEnd | null => {
 	const now = seasonOf();
 	const r = p.rank;
 	if (r.season === now) return null;
-	const before = { ...r };
+	const last = { ...r };
 	const first = !r.season;
 	r.season = now;
 	if (first) return null;
-	r.tier = seasonStart(r.tier);
-	r.sub = SUBS;
-	r.stars = 0;
+	const months = Math.max(1, Math.min(12, monthsBetween(last.season, now)));
+	for (let k = 0; k < months; k++) Object.assign(r, seasonStart(r.tier, r.sub));
+	// ランクがかわったら星は0から（シルバー3より下でそのままのときは星ものこる）
+	if (r.tier !== last.tier || r.sub !== last.sub) r.stars = 0;
 	r.streak = 0;
 	r.top = r.tier;
+	r.peak = rankOrd(r.tier, r.sub);
 	r.legendWins = 0;
 	r.pts = LEGEND_PT.start;
-	return before;
+	r.sWin = 0;
+	r.sLose = 0;
+	const played = last.sWin + last.sLose > 0;
+	const gifts = played ? seasonReward(last) : [];
+	sendGifts(p, `${seasonName(last.season)}シーズンの報酬`, gifts);
+	return { season: last.season, last, next: { ...r }, played, gifts };
 };
 
 export const rankLabel = (r: Rank): string =>
@@ -406,6 +483,7 @@ const fresh = (): Profile => ({
 		top: 0,
 		sWin: 0,
 		sLose: 0,
+		peak: 0,
 	},
 	best: 0,
 	freeDay: "",
@@ -804,6 +882,7 @@ export const applyRank = (p: Profile, win: boolean): RankResult => {
 			res.delta = -Math.min(r.pts, LEGEND_PT.lose);
 			r.pts += res.delta;
 		}
+		r.peak = Math.max(r.peak, rankOrd(r.tier, r.sub));
 		return res;
 	}
 	if (win) {
@@ -851,6 +930,7 @@ export const applyRank = (p: Profile, win: boolean): RankResult => {
 		}
 	}
 	p.best = Math.max(p.best, r.tier);
+	r.peak = Math.max(r.peak, rankOrd(r.tier, r.sub));
 	sendGifts(
 		p,
 		`ランクアップ ${TIERS[r.tier].name}`,
