@@ -1101,6 +1101,8 @@ const startMatch = async (
 	if (test) putInHand(g, test.hand);
 	g.mulligan(1, chooseMulligan(g, 1));
 	vg = g;
+	wallSeen = new Set();
+	wallPend.clear();
 	shown.mana = [0, 0];
 	shown.hp = [START_HP, START_HP];
 	shown.tension = [g.p[0].tension, g.p[1].tension];
@@ -1214,13 +1216,56 @@ const unitHtml = (
 						: undefined;
 	return `<div class="${cls}" ${ref} style="--cc:${clsColor(d)};--bob:${(i * 0.37) % 1}s">
 		<span class="u-art">${artImg(u.id, "u-img")}</span>
-		${has("taunt") && i < 3 ? '<span class="u-wall" aria-hidden="true"><i class="w-ring"></i><i class="w-top"></i></span>' : ""}
+		${has("taunt") && i < 3 ? `<span class="u-wall" data-k="${s}:${u.uid}" aria-hidden="true"><i class="w-ring"></i><i class="w-top"></i></span>` : ""}
 		${u.frozen ? '<span class="u-ice" aria-hidden="true"></span>' : ""}${u.asleep ? '<span class="u-zzz" aria-hidden="true"><i>Z</i><i>z</i><i>z</i></span>' : ""}${u.poisoned ? `<span class="u-poison" aria-hidden="true">${"<i></i>".repeat(7)}</span>` : ""}
 		<span class="u-name">${st ? `<i class="u-st st-${st[0]}">${gi(st[1])}</i>` : ""}${esc(d.name)}</span>
 		<span class="u-marks">${marks}</span>
 		<span class="u-atk${u.atk > (d.atk ?? 0) ? " up" : ""}">${u.atk}</span>
 		<span class="u-hp${u.hp < u.maxHp ? " hurt" : u.maxHp > (d.hp ?? 0) ? " up" : ""}">${Math.max(0, u.hp)}</span>
 	</div>`;
+};
+
+// ───────── におうだちの石垣 ─────────
+/** さいごに描いた石垣（`側:uid`） */
+let wallSeen = new Set<string>();
+/** 新しく効いて、まだ組み上げていない石垣（描くときはかくしておく） */
+const wallPend = new Set<string>();
+
+/** 描いたあとに、新しく出た石垣をさがしてかくす（演出中でなければすぐ組み上げる） */
+const syncWalls = () => {
+	const now = new Set<string>();
+	for (const w of document.querySelectorAll<HTMLElement>(
+		"#board .unit .u-wall",
+	)) {
+		const k = w.dataset.k ?? "";
+		now.add(k);
+		if (!wallSeen.has(k)) wallPend.add(k);
+		if (wallPend.has(k)) w.classList.add("w-pend");
+	}
+	for (const k of wallPend) if (!now.has(k)) wallPend.delete(k);
+	wallSeen = now;
+	if (!busy && wallPend.size) void raiseWalls();
+};
+
+/** かくしておいた石垣を組み上げる（召喚なら着地のあと。そのあいだ次の出来事は待つ） */
+const raiseWalls = async (): Promise<void> => {
+	const ws = [...wallPend]
+		.map((k) =>
+			document.querySelector<HTMLElement>(`#board .u-wall[data-k="${k}"]`),
+		)
+		.filter((w): w is HTMLElement => !!w);
+	wallPend.clear();
+	await Promise.all(
+		ws.map((w) =>
+			fx.buildWall(w, {
+				stone: (rate) => se.land(rate),
+				done: () => {
+					se.land(0.7);
+					se.shield();
+				},
+			}),
+		),
+	);
 };
 
 /** まほうのせいすい（あれば） */
@@ -1459,6 +1504,7 @@ const render = () => {
 		shown.hp[s] = vg.p[s].hp;
 		shown.tension[s] = vg.p[s].tension;
 	}
+	syncWalls();
 	bind();
 	updateAim();
 };
@@ -2573,9 +2619,12 @@ const play = async (evs: Ev[]): Promise<void> => {
 				break;
 			}
 		}
+		// この出来事で新しくにおうだちが効いたら（召喚・前後いれかえなど）、石垣を組み上げてから次へ
+		if (wallPend.size && my === matchId) await raiseWalls();
 	}
 	vg = g;
 	render();
+	if (wallPend.size && my === matchId) await raiseWalls();
 };
 
 // ───────── CPUのターン ─────────

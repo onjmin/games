@@ -943,17 +943,29 @@ select {
 .unit.taunt {
 	border-radius: 4px;
 }
+/* 石と狭間の絵（盤面の石垣と、組み上げるときに飛んでくる石でつかう） */
+.u-wall,
+.w-fly,
+.w-chip {
+	--stone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='16'%3E%3Crect width='24' height='16' fill='%232a2633'/%3E%3Crect x='0.5' y='0.5' width='11' height='7' rx='1.2' fill='%23aaa6b0'/%3E%3Crect x='1.5' y='0.5' width='9' height='1.2' fill='%23fff' opacity='.4'/%3E%3Crect x='1' y='6' width='10' height='1.5' fill='%23000' opacity='.28'/%3E%3Crect x='12.5' y='0.5' width='11' height='7' rx='1.2' fill='%2397939e'/%3E%3Crect x='13.5' y='0.5' width='9' height='1.2' fill='%23fff' opacity='.4'/%3E%3Crect x='13' y='6' width='10' height='1.5' fill='%23000' opacity='.28'/%3E%3Crect x='-5.5' y='8.5' width='11' height='7' rx='1.2' fill='%239e9aa5'/%3E%3Crect x='-4.5' y='8.5' width='9' height='1.2' fill='%23fff' opacity='.4'/%3E%3Crect x='-5' y='14' width='10' height='1.5' fill='%23000' opacity='.28'/%3E%3Crect x='6.5' y='8.5' width='11' height='7' rx='1.2' fill='%238b8792'/%3E%3Crect x='7.5' y='8.5' width='9' height='1.2' fill='%23fff' opacity='.4'/%3E%3Crect x='7' y='14' width='10' height='1.5' fill='%23000' opacity='.28'/%3E%3Crect x='18.5' y='8.5' width='11' height='7' rx='1.2' fill='%239e9aa5'/%3E%3Crect x='19.5' y='8.5' width='9' height='1.2' fill='%23fff' opacity='.4'/%3E%3Crect x='19' y='14' width='10' height='1.5' fill='%23000' opacity='.28'/%3E%3C/svg%3E");
+	--merlon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='10'%3E%3Crect x='.5' y='.5' width='11' height='10' rx='1.5' fill='%23a6a2ac' stroke='%232a2633'/%3E%3Crect x='1.5' y='1.2' width='9' height='1.4' fill='%23fff' opacity='.45'/%3E%3Crect x='8.5' y='2' width='2.5' height='8' fill='%23000' opacity='.22'/%3E%3C/svg%3E");
+}
 .u-wall {
 	position: absolute;
 	inset: -2px;
 	z-index: 1;
 	pointer-events: none;
 	filter: drop-shadow(0 1px 1px #000c);
-	--stone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='16'%3E%3Crect width='24' height='16' fill='%232a2633'/%3E%3Crect x='0.5' y='0.5' width='11' height='7' rx='1.2' fill='%23aaa6b0'/%3E%3Crect x='1.5' y='0.5' width='9' height='1.2' fill='%23fff' opacity='.4'/%3E%3Crect x='1' y='6' width='10' height='1.5' fill='%23000' opacity='.28'/%3E%3Crect x='12.5' y='0.5' width='11' height='7' rx='1.2' fill='%2397939e'/%3E%3Crect x='13.5' y='0.5' width='9' height='1.2' fill='%23fff' opacity='.4'/%3E%3Crect x='13' y='6' width='10' height='1.5' fill='%23000' opacity='.28'/%3E%3Crect x='-5.5' y='8.5' width='11' height='7' rx='1.2' fill='%239e9aa5'/%3E%3Crect x='-4.5' y='8.5' width='9' height='1.2' fill='%23fff' opacity='.4'/%3E%3Crect x='-5' y='14' width='10' height='1.5' fill='%23000' opacity='.28'/%3E%3Crect x='6.5' y='8.5' width='11' height='7' rx='1.2' fill='%238b8792'/%3E%3Crect x='7.5' y='8.5' width='9' height='1.2' fill='%23fff' opacity='.4'/%3E%3Crect x='7' y='14' width='10' height='1.5' fill='%23000' opacity='.28'/%3E%3Crect x='18.5' y='8.5' width='11' height='7' rx='1.2' fill='%239e9aa5'/%3E%3Crect x='19.5' y='8.5' width='9' height='1.2' fill='%23fff' opacity='.4'/%3E%3Crect x='19' y='14' width='10' height='1.5' fill='%23000' opacity='.28'/%3E%3C/svg%3E");
-	--merlon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='10'%3E%3Crect x='.5' y='.5' width='11' height='10' rx='1.5' fill='%23a6a2ac' stroke='%232a2633'/%3E%3Crect x='1.5' y='1.2' width='9' height='1.4' fill='%23fff' opacity='.45'/%3E%3Crect x='8.5' y='2' width='2.5' height='8' fill='%23000' opacity='.22'/%3E%3C/svg%3E");
 }
 .u-wall i {
 	position: absolute;
+}
+/* 新しく効いた石垣は、着地などの演出が終わって組み上げるまでかくす（fx.buildWall） */
+.u-wall.w-pend {
+	visibility: hidden;
+}
+.u-wall.w-build::after {
+	opacity: 0;
 }
 /* 石垣（まん中をくりぬいた枠） */
 .w-ring {
@@ -964,6 +976,16 @@ select {
 	mask:
 		linear-gradient(#000 0 0) content-box exclude,
 		linear-gradient(#000 0 0);
+}
+/* 下のふちは下にそろえた1段（上にそろえた石だと、高さしだいで段の途中で切れる） */
+.w-ring::before {
+	content: "";
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	height: 8px;
+	background: var(--stone) 0 100% / 24px 16px;
 }
 /* 石垣の内がわのふちと、内へ落ちる影 */
 .u-wall::after {
@@ -992,6 +1014,22 @@ select {
 }
 .board .unit.taunt.tgt .u-wall {
 	filter: drop-shadow(0 0 1px var(--tgt)) drop-shadow(0 0 3px var(--tgt));
+}
+/* 石垣を組み上げるときに落ちてくる石（#fx の層） */
+.w-chip {
+	position: absolute;
+	border-radius: 1.5px;
+	background: var(--stone) 0 0 / 24px 16px;
+	box-shadow:
+		0 0 0 1px #2a2633,
+		0 2px 2px #000a;
+}
+.w-fly {
+	position: absolute;
+	width: 12px;
+	height: 10px;
+	background: var(--merlon) 0 0 / 12px 10px;
+	filter: drop-shadow(0 2px 1px #000a);
 }
 .unit.metal::before {
 	content: "";
@@ -1923,6 +1961,10 @@ select {
 .ftext.max {
 	color: #ffcf4c;
 	font-size: 1.3rem;
+}
+.ftext.taunt {
+	color: #ffd36a;
+	font-size: 1.15rem;
 }
 .sflash {
 	position: absolute;
