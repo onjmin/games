@@ -2471,13 +2471,11 @@ const gameOver = async () => {
 									)}${res.reward.vouchers ? `・引換券${res.reward.vouchers}枚` : ""}</small>`
 							: ""
 					}</p>`
-				: res.reward.vouchers
-					? `<p class="tier-up sub">レジェンドで${res.after.legendWins}勝！<small>報酬：引換券${res.reward.vouchers}枚</small></p>`
-					: res.up
-						? `<p class="tier-up sub">段が上がった！</p>`
-						: res.down
-							? `<p class="tier-down">段が下がった…</p>`
-							: ""
+				: res.up
+					? `<p class="tier-up sub">段が上がった！</p>`
+					: res.down
+						? `<p class="tier-down">段が下がった…</p>`
+						: ""
 		}`
 		: "";
 	ov.innerHTML = `<div class="modal result ${win ? "win" : w === 2 ? "draw" : "lose"}">

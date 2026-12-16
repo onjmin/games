@@ -286,7 +286,7 @@ export interface Profile {
 	stones: number;
 	/** パックごとの無料チケット（ログインボーナスで1日1枚・ランクが上がったとき・ストーリーの報酬でもらえる） */
 	tickets: Tickets;
-	/** 引換券（好きなカード1枚と交換できる。その月にはじめてレジェンドに上がったときと、レジェンドで10勝ごと、ストーリーの最終章をはじめてクリアしたときにもらえる） */
+	/** 引換券（好きなカード1枚と交換できる。その月にはじめてレジェンドに上がったときと、ストーリーの最終章をはじめてクリアしたときにもらえる） */
 	vouchers: number;
 	/** クリアしたストーリーの章（story.ts の chapterKey） */
 	story: string[];
@@ -697,10 +697,6 @@ export const applyRank = (p: Profile, win: boolean): RankResult => {
 			r.pts += LEGEND_PT.win;
 			res.delta = LEGEND_PT.win;
 			r.legendWins++;
-			if (r.legendWins % 10 === 0) {
-				res.reward.vouchers++;
-				p.vouchers++;
-			}
 		} else {
 			res.delta = -Math.min(r.pts, LEGEND_PT.lose);
 			r.pts += res.delta;
