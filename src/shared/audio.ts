@@ -4,6 +4,8 @@
  * - AudioContext は1つだけ。スマホの自動再生の制限があるので、最初のキー／タップで作る（unlock）。
  *   それより前に bgm() が呼ばれたら曲を覚えておき、作れたところで鳴らす。
  * - ミュートは出口の音量を0にするだけ（曲は裏で進む）。localStorage に覚える。
+ * - Claude のアプリの中のブラウザ（quiet）では、スピーカーの手前に音量計をはさみ、その先を0にする。
+ *   鳴らす処理はふだんどおり動き、Claude は window.__heard() で出た音の大きさと鳴ったものを読む。
  * - dtm は重い（約800KB）ので、最初のBGMが要るまで動的 import で遅らせる。
  * - dtm のシーケンサは0.5秒以上止まる（タブ切り替え・画面ロック）と黙って再生をやめる。
  *   自分で止めたのではない停止は、見えていれば最後の位置から鳴らし直す（roguelike と同じ）。
@@ -59,7 +61,14 @@ export const unlockAudio = (): void => {
 		ctx = new AC();
 		master = ctx.createGain();
 		master.gain.value = muted ? 0 : 1;
-		master.connect(ctx.destination);
+		if (quiet) {
+			ear = ctx.createAnalyser();
+			ear.fftSize = 2048;
+			const silent = ctx.createGain();
+			silent.gain.value = 0;
+			master.connect(ear).connect(silent).connect(ctx.destination);
+			listen(ctx, ear);
+		} else master.connect(ctx.destination);
 		sfxBus = ctx.createGain();
 		sfxBus.gain.value = 0.45;
 		sfxBus.connect(master);
@@ -100,6 +109,79 @@ export const setMuted = (m: boolean): void => {
 	if (master && ctx)
 		master.gain.setTargetAtTime(m ? 0 : 1, ctx.currentTime, 0.02);
 };
+
+// ───────── Claude 用の耳（quiet） ─────────
+// Claude のアプリの中のブラウザ（UA に "Claude/" が入る）では、PC のスピーカーから音を出さない。
+// 出口（master）の先に音量計（ear）をはさみ、その先を音量0にする。<audio> のボイスもこの道に通す。
+// 音量計は50msごとに読んで30秒ぶん覚え、鳴らしたファイル・BGMといっしょに window.__heard() で返す。
+
+const quiet = /\bClaude\//.test(navigator.userAgent);
+let ear: AnalyserNode | null = null;
+/** 50msごとの音量（peak は振幅の最大、sq は2乗の平均） */
+const ticks: { t: number; peak: number; sq: number }[] = [];
+/** 鳴らしたもの（ファイル名・BGM） */
+const heard: { t: number; what: string }[] = [];
+
+const note = (what: string): void => {
+	if (!quiet) return;
+	let w = what;
+	try {
+		w = decodeURI(what);
+	} catch {
+		// そのまま覚える
+	}
+	heard.push({ t: performance.now(), what: w });
+	if (heard.length > 200) heard.shift();
+};
+
+const listen = (c: AudioContext, an: AnalyserNode): void => {
+	const buf = new Float32Array(an.fftSize);
+	setInterval(() => {
+		if (c.state !== "running") return;
+		an.getFloatTimeDomainData(buf);
+		let peak = 0;
+		let sq = 0;
+		for (const v of buf) {
+			peak = Math.max(peak, Math.abs(v));
+			sq += v * v;
+		}
+		ticks.push({ t: performance.now(), peak, sq: sq / buf.length });
+		if (ticks.length > 600) ticks.shift();
+	}, 50);
+};
+
+/** 直近 ms ミリ秒に出た音の大きさ（dBFS、無音は null）と、鳴らしたもの */
+const heardLast = (ms = 3000) => {
+	const from = performance.now() - ms;
+	const ts = ticks.filter((k) => k.t >= from);
+	const db = (x: number) =>
+		x > 0 ? Math.round(200 * Math.log10(x)) / 10 : null;
+	return {
+		peak: db(Math.max(0, ...ts.map((k) => k.peak))),
+		rms: db(Math.sqrt(ts.reduce((s, k) => s + k.sq, 0) / (ts.length || 1))),
+		what: heard.filter((h) => h.t >= from).map((h) => h.what),
+	};
+};
+
+if (quiet) {
+	Object.assign(window, { __heard: heardLast });
+	// <audio> は AudioContext に通して ear で聞く（できる前に鳴ったものは消音するだけ）
+	const routed = new WeakSet<HTMLMediaElement>();
+	const play = HTMLMediaElement.prototype.play;
+	HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
+		if (!routed.has(this)) {
+			routed.add(this);
+			try {
+				if (!ctx || !master) throw 0;
+				ctx.createMediaElementSource(this).connect(master);
+			} catch {
+				this.muted = true;
+			}
+		}
+		note(this.currentSrc || this.src);
+		return play.call(this);
+	};
+}
 
 // ───────── 効果音（合成） ─────────
 
@@ -256,6 +338,7 @@ export const playSample = (
 	g.gain.value = gain;
 	src.connect(g).connect(sfxBus);
 	src.start(ctx.currentTime, Math.min(offset, b.duration));
+	note(url);
 	src.onended = () => {
 		src.disconnect();
 		g.disconnect();
@@ -386,6 +469,7 @@ export const bgm = (mml: string | null, voices?: Voice[]): void => {
 	wantVoices = voices;
 	lastStep = 0;
 	stopPlaying();
+	if (mml) note(`BGM ${isBgmFile(mml) ? mml : `${mml.slice(0, 30)}…`}`);
 	if (mml && ctx) void startBgm(mml, 0);
 };
 
