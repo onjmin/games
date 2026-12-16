@@ -339,7 +339,7 @@ export type Ev = (
 	  }
 	| { k: "summon"; ref: Ref; id: string; hand: boolean; cheat?: boolean }
 	/** ユニットの効果（召喚時・死亡時・攻撃時・特技を使うたび・ターンのはじめ／おわり）が起きた */
-	| { k: "trig"; side: Side; id: string }
+	| { k: "trig"; side: Side; id: string; death?: boolean }
 	/** max：最大MPがふえた（でなければこのターンのMP） */
 	| { k: "mana"; side: Side; n: number; max: boolean }
 	/** 手札にカードが加わった（from：deck＝相手の山札からぬすんだ・hand＝相手の手札からうばった） */
@@ -519,11 +519,14 @@ export class Game {
 	 * カードの効果を起こす。効果の台詞を鳴らすための trig は、効果で何か起きたときだけ残す
 	 * （条件つきの効果で何も起きなかったら、イベントも出ず盤面も変わらないので消す）
 	 */
-	private fire(side: Side, id: string, run: () => void): void {
-		if (this.quiet) return run();
+	private fire(side: Side, id: string, run: () => void, death = false): void {
+		if (this.quiet) {
+			run();
+			return;
+		}
 		const n = this.events.length;
 		const before = JSON.stringify(this.p);
-		this.ev({ k: "trig", side, id });
+		this.ev({ k: "trig", side, id, ...(death && { death }) });
 		run();
 		if (this.events.length === n + 1 && JSON.stringify(this.p) === before)
 			this.events.splice(n, 1);
@@ -1682,8 +1685,11 @@ export class Game {
 				this.source = d.u.id;
 				const death = card(d.u.id).death;
 				if (death)
-					this.fire(d.s, d.u.id, () =>
-						death(this, { side: d.s, slot: d.i, unit: d.u }),
+					this.fire(
+						d.s,
+						d.u.id,
+						() => death(this, { side: d.s, slot: d.i, unit: d.u }),
+						true,
 					);
 			}
 		}

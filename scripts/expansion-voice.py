@@ -6,7 +6,7 @@ BGM が混じっているものは demucs で声だけを取りだす（判定�
 src/hoshifuda/voices.ts（どのカードにどのボイスがあるか）もここで書き出す。
 
 種類：summon（召喚）・attack（攻撃）・hurt（ダメージを受けた）・death（死亡）・effect（効果が起きた）・
-transform（変身してこの姿になった）・
+transform（変身してこの姿になった）・deathEffect（死亡時の効果が起きた。なければ effect）・
 win／lose（ストーリーの敵として対戦に勝った／負けた）、
 ally:<id>／enemy:<id>（召喚したとき、その id のキャラが味方／敵の場にいたら召喚ボイスのかわりに鳴るかけあい）。
 かけあいは書いた順が優先（味方を先に見る）。
@@ -98,8 +98,8 @@ VOICE = [
     ("ck_bnkrg", "attack", "Pandora's Box/クッキー☆/BNKRG姉貴/オラァ！.wav"),
     ("ck_bnkrg", "hurt", "Pandora's Box/クッキー☆/BNKRG姉貴/BNKRG吸血編/いたかったって….wav"),
     ("ck_bnkrg", "death", "クッキー☆/クッキー☆音声スターターパック/BNKRG姉貴/じゃあねばいばいまたね.wav"),
-    ("ck_azs", "summon", "Pandora's Box/クッキー☆/★クッキー☆☆2期/AZS姉貴/行ってやるぜ！.wav"),
-    ("ck_azs", "attack", "Pandora's Box/クッキー☆/AZS姉貴/オッスおら悟空.wav"),
+    ("ck_azs", "summon", "Pandora's Box/クッキー☆/AZS姉貴/オッスおら悟空.wav"),
+    ("ck_azs", "attack", "Pandora's Box/クッキー☆/★クッキー☆☆2期/AZS姉貴/行ってやるぜ！.wav"),
     ("ck_azs", "death", "Pandora's Box/クッキー☆/AZS姉貴/ダメ？.wav"),
     ("ck_azs", "ally:ck_alc", "Pandora's Box/クッキー☆/★クッキー☆☆2期/AZS姉貴/アリスの家に行って本借りて….wav"),
     ("ck_ru", "summon", "Pandora's Box/クッキー☆/★クッキー☆/立教大学前まで/RU/はいはい、九番茶でいいわね？.wav"),
@@ -165,10 +165,7 @@ VOICE = [
     ("ck_spark", "summon", "Pandora's Box/クッキー☆/★クッキー☆☆1期/MZ/マスタースパーク！.wav"),
     ("ck_rest", "summon", "Pandora's Box/クッキー☆/☆未整理/休憩の日.wav"),
     ("im_yajuu", "effect", "淫夢/簡易版BB・音声スターターパック/迫真空手部feat.遠野/音声/野獣先輩/王道インタビューYJ/やりますね！.mp3"),
-    ("im_mur", "effect", "Pandora's Box/淫夢/空手部準完全版/MUR/あっそうだ(唐突).wav"),
     ("im_kmr", "effect", "Pandora's Box/淫夢/空手部準完全版/KMR/あっはいわかりましたwav.wav"),
-    ("im_hide", "effect", "淫夢/簡易版BB・音声スターターパック/三銃士＋ひで/音声/ひで/あー逃れられない！（高音）.wav"),
-    ("im_tnok", "effect", "Pandora's Box/淫夢/真夏の夜の淫夢 一章/TNOK/TNOK「おらあくしろよ」.wav"),
     ("im_cyclops", "effect", "Pandora's Box/淫夢/サイクロップス先輩/サイクロップス先輩/ｲｷｿ.wav"),
     ("im_kbtit", "effect", "Pandora's Box/淫夢/☆KBTIT詰め合わせ/KBTITのポイテーロ調教/通常版シリーズ/2.屋外その1（ムチ/KBTIT/(1)おら叫べ！.wav"),
     ("im_ojisan", "effect", "Pandora's Box/淫夢/☆虐待おじさん詰め合わせ/プラネアール木更津スタジオ2作/待たんかいオイ.wav"),
@@ -178,16 +175,18 @@ VOICE = [
     ("im_go", "effect", "淫夢/簡易版BB・音声スターターパック/他/音声/3章/GO/SIY編・インタビュー/GO/GO「うし、決まり！」.wav"),
     ("ck_azs", "effect", "Pandora's Box/クッキー☆/★クッキー☆☆2期/AZS姉貴/さあな.wav"),
     ("ck_ru", "effect", "Pandora's Box/クッキー☆/RU姉貴/かしこまり.wav"),
-    ("ck_udk", "effect", "Pandora's Box/クッキー☆/UDK姉貴/がおー.wav"),
+    ("ck_udk", "effect", "Pandora's Box/クッキー☆/UDK姉貴/マスタースパーク、はい.wav"),
     ("ck_nyn", "effect", "Pandora's Box/クッキー☆/NYN姉貴/あります.wav"),
-    ("ck_mz", "effect", "Pandora's Box/クッキー☆/MZ姉貴/MZ姉貴 単品 生放送 音声素材/まーず 単品 2月24日 2枠目/がんばれ.wav"),
+    ("ck_mz", "effect", "Pandora's Box/クッキー☆/MZ姉貴/わー忘れてたー！.wav"),
     ("ck_icg", "effect", "Pandora's Box/クッキー☆/ICG姉貴/UDK役ICG姉貴 音声素材集/ほらな.wav"),
     ("ck_sz", "effect", "Pandora's Box/クッキー☆/SZ姉貴/ツイキャス2/記憶を消す.wav"),
     ("ck_rrm", "effect", "Pandora's Box/クッキー☆/RRM姉貴/るりまさん/117-7花が咲いたー！.wav"),
     ("ck_knn", "effect", "Pandora's Box/クッキー☆/KNN姉貴/母親委員会/く～ら～せ.wav"),
+    # 死亡時の効果が起きたとき（召喚時の効果とは別）
+    ("ck_knn", "deathEffect", "Pandora's Box/クッキー☆/KNN姉貴/KNN姉貴スマブラ実況/195.KNN姉貴「まだまだ死なへんよ」.wav"),
     ("im_karate", "summon", "Pandora's Box/淫夢/空手部/野獣/野獣「見とけよ見とけよ～」.wav"),
     ("im_tono", "summon", "淫夢/淫夢アルティメットスターターパック2024ver1.1/一軍その１/遠野まとめ/遠野音声/COAT 『BS34 真夏の夜の夢 ～the IMP～ 第４章 昏睡レイプ！野獣と化した先輩』　遠野音声/トオノ「先輩！」.wav"),
-    ("im_tono", "attack", "淫夢/淫夢アルティメットスターターパック2024ver1.1/一軍その１/遠野まとめ/遠野音声/COAT 『BS34 真夏の夜の夢 ～the IMP～ 第４章 昏睡レイプ！野獣と化した先輩』　遠野音声/トオノ「いやっ、ちょっ、本当！」.wav"),
+    ("im_tono", "attack", "淫夢/淫夢アルティメットスターターパック2024ver1.1/一軍その１/遠野まとめ/遠野音声/COAT 『BS34 真夏の夜の夢 ～the IMP～ 第４章 昏睡レイプ！野獣と化した先輩』　遠野音声/トオノ「おっ、じゃあしまーす」.wav"),
     ("im_tono", "hurt", "淫夢/淫夢アルティメットスターターパック2024ver1.1/一軍その１/遠野まとめ/遠野音声/COAT 『BS34 真夏の夜の夢 ～the IMP～ 第４章 昏睡レイプ！野獣と化した先輩』　遠野音声/トオノ「やめてくださいよ…」.wav"),
     ("im_tono", "death", "淫夢/淫夢アルティメットスターターパック2024ver1.1/一軍その１/遠野まとめ/遠野音声/COAT 『BS34 真夏の夜の夢 ～the IMP～ 第４章 昏睡レイプ！野獣と化した先輩』　遠野音声/トオノ「今日は本当疲れましたよ～」.wav"),
     ("im_tono", "ally:im_yajuu", "淫夢/淫夢アルティメットスターターパック2024ver1.1/一軍その１/遠野まとめ/遠野音声/COAT 『BS34 真夏の夜の夢 ～the IMP～ 第４章 昏睡レイプ！野獣と化した先輩』　遠野音声/トオノ「田所さん！ちょっと、まずいですよ！」.wav"),
@@ -207,8 +206,8 @@ VOICE = [
     ("im_kmr2", "attack", "淫夢/淫夢SPパック/淫夢SPパック_分割⑤/超覚醒KMR/KMR/おら、なめてんじゃねえぞ.wav"),
     ("im_kmr2", "effect", "淫夢/淫夢SPパック/淫夢SPパック_分割⑤/超覚醒KMR/KMR/サービス料は貰っておくぜ.wav"),
     ("im_higekuma", "summon", "淫夢/淫夢アルティメットスターターパック2024ver1.1/一軍その２/ヒゲクマ調教師まとめ/ヒゲクマ調教師音声/ヒゲクマ「じゃあ、試練を与えましょう…」.wav"),
-    ("im_higekuma", "attack", "淫夢/淫夢アルティメットスターターパック2024ver1.1/一軍その２/ヒゲクマ調教師まとめ/ヒゲクマ調教師音声/ヒゲクマ1/うりゃあ！.wav"),
-    ("im_higekuma", "hurt", "淫夢/淫夢アルティメットスターターパック2024ver1.1/一軍その２/ヒゲクマ調教師まとめ/ヒゲクマ調教師音声/ヒゲクマ「熱い？生きてる証拠だよ！ううん？」.wav"),
+    ("im_higekuma", "attack", "淫夢/淫夢アルティメットスターターパック2024ver1.1/一軍その２/ヒゲクマ調教師まとめ/ヒゲクマ調教師音声/ヒゲクマ「熱い？生きてる証拠だよ！ううん？」.wav"),
+    ("im_higekuma", "hurt", "淫夢/淫夢アルティメットスターターパック2024ver1.1/一軍その２/ヒゲクマ調教師まとめ/ヒゲクマ調教師音声/ヒゲクマ1/うっ…しっ…あぁキッツいな、テメェ.wav"),
     ("im_higekuma", "death", "淫夢/淫夢アルティメットスターターパック2024ver1.1/一軍その２/ヒゲクマ調教師まとめ/ヒゲクマ調教師音声/ヒゲクマ1/あぁははは～ん（泣き真似）.wav"),
     ("im_murkakka", "summon", "淫夢/淫夢SPパック/淫夢SPパック_分割②/MUR閣下/彼らに日本の空手というものを知らしめてやるのだ.wav"),
     ("im_murkakka", "attack", "淫夢/淫夢SPパック/淫夢SPパック_分割②/MUR閣下/フンッ！.wav"),
@@ -276,7 +275,7 @@ VOICE = [
     ("im_ikusa", "summon", "淫夢/淫夢アルティメットスターターパック2024ver1.1/一軍その２/軍畑先輩まとめ/軍畑先輩音声/COAT 『BS53 idjime 暴虐中毒』　軍畑先輩音声/いいよ、かかっていいよ.mp3"),
     ("im_ikusa", "attack", "淫夢/淫夢アルティメットスターターパック2024ver1.1/一軍その２/軍畑先輩まとめ/軍畑先輩音声/COAT 『BS53 idjime 暴虐中毒』　軍畑先輩音声/お前タックル甘ぇんだよ.mp3"),
     ("im_ikusa", "effect", "淫夢/淫夢アルティメットスターターパック2024ver1.1/一軍その２/軍畑先輩まとめ/軍畑先輩音声/COAT 『BS53 idjime 暴虐中毒』　軍畑先輩音声/おう、連帯責任やろ.mp3"),
-    ("im_ikusa", "death", "淫夢/淫夢アルティメットスターターパック2024ver1.1/一軍その２/軍畑先輩まとめ/軍畑先輩音声/COAT 『BS53 idjime 暴虐中毒』　軍畑先輩音声/おう、ありがと.mp3"),
+    ("im_ikusa", "death", "淫夢/淫夢アルティメットスターターパック2024ver1.1/一軍その２/軍畑先輩まとめ/軍畑先輩音声/COAT 『BS53 idjime 暴虐中毒』　軍畑先輩音声/あっ、あっ、いっ、イクイクイクイク… イクッ….mp3"),
     ("im_incho", "summon", "淫夢/淫夢アルティメットスターターパック2024ver1.1/一軍その２/院長(Fatherless)まとめ/院長(Fatherless)音声/COAT 『BS41 淫内感染 第四章 Fatherless』　院長音声/ビジネスだ(棒読み)01.wav"),
     ("im_incho", "effect", "淫夢/淫夢アルティメットスターターパック2024ver1.1/一軍その２/院長(Fatherless)まとめ/院長(Fatherless)音声/COAT 『BS41 淫内感染 第四章 Fatherless』　院長音声/好きにしたまえ(棒読み)01.wav"),
     ("im_incho", "hurt", "淫夢/淫夢アルティメットスターターパック2024ver1.1/一軍その２/院長(Fatherless)まとめ/院長(Fatherless)音声/COAT 『BS41 淫内感染 第四章 Fatherless』　院長音声/（驚愕）01.wav"),
@@ -304,8 +303,8 @@ VOICE = [
     ("im_hnd", "hurt", "淫夢/淫夢アルティメットスターターパック2024ver1.1/一軍その３/HND△まとめ/HND△音声/COAT 『BS29 儀式 穢された偶像 第四章 アイドルを犯せ』　HND△音声/マジ勘弁してくださいよ.mp3"),
     ("im_hnd", "death", "淫夢/淫夢アルティメットスターターパック2024ver1.1/一軍その３/HND△まとめ/HND△音声/COAT 『BS29 儀式 穢された偶像 第四章 アイドルを犯せ』　HND△音声/はぁ….mp3"),
     ("im_inari", "summon", "淫夢/淫夢アルティメットスターターパック2024ver1.1/一軍その４/いなり男まとめ/いなり男音声/寿司屋でーす.wav"),
-    ("im_inari", "attack", "淫夢/淫夢アルティメットスターターパック2024ver1.1/一軍その４/いなり男まとめ/いなり男音声/うっ！？.wav"),
-    ("im_inari", "effect", "淫夢/淫夢アルティメットスターターパック2024ver1.1/一軍その４/いなり男まとめ/いなり男音声/あざーす.wav"),
+    ("im_inari", "hurt", "淫夢/淫夢アルティメットスターターパック2024ver1.1/一軍その４/いなり男まとめ/いなり男音声/うっ！？.wav"),
+    ("im_inari", "effect", "淫夢/淫夢アルティメットスターターパック2024ver1.1/一軍その４/いなり男まとめ/いなり男音声/僕がさっき食べちゃいました（自白）.wav"),
     ("im_inari", "death", "淫夢/淫夢アルティメットスターターパック2024ver1.1/一軍その４/いなり男まとめ/いなり男音声/いや、それだけは.wav"),
     ("im_junpei", "summon", "淫夢/淫夢アルティメットスターターパック2024ver1.1/一軍その４/じゅんぺいまとめ/じゅんぺい音声/ACCEED 『BLACKHOLE 8 糞喰漢 糞尿レストランへようこそ』　じゅんぺい音声/これからですよ.wav"),
     ("im_junpei", "attack", "淫夢/淫夢アルティメットスターターパック2024ver1.1/一軍その４/じゅんぺいまとめ/じゅんぺい音声/ACCEED 『BLACKHOLE 8 糞喰漢 糞尿レストランへようこそ』　じゅんぺい音声/いくぞ！.wav"),
@@ -342,7 +341,7 @@ VOICE = [
     ("ck_snk", "effect", "Pandora's Box/クッキー☆/SNK姉貴/22：ふっ、上等だぜ.wav"),
     ("ck_vvan", "summon", "Pandora's Box/クッキー☆/VVAN姉貴/あらまぁ、じゃあゆっくりとお茶でもいただこうかしら.wav"),
     ("ck_osni", "summon", "Pandora's Box/クッキー☆/OSNI姉貴/にとり―☆（UDK役）/じゃあ行くか.wav"),
-    ("ck_osni", "attack", "Pandora's Box/クッキー☆/OSNI姉貴/キャベツ☆（SNE役）/があるか！.wav"),
+    ("ck_osni", "attack", "Pandora's Box/クッキー☆/OSNI姉貴/キャベツ☆（SNE役）/そんなダイナミックな買い物があるか！.wav"),
     ("ck_osni", "hurt", "Pandora's Box/クッキー☆/OSNI姉貴/にとり―☆（UDK役）/ええ！？.wav"),
     ("ck_osni", "death", "Pandora's Box/クッキー☆/OSNI姉貴/にとり―☆（UDK役）/こーんなことなら外出しないで家で本でも読んでいればよかったなぁ.wav"),
     ("ck_yuh", "summon", "Pandora's Box/クッキー☆/YUH姉貴/02. ひわいな言葉枠/おはよっ.wav"),
@@ -423,7 +422,7 @@ VOICE = [
     ("ck_snnn", "hurt", "Pandora's Box/クッキー☆/★クッキー☆☆3期/SNNN姉貴/いやっ….wav"),
     ("ck_snnn", "death", "Pandora's Box/クッキー☆/★クッキー☆☆3期/SNNN姉貴/はぁ…….wav"),
     ("ck_sik", "attack", "Pandora's Box/クッキー☆/★クッキー☆/立教大学前まで/YMN/SIK「あっまい！」.wav"),
-    ("ck_sik", "hurt", "Pandora's Box/クッキー☆/★クッキー☆/立教大学前まで/YMN/SIK「イカすみ焼き？」.wav"),
+    ("ck_sik", "hurt", "クッキー☆/クッキー☆音声スターターパック/YMN姉貴/やめろ馬鹿太郎！.wav"),
     # 「わたしも食べさせるぅ＾～」は倒れたときの声に合わないので、SIK役のYMN姉貴の声にする
     ("ck_sik", "death", "クッキー☆/クッキー☆音声スターターパック/YMN姉貴/うぐぅ.wav"),
     ("ck_sik", "lose", "クッキー☆/クッキー☆音声スターターパック/YMN姉貴/ぐぬぬぬぬ.wav"),
@@ -485,7 +484,6 @@ VOICE = [
     ("im_yajuuchichi", "death", "淫夢/淫夢アルティメットスターターパック2024ver1.1/一軍その３/野獣の一族まとめ/野獣父まとめ/野獣父音声/COAT 『BS35 大人の事件簿 その猥褻の構図 第二章 依頼人』　野獣父音声/野獣父「あーあーもう滅茶苦茶だよ」.wav"),
     ("im_dragon", "summon", "淫夢/淫夢アルティメットスターターパック2024ver1.1/一軍その３/ドラゴン田中まとめ/ドラゴン田中音声/ドラゴン田中.wav"),
     ("im_dragon", "attack", "淫夢/淫夢アルティメットスターターパック2024ver1.1/一軍その３/ドラゴン田中まとめ/ドラゴン田中音声/あぁもっと突いてくれオラァ.wav"),
-    ("im_dragon", "effect", "淫夢/淫夢アルティメットスターターパック2024ver1.1/一軍その３/ドラゴン田中まとめ/ドラゴン田中音声/突くぅ＾～.wav"),
     ("im_dragon", "hurt", "淫夢/淫夢アルティメットスターターパック2024ver1.1/一軍その３/ドラゴン田中まとめ/ドラゴン田中音声/おぉう！.wav"),
     ("im_dragon", "death", "淫夢/淫夢アルティメットスターターパック2024ver1.1/一軍その３/ドラゴン田中まとめ/ドラゴン田中音声/ああろくでもない.wav"),
     ("im_mahiro", "summon", "淫夢/淫夢アルティメットスターターパック2024ver1.1/一軍その４/まひろまとめ/まひろ音声/ACCEED 『悶絶少年 其の伍 SM倶楽部』　まひろ音声/まひろ「お客様のチンコ舐めさせてください」.wav"),
@@ -524,7 +522,6 @@ VOICE = [
     ("im_yusaku", "hurt", "AI/淫夢/パック抜き出し/二軍/ゆうさくまとめ/ゆうさく音声/ACCEED 『IKUZE 11 イヤミな先輩へ日頃の恨みを晴らす下剋上FUCK!!』　ゆうさく音声/ゆうさく　あーイク！.wav"),
     ("im_yusaku", "death", "AI/淫夢/パック抜き出し/二軍/ゆうさくまとめ/ゆうさく音声/Acceed IKUZE 11 P2 ゆうさくのトレーニング/ゆうさく　ゼーハー.wav"),
     ("im_nikuoja", "summon", "AI/淫夢/パック抜き出し/二軍/肉おじゃまとめ/肉おじゃ音声/肉体派おじゃる丸「いきまーす」.mp3"),
-    ("im_nikuoja", "effect", "AI/淫夢/パック抜き出し/二軍/肉おじゃまとめ/肉おじゃ音声/肉体派おじゃる丸「こうすか？」.mp3"),
     ("im_nikuoja", "attack", "AI/淫夢/パック抜き出し/二軍/肉おじゃまとめ/肉おじゃ音声/肉体派おじゃる丸「はい、エヘヘw」.mp3"),
     ("im_nikuoja", "death", "AI/淫夢/パック抜き出し/二軍/肉おじゃまとめ/肉おじゃ音声/肉体派おじゃる丸「ちっちゃいっすよ」.mp3"),
     # SWK様：sm13837802「早苗といっしょにトレーニング」の諏訪子（BGM は demucs で外した）
@@ -556,7 +553,7 @@ VOICE = [
     ("ck_bakeyuh", "transform", "Pandora's Box/クッキー☆/YUH姉貴/02. ひわいな言葉枠/お友達がね、起きた.wav"),
     ("ck_skrnbu", "summon", "AI/クッキー☆/音声スターターパック/SKRNBU姉貴/SKRNBU姉貴/SKRNBU姉貴　音声切り抜き+BBから抜粋/005花咲く森のみちんぽこどっこいしょ.wav"),
     ("ck_skrnbu", "attack", "AI/クッキー☆/音声スターターパック/SKRNBU姉貴/SKRNBU姉貴/SKRNBU姉貴　音声切り抜き+BBから抜粋/027ホンマ蹴るで.wav"),
-    ("ck_skrnbu", "hurt", "AI/クッキー☆/音声スターターパック/SKRNBU姉貴/SKRNBU姉貴/SKRNBU姉貴　音声切り抜き+BBから抜粋/026何勝手に食べてんねん.wav"),
+    ("ck_skrnbu", "hurt", "AI/クッキー☆/音声スターターパック/SKRNBU姉貴/SKRNBU姉貴/SKRNBU姉貴　音声切り抜き+BBから抜粋/948ぎゃふん！.wav"),
     ("ck_skrnbu", "death", "AI/クッキー☆/音声スターターパック/SKRNBU姉貴/SKRNBU姉貴/SKRNBU姉貴　音声切り抜き+BBから抜粋/001ある～貧血.wav"),
     ("ck_kglion", "summon", "AI/クッキー☆/音声スターターパック/KG姉貴/KG姉貴/お邪魔するわよ～.wav"),
     ("ck_kglion", "attack", "AI/クッキー☆/音声スターターパック/KG姉貴/KG姉貴/よしじゃあぶち込んでやるぜ！.wav"),
@@ -824,7 +821,7 @@ if __name__ == "__main__":
         "export const VOICES: Record<string, CardVoice> = {",
     ]
     for cid, c in cards.items():
-        parts = [f'{k}: "{c[k]}"' for k in ("summon", "attack", "hurt", "death", "effect", "transform", "win", "lose") if k in c]
+        parts = [f'{k}: "{c[k]}"' for k in ("summon", "attack", "hurt", "death", "effect", "deathEffect", "transform", "win", "lose") if k in c]
         if c["talk"]:
             talk = ", ".join(f'{{ side: "{s}", to: "{t}", file: "{f}" }}' for s, t, f in sorted(c["talk"], key=lambda x: x[0] != "ally"))
             parts.append(f"talk: [{talk}]")

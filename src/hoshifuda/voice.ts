@@ -16,6 +16,8 @@ export interface CardVoice {
 	hurt?: string;
 	death?: string;
 	effect?: string;
+	/** 死亡時の効果が起きたとき（召喚時の効果と台詞を分けたいカードだけ。なければ effect） */
+	deathEffect?: string;
 	/** 変身してこの姿になったとき */
 	transform?: string;
 	/** ストーリーの敵として勝った／負けたとき */
@@ -51,9 +53,10 @@ const say = (file: string | undefined, p: number) => {
 	now = { a, p };
 };
 
-/** 効果が起きたときの台詞（召喚ボイスなどのあとに鳴る） */
-export const effectVoice = (id: string) => {
-	const f = VOICES[id]?.effect;
+/** 効果が起きたときの台詞（召喚ボイスなどのあとに鳴る）。death は死亡時の効果 */
+export const effectVoice = (id: string, death = false) => {
+	const v = VOICES[id];
+	const f = (death && v?.deathEffect) || v?.effect;
 	if (!f || isMuted()) return;
 	if (now && !now.a.ended && !now.a.paused) next = f;
 	else say(f, PRIO.summon);

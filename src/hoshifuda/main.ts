@@ -1698,7 +1698,7 @@ const play = async (evs: Ev[]): Promise<void> => {
 				break;
 			}
 			case "trig":
-				effectVoice(e.id);
+				effectVoice(e.id, e.death);
 				break;
 			case "summon": {
 				show(e);
