@@ -515,6 +515,19 @@ export class Game {
 	ev(e: Ev): void {
 		if (!this.quiet) this.events.push({ ...e, snap: this.clone() });
 	}
+	/**
+	 * カードの効果を起こす。効果の台詞を鳴らすための trig は、効果で何か起きたときだけ残す
+	 * （条件つきの効果で何も起きなかったら、イベントも出ず盤面も変わらないので消す）
+	 */
+	private fire(side: Side, id: string, run: () => void): void {
+		if (this.quiet) return run();
+		const n = this.events.length;
+		const before = JSON.stringify(this.p);
+		this.ev({ k: "trig", side, id });
+		run();
+		if (this.events.length === n + 1 && JSON.stringify(this.p) === before)
+			this.events.splice(n, 1);
+	}
 	/** いま効果を起こしているカード（占いの演出で文を出すため） */
 	source = "";
 
@@ -883,8 +896,9 @@ export class Game {
 				u.used = true;
 			}
 			this.source = u.id;
-			this.ev({ k: "trig", side: s, id: u.id });
-			d[key]?.(this, { side: s, uid: u.uid, slot: i });
+			this.fire(s, u.id, () =>
+				d[key]?.(this, { side: s, uid: u.uid, slot: i }),
+			);
 			if (this.winner !== null) return;
 		}
 	}
@@ -933,8 +947,10 @@ export class Game {
 			const at = this.findUid(u.uid)?.i ?? slot;
 			this.source = d.id;
 			if (d.play && (!d.target || target)) {
-				this.ev({ k: "trig", side: s, id: d.id });
-				d.play(this, { side: s, uid: u.uid, slot: at, target });
+				const play = d.play;
+				this.fire(s, d.id, () =>
+					play(this, { side: s, uid: u.uid, slot: at, target }),
+				);
 			}
 			if (!u.bld) {
 				this.triggerSummon(s, at);
@@ -953,13 +969,14 @@ export class Game {
 			const hr = hit ? this.findUid(hit.uid) : null;
 			if (hit && hr && !hit.silenced && card(hit.id).spellHit) {
 				this.source = hit.id;
-				this.ev({ k: "trig", side: hr.s, id: hit.id });
-				card(hit.id).spellHit?.(this, {
-					side: hr.s,
-					uid: hit.uid,
-					slot: hr.i,
-					spell: d.id,
-				});
+				this.fire(hr.s, hit.id, () =>
+					card(hit.id).spellHit?.(this, {
+						side: hr.s,
+						uid: hit.uid,
+						slot: hr.i,
+						spell: d.id,
+					}),
+				);
 			}
 			if (isSpell) {
 				p.spells++;
@@ -986,8 +1003,9 @@ export class Game {
 		for (const { u, i } of list) {
 			if (!u || u.hp <= 0 || p.field[i] !== u) continue;
 			this.source = u.id;
-			this.ev({ k: "trig", side: s, id: u.id });
-			card(u.id).tensionLink?.(this, { side: s, uid: u.uid, slot: i });
+			this.fire(s, u.id, () =>
+				card(u.id).tensionLink?.(this, { side: s, uid: u.uid, slot: i }),
+			);
 		}
 		this.source = src;
 	}
@@ -1012,8 +1030,9 @@ export class Game {
 			if (this.winner !== null) return;
 			if (!u || u.hp <= 0 || this.p[s].field[i] !== u) continue;
 			this.source = u.id;
-			this.ev({ k: "trig", side: s, id: u.id });
-			card(u.id).onSpell?.(this, { side: s, uid: u.uid, slot: i });
+			this.fire(s, u.id, () =>
+				card(u.id).onSpell?.(this, { side: s, uid: u.uid, slot: i }),
+			);
 			this.resolve();
 		}
 	}
@@ -1029,13 +1048,14 @@ export class Game {
 		for (const { u, i } of list) {
 			if (!u || u.hp <= 0 || this.p[s].field[i] !== u) continue;
 			this.source = u.id;
-			this.ev({ k: "trig", side: s, id: u.id });
-			card(u.id).allySummon?.(this, {
-				side: s,
-				uid: u.uid,
-				slot: i,
-				target: { s, i: at },
-			});
+			this.fire(s, u.id, () =>
+				card(u.id).allySummon?.(this, {
+					side: s,
+					uid: u.uid,
+					slot: i,
+					target: { s, i: at },
+				}),
+			);
 		}
 		this.source = src;
 	}
@@ -1102,15 +1122,11 @@ export class Game {
 			u.attacks++;
 			// ステルスは攻撃すると解ける
 			u.kw = u.kw.filter((k) => k !== "stealth");
-			if (!u.silenced && card(u.id).onAttack)
-				this.ev({ k: "trig", side: s, id: u.id });
-			if (!u.silenced)
-				card(u.id).onAttack?.(this, {
-					side: s,
-					uid: u.uid,
-					slot: from,
-					target: to,
-				});
+			const onAttack = card(u.id).onAttack;
+			if (!u.silenced && onAttack)
+				this.fire(s, u.id, () =>
+					onAttack(this, { side: s, uid: u.uid, slot: from, target: to }),
+				);
 			this.ev({ k: "attack", from: fromRef, to });
 			const tu = this.unitAt(to);
 			this.dmg(to, u.atk, u.uid);
@@ -1130,8 +1146,9 @@ export class Game {
 		const hu = to.i >= 0 ? this.unitAt(to) : null;
 		if (hu && hu.hp > 0 && !hu.silenced && card(hu.id).attacked) {
 			this.source = hu.id;
-			this.ev({ k: "trig", side: to.s, id: hu.id });
-			card(hu.id).attacked?.(this, { side: to.s, uid: hu.uid, slot: to.i });
+			this.fire(to.s, hu.id, () =>
+				card(hu.id).attacked?.(this, { side: to.s, uid: hu.uid, slot: to.i }),
+			);
 		}
 		this.resolve();
 	}
@@ -1157,8 +1174,9 @@ export class Game {
 				if (this.winner !== null) return;
 				if (!u || u.hp <= 0 || p.field[i] !== u) continue;
 				this.source = u.id;
-				this.ev({ k: "trig", side: s, id: u.id });
-				card(u.id).skillLink?.(this, { side: s, uid: u.uid, slot: i });
+				this.fire(s, u.id, () =>
+					card(u.id).skillLink?.(this, { side: s, uid: u.uid, slot: i }),
+				);
 				this.resolve();
 			}
 		} else {
@@ -1662,8 +1680,11 @@ export class Game {
 			for (const d of dead) {
 				if (d.u.silenced) continue;
 				this.source = d.u.id;
-				if (card(d.u.id).death) this.ev({ k: "trig", side: d.s, id: d.u.id });
-				card(d.u.id).death?.(this, { side: d.s, slot: d.i, unit: d.u });
+				const death = card(d.u.id).death;
+				if (death)
+					this.fire(d.s, d.u.id, () =>
+						death(this, { side: d.s, slot: d.i, unit: d.u }),
+					);
 			}
 		}
 		const a = this.p[0].hp <= 0;
