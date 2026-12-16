@@ -1774,6 +1774,9 @@ select {
 	line-height: 1;
 	text-shadow: 0 0 6px currentColor;
 }
+.pt-ch .gi {
+	filter: drop-shadow(0 0 4px currentColor);
+}
 .ring {
 	position: absolute;
 	border-radius: 50%;
@@ -1789,6 +1792,9 @@ select {
 		0 3px 0 #000,
 		0 0 8px #000;
 	z-index: 2;
+}
+.ftext .gi {
+	filter: drop-shadow(0 3px 0 #000) drop-shadow(0 0 4px #000);
 }
 .ftext.dmg {
 	color: #ff5c4c;
@@ -2164,6 +2170,8 @@ select {
 }
 .ff-ball {
 	font-size: 2.6rem;
+	color: #d6a8ff;
+	filter: drop-shadow(0 0 8px #b070e0);
 	animation: bob 0.6s ease-in-out infinite;
 }
 .ff-opts {
@@ -2806,6 +2814,8 @@ select {
 .tile-ic {
 	font-size: 1.6rem;
 	line-height: 1.2;
+	color: var(--gold);
+	filter: drop-shadow(0 2px 0 #0008);
 }
 .badge {
 	position: absolute;
@@ -6196,7 +6206,13 @@ select {
 	height: 16px;
 	object-fit: contain;
 }
+.x-sei {
+	color: #8fd0ff;
+}
 .x-timer {
+	display: inline-flex;
+	align-items: center;
+	gap: 1px;
 	color: #ff7a6a;
 	font-weight: bold;
 	animation: pulse 0.9s infinite alternate;
@@ -6215,6 +6231,10 @@ select {
 }
 .hero-btn {
 	background: linear-gradient(#a8883c, #6a4a1c);
+}
+.sei-btn .gi {
+	color: #bfe6ff;
+	font-size: 1rem;
 }
 .sei-btn small,
 .hero-btn small {
@@ -6372,6 +6392,7 @@ select {
 }
 .ar-door-ic {
 	font-size: 2rem;
+	color: #e0b07a;
 }
 .ar-door.d-joy,
 .ar-door.d-brave {

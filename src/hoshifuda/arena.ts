@@ -11,6 +11,7 @@
 import { leaderUrl } from "./art";
 import { CARDS, KIN, LEADERS, leaderOf } from "./cards";
 import { type CardDef, type Cls, card } from "./engine";
+import { gi } from "./icons";
 import { alchemyOk, collectible, type Profile } from "./save";
 import { se } from "./sound";
 import { bigCardHtml, esc } from "./view";
@@ -266,7 +267,12 @@ const repairRun = (run: ArenaRun): boolean => {
 		return makeOffer(cls, { kind: "start" }, 0, run.picks)[0];
 	});
 	if (run.offer?.some((id) => !ok(id)) && run.door) {
-		run.offer = makeOffer(cls, run.door, run.picks.length % PER_DOOR, run.picks);
+		run.offer = makeOffer(
+			cls,
+			run.door,
+			run.picks.length % PER_DOOR,
+			run.picks,
+		);
 		fixed = true;
 	}
 	return fixed;
@@ -414,7 +420,7 @@ export const renderArena = (
 				<div class="ar-doors">${run.doorOpts
 					.map(
 						(d, i) =>
-							`<button class="ar-door d-${d.kind}" data-door="${i}"><span class="ar-door-ic">🚪</span><b>${esc(doorName(d))}</b><small>${esc(DOOR_INFO[d.kind].desc)}</small></button>`,
+							`<button class="ar-door d-${d.kind}" data-door="${i}"><span class="ar-door-ic">${gi("wooden-door")}</span><b>${esc(doorName(d))}</b><small>${esc(DOOR_INFO[d.kind].desc)}</small></button>`,
 					)
 					.join("")}</div>`;
 			} else if (run.door && run.offer) {

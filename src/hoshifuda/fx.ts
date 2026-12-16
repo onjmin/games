@@ -9,6 +9,8 @@
  *   ずれの大きさはすべりこむ距離の1/10→2/10。
  */
 
+import { gi } from "./icons";
+
 export let speed = 1;
 export const setSpeed = (s: number): void => {
 	speed = s;
@@ -74,7 +76,7 @@ const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 export interface Burst {
 	n?: number;
 	colors?: string[];
-	/** 文字の粒（✦ ❄ など）。なければ四角 */
+	/** 文字やアイコン（gi）の粒。色は colors。なければ四角 */
 	chars?: string[];
 	speed?: [number, number];
 	size?: [number, number];
@@ -379,7 +381,7 @@ export const punches = async (to: Pt, color = "#ff4c4c"): Promise<void> => {
 		ring(p, k % 2 ? "#fff" : color, 70 + k * 10, 260);
 		burst(p, {
 			n: 8,
-			chars: ["✊", "💥"],
+			chars: [gi("bright-explosion"), gi("fist")],
 			colors: [color, "#fff"],
 			speed: [80, 220],
 			gravity: 0,
@@ -982,7 +984,7 @@ export const fortuneFx = async (
 	const d = div(
 		"fortunefx",
 		`
-		<div class="ff-ball">🔮</div>
+		<div class="ff-ball">${gi("crystal-ball")}</div>
 		<div class="ff-opts"><div class="ff-opt">${a}</div><div class="ff-opt">${b}</div></div>`,
 	);
 	const opts = [...d.querySelectorAll(".ff-opt")] as HTMLElement[];

@@ -335,7 +335,7 @@ const showHome = () => {
 	app.innerHTML = `
 	<div class="home">
 		<div class="home-bg" style="--hc:${clsColor(hero)}"><div class="hb-rays"></div><img class="hb-hero" src="${bigArtUrl(hero)}" alt=""><div class="hb-fade"></div></div>
-		<header class="home-top">${moneyHtml()}<button class="mini" id="mute">${isMuted() ? "🔇" : "🔊"}</button></header>
+		<header class="home-top">${moneyHtml()}<button class="mini" id="mute" aria-label="音">${muteIcon()}</button></header>
 		<h1 class="logo"><span>星札</span>デュエル</h1>
 		<p class="hero-name">${esc(hero.name)}</p>
 		<div class="rank-card" style="--tc:${TIERS[r.tier].color}">
@@ -349,12 +349,12 @@ const showHome = () => {
 		${useDeckHtml()}
 		<button class="big-btn" id="rank">ランクマッチ<small>相手：CPU（${LEVEL_NAME[cpu.level]}）・勝利で${WIN_GOLD.rank}G</small></button>
 		<div class="home-grid">
-			<button class="tile" id="shop"><span class="tile-ic">📖</span>カードパック${ticketTotal(prof.tickets) ? `<i class="badge">無料</i>` : ""}</button>
-			<button class="tile" id="deck"><span class="tile-ic">🃏</span>デッキ${prof.fresh.length ? `<i class="badge new">NEW</i>` : ""}</button>
-			<button class="tile" id="story"><span class="tile-ic">📕</span>ストーリー</button>
-			<button class="tile" id="free"><span class="tile-ic">⚔️</span>フリー対戦</button>
-			<button class="tile" id="arena"><span class="tile-ic">🏟️</span>闘技場${prof.arena ? `<i class="badge">${prof.arena.cls && prof.arena.picks.length >= 30 ? `${prof.arena.wins}勝${prof.arena.losses}敗` : "デッキ作り"}</i>` : ""}</button>
-			<button class="tile" id="wiki"><span class="tile-ic">📜</span>図鑑・ルール</button>
+			<button class="tile" id="shop"><span class="tile-ic">${gi("card-random")}</span>カードパック${ticketTotal(prof.tickets) ? `<i class="badge">無料</i>` : ""}</button>
+			<button class="tile" id="deck"><span class="tile-ic">${gi("poker-hand")}</span>デッキ${prof.fresh.length ? `<i class="badge new">NEW</i>` : ""}</button>
+			<button class="tile" id="story"><span class="tile-ic">${gi("open-book")}</span>ストーリー</button>
+			<button class="tile" id="free"><span class="tile-ic">${gi("sword-clash")}</span>フリー対戦</button>
+			<button class="tile" id="arena"><span class="tile-ic">${gi("arena")}</span>闘技場${prof.arena ? `<i class="badge">${prof.arena.cls && prof.arena.picks.length >= 30 ? `${prof.arena.wins}勝${prof.arena.losses}敗` : "デッキ作り"}</i>` : ""}</button>
+			<button class="tile" id="wiki"><span class="tile-ic">${gi("scroll-unfurled")}</span>図鑑・ルール</button>
 		</div>
 		<div class="row small">
 			<label>演出 <select id="spd">
@@ -401,7 +401,7 @@ const showHome = () => {
 			<li>効果音：<a href="https://rpgen.org/" target="_blank" rel="noopener">RPGEN</a></li>
 			<li>拡張パックの絵：淫夢アルティメットスターターパック2024・正規化済み汎用クッキー☆静画素材パック・道路標識☆（杉苔さん）・ニコニコ動画のBB・ニコニコ静画・ニコニコ大百科のお絵カキコ</li>
 			<li>石像の絵：<a href="https://commons.wikimedia.org/wiki/File:Statue-Augustus_transparent_background.png" target="_blank" rel="noopener">Statue-Augustus transparent background</a>（Omicroñ'R・CC BY-SA 4.0）</li>
-			<li>盤面のアイコン：<a href="https://game-icons.net/" target="_blank" rel="noopener">game-icons.net</a>（Lorc・Delapouite・Sbed・Carl Olsen ほか・CC BY 3.0）</li>
+			<li>アイコン：<a href="https://game-icons.net/" target="_blank" rel="noopener">game-icons.net</a>（Lorc・Delapouite・Sbed・Skoll・Carl Olsen・Faithtoken ほか・CC BY 3.0）</li>
 			<li>拡張パックのボイス：Pandora's Box・クッキー☆音声スターターパック・簡易版BB・音声スターターパック</li>
 			<li>ストーリーの曲：ほのぼの神社（ISAo.）とそのアレンジ（YouTube）</li>
 		</ul>
@@ -413,7 +413,7 @@ const showHome = () => {
 	};
 	q("#mute").onclick = () => {
 		setMuted(!isMuted());
-		q("#mute").textContent = isMuted() ? "🔇" : "🔊";
+		q("#mute").innerHTML = muteIcon();
 	};
 	if (import.meta.env.DEV)
 		q("#custom").onclick = () =>
@@ -584,6 +584,10 @@ if (import.meta.env.DEV)
 		game: () => g,
 		render: () => render(),
 	};
+
+/** 音のボタンの絵（鳴っている・消している） */
+const muteIcon = () => gi(isMuted() ? "speaker-off" : "speaker");
+const muteLabel = () => `${muteIcon()} ${isMuted() ? "音なし" : "音あり"}`;
 
 const sameRef = (a: Ref, b: Ref) => a.s === b.s && a.i === b.i;
 const overlay = () => document.querySelector("#overlay") as HTMLElement;
@@ -797,10 +801,12 @@ const extrasHtml = (s: Side): string => {
 	const p = vg.p[s];
 	const out: string[] = [];
 	if (s === 1 && p.seisui)
-		out.push(`<span class="x-sei" title="まほうのせいすい">💧</span>`);
+		out.push(
+			`<span class="x-sei" title="まほうのせいすい">${gi("holy-water")}</span>`,
+		);
 	if (s === 0 && g.cur === 0 && vg === g && turnLeft < 30_000)
 		out.push(
-			`<span class="x-timer" id="timer">⏳${Math.ceil(turnLeft / 1000)}</span>`,
+			`<span class="x-timer">${gi("hourglass")}<b id="timer">${Math.ceil(turnLeft / 1000)}</b></span>`,
 		);
 	return out.length ? `<div class="extras">${out.join("")}</div>` : "";
 };
@@ -826,7 +832,7 @@ setInterval(() => {
 	}
 	if (before >= 30_000 && turnLeft < 30_000) se.ng();
 	const el = document.querySelector("#timer");
-	if (el) el.textContent = `⏳${Math.ceil(turnLeft / 1000)}`;
+	if (el) el.textContent = `${Math.ceil(turnLeft / 1000)}`;
 	else if (turnLeft < 30_000) render();
 }, 250);
 
@@ -884,7 +890,7 @@ const barHtml = (s: Side, tgt: boolean, acts: Action[]): string => {
 			endOk && !acts.some((a) => a.t === "play" || a.t === "attack");
 		const sOk = live && acts.some((a) => a.t === "seisui");
 		btns = `<div class="btns">
-			${p.seisui ? `<button class="sei-btn" id="seisui" title="まほうのせいすい：このターンだけMP+1（後攻だけ・1回）" ${sOk ? "" : "disabled"}>💧<small>MP+1</small></button>` : ""}
+			${p.seisui ? `<button class="sei-btn" id="seisui" title="まほうのせいすい：このターンだけMP+1（後攻だけ・1回）" ${sOk ? "" : "disabled"}>${gi("holy-water")}<small>MP+1</small></button>` : ""}
 			<button class="t-btn${full ? " full" : ""}${mode.m === "skill" ? " sel" : ""}" id="tension" ${tOk ? "" : "disabled"}>
 				${full ? `スキル<br><small>${esc(vg.skillOf(0).name)}</small>` : "テンション<br><small>1MP</small>"}
 			</button>
@@ -1755,7 +1761,7 @@ const play = async (evs: Ev[]): Promise<void> => {
 					se.bolt();
 					fx.bolt(p);
 					fx.screenFlash("#fff", 200, 0.45);
-					fx.floatText(p, "☠", "dmg");
+					fx.floatText(p, gi("death-skull"), "dmg");
 					fx.shake(boardEl(), 6, 260);
 				}
 				show(e);
@@ -1770,7 +1776,7 @@ const play = async (evs: Ev[]): Promise<void> => {
 					fx.floatText(p, "攻撃不能", "ice");
 					fx.burst(p, {
 						n: 14,
-						chars: ["❄", "✧"],
+						chars: [gi("snowflake-2"), "✧"],
 						colors: ["#bfe8ff", "#fff"],
 						speed: [30, 100],
 						gravity: 20,
@@ -1790,7 +1796,7 @@ const play = async (evs: Ev[]): Promise<void> => {
 					fx.floatText(p, "眠り", "sleep");
 					fx.burst(p, {
 						n: 8,
-						chars: ["💤", "z"],
+						chars: [gi("night-sleep"), "z"],
 						colors: ["#c9b8ff", "#fff"],
 						speed: [20, 60],
 						gravity: -40,
@@ -1819,7 +1825,7 @@ const play = async (evs: Ev[]): Promise<void> => {
 					fx.floatText(p, "死相", "seal");
 					fx.burst(p, {
 						n: 8,
-						chars: ["🕯"],
+						chars: [gi("candle-light")],
 						colors: ["#c8b0e0", "#fff"],
 						speed: [20, 60],
 						gravity: -30,
@@ -1973,8 +1979,8 @@ const play = async (evs: Ev[]): Promise<void> => {
 					{ x: innerWidth / 2, y: innerHeight * 0.45 },
 					{
 						n: 30,
-						chars: ["🔥"],
-						colors: ["#fff"],
+						chars: [gi("flame")],
+						colors: ["#ffb03a", "#ff6a2a", "#ffe14c"],
 						rise: true,
 						speed: [40, 120],
 						gravity: -40,
@@ -2354,7 +2360,7 @@ const showMenu = () => {
 		<h2>メニュー</h2>
 		<button class="big-btn" id="back">つづける</button>
 		<button class="btn" id="rules">図鑑・ルール</button>
-		<button class="btn" id="mute">${isMuted() ? "🔇 音なし" : "🔊 音あり"}</button>
+		<button class="btn" id="mute">${muteLabel()}</button>
 		<button class="btn" id="quit">こうさんする</button>
 	</div>`;
 	(ov.querySelector("#back") as HTMLElement).onclick = () => {
@@ -2369,11 +2375,10 @@ const showMenu = () => {
 			ov.innerHTML = "";
 		});
 	};
-	(ov.querySelector("#mute") as HTMLElement).onclick = (e) => {
+	const mute = ov.querySelector("#mute") as HTMLElement;
+	mute.onclick = () => {
 		setMuted(!isMuted());
-		(e.target as HTMLElement).textContent = isMuted()
-			? "🔇 音なし"
-			: "🔊 音あり";
+		mute.innerHTML = muteLabel();
 	};
 	(ov.querySelector("#quit") as HTMLElement).onclick = () => {
 		// こうさんは負け（ランクマッチなら星もへる）
