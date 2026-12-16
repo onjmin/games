@@ -65,6 +65,11 @@ VOICE = [
     ("im_ojisan", "hurt", "Pandora's Box/淫夢/☆虐待おじさん詰め合わせ/プラネアール木更津スタジオ2作/ンッンッ！アッー！.wav"),
     ("im_pinky", "summon", "Pandora's Box/淫夢/蟲戦士ヘルワーム/ピンキー（仮）/んふふふふ.wav"),
     ("im_pinky", "death", "Pandora's Box/淫夢/蟲戦士ヘルワーム/ピンキー（仮）/ダメ、寝ないで ね？.wav"),
+    # 変身した姿は、デデドン！（絶望）の音そのもので出てくる
+    ("im_pinky2", "transform", "Pandora's Box/淫夢/☆未整理/デデドン！.wav"),
+    ("im_pinky2", "attack", "淫夢/淫夢アルティメットスターターパック2024ver1.1/一軍その２/ピンキーまとめ/ピンキー音声/ピンキー「ハハッハｗｗｗ」.wav"),
+    ("im_pinky2", "hurt", "Pandora's Box/淫夢/蟲戦士ヘルワーム/ピンキー（仮）/ん？.wav"),
+    ("im_pinky2", "death", "Pandora's Box/淫夢/蟲戦士ヘルワーム/ピンキー（仮）/ダメ、寝ないで ね？.wav"),
     ("im_ondisk", "summon", "淫夢/簡易版BB・音声スターターパック/他/音声/ONDISK/ONDISK　これって･･･勲章ですよ～/ブラック企業　おめぇの為に何人死んだと思ってんだ？/おい、なんか言え.mp3"),
     ("im_ondisk", "attack", "Pandora's Box/淫夢/☆ONDISK詰め合わせ/探検家ONDISK/待てよぉオイ！（サイコパス）.wav"),
     ("im_ondisk", "hurt", "Pandora's Box/淫夢/☆ONDISK詰め合わせ/拡張パック/痛ッ！.wav"),
@@ -169,7 +174,6 @@ VOICE = [
     ("im_cyclops", "effect", "Pandora's Box/淫夢/サイクロップス先輩/サイクロップス先輩/ｲｷｿ.wav"),
     ("im_kbtit", "effect", "Pandora's Box/淫夢/☆KBTIT詰め合わせ/KBTITのポイテーロ調教/通常版シリーズ/2.屋外その1（ムチ/KBTIT/(1)おら叫べ！.wav"),
     ("im_ojisan", "effect", "Pandora's Box/淫夢/☆虐待おじさん詰め合わせ/プラネアール木更津スタジオ2作/待たんかいオイ.wav"),
-    ("im_pinky", "effect", "Pandora's Box/淫夢/蟲戦士ヘルワーム/ピンキー（仮）/んふふ、何寝てんの.wav"),
     ("im_ondisk", "effect", "淫夢/簡易版BB・音声スターターパック/他/音声/ONDISK/ONDISK　これって･･･勲章ですよ～/ブラック企業　おめぇの為に何人死んだと思ってんだ？/あせるなって.mp3"),
     ("im_hirano", "effect", "Pandora's Box/淫夢/☆平野源五郎詰め合わせ/平野ツイキャス五郎/平野ツイキャス01/依頼があれば何でもするぞ(ヒットマン平野).wav"),
     ("im_go", "effect", "淫夢/簡易版BB・音声スターターパック/他/音声/3章/GO/SIY編・インタビュー/GO/GO「うし、決まり！」.wav"),
@@ -724,6 +728,7 @@ DEMIX: dict[str, bool] = {
     "im_kbs-death.mp3": False,
     "im_kmr-attack.mp3": False,
     "im_mahiro-hurt.mp3": False,
+    "im_pinky2-transform.mp3": False,
     "im_ojisan-hurt.mp3": False,
     "im_yajuuzoku-attack.mp3": False,
 }

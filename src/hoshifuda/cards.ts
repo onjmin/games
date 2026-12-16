@@ -3265,16 +3265,38 @@ const list: CardDef[] = [
 		type: "unit",
 		kin: "none",
 		cost: 4,
-		rarity: "SR",
+		rarity: "LR",
 		atk: 2,
 		hp: 3,
 		kw: ["poison"],
 		icon: "💉",
-		target: "damagedEnemyUnit",
-		text: "召喚時：ダメージを受けている敵ユニット1体を倒す",
-		play: (g, c) => {
-			if (c.target) g.kill(c.target);
+		// 見た者に絶望をあたえる顔芸「デデドン！（絶望）」。ライバルズのゴールデンスライム（共通 LR 4コスト 2/3 メタルボディ・
+		// 自分のターン開始時に自分以外の全ユニットを死亡させる）に、見る敵が2体以上という条件をつけた（RESEARCH.md）
+		text: "自分のターン開始時：敵ユニットが2体以上いれば「ピンキー（デデドン）」に変身し、ほかのユニットをすべて倒す",
+		aiWipe: (g, s) => g.units(s === 0 ? 1 : 0).length >= 2,
+		turnStart: (g, c) => {
+			const me = self(g, c);
+			if (!me || g.units(opp(c)).length < 2) return;
+			g.transform(me, "im_pinky2");
+			const uid = g.unitAt(me)?.uid;
+			for (const s of [0, 1] as const)
+				for (const r of g.units(s)) if (g.unitAt(r)?.uid !== uid) g.kill(r);
 		},
+	},
+	{
+		id: "im_pinky2",
+		name: "ピンキー（デデドン）",
+		cutin: true,
+		set: "inmu",
+		cls: "th",
+		type: "unit",
+		cost: 4,
+		rarity: "LR",
+		token: true,
+		atk: 2,
+		hp: 3,
+		kw: ["poison"],
+		icon: "😱",
 	},
 	{
 		id: "im_ondisk",

@@ -92,16 +92,18 @@ export const evaluate = (g: Game, me: Side): number => {
 	const O = g.p[op];
 	let v = life(P.hp) * 0.9 - life(O.hp);
 	// 次のターンにほかのユニットを全滅させるユニット（まだ起きていない）がいれば、ほかのユニットはほとんど値うちがない
-	const wiper = [me, op].some((s) =>
-		g.p[s].field.some((u) => u && !u.silenced && !u.used && card(u.id).aiWipe),
-	);
+	const wipes = (s: Side, u: Unit): boolean => {
+		const w = card(u.id).aiWipe;
+		return !u.silenced && !u.used && (typeof w === "function" ? w(g, s) : !!w);
+	};
+	const wiper = [me, op].some((s) => g.p[s].field.some((u) => u && wipes(s, u)));
 	for (const [s, sign] of [
 		[me, 1],
 		[op, -1],
 	] as [Side, number][])
 		g.p[s].field.forEach((u, i) => {
 			if (!u) return;
-			const doomed = wiper && !(card(u.id).aiWipe && !u.used && !u.silenced);
+			const doomed = wiper && !wipes(s, u);
 			v += sign * unitValue(g, s, i, u) * (doomed ? 0.2 : 1);
 		});
 	// 次のターンのMPが減る

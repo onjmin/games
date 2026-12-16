@@ -58,7 +58,10 @@ ART = {
     "t_im_ojisan": (f"{M}/AI/淫夢/BB/sm25585889/ガチギレおじさん_1秒.png", (0.35, 0.0, 1.0, 0.8)),
     # 植木鉢くんは「植木鉢先輩BB sm21688958」の1秒目のコマから、顔を外して鉢だけを切った
     "im_uekibachi": (f"{M}/AI/淫夢/BB/sm21688958/植木鉢先輩_1秒.png", (0.26, 0.47, 0.73, 1.0)),
-    "im_pinky": f"{INM}/一軍その２/ピンキーまとめ/ピンキー素材/化け物ピンキー.jpg",
+    # ふつうのピンキーは「高画質ピンキーBB.mp4」の2.5秒目のコマ。変身した姿は「デデドン.mp4」の0.4秒目のシンメトリーの化物顔
+    # （デデドン！（絶望）の鳴る瞬間に出る顔）。右下のすかし文字は、顔の左半分を右に写して消した（D:/音MAD素材/AI/ に置いた）
+    "im_pinky": f"{M}/AI/淫夢/ピンキー/ピンキー_高画質BB_2.5秒.png",
+    "im_pinky2": (f"{M}/AI/淫夢/ピンキー/デデドン_0.4秒_左右対称.png", (0.219, 0.0, 0.781, 1.0)),
     "im_ondisk": f"{INM}/一軍その２/ONDISKまとめ/ONDISK素材/立ち姿ONDISK.png",
     "im_hirano": f"{INM}/一軍その４/平野店長まとめ/平野店長素材/HRN_語り手.png",
     "im_yajuu": f"{INM}/一軍その１/野獣先輩まとめ/野獣先輩素材/yj_笑う.png",
@@ -226,11 +229,11 @@ ART["t_ck_stop"] = (SIGN, (0.515, 0.62, 0.616, 0.765))
 ART["t_ck_rock"] = (SIGN, (0.482, 0.211, 0.592, 0.39))
 ART["t_ck_closed"] = (SIGN, (0.012, 0.746, 0.127, 0.923))
 
-LEGEND = {"im_jaken_full", "im_yajuu", "im_go", "im_akys", "im_kbtit", "im_thanatos", "im_eahon", "im_billy", "ck_knn", "ck_alc", "ck_blackknn", "ck_swk", "ck_astk", "ck_udk2", "ck_sik2"}
+LEGEND = {"im_jaken_full", "im_yajuu", "im_go", "im_akys", "im_kbtit", "im_thanatos", "im_eahon", "im_billy", "ck_knn", "ck_alc", "ck_blackknn", "ck_swk", "ck_astk", "ck_udk2", "ck_sik2", "im_pinky", "im_pinky2"}
 # 細長い全身の絵で、上から何割を縦長のまま使うか（ふつうは幅×1.15で切るので顔だけになる）
 LONG = {"ck_metalhsi": 0.5, "im_kirin": 1.0}
 # 素材の解像度が低く、切ったあと小さくなるので絵いっぱいに広げるもの
-UPSCALE = {"im_emt"}
+UPSCALE = {"im_emt", "im_pinky"}
 # 暗い色が札の背景と同化するので、白っぽいふちどりをつける
 EDGE = {"im_jaken_full"}
 # 上から何割を使うか（立ち絵の上半身だけにしたいもの）
@@ -238,7 +241,9 @@ TOP = {"im_cyclops": 0.5, "im_nikuoja": 0.6, "im_mahiro": 0.5}
 
 
 # 人物が四隅にかかっていて背景の色を見つけられないもの（抜く色をここで決める）
-KEY = {"t_im_kbs_k": (0, 23, 255, 255), "ck_darkri": (0, 0, 254, 255), "ck_stone": (0, 0, 0, 255), "im_jaken": (0, 0, 0, 255), "im_akagi_realty": (0, 0, 255, 255)}
+KEY = {"t_im_kbs_k": (0, 23, 255, 255), "ck_darkri": (0, 0, 254, 255), "ck_stone": (0, 0, 0, 255), "im_jaken": (0, 0, 0, 255), "im_akagi_realty": (0, 0, 255, 255),
+       # 黒い背景のまま（抜くと髪が消えてお面のようになる）
+       "im_pinky2": (0, 0, 0, 0)}
 
 
 def key_out(im: Image.Image, bg=None) -> Image.Image:

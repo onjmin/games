@@ -231,8 +231,8 @@ export interface CardDef {
 	aiWait?: (g: Game, s: Side) => boolean;
 	/** CPUの見つもり：前列にいるときにさらに足す値 */
 	aiFront?: number;
-	/** CPUの見つもり：持ち主の次のターンのはじめに、ほかのユニットがみな倒れる（once の効果がまだ起きていない間） */
-	aiWipe?: boolean;
+	/** CPUの見つもり：持ち主の次のターンのはじめに、ほかのユニットがみな倒れる（once の効果がまだ起きていない間）。条件つきなら、いまの盤面で起きるか（s は持ち主） */
+	aiWipe?: boolean | ((g: Game, s: Side) => boolean);
 	/** 系統（見た目の似たモンスターのなかま。cards.ts の KIN）。トークン以外のユニットは必須 */
 	kin?: string;
 	/** マナレシオの基準をわざと外す理由（scripts/check-cards.ts がこのカードを調べない） */
