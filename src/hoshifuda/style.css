@@ -636,7 +636,52 @@ select {
 	}
 }
 .end-btn {
+	position: relative;
 	background: linear-gradient(#3c8a4c, #1c5a2c);
+}
+/* のこり30秒から：ボタンを赤くして、上に秒数、下に導火線 */
+.end-btn.late,
+.end-btn.late.hint {
+	background: linear-gradient(#b8503c, #6a1c1c);
+	border-color: #ff7a6a;
+	animation: late-pulse 0.5s infinite alternate;
+}
+@keyframes late-pulse {
+	to {
+		box-shadow: 0 0 14px #ff5a3c;
+	}
+}
+.end-timer {
+	position: absolute;
+	left: 50%;
+	bottom: calc(100% + 3px);
+	transform: translateX(-50%);
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+	padding: 1px 6px;
+	border-radius: 9px;
+	border: 1px solid #ff7a6a;
+	background: #2a0a0acc;
+	color: #ffc2b4;
+	font-size: 0.9rem;
+	font-weight: bold;
+	line-height: 1.2;
+	white-space: nowrap;
+	pointer-events: none;
+}
+.end-fuse {
+	position: absolute;
+	left: 5px;
+	right: 5px;
+	bottom: 3px;
+	height: 3px;
+	border-radius: 2px;
+	background: #ffd76a;
+	box-shadow: 0 0 5px #ffb04c;
+	transform-origin: left;
+	transform: scaleX(var(--left, 1));
+	transition: transform 0.25s linear;
 }
 .end-btn.hint {
 	animation: pulse 0.9s infinite alternate;
@@ -6208,14 +6253,6 @@ select {
 }
 .x-sei {
 	color: #8fd0ff;
-}
-.x-timer {
-	display: inline-flex;
-	align-items: center;
-	gap: 1px;
-	color: #ff7a6a;
-	font-weight: bold;
-	animation: pulse 0.9s infinite alternate;
 }
 .sei-btn,
 .hero-btn {

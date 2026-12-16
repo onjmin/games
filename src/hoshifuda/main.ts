@@ -1232,17 +1232,37 @@ const extrasHtml = (s: Side): string => {
 		out.push(
 			`<span class="x-sei" title="まほうのせいすい">${gi("holy-water")}</span>`,
 		);
-	if (s === 0 && g.cur === 0 && vg === g && turnLeft < 30_000)
-		out.push(
-			`<span class="x-timer">${gi("hourglass")}<b id="timer">${Math.ceil(turnLeft / 1000)}</b></span>`,
-		);
 	return out.length ? `<div class="extras">${out.join("")}</div>` : "";
 };
 
 // ───────── 持ち時間 ─────────
 /** 自分のターンののこり時間（演出中は止まる。0 になったらターンを終える） */
 let turnLeft = TURN_MS;
+/** のこりがこれより少なくなったら、ターン終了ボタンに秒数と導火線を出す */
+const LATE_MS = 30_000;
 let timerAt = 0;
+/** 自分のターンで、のこり30秒を切っているか */
+const late = (): boolean => g.cur === 0 && vg === g && turnLeft < LATE_MS;
+/** ターン終了ボタンの上の、のこり時間（のこり30秒から） */
+const timerHtml = (): string =>
+	late()
+		? `<span class="end-timer">${gi("hourglass")}<b id="timer">${Math.ceil(turnLeft / 1000)}</b></span><i class="end-fuse" style="--left:${turnLeft / LATE_MS}"></i>`
+		: "";
+/** 時間切れ：帯で知らせてからターンを終える */
+const timeUp = async (): Promise<void> => {
+	const my = matchId;
+	mode = { m: "idle" };
+	peek = null;
+	aimTo = null;
+	busy = true;
+	busySince = performance.now();
+	render();
+	se.ng();
+	await fx.bannerFx("時間切れ", "#ff7a6a");
+	if (my !== matchId) return;
+	busy = false;
+	await act({ t: "end" });
+};
 setInterval(() => {
 	const now = performance.now();
 	const dt = now - timerAt;
@@ -1253,15 +1273,17 @@ setInterval(() => {
 	turnLeft -= Math.min(dt, 1000);
 	if (turnLeft <= 0) {
 		turnLeft = TURN_MS;
-		mode = { m: "idle" };
-		info = "時間切れ！";
-		void act({ t: "end" });
+		void timeUp();
 		return;
 	}
-	if (before >= 30_000 && turnLeft < 30_000) se.ng();
+	if (before >= LATE_MS && turnLeft < LATE_MS) se.ng();
 	const el = document.querySelector("#timer");
-	if (el) el.textContent = `${Math.ceil(turnLeft / 1000)}`;
-	else if (turnLeft < 30_000) render();
+	if (el) {
+		el.textContent = `${Math.ceil(turnLeft / 1000)}`;
+		document
+			.querySelector<HTMLElement>(".end-fuse")
+			?.style.setProperty("--left", `${turnLeft / LATE_MS}`);
+	} else if (turnLeft < LATE_MS) render();
 }, 250);
 
 const barHtml = (s: Side, tgt: boolean, acts: Action[]): string => {
@@ -1322,7 +1344,7 @@ const barHtml = (s: Side, tgt: boolean, acts: Action[]): string => {
 			<button class="t-btn${full ? " full" : ""}${mode.m === "skill" ? " sel" : ""}" id="tension" ${tOk ? "" : "disabled"}>
 				${full ? `スキル<br><small>${esc(vg.skillOf(0).name)}</small>` : "テンション<br><small>1MP</small>"}
 			</button>
-			<button class="end-btn${nothing ? " hint" : ""}" id="end" ${endOk ? "" : "disabled"}>ターン<br>終了</button>
+			<button class="end-btn${nothing ? " hint" : ""}${late() ? " late" : ""}" id="end" ${endOk ? "" : "disabled"}>ターン<br>終了${timerHtml()}</button>
 		</div>`;
 	}
 	return `<div class="bar bar-${s}" style="--lc:${l.color}">${leader}${stats}${btns}</div>`;
