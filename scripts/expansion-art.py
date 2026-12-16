@@ -172,7 +172,8 @@ ART = {
     "ck_astk": f"{M}/AI/クッキー☆/静画/im4584382/ASTK_透過.png",
     "ck_turikichi": f"{AIC}/sm23149882/釣りキチおばさん_顔.png",
     "ck_udk2": f"{AIC}/sm37549899/覚醒UDK_立ち.png",
-    "ck_bakeyuh": f"{AIC}/sm28284743/ばけものYUH_立ち.png",
+    # ばけものYUH姉貴は、四つんばいで口がぱっくり開いたニコニコ静画「ドットゆひちゃ」（im7654348）
+    "ck_bakeyuh": f"{M}/AI/クッキー☆/静画/im7654348/thumb_l.jpg",
     "ck_skrnbu": f"{AIC}/sm25595143/SKRNBU_立ち.png",
     "ck_jgn": f"{AIC}/sm24665219/JGN_立ち.png",
     "ck_goodhsi": f"{AIC}/sm31182207/HSIさん_立ち.png",
