@@ -2225,7 +2225,11 @@ const play = async (evs: Ev[]): Promise<void> => {
 				const bs = take(evs, i, ["buff", "kw"]) as (Of<"buff"> | Of<"kw">)[];
 				i += bs.length - 1;
 				show(bs[bs.length - 1]);
-				se.buff();
+				// 弱体化（-N/-N）は強化とは逆に、紫のしずくが沈む
+				const down = (b: (typeof bs)[number]) =>
+					b.k === "buff" && (b.atk < 0 || b.hp < 0);
+				if (bs.some(down)) se.seal();
+				else se.buff();
 				for (const b of bs) {
 					const p = ptOf(b.ref);
 					if (!p) continue;
@@ -2233,19 +2237,20 @@ const play = async (evs: Ev[]): Promise<void> => {
 						b.k === "buff"
 							? `${b.atk >= 0 ? "+" : ""}${b.atk}/${b.hp >= 0 ? "+" : ""}${b.hp}`
 							: KW_NAME[b.kw];
-					fx.floatText(p, txt, "buff");
+					const dn = down(b);
+					fx.floatText(p, txt, dn ? "dmg" : "buff");
 					fx.burst(p, {
 						n: 10,
-						chars: ["✦", "▲"],
-						colors: ["#ffd76a", "#fff3c0"],
-						rise: true,
+						chars: dn ? ["▼", "•"] : ["✦", "▲"],
+						colors: dn ? ["#a35cff", "#5a2a8a"] : ["#ffd76a", "#fff3c0"],
+						rise: !dn,
 						speed: [30, 80],
-						gravity: -20,
+						gravity: dn ? 60 : -20,
 						dur: 700,
 						size: [4, 8],
 						spread: 26,
 					});
-					fx.flashEl(elOf(b.ref), "#ffd76a");
+					fx.flashEl(elOf(b.ref), dn ? "#a35cff" : "#ffd76a");
 				}
 				await fx.wait(380);
 				break;

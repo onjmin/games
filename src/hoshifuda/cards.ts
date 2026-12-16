@@ -43,6 +43,14 @@ const draw =
 		g.draw(c.side, n);
 const randomEnemy = (g: Game, c: Ctx, withLeader: boolean): Ref | undefined =>
 	g.pick([...g.units(opp(c)), ...(withLeader ? [leader(opp(c))] : [])]);
+/** 山札から占いのカードを1枚引く（コストを costDelta かえる） */
+const drawFortune = (g: Game, s: 0 | 1, costDelta: number) => {
+	const deck = g.p[s].deck;
+	const i = deck.findIndex((id) => CARDS[id]?.text?.includes("占い"));
+	if (i < 0) return;
+	const [id] = deck.splice(i, 1);
+	g.giveHand(s, id, costDelta);
+};
 /** 武闘家の「気功弾」を手札に加える */
 const giveKi = (g: Game, c: Ctx, n: number) => {
 	for (let k = 0; k < n; k++) g.giveHand(c.side, "t_ki");
@@ -699,9 +707,10 @@ const list: CardDef[] = [
 		cost: 3,
 		rarity: "R",
 		icon: "📯",
-		text: "味方ユニット全員に+1/+1",
+		text: "味方ユニット全員に+1/+1。このターン、自分のリーダーの攻撃力+1",
 		play: (g, c) => {
 			for (const r of g.units(c.side)) g.buff(r, 1, 1);
+			g.p[c.side].tempAtk += 1;
 		},
 	},
 	{
@@ -715,13 +724,14 @@ const list: CardDef[] = [
 		atk: 1,
 		hp: 3,
 		icon: "🔨",
-		text: "召喚時：装備している武器に攻撃+1・回数+1",
+		text: "召喚時：装備している武器に攻撃+1・回数+1。武器がなければカードを1枚引く",
 		play: (g, c) => {
 			const w = g.p[c.side].weapon;
 			if (w) {
 				w.atk++;
 				w.dur++;
-			}
+				g.ev({ k: "weapon", side: c.side, id: w.id });
+			} else g.draw(c.side, 1);
 		},
 	},
 	{
@@ -785,9 +795,16 @@ const list: CardDef[] = [
 		kin: "oni",
 		cost: 7,
 		rarity: "LR",
+		// ライバルズの戦士のアトラス（攻撃時：このターン中味方リーダーの攻撃力分攻撃力が上がる）
+		text: "攻撃時：このターン、自分のリーダーの攻撃力ぶん自分の攻撃力+",
+		onAttack: (g, c) => {
+			const me = self(g, c);
+			const n = g.leaderAtk(c.side);
+			if (me && n > 0) g.buff(me, n, 0);
+		},
 		atk: 6,
-		hp: 7,
-		kw: ["haste", "snipe"],
+		hp: 6,
+		kw: ["pierce"],
 		icon: "🤺",
 	},
 	{
@@ -817,8 +834,7 @@ const list: CardDef[] = [
 		cost: 6,
 		rarity: "LR",
 		atk: 5,
-		hp: 5,
-		kw: ["snipe"],
+		hp: 6,
 		icon: "🪓",
 		text: "召喚時：武器をもっていれば攻撃+2・回数+1。なければ「赤目の魔剣」を装備する",
 		play: (g, c) => {
@@ -1539,7 +1555,7 @@ const list: CardDef[] = [
 	{
 		id: "pr_purify",
 		name: "封じの鏡",
-		cls: "pr",
+		cls: "mk",
 		type: "spell",
 		cost: 2,
 		rarity: "R",
@@ -1592,7 +1608,7 @@ const list: CardDef[] = [
 	{
 		id: "pr_doom",
 		name: "終わりの鐘",
-		cls: "pr",
+		cls: "mk",
 		type: "spell",
 		cost: 8,
 		rarity: "SR",
@@ -1610,8 +1626,8 @@ const list: CardDef[] = [
 		kin: "holy",
 		cost: 8,
 		rarity: "LR",
-		atk: 5,
-		hp: 8,
+		atk: 7,
+		hp: 6,
 		icon: "👼",
 		text: "召喚時：自分のリーダーを10回復",
 		play: (g, c) => g.heal(leader(c.side), 10),
@@ -1675,8 +1691,11 @@ const list: CardDef[] = [
 		rarity: "N",
 		icon: "💢",
 		target: "allyUnit",
-		text: "味方ユニット1体に+2/+1",
-		play: buffTarget(2, 1),
+		text: "味方ユニット1体に+2/+1。テンション+1",
+		play: (g, c) => {
+			if (c.target) g.buff(c.target, 2, 1);
+			g.gainTension(c.side, 1);
+		},
 	},
 	{
 		id: "bt_frog",
@@ -1943,6 +1962,12 @@ const list: CardDef[] = [
 		atk: 1,
 		hp: 2,
 		icon: "💀",
+		// ライバルズの魔剣士のがいこつ（1コスト 1/2・死亡時：ランダムな敵ユニット1体を-1/-1）
+		text: "死亡時：ランダムな敵ユニット1体を-1/-1",
+		death: (g, c) => {
+			const r = randomEnemy(g, c, false);
+			if (r) g.buff(r, -1, -1);
+		},
 	},
 	{
 		id: "mk_offering",
@@ -2128,13 +2153,15 @@ const list: CardDef[] = [
 		kin: "goblin",
 		cost: 1,
 		rarity: "N",
-		atk: 1,
+		atk: 2,
 		hp: 1,
-		kw: ["haste"],
 		icon: "🪓",
-		text: "死亡時：ランダムな道具を1枚手札に加える",
+		text: "死亡時：ランダムな味方ユニット1体に+1/+1",
 		aiValue: 0.6,
-		death: (g, c) => giveItem(g, c, 1),
+		death: (g, c) => {
+			const r = g.pick(g.units(c.side));
+			if (r) g.buff(r, 1, 1);
+		},
 	},
 	{
 		id: "mc_feed",
@@ -2236,15 +2263,10 @@ const list: CardDef[] = [
 		kin: "bird",
 		cost: 5,
 		rarity: "SR",
-		atk: 4,
-		hp: 3,
+		atk: 5,
+		hp: 4,
 		kw: ["haste"],
 		icon: "🦅",
-		text: "召喚時：ほかの味方ユニット全員が速攻を得る",
-		play: (g, c) => {
-			for (const r of g.units(c.side))
-				if (g.unitAt(r)?.uid !== c.uid) g.addKw(r, "haste");
-		},
 	},
 	{
 		id: "mc_hippo",
@@ -2296,7 +2318,7 @@ const list: CardDef[] = [
 	{
 		id: "th_viper",
 		name: "赤まだらヘビ",
-		cls: "th",
+		cls: "mk",
 		type: "unit",
 		kin: "snake",
 		cost: 1,
@@ -2368,14 +2390,10 @@ const list: CardDef[] = [
 		kin: "none",
 		cost: 2,
 		rarity: "R",
-		atk: 2,
+		atk: 1,
 		hp: 3,
+		kw: ["stealth"],
 		icon: "🦨",
-		target: "allyUnit",
-		text: "召喚時：ほかの味方ユニット1体にステルスを与える",
-		play: (g, c) => {
-			if (c.target) g.addKw(c.target, "stealth");
-		},
 	},
 	{
 		id: "th_hand",
@@ -2410,7 +2428,7 @@ const list: CardDef[] = [
 	{
 		id: "th_scorpion",
 		name: "大サソリ",
-		cls: "th",
+		cls: "mk",
 		type: "unit",
 		kin: "bug",
 		cost: 3,
@@ -2445,13 +2463,16 @@ const list: CardDef[] = [
 		name: "首狩りカマキリ",
 		cls: "th",
 		type: "unit",
-		kin: "bug",
+		kin: "none",
 		cost: 4,
 		rarity: "R",
 		atk: 3,
 		hp: 4,
-		kw: ["stealth", "poison"],
+		target: "damagedEnemyUnit",
 		icon: "🦗",
+		// ライバルズの盗賊のスノーベビー（2コスト 3/2・ダメージを受けている敵ユニット1体に2ダメージ）
+		text: "召喚時：ダメージを受けている敵ユニット1体に3ダメージ",
+		play: dmgTarget(3),
 	},
 	{
 		id: "th_jackal",
@@ -2461,13 +2482,9 @@ const list: CardDef[] = [
 		kin: "none",
 		cost: 5,
 		rarity: "SR",
-		atk: 4,
-		hp: 5,
-		kw: ["stealth"],
+		atk: 5,
+		hp: 6,
 		icon: "🐕",
-		text: "自分のターン終了時：ぬすむ",
-		aiValue: 1.5,
-		turnEnd: (g, c) => g.steal(c.side),
 	},
 	{
 		id: "th_manticore",
@@ -2477,14 +2494,14 @@ const list: CardDef[] = [
 		kin: "chimera",
 		cost: 6,
 		rarity: "LR",
-		atk: 4,
-		hp: 4,
-		kw: ["haste", "poison"],
+		atk: 5,
+		hp: 5,
+		kw: ["haste"],
 		icon: "🦁",
-		text: "召喚時：ほかの味方ユニット全員が毒を得る",
+		// ライバルズの盗賊のワイバーンドッグ（7コスト 7/7・ダメージを受けている敵ユニット全員に3ダメージ）
+		text: "召喚時：ダメージを受けている敵ユニット全員に2ダメージ",
 		play: (g, c) => {
-			for (const r of g.units(c.side))
-				if (g.unitAt(r)?.uid !== c.uid) g.addKw(r, "poison");
+			for (const r of g.targets(c.side, "damagedEnemyUnit")) g.dmg(r, 2);
 		},
 	},
 	{
@@ -2495,9 +2512,9 @@ const list: CardDef[] = [
 		kin: "chimera",
 		cost: 7,
 		rarity: "LR",
-		atk: 4,
-		hp: 5,
-		kw: ["haste", "stealth"],
+		atk: 5,
+		hp: 6,
+		kw: ["haste"],
 		icon: "🐯",
 		text: "召喚時：相手の手札をランダムに1枚うばう",
 		play: (g, c) => g.snatch(c.side),
@@ -2551,10 +2568,13 @@ const list: CardDef[] = [
 		atk: 2,
 		hp: 3,
 		icon: "⭐",
-		text: "死亡時：占い（カードを1枚引く／自分のリーダーを4回復）",
+		text: "死亡時：占い（カードを1枚引く／ランダムな敵1体に2ダメージ）",
 		aiValue: 0.8,
 		death: (g, c) =>
-			g.fortune(c, draw(1), (g2, c2) => g2.heal(leader(c2.side), 4)),
+			g.fortune(c, draw(1), (g2, c2) => {
+				const r = randomEnemy(g2, c2, true);
+				if (r) g2.dmg(r, 2);
+			}),
 	},
 	{
 		id: "as_fate",
@@ -2564,12 +2584,10 @@ const list: CardDef[] = [
 		cost: 2,
 		rarity: "R",
 		icon: "🃏",
-		text: "占い（カードを2枚引く／カードを1枚引き、自分のリーダーを4回復）",
+		// ライバルズの占い師のチャネリング（デッキの占いカードを1枚手札に加え、コスト-1）
+		text: "占い（カードを2枚引く／山札から占いのカードを1枚引き、そのコスト-1）",
 		play: (g, c) =>
-			g.fortune(c, draw(2), (g2, c2) => {
-				g2.draw(c2.side, 1);
-				g2.heal(leader(c2.side), 4);
-			}),
+			g.fortune(c, draw(2), (g2, c2) => drawFortune(g2, c2.side, -1)),
 	},
 	{
 		id: "as_miko",
@@ -2735,11 +2753,15 @@ const list: CardDef[] = [
 		kin: "none",
 		cost: 2,
 		rarity: "N",
-		atk: 3,
-		hp: 3,
+		atk: 2,
+		hp: 2,
 		icon: "🐑",
-		text: "召喚時：相手はカードを1枚引く",
-		play: (g, c) => g.draw(opp(c), 1),
+		// ライバルズの占い師のスキッパー（デッキの一番上のカードのコストが奇数ならそのカードを手札に加える）
+		text: "召喚時：山札のいちばん上のカードがユニットなら、そのカードを引く",
+		play: (g, c) => {
+			const top = g.p[c.side].deck[0];
+			if (top && CARDS[top]?.type === "unit") g.draw(c.side, 1);
+		},
 	},
 	{
 		id: "as_baku",
@@ -2749,12 +2771,10 @@ const list: CardDef[] = [
 		kin: "baku",
 		cost: 4,
 		rarity: "R",
-		atk: 4,
-		hp: 5,
+		atk: 3,
+		hp: 4,
 		kw: ["taunt"],
 		icon: "💭",
-		text: "召喚時：相手はカードを2枚引く",
-		play: (g, c) => g.draw(opp(c), 2),
 	},
 	{
 		id: "as_flood",
@@ -2764,14 +2784,12 @@ const list: CardDef[] = [
 		cost: 3,
 		rarity: "SR",
 		icon: "🌊",
-		text: "相手はカードを3枚引く。手札がいっぱいで燃えたカード1枚につき、敵リーダーに2ダメージ",
+		text: "ランダムな敵1体に1ダメージを4回",
 		play: (g, c) => {
-			const o = g.p[opp(c)];
-			const deck = o.deck.length;
-			const hand = o.hand.length;
-			g.draw(opp(c), 3);
-			const burned = deck - o.deck.length - (o.hand.length - hand);
-			if (burned > 0) g.dmg(leader(opp(c)), burned * 2);
+			for (let n = 0; n < 4; n++) {
+				const r = randomEnemy(g, c, true);
+				if (r) g.dmg(r, 1);
+			}
 		},
 	},
 	{
@@ -2785,8 +2803,20 @@ const list: CardDef[] = [
 		atk: 5,
 		hp: 6,
 		icon: "🌠",
-		text: "召喚時：相手の手札1枚につき、敵リーダーに1ダメージ",
-		play: (g, c) => g.dmg(leader(opp(c)), g.p[opp(c)].hand.length),
+		// ライバルズの占い師の二者択一（デッキの上から2枚見て1枚を手札に、残りをデッキの下へ）を大きくした
+		text: "召喚時：山札の上から3枚のうち、コストのいちばん高いカードを引き、残りを山札の下へ",
+		play: (g, c) => {
+			const deck = g.p[c.side].deck;
+			const top = deck.splice(0, 3);
+			if (!top.length) return;
+			let best = 0;
+			for (let i = 1; i < top.length; i++)
+				if (CARDS[top[i]].cost > CARDS[top[best]].cost) best = i;
+			const [pick] = top.splice(best, 1);
+			deck.unshift(pick);
+			deck.push(...top);
+			g.draw(c.side, 1);
+		},
 	},
 
 	// ───────────── ひねった仕掛けのカード（共通・盗賊） ─────────────
@@ -3116,7 +3146,7 @@ const list: CardDef[] = [
 		cost: 3,
 		atk: 3,
 		hp: 2,
-		kw: ["haste", "snipe"],
+		kw: ["haste"],
 		icon: "🔫",
 	},
 	{
@@ -3268,7 +3298,6 @@ const list: CardDef[] = [
 		rarity: "LR",
 		atk: 2,
 		hp: 3,
-		kw: ["poison"],
 		icon: "💉",
 		// 見た者に絶望をあたえる顔芸「デデドン！（絶望）」。ライバルズのゴールデンスライム（共通 LR 4コスト 2/3 メタルボディ・
 		// 自分のターン開始時に自分以外の全ユニットを死亡させる）に、見る敵が2体以上という条件をつけた（RESEARCH.md）
@@ -3366,8 +3395,8 @@ const list: CardDef[] = [
 		kin: "none",
 		cost: 9,
 		rarity: "LR",
-		atk: 6,
-		hp: 9,
+		atk: 8,
+		hp: 7,
 		icon: "👼",
 		text: "召喚時：自分のリーダーを5回復。ほかの味方ユニット全員を全回復し+2/+2",
 		play: (g, c) => {
@@ -3397,7 +3426,7 @@ const list: CardDef[] = [
 		id: "im_itten",
 		name: "一転攻勢",
 		set: "inmu",
-		cls: "neutral",
+		cls: "sw",
 		type: "spell",
 		cost: 2,
 		rarity: "N",
@@ -3421,8 +3450,12 @@ const list: CardDef[] = [
 		rarity: "N",
 		atk: 1,
 		hp: 3,
-		kw: ["poison"],
 		icon: "💩",
+		text: "召喚時：ランダムな敵ユニット1体に1ダメージ",
+		play: (g, c) => {
+			const r = randomEnemy(g, c, false);
+			if (r) g.dmg(r, 1);
+		},
 	},
 	{
 		id: "im_imada",
@@ -3434,8 +3467,8 @@ const list: CardDef[] = [
 		cost: 4,
 		rarity: "R",
 		atk: 3,
-		hp: 3,
-		kw: ["double"],
+		hp: 4,
+		kw: ["haste"],
 		icon: "👕",
 	},
 	{
@@ -3465,10 +3498,13 @@ const list: CardDef[] = [
 		kin: "none",
 		cost: 3,
 		rarity: "R",
-		atk: 2,
+		atk: 3,
 		hp: 2,
-		kw: ["stealth", "poison"],
+		kw: ["stealth"],
+		target: "damagedEnemyUnit",
 		icon: "🍡",
+		text: "召喚時：ダメージを受けている敵ユニット1体に2ダメージ",
+		play: dmgTarget(2),
 	},
 	{
 		id: "im_kmr2",
@@ -3625,8 +3661,8 @@ const list: CardDef[] = [
 		kin: "none",
 		cost: 2,
 		rarity: "N",
-		atk: 1,
-		hp: 3,
+		atk: 2,
+		hp: 2,
 		icon: "🙂",
 		text: "召喚時：自分のリーダーを2回復",
 		play: (g, c) => g.heal(leader(c.side), 2),
@@ -3745,7 +3781,6 @@ const list: CardDef[] = [
 		rarity: "R",
 		atk: 4,
 		hp: 2,
-		kw: ["haste"],
 		icon: "🕶️",
 	},
 	{
@@ -3844,8 +3879,8 @@ const list: CardDef[] = [
 		cost: 4,
 		rarity: "R",
 		atk: 4,
-		hp: 3,
-		kw: ["stealth", "poison"],
+		hp: 4,
+		kw: ["stealth"],
 		icon: "🎭",
 	},
 	{
@@ -3895,8 +3930,8 @@ const list: CardDef[] = [
 		kin: "none",
 		cost: 4,
 		rarity: "SR",
-		atk: 2,
-		hp: 5,
+		atk: 4,
+		hp: 3,
 		icon: "🩺",
 		text: "召喚時：自分のリーダーとほかの味方ユニット全員を3回復",
 		play: (g, c) => {
@@ -4016,7 +4051,7 @@ const list: CardDef[] = [
 		id: "im_heitei",
 		name: "閉廷おじさん",
 		set: "inmu",
-		cls: "pr",
+		cls: "neutral",
 		type: "unit",
 		kin: "none",
 		cost: 2,
@@ -4063,12 +4098,12 @@ const list: CardDef[] = [
 		atk: 2,
 		hp: 2,
 		icon: "👼",
-		text: "召喚時：占い（カードを1枚引く／自分のリーダーを3回復）",
+		text: "召喚時：占い（カードを1枚引く／テンション+1）",
 		play: (g, c) =>
 			g.fortune(
 				c,
 				(g2, c2) => g2.draw(c2.side, 1),
-				(g2, c2) => g2.heal(leader(c2.side), 3),
+				(g2, c2) => g2.gainTension(c2.side, 1),
 			),
 	},
 	{
@@ -4149,9 +4184,8 @@ const list: CardDef[] = [
 		kin: "none",
 		cost: 3,
 		rarity: "N",
-		atk: 2,
-		hp: 4,
-		kw: ["taunt"],
+		atk: 4,
+		hp: 3,
 		icon: "😳",
 	},
 	{
@@ -4687,9 +4721,8 @@ const list: CardDef[] = [
 		kin: "none",
 		cost: 3,
 		rarity: "R",
-		atk: 1,
-		hp: 4,
-		kw: ["taunt"],
+		atk: 3,
+		hp: 3,
 		icon: "⛩️",
 		text: "召喚時：自分のリーダーを3回復",
 		play: (g, c) => g.heal(leader(c.side), 3),
@@ -5028,9 +5061,8 @@ const list: CardDef[] = [
 		kin: "none",
 		cost: 1,
 		rarity: "N",
-		atk: 1,
+		atk: 2,
 		hp: 1,
-		kw: ["haste"],
 		icon: "🙌",
 	},
 	{
@@ -5064,11 +5096,10 @@ const list: CardDef[] = [
 		kin: "none",
 		cost: 2,
 		rarity: "N",
-		atk: 2,
+		atk: 1,
 		hp: 2,
+		kw: ["metal"],
 		icon: "🐭",
-		text: "召喚時：ランダムな道具を1枚手札に加える",
-		play: (g, c) => giveItem(g, c, 1),
 	},
 	{
 		id: "ck_krkntn",
@@ -5124,11 +5155,10 @@ const list: CardDef[] = [
 		cost: 3,
 		rarity: "R",
 		atk: 2,
-		hp: 2,
+		hp: 3,
 		icon: "🔥",
-		text: "召喚時：敵1体に2ダメージ",
-		target: "enemy",
-		play: dmgTarget(2),
+		text: "召喚時：山札から特技を1枚引く",
+		play: (g, c) => g.drawSpell(c.side),
 	},
 	{
 		id: "ck_kofji",
@@ -5187,9 +5217,11 @@ const list: CardDef[] = [
 		atk: 3,
 		hp: 4,
 		icon: "🌟",
-		text: "召喚時：敵1体に2ダメージ",
-		target: "enemy",
-		play: dmgTarget(2),
+		text: "自分が特技を使うたび：自分に+1/+1",
+		onSpell: (g, c) => {
+			const me = self(g, c);
+			if (me) g.buff(me, 1, 1);
+		},
 	},
 	{
 		id: "ck_hayakuchi",
@@ -5201,8 +5233,8 @@ const list: CardDef[] = [
 		cost: 3,
 		rarity: "R",
 		atk: 3,
-		hp: 2,
-		kw: ["double"],
+		hp: 1,
+		kw: ["haste"],
 		icon: "🌻",
 		text: "相手の特技でねらわれたとき：その特技のコピーを1枚手札に加える",
 		spellHit: (g, c) => {
@@ -5288,11 +5320,11 @@ const list: CardDef[] = [
 		kin: "none",
 		cost: 5,
 		rarity: "SR",
-		atk: 3,
-		hp: 4,
+		atk: 4,
+		hp: 5,
 		icon: "☀️",
-		text: "召喚時：敵ユニット全員に1ダメージ",
-		play: (g, c) => dmgAllEnemyUnits(g, c, 1),
+		text: "召喚時：手札の特技すべてのコスト-1",
+		play: (g, c) => g.discount(c.side, 1, (d) => d.type === "spell"),
 	},
 	{
 		id: "ck_shrine",
@@ -5303,10 +5335,10 @@ const list: CardDef[] = [
 		cost: 3,
 		rarity: "R",
 		icon: "⛩️",
-		text: "敵ユニット1体を封印する（キーワードと効果をすべて消す）。自分のリーダーを3回復し、カードを1枚引く",
+		text: "敵ユニット1体に2ダメージ。自分のリーダーを3回復し、カードを1枚引く",
 		target: "enemyUnit",
 		play: (g, c) => {
-			if (c.target) g.silence(c.target);
+			if (c.target) g.dmg(c.target, 2);
 			g.heal(leader(c.side), 3);
 			g.draw(c.side, 1);
 		},
@@ -5327,7 +5359,7 @@ const list: CardDef[] = [
 		id: "ck_otome",
 		name: "恋する乙女のパワー",
 		set: "cookie",
-		cls: "neutral",
+		cls: "mc",
 		type: "spell",
 		cost: 3,
 		rarity: "R",
@@ -5362,13 +5394,14 @@ const list: CardDef[] = [
 		kin: "none",
 		cost: 3,
 		rarity: "N",
-		atk: 3,
+		atk: 2,
 		hp: 2,
 		icon: "🦇",
-		text: "召喚時：自分のリーダーに2ダメージ。カードを1枚引く",
+		// ライバルズの魔剣士の闇の束縛（2コスト・ユニット1体を-2/-2）
+		text: "召喚時：敵ユニット1体を-2/-2",
+		target: "enemyUnit",
 		play: (g, c) => {
-			g.dmg(leader(c.side), 2);
-			g.draw(c.side, 1);
+			if (c.target) g.buff(c.target, -2, -2);
 		},
 	},
 	{
@@ -5470,8 +5503,7 @@ const list: CardDef[] = [
 		cost: 2,
 		rarity: "N",
 		atk: 3,
-		hp: 1,
-		kw: ["stealth"],
+		hp: 2,
 		icon: "⭐",
 	},
 	{
@@ -5499,14 +5531,14 @@ const list: CardDef[] = [
 		atk: 3,
 		hp: 3,
 		icon: "🐰",
-		text: "召喚時：占い（味方ユニット全員に+1/+0／自分のリーダーを3回復）",
+		text: "召喚時：占い（味方ユニット全員に+1/+0／カードを1枚引く）",
 		play: (g, c) =>
 			g.fortune(
 				c,
 				(g2, c2) => {
 					for (const r of g2.units(c2.side)) g2.buff(r, 1, 0);
 				},
-				(g2, c2) => g2.heal(leader(c2.side), 3),
+				(g2, c2) => g2.draw(c2.side, 1),
 			),
 	},
 	{
@@ -5518,12 +5550,15 @@ const list: CardDef[] = [
 		kin: "none",
 		cost: 2,
 		rarity: "N",
-		atk: 1,
-		hp: 3,
-		kw: ["taunt"],
+		atk: 2,
+		hp: 2,
 		icon: "🍳",
-		text: "召喚時：自分のリーダーを3回復",
-		play: (g, c) => g.heal(leader(c.side), 3),
+		// ライバルズの僧侶のともしびこぞう（4コスト 3/5・死亡時：ランダムな敵1体に2ダメージ）
+		text: "死亡時：ランダムな敵1体に2ダメージ",
+		death: (g, c) => {
+			const r = randomEnemy(g, c, true);
+			if (r) g.dmg(r, 2);
+		},
 	},
 	{
 		id: "ck_hzn",
@@ -5588,7 +5623,6 @@ const list: CardDef[] = [
 		rarity: "N",
 		atk: 2,
 		hp: 4,
-		kw: ["poison"],
 		icon: "🪼",
 	},
 	{
@@ -5655,13 +5689,16 @@ const list: CardDef[] = [
 		kin: "none",
 		cost: 4,
 		rarity: "R",
-		atk: 4,
-		hp: 4,
+		atk: 3,
+		hp: 3,
 		icon: "🔫",
-		text: "召喚時：自分のリーダーに2ダメージ。カードを2枚引く",
+		// ALC一派のガンマン。ライバルズの魔剣士のヘルバオム（ランダムな敵ユニット1体を-2/-2 を2回）
+		text: "召喚時：ランダムな敵ユニット1体を-1/-1。これを2回くりかえす",
 		play: (g, c) => {
-			g.dmg(leader(c.side), 2);
-			g.draw(c.side, 2);
+			for (let n = 0; n < 2; n++) {
+				const r = randomEnemy(g, c, false);
+				if (r) g.buff(r, -1, -1);
+			}
 		},
 	},
 	{
@@ -5673,9 +5710,8 @@ const list: CardDef[] = [
 		kin: "none",
 		cost: 3,
 		rarity: "R",
-		atk: 2,
-		hp: 4,
-		kw: ["taunt"],
+		atk: 3,
+		hp: 3,
 		icon: "😇",
 		text: "召喚時：自分のリーダーとほかの味方ユニット全員を2回復",
 		play: (g, c) => {
@@ -5693,9 +5729,9 @@ const list: CardDef[] = [
 		kin: "none",
 		cost: 4,
 		rarity: "R",
-		atk: 3,
+		atk: 4,
 		hp: 4,
-		kw: ["double"],
+		kw: ["pierce"],
 		icon: "🗡️",
 	},
 	{
@@ -5878,8 +5914,8 @@ const list: CardDef[] = [
 		cost: 6,
 		rarity: "LR",
 		atk: 5,
-		hp: 5,
-		kw: ["double"],
+		hp: 6,
+		kw: ["pierce"],
 		icon: "👹",
 		text: "召喚時：敵ユニット全員を眠らせる",
 		play: (g, c) => {
@@ -6063,7 +6099,7 @@ const list: CardDef[] = [
 	{
 		id: "n_heaven_judge",
 		name: "天の裁き",
-		cls: "neutral",
+		cls: "pr",
 		type: "spell",
 		cost: 6,
 		rarity: "LR",
@@ -6200,8 +6236,8 @@ const list: CardDef[] = [
 		kin: "none",
 		cost: 6,
 		rarity: "R",
-		atk: 4,
-		hp: 6,
+		atk: 5,
+		hp: 5,
 		icon: "🕊️",
 		text: "召喚時：ほかの味方ユニット全員を+1/+1。スキルブースト：さらにテンションスキルを使った回数だけHP+1",
 		play: (g, c) => {
@@ -6308,11 +6344,9 @@ const list: CardDef[] = [
 		cost: 7,
 		rarity: "LR",
 		atk: 5,
-		hp: 5,
+		hp: 6,
 		kw: ["hardMetal"],
 		icon: "💎",
-		text: "召喚時：ランダムな道具を1枚手札に加える",
-		play: (g, c) => giveItem(g, c, 1),
 	},
 	{
 		id: "mk_devour",
@@ -7020,13 +7054,13 @@ export const DECKS: Record<Cls, string[]> = {
 		"pr_holyshield",
 		"pr_nun",
 		"pr_nun",
-		"pr_purify",
+		"pr_holyshield",
 		"pr_templar",
 		"pr_templar",
 		"pr_bless",
 		"pr_judgement",
 		"pr_judgement",
-		"pr_doom",
+		"pr_dawn_bird",
 		"pr_seraph",
 		"pr_tiger",
 		"pr_baku",
@@ -7101,9 +7135,9 @@ export const DECKS: Record<Cls, string[]> = {
 		"mk_nightmare",
 		"mk_lord",
 		"mk_dragon",
-		"n_knight",
-		"n_knight",
-		"n_giant",
+		"th_viper",
+		"th_viper",
+		"th_scorpion",
 		"n_colossus",
 		"n_colossus",
 		"n_serpent",
@@ -7173,8 +7207,8 @@ export const DECKS: Record<Cls, string[]> = {
 		"n_sage",
 	],
 	th: [
-		"th_viper",
-		"th_viper",
+		"th_bronze_knife",
+		"th_bronze_knife",
 		"th_rat",
 		"th_rat",
 		"th_swallow",
@@ -7188,8 +7222,8 @@ export const DECKS: Record<Cls, string[]> = {
 		"th_hand",
 		"th_shade",
 		"th_shade",
-		"th_scorpion",
-		"th_scorpion",
+		"th_cuttlefish",
+		"th_skunk",
 		"th_doppel",
 		"th_doppel",
 		"th_mantis",
