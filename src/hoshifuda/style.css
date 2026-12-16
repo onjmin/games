@@ -297,6 +297,7 @@ select {
 }
 
 .bar {
+	position: relative;
 	display: flex;
 	align-items: center;
 	gap: 8px;
@@ -639,7 +640,7 @@ select {
 	position: relative;
 	background: linear-gradient(#3c8a4c, #1c5a2c);
 }
-/* のこり30秒から：ボタンを赤くして、上に秒数、下に導火線 */
+/* のこり30秒から：ボタンを赤くする */
 .end-btn.late,
 .end-btn.late.hint {
 	background: linear-gradient(#b8503c, #6a1c1c);
@@ -651,37 +652,56 @@ select {
 		box-shadow: 0 0 14px #ff5a3c;
 	}
 }
-.end-timer {
+/* 自分のターンののこり時間（自分の欄の上のふち）。のこり30秒から赤く光って右はしに秒数 */
+.turn-bar {
 	position: absolute;
-	left: 50%;
-	bottom: calc(100% + 3px);
-	transform: translateX(-50%);
-	display: inline-flex;
+	left: 12px;
+	right: 8px;
+	top: -9px;
+	height: 16px;
+	display: flex;
 	align-items: center;
-	gap: 2px;
-	padding: 1px 6px;
-	border-radius: 9px;
-	border: 1px solid #ff7a6a;
-	background: #2a0a0acc;
-	color: #ffc2b4;
-	font-size: 0.9rem;
-	font-weight: bold;
-	line-height: 1.2;
-	white-space: nowrap;
+	gap: 4px;
 	pointer-events: none;
+	z-index: 1;
 }
-.end-fuse {
+.tb-track {
+	position: relative;
+	flex: 1;
+	height: 6px;
+	border-radius: 3px;
+	background: #000a;
+	border: 1px solid #ffffff33;
+	overflow: hidden;
+}
+.turn-bar i {
 	position: absolute;
-	left: 5px;
-	right: 5px;
-	bottom: 3px;
-	height: 3px;
-	border-radius: 2px;
-	background: #ffd76a;
-	box-shadow: 0 0 5px #ffb04c;
+	inset: 0;
+	background: linear-gradient(90deg, #ffb04c, #ffd76a);
 	transform-origin: left;
 	transform: scaleX(var(--left, 1));
 	transition: transform 0.25s linear;
+}
+.turn-bar.late .tb-track {
+	border-color: #ff7a6a;
+	animation: late-pulse 0.5s infinite alternate;
+}
+.tb-sec {
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+	padding: 0 6px;
+	border-radius: 8px;
+	border: 1px solid #ff7a6a;
+	background: #2a0a0ae6;
+	color: #ffc2b4;
+	font-size: 0.85rem;
+	font-weight: bold;
+	line-height: 1.2;
+	white-space: nowrap;
+}
+.turn-bar.late i {
+	background: linear-gradient(90deg, #c8281c, #ff6a4c);
 }
 .end-btn.hint {
 	animation: pulse 0.9s infinite alternate;

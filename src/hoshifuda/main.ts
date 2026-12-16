@@ -1238,15 +1238,15 @@ const extrasHtml = (s: Side): string => {
 // ───────── 持ち時間 ─────────
 /** 自分のターンののこり時間（演出中は止まる。0 になったらターンを終える） */
 let turnLeft = TURN_MS;
-/** のこりがこれより少なくなったら、ターン終了ボタンに秒数と導火線を出す */
+/** のこりがこれより少なくなったら、バーとターン終了ボタンを赤くして秒数を出す */
 const LATE_MS = 30_000;
 let timerAt = 0;
 /** 自分のターンで、のこり30秒を切っているか */
 const late = (): boolean => g.cur === 0 && vg === g && turnLeft < LATE_MS;
-/** ターン終了ボタンの上の、のこり時間（のこり30秒から） */
-const timerHtml = (): string =>
-	late()
-		? `<span class="end-timer">${gi("hourglass")}<b id="timer">${Math.ceil(turnLeft / 1000)}</b></span><i class="end-fuse" style="--left:${turnLeft / LATE_MS}"></i>`
+/** 自分の欄の上のふちの、のこり時間のプログレスバー（自分のターンのあいだ）。のこり30秒から右はしに秒数 */
+const turnBarHtml = (): string =>
+	g.cur === 0 && vg === g
+		? `<div class="turn-bar${late() ? " late" : ""}"><span class="tb-track"><i style="--left:${turnLeft / TURN_MS}"></i></span>${late() ? `<span class="tb-sec">${gi("hourglass")}<b id="timer">${Math.ceil(turnLeft / 1000)}</b></span>` : ""}</div>`
 		: "";
 /** 時間切れ：帯で知らせてからターンを終える */
 const timeUp = async (): Promise<void> => {
@@ -1276,14 +1276,16 @@ setInterval(() => {
 		void timeUp();
 		return;
 	}
-	if (before >= LATE_MS && turnLeft < LATE_MS) se.ng();
+	if (before >= LATE_MS && turnLeft < LATE_MS) {
+		se.ng();
+		render();
+		return;
+	}
+	const bar = document.querySelector<HTMLElement>(".turn-bar i");
+	if (!bar) return render();
+	bar.style.setProperty("--left", `${turnLeft / TURN_MS}`);
 	const el = document.querySelector("#timer");
-	if (el) {
-		el.textContent = `${Math.ceil(turnLeft / 1000)}`;
-		document
-			.querySelector<HTMLElement>(".end-fuse")
-			?.style.setProperty("--left", `${turnLeft / LATE_MS}`);
-	} else if (turnLeft < LATE_MS) render();
+	if (el) el.textContent = `${Math.ceil(turnLeft / 1000)}`;
 }, 250);
 
 const barHtml = (s: Side, tgt: boolean, acts: Action[]): string => {
@@ -1344,10 +1346,10 @@ const barHtml = (s: Side, tgt: boolean, acts: Action[]): string => {
 			<button class="t-btn${full ? " full" : ""}${mode.m === "skill" ? " sel" : ""}" id="tension" ${tOk ? "" : "disabled"}>
 				${full ? `スキル<br><small>${esc(vg.skillOf(0).name)}</small>` : "テンション<br><small>1MP</small>"}
 			</button>
-			<button class="end-btn${nothing ? " hint" : ""}${late() ? " late" : ""}" id="end" ${endOk ? "" : "disabled"}>ターン<br>終了${timerHtml()}</button>
+			<button class="end-btn${nothing ? " hint" : ""}${late() ? " late" : ""}" id="end" ${endOk ? "" : "disabled"}>ターン<br>終了</button>
 		</div>`;
 	}
-	return `<div class="bar bar-${s}" style="--lc:${l.color}">${leader}${stats}${btns}</div>`;
+	return `<div class="bar bar-${s}" style="--lc:${l.color}">${s === 0 ? turnBarHtml() : ""}${leader}${stats}${btns}</div>`;
 };
 
 const render = () => {
