@@ -1238,15 +1238,15 @@ const extrasHtml = (s: Side): string => {
 // ───────── 持ち時間 ─────────
 /** 自分のターンののこり時間（演出中は止まる。0 になったらターンを終える） */
 let turnLeft = TURN_MS;
-/** のこりがこれより少なくなったら、バーとターン終了ボタンを赤くして秒数を出す */
+/** のこりがこれより少なくなったら、のこり時間のバーを出してターン終了ボタンを赤くする */
 const LATE_MS = 30_000;
 let timerAt = 0;
 /** 自分のターンで、のこり30秒を切っているか */
 const late = (): boolean => g.cur === 0 && vg === g && turnLeft < LATE_MS;
-/** 自分の欄の上のふちの、のこり時間のプログレスバー（自分のターンのあいだ）。のこり30秒から右はしに秒数 */
+/** 自分の欄の上のふちの、のこり時間のプログレスバー（のこり30秒から。右はしの時計にむかってへる） */
 const turnBarHtml = (): string =>
-	g.cur === 0 && vg === g
-		? `<div class="turn-bar${late() ? " late" : ""}"><span class="tb-track"><i style="--left:${turnLeft / TURN_MS}"></i></span>${late() ? `<span class="tb-sec">${gi("hourglass")}<b id="timer">${Math.ceil(turnLeft / 1000)}</b></span>` : ""}</div>`
+	late()
+		? `<div class="turn-bar"><span class="tb-track"><i style="--left:${turnLeft / LATE_MS}"></i></span><span class="tb-clock">${gi("stopwatch")}</span></div>`
 		: "";
 /** 時間切れ：帯で知らせてからターンを終える */
 const timeUp = async (): Promise<void> => {
@@ -1281,11 +1281,10 @@ setInterval(() => {
 		render();
 		return;
 	}
+	if (turnLeft >= LATE_MS) return;
 	const bar = document.querySelector<HTMLElement>(".turn-bar i");
 	if (!bar) return render();
-	bar.style.setProperty("--left", `${turnLeft / TURN_MS}`);
-	const el = document.querySelector("#timer");
-	if (el) el.textContent = `${Math.ceil(turnLeft / 1000)}`;
+	bar.style.setProperty("--left", `${turnLeft / LATE_MS}`);
 }, 250);
 
 const barHtml = (s: Side, tgt: boolean, acts: Action[]): string => {

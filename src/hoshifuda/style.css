@@ -652,56 +652,49 @@ select {
 		box-shadow: 0 0 14px #ff5a3c;
 	}
 }
-/* 自分のターンののこり時間（自分の欄の上のふち）。のこり30秒から赤く光って右はしに秒数 */
+/* 自分のターンののこり時間（のこり30秒から、自分の欄の上のふち）。赤いところが右はしの時計にむかってへる */
 .turn-bar {
 	position: absolute;
 	left: 12px;
-	right: 8px;
-	top: -9px;
-	height: 16px;
+	right: 6px;
+	top: -11px;
+	height: 22px;
 	display: flex;
 	align-items: center;
-	gap: 4px;
 	pointer-events: none;
 	z-index: 1;
 }
 .tb-track {
 	position: relative;
 	flex: 1;
-	height: 6px;
-	border-radius: 3px;
-	background: #000a;
-	border: 1px solid #ffffff33;
+	height: 8px;
+	margin-right: -6px;
+	border-radius: 4px 0 0 4px;
+	background: #000c;
+	border: 1px solid #ffffff44;
 	overflow: hidden;
+	animation: late-pulse 0.5s infinite alternate;
 }
 .turn-bar i {
 	position: absolute;
 	inset: 0;
-	background: linear-gradient(90deg, #ffb04c, #ffd76a);
-	transform-origin: left;
+	background: linear-gradient(#ff9a7a, #e0301c 60%, #b81c10);
+	transform-origin: right;
 	transform: scaleX(var(--left, 1));
 	transition: transform 0.25s linear;
 }
-.turn-bar.late .tb-track {
-	border-color: #ff7a6a;
-	animation: late-pulse 0.5s infinite alternate;
-}
-.tb-sec {
-	display: inline-flex;
-	align-items: center;
-	gap: 2px;
-	padding: 0 6px;
-	border-radius: 8px;
-	border: 1px solid #ff7a6a;
-	background: #2a0a0ae6;
-	color: #ffc2b4;
-	font-size: 0.85rem;
-	font-weight: bold;
-	line-height: 1.2;
-	white-space: nowrap;
-}
-.turn-bar.late i {
-	background: linear-gradient(90deg, #c8281c, #ff6a4c);
+.tb-clock {
+	position: relative;
+	display: grid;
+	place-items: center;
+	width: 22px;
+	height: 22px;
+	border-radius: 50%;
+	border: 2px solid #fff;
+	background: radial-gradient(circle at 35% 30%, #fff, #c8c8d0);
+	box-shadow: 0 1px 4px #000a;
+	color: #c83020;
+	font-size: 15px;
 }
 .end-btn.hint {
 	animation: pulse 0.9s infinite alternate;
