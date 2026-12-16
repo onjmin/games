@@ -37,6 +37,7 @@ import {
 	type Unit,
 } from "./engine";
 import * as fx from "./fx";
+import { type GiName, gi } from "./icons";
 import { BATTLE_BGM, legendBgm, storyBgm, TITLE_BGM, voices } from "./music";
 import {
 	applyRank,
@@ -400,6 +401,7 @@ const showHome = () => {
 			<li>効果音：<a href="https://rpgen.org/" target="_blank" rel="noopener">RPGEN</a></li>
 			<li>拡張パックの絵：淫夢アルティメットスターターパック2024・正規化済み汎用クッキー☆静画素材パック・道路標識☆（杉苔さん）・ニコニコ動画のBB・ニコニコ静画・ニコニコ大百科のお絵カキコ</li>
 			<li>石像の絵：<a href="https://commons.wikimedia.org/wiki/File:Statue-Augustus_transparent_background.png" target="_blank" rel="noopener">Statue-Augustus transparent background</a>（Omicroñ'R・CC BY-SA 4.0）</li>
+			<li>盤面のアイコン：<a href="https://game-icons.net/" target="_blank" rel="noopener">game-icons.net</a>（Lorc・Delapouite・Sbed・Carl Olsen ほか・CC BY 3.0）</li>
 			<li>拡張パックのボイス：Pandora's Box・クッキー☆音声スターターパック・簡易版BB・音声スターターパック</li>
 			<li>ストーリーの曲：ほのぼの神社（ISAo.）とそのアレンジ（YouTube）</li>
 		</ul>
@@ -767,10 +769,23 @@ const unitHtml = (
 		.filter(Boolean)
 		.join(" ");
 	const marks = unitMarksHtml(d, u);
+	// 名前の前の状態のアイコン（名前の場所がせまいので、いちばん大事なものを1つ）
+	const st: [string, GiName] | undefined = u.asleep
+		? ["asleep", "night-sleep"]
+		: u.doomAt !== undefined
+			? ["doomed", "candle-light"]
+			: u.vuln && !u.silenced
+				? ["vuln", "broken-shield"]
+				: u.frozen
+					? ["frozen", "snowflake-2"]
+					: u.poisoned
+						? ["poisoned", "death-skull"]
+						: undefined;
 	return `<div class="${cls}" ${ref} style="--cc:${clsColor(d)};--bob:${(i * 0.37) % 1}s">
 		<span class="u-art">${artImg(u.id, "u-img")}</span>
+		${has("taunt") ? `<span class="u-taunt" aria-hidden="true">${gi("shield")}</span>` : ""}
 		${u.frozen ? '<span class="u-ice" aria-hidden="true"></span>' : ""}${u.asleep ? '<span class="u-zzz" aria-hidden="true"><i>Z</i><i>z</i><i>z</i></span>' : ""}${u.poisoned ? `<span class="u-poison" aria-hidden="true">${"<i></i>".repeat(7)}</span>` : ""}
-		<span class="u-name">${esc(d.name)}</span>
+		<span class="u-name">${st ? `<i class="u-st st-${st[0]}">${gi(st[1])}</i>` : ""}${esc(d.name)}</span>
 		<span class="u-marks">${marks}</span>
 		<span class="u-atk${u.atk > (d.atk ?? 0) ? " up" : ""}">${u.atk}</span>
 		<span class="u-hp${u.hp < u.maxHp ? " hurt" : u.maxHp > (d.hp ?? 0) ? " up" : ""}">${Math.max(0, u.hp)}</span>
@@ -844,7 +859,7 @@ const barHtml = (s: Side, tgt: boolean, acts: Action[]): string => {
 	}).join("");
 	const hpCls = `${p.hp <= 10 ? " low" : ""}${p.hp !== shown.hp[s] ? (p.hp < shown.hp[s] ? " bump-d" : " bump-h") : ""}`;
 	const wall = vg.wall(s)
-		? `<span class="wall-badge" title="ウォール：リーダーは攻撃されない">🧱</span>`
+		? `<span class="wall-badge" title="ウォール：リーダーは攻撃されない">${gi("brick-wall")}</span>`
 		: "";
 	const leader = `<div class="leader${tgt ? " tgt" : ""}${ready ? " ready" : ""}${sel ? " sel" : ""}${p.tempAtk > 0 ? " fired" : ""}" data-s="${s}" data-i="-1" style="--lc:${l.color}">
 		<span class="l-ring"></span>

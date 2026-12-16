@@ -462,6 +462,15 @@ select {
 .wall-badge {
 	animation: bob 1.2s ease-in-out infinite;
 	display: inline-block;
+	color: #e8a77a;
+}
+/* game-icons の SVG（icons.ts）。字の大きさと色にあわせる */
+.gi {
+	width: 1em;
+	height: 1em;
+	fill: currentColor;
+	vertical-align: -0.125em;
+	flex: none;
 }
 .mana,
 .tension {
@@ -773,10 +782,10 @@ select {
 	gap: 1px;
 	z-index: 2;
 	pointer-events: none;
+	color: #f2eeff;
 }
 .u-marks .mk {
 	font-style: normal;
-	font-size: 0.78rem;
 	line-height: 1;
 	width: 21px;
 	height: 21px;
@@ -788,8 +797,49 @@ select {
 	border: 1px solid #ffffff55;
 	box-shadow: 0 1px 0 #000a;
 }
+.u-marks .mk .gi {
+	width: 14px;
+	height: 14px;
+	vertical-align: 0;
+}
 .u-marks .mk-fx {
 	border-color: #ffd76a99;
+}
+/* アイコンの色（盤面と、説明・図鑑でそろえる。小さくても見分けやすく） */
+.kw-ic {
+	font-style: normal;
+}
+.mk-fx {
+	color: #ffe3a0;
+}
+.mk-taunt {
+	color: #ffd36a;
+}
+.mk-haste {
+	color: #9be6ff;
+}
+.mk-pierce,
+.mk-superPierce {
+	color: #ffb56b;
+}
+.mk-snipe,
+.mk-rush {
+	color: #ff9a8a;
+}
+.mk-double {
+	color: #ffc8a0;
+}
+.mk-stealth {
+	color: #cdb8ff;
+}
+.mk-poison {
+	color: #a8f07a;
+}
+.mk-metal {
+	color: #dfe8f2;
+}
+.mk-hardMetal {
+	color: #a8f2ff;
 }
 .u-atk,
 .u-hp,
@@ -838,15 +888,18 @@ select {
 		0 4px 0 #0007,
 		inset 0 0 0 2px #ffffff55;
 }
-.unit.taunt::after,
-.unit.taunt-off::after {
-	content: "🛡";
+.u-taunt {
 	position: absolute;
 	top: -9px;
 	right: -5px;
-	font-size: 0.85rem;
+	font-size: 1rem;
+	line-height: 1;
+	color: #ffd36a;
+	filter: drop-shadow(0 1px 1px #000c);
+	z-index: 3;
+	pointer-events: none;
 }
-.unit.taunt-off::after {
+.unit.taunt-off .u-taunt {
 	opacity: 0.35;
 }
 .unit.metal::before {
@@ -892,15 +945,31 @@ select {
 .unit.poisoned {
 	background: linear-gradient(160deg, #5a8a3a, #1e3318);
 }
-.unit.poisoned .u-name::before {
-	content: "☠ ";
+/* 名前の前の状態のアイコン（眠り・死相・ダメージ2倍・こおり・毒のどれか1つ） */
+.u-st {
+	font-style: normal;
+	margin-right: 2px;
+}
+.u-st .gi {
+	filter: drop-shadow(0 1px 0 #000);
+}
+.u-st.st-poisoned {
 	color: #b6f07a;
+}
+.u-st.st-frozen {
+	color: #bfeaff;
+}
+.u-st.st-vuln {
+	color: #ff9a8a;
+}
+.u-st.st-doomed {
+	color: #ffcf8a;
+}
+.u-st.st-asleep {
+	color: #d8ccff;
 }
 .unit.frozen {
 	background: linear-gradient(160deg, #8ad8ff, #1c3a6a);
-}
-.unit.frozen .u-name::before {
-	content: "❄ ";
 }
 /* こおっている：ユニットを氷塊にとじこめる */
 .unit.frozen .u-img {
@@ -913,19 +982,9 @@ select {
 	animation: none;
 	filter: drop-shadow(0 3px 2px #000a) brightness(0.7) saturate(0.7);
 }
-/* 受けるダメージ2倍 */
-.unit.vuln .u-name::before {
-	content: "💢 ";
-}
 /* 死相：じきに倒れる */
 .unit.doomed .u-img {
 	filter: drop-shadow(0 3px 2px #000a) grayscale(0.7) brightness(0.8);
-}
-.unit.doomed .u-name::before {
-	content: "🕯 ";
-}
-.unit.asleep .u-name::before {
-	content: "💤 ";
 }
 .u-zzz {
 	position: absolute;

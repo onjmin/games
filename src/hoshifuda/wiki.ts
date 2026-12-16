@@ -5,7 +5,6 @@ import { CARD_LIST, LEADERS, SKILLS } from "./cards";
 import {
 	type CardDef,
 	KW_HELP,
-	KW_ICON,
 	KW_NAME,
 	type Kw,
 	MAX_MANA,
@@ -14,6 +13,7 @@ import {
 	TURN_LIMIT,
 	TURN_MS,
 } from "./engine";
+import { gi } from "./icons";
 import {
 	CHARGE_MAX,
 	CRAFT,
@@ -40,8 +40,10 @@ import {
 	compareCards,
 	EFFECT_MARKS,
 	esc,
+	fxIcon,
 	kindsIn,
 	kwHelpHtml,
+	kwIcon,
 	loadPref,
 	relatedHtml,
 	savePref,
@@ -109,7 +111,7 @@ const FIELD = `
         左列 中列 右列</pre>
 <h3>前列が後列を守る</h3>
 <p>前列にユニットがいると、その後ろのユニットは攻撃されない（ブロック）。弱いユニットや大事なユニットは後列に置くとよい。</p>
-<h3>3列そろえてリーダーを守る 🧱</h3>
+<h3>3列そろえてリーダーを守る <span class="wall-badge">${gi("brick-wall")}</span></h3>
 <p>左・中・右のどの列にもユニットがいると、リーダーは攻撃されない（ウォール）。</p>
 <h3>におうだち</h3>
 <p>前列ににおうだちのユニットがいると、相手はそのユニットから倒すしかない。</p>
@@ -166,10 +168,10 @@ const WORDS: [string, string][] = [
 const kwHtml = () =>
 	`<h3>キーワード</h3><dl class="kw-list">${(Object.keys(KW_NAME) as Kw[])
 		.map(
-			(k) => `<dt>${KW_ICON[k]} ${KW_NAME[k]}</dt><dd>${esc(KW_HELP[k])}</dd>`,
+			(k) => `<dt>${kwIcon(k)} ${KW_NAME[k]}</dt><dd>${esc(KW_HELP[k])}</dd>`,
 		)
 		.join("")}</dl>
-	<h3>効果のアイコン</h3><p>場のユニットには、キーワードのほかに効果の種類のアイコンもつく。</p><dl class="kw-list">${EFFECT_MARKS.map((e) => `<dt>${e.icon} ${e.name}</dt><dd>${esc(e.help)}</dd>`).join("")}</dl>
+	<h3>効果のアイコン</h3><p>場のユニットには、キーワードのほかに効果の種類のアイコンもつく。</p><dl class="kw-list">${EFFECT_MARKS.map((e) => `<dt>${fxIcon(e)} ${e.name}</dt><dd>${esc(e.help)}</dd>`).join("")}</dl>
 	<h3>カードの言葉</h3><dl class="kw-list">${WORDS.map(([w, h]) => `<dt>${w}</dt><dd>${h}</dd>`).join("")}</dl>`;
 
 const leaderHtml = () =>

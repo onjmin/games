@@ -37,6 +37,7 @@
  */
 
 import { CARDS, EXTRA_SKILLS, SKILLS } from "./cards";
+import { gi } from "./icons";
 
 export type Side = 0 | 1;
 export type Rarity = "N" | "R" | "SR" | "LR";
@@ -70,17 +71,17 @@ export const KW_NAME: Record<Kw, string> = {
 
 /** 盤面のユニットにつけるキーワードのアイコン */
 export const KW_ICON: Record<Kw, string> = {
-	taunt: "🛡️",
-	haste: "💨",
-	pierce: "🔱",
-	snipe: "🎯",
-	double: "⚔️",
-	stealth: "👻",
-	poison: "🧪",
-	metal: "🔩",
-	rush: "💢",
-	hardMetal: "💎",
-	superPierce: "☄️",
+	taunt: gi("shield"),
+	haste: gi("wingfoot"),
+	pierce: gi("trident"),
+	snipe: gi("crosshair"),
+	double: gi("crossed-swords"),
+	stealth: gi("ninja-mask"),
+	poison: gi("poison-bottle"),
+	metal: gi("anvil"),
+	rush: gi("charging-bull"),
+	hardMetal: gi("cut-diamond"),
+	superPierce: gi("comet-spark"),
 };
 
 export const KW_HELP: Record<Kw, string> = {

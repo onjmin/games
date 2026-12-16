@@ -13,6 +13,7 @@ import {
 	type Kw,
 	type Unit,
 } from "./engine";
+import { gi } from "./icons";
 
 export const esc = (s: string): string =>
 	s.replace(
@@ -104,19 +105,19 @@ export const EFFECT_MARKS: {
 	has: (d: CardDef) => boolean;
 }[] = [
 	{
-		icon: "💀",
+		icon: gi("tombstone"),
 		name: "死亡時",
 		help: "倒れたときに効果が起きる",
 		has: (d) => !!d.death,
 	},
 	{
-		icon: "⚡",
+		icon: gi("lightning-slashes"),
 		name: "攻撃時",
 		help: "攻撃するたびに効果が起きる（武器はリーダーが攻撃するたび）",
 		has: (d) => !!d.onAttack || !!d.afterAttack,
 	},
 	{
-		icon: "♾️",
+		icon: gi("infinity"),
 		name: "常在",
 		help: "場にいるあいだ、ターン終了時や特技を使ったときなどに効果が起きる",
 		has: (d) =>
@@ -130,91 +131,91 @@ export const EFFECT_MARKS: {
 			),
 	},
 	{
-		icon: "😪",
+		icon: gi("night-sleep"),
 		name: "深い眠り",
 		help: "HPが減っていない間は攻撃できない",
 		has: (d) => !!d.calm,
 	},
 	{
-		icon: "🔮",
+		icon: gi("crystal-ball"),
 		name: "特技ダメージ+",
 		help: "場にいる間、自分の特技で与えるダメージが増える",
 		has: (d) => !!d.spellPower,
 	},
 	{
-		icon: "🌫️",
+		icon: gi("fog"),
 		name: "効果の対象にならない",
 		help: "特技や効果でえらぶ相手にならない（ランダムや全体の効果は受ける）",
 		has: (d) => !!d.elusive,
 	},
 	{
-		icon: "🏹",
+		icon: gi("bow-arrow"),
 		name: "後列から反撃なし",
 		help: "後列から攻撃すると反撃を受けない",
 		has: (d) => !!d.backShot,
 	},
 	{
-		icon: "🧱",
+		icon: gi("magic-shield"),
 		name: "戦闘以外のダメージを受けない",
 		help: "攻撃と反撃のダメージだけ受ける（特技・効果・毒のダメージは受けない）",
 		has: (d) => !!d.combatOnly,
 	},
 	{
-		icon: "💢",
+		icon: gi("broken-shield"),
 		name: "受けるダメージ2倍",
 		help: "受けるダメージが2倍になる",
 		has: (d) => !!d.vuln,
 	},
 	{
-		icon: "🚫",
+		icon: gi("cancel"),
 		name: "攻撃できない",
 		help: "このユニットは攻撃できない",
 		has: (d) => !!d.noAttack,
 	},
 	{
-		icon: "↩️",
+		icon: gi("shield-impact"),
 		name: "攻撃されたとき",
 		help: "攻撃されたとき（生きていれば）に効果が起きる",
 		has: (d) => !!d.attacked,
 	},
 	{
-		icon: "🫧",
+		icon: gi("surrounded-shield"),
 		name: "守り",
 		help: "場にいる間、条件にあう味方が受けるダメージを減らす",
 		has: (d) => !!d.shield,
 	},
 	{
-		icon: "🐸",
+		icon: gi("health-decrease"),
 		name: "回復が毒",
 		help: "場にいる間、おたがいの回復は、回復するはずだった数のダメージになる",
 		has: (d) => !!d.healHurts,
 	},
 	{
-		icon: "🧲",
+		icon: gi("magnet"),
 		name: "特技よせ",
 		help: "相手の特技が味方ユニットをねらうと、かわりにこのユニットがねらわれる",
 		has: (d) => !!d.magnet,
 	},
 	{
-		icon: "📣",
+		icon: gi("targeted"),
 		name: "特技でねらわれたとき",
 		help: "相手の特技でねらわれたときに効果が起きる",
 		has: (d) => !!d.spellHit,
 	},
 	{
-		icon: "🔥",
+		icon: gi("flame"),
 		name: "テンションリンク",
 		help: "場にいる間、味方リーダーのテンションが上がるたびに効果が起きる",
 		has: (d) => !!d.tensionLink,
 	},
 	{
-		icon: "🌀",
+		icon: gi("vortex"),
 		name: "スキルリンク",
 		help: "場にいる間、味方リーダーがテンションスキルを使うたびに効果が起きる",
 		has: (d) => !!d.skillLink,
 	},
 	{
-		icon: "🏠",
+		icon: gi("house"),
 		name: "建物",
 		help: "マスを使うが攻撃しない。攻撃も、ほとんどの効果も受けない。ブロック・ウォールにならない。自分のターン終了時に耐久値が1へる",
 		has: (d) => !!d.building,
@@ -235,11 +236,17 @@ export const unitMarksHtml = (d: CardDef, u: Unit): string =>
 				),
 			].join("");
 
+/** 説明や図鑑に出すアイコン（盤面と同じ色） */
+export const kwIcon = (k: Kw): string =>
+	`<i class="kw-ic mk-${k}">${KW_ICON[k]}</i>`;
+export const fxIcon = (e: (typeof EFFECT_MARKS)[number]): string =>
+	`<i class="kw-ic mk-fx">${e.icon}</i>`;
+
 const kwHelp = (k: Kw): string =>
-	`<p><b>${KW_ICON[k]} ${KW_NAME[k]}</b>${esc(KW_HELP[k])}</p>`;
+	`<p><b>${kwIcon(k)} ${KW_NAME[k]}</b>${esc(KW_HELP[k])}</p>`;
 const fxHelp = (d: CardDef): string =>
 	EFFECT_MARKS.filter((e) => e.has(d))
-		.map((e) => `<p><b>${e.icon} ${e.name}</b>${esc(e.help)}</p>`)
+		.map((e) => `<p><b>${fxIcon(e)} ${e.name}</b>${esc(e.help)}</p>`)
 		.join("");
 
 /** 場のユニットの詳しい中身（タップで出す）：今の攻撃・体力のカードと、状態・キーワードの説明 */
