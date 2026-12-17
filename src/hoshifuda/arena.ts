@@ -10,7 +10,7 @@
 // - 1回に出る3枚はいつも同じレアリティ（録画の95回がすべてそうだった。勇気の扉は1枚ずつ）。
 // - 選ぶときと3枚が出るときの演出は、ライバルズの闘技場の録画をコマごとに見て、順番と長さを写した（RESEARCH.md）。
 
-import { leaderUrl } from "./art";
+import { artImg, leaderUrl } from "./art";
 import { CARDS, KIN, LEADERS, leaderOf } from "./cards";
 import { type CardDef, type Cls, card, type Rarity } from "./engine";
 import * as fx from "./fx";
@@ -237,14 +237,14 @@ const enterDoor = (run: ArenaRun, door: Door) => {
 	run.offer = makeOffer(run.cls as Cls, door, 0, run.picks);
 };
 
-/** つぎの扉へ（最初と最後はえらべない） */
+/** つぎの扉の間へ（最初と最後は扉が1つだけ） */
 const nextDoor = (run: ArenaRun) => {
 	const k = run.picks.length / PER_DOOR;
 	run.door = null;
 	run.offer = null;
 	if (run.picks.length >= ARENA_SIZE) return;
-	if (k === 0) enterDoor(run, { kind: "start" });
-	else if (k === DOORS - 1) enterDoor(run, { kind: "end" });
+	if (k === 0) run.doorOpts = [{ kind: "start" }];
+	else if (k === DOORS - 1) run.doorOpts = [{ kind: "end" }];
 	else run.doorOpts = doorChoices(run.cls as Cls, run.picks);
 };
 
@@ -422,7 +422,7 @@ const sparkleIn = (
 	colors: string[],
 	n: number,
 	dur: number,
-	size: [number, number] = [3, 8],
+	size: [number, number] = [6, 14],
 ) => {
 	for (let i = 0; i < n; i++) {
 		let x = Math.random();
@@ -555,7 +555,7 @@ const APPEAR: Record<
 > = {
 	R: {
 		sparks: ["#fff7a0", "#ffe14c", "#ffffff"],
-		n: 22,
+		n: 12,
 		spark: 300,
 		glow: ["#ffe95c"],
 		shine: [
@@ -574,7 +574,7 @@ const APPEAR: Record<
 	},
 	SR: {
 		sparks: ["#ffffff", "#ffd0f4", "#c8ffe0", "#fff4a0", "#c0e8ff"],
-		n: 34,
+		n: 18,
 		spark: 380,
 		// 録画では左が青みどり・まんなかが黄・右が桃色がかった白だった
 		glow: ["#e6fff4", "#fff8c0", "#ffe6f6"],
@@ -594,7 +594,7 @@ const APPEAR: Record<
 	},
 	LR: {
 		sparks: ["#ffffff", "#ff9ad9", "#9fe8ff", "#ffe14c", "#b0ff9a", "#d0a0ff"],
-		n: 44,
+		n: 22,
 		spark: 420,
 		glow: ["#ffffff"],
 		// 光の筋がひいたあと、札ごとに白い光がついたり消えたりする
@@ -637,7 +637,7 @@ const cardIn = (el: HTMLElement, r: Rarity, i: number) => {
 		rays({ x: box.left + box.width / 2, y: box.top + box.height * 0.42 }, 20);
 		// 光の筋がひいたあとも細かい光がのこる
 		setTimeout(
-			() => sparkleIn(box, ["#ffffff", "#fff6c0"], 26, 600, [2, 5]),
+			() => sparkleIn(box, ["#ffffff", "#fff6c0"], 10, 600, [2, 5]),
 			330,
 		);
 	}
@@ -655,6 +655,69 @@ const cardIn = (el: HTMLElement, r: Rarity, i: number) => {
 		sh.animate(a.shine, { duration: a.dur, delay, fill: "backwards" });
 	}
 };
+
+/**
+ * 進みぐあい（録画とおなじ：扉の切れめに渦、1枚ごとにます。えらび終わったますは灰色、のこりは水色、いまのところにしるし）
+ */
+const progressHtml = (run: ArenaRun): string => {
+	const n = run.picks.length;
+	const room = !!run.doorOpts;
+	let h = "";
+	for (let d = 0; d <= DOORS; d++) {
+		const at = d * PER_DOOR;
+		h += `<i class="pg-node${at < n ? " done" : ""}${room && at === n ? " now" : ""}"></i>`;
+		if (d === DOORS) break;
+		for (let k = 0; k < PER_DOOR; k++) {
+			const i = at + k;
+			h += `<i class="pg-cell${i < n ? " done" : ""}${!room && i === n ? " now" : ""}"></i>`;
+		}
+	}
+	return `<div class="ar-prog">${h}</div>`;
+};
+
+/** 扉の台座の渦の色（録画：旅は緑、職業と決意は赤、モシャスは黄、ほかは水色。録画にない扉はこちらで決めた） */
+const PORTAL: Partial<Record<DoorKind, string>> = {
+	travel: "#36f08e",
+	cls: "#ff5a2a",
+	end: "#ff4a2a",
+	moshas: "#ffe03a",
+	joy: "#c9a0ff",
+	happy: "#ff8ad0",
+	brave: "#b070ff",
+};
+const RARE_DOORS: DoorKind[] = ["joy", "happy", "brave", "moshas"];
+
+/** 台座のかざり（録画：系統の扉は両わきにその系統のモンスター、武器と特技の扉は武器、MPの扉は渦の上にMPの数） */
+const doorDeco = (d: Door, cls: Cls): string => {
+	if (d.kind === "kin" && d.kin) {
+		const ids = poolOf(cls)
+			.filter((c) => c.type === "unit" && c.kin === d.kin)
+			.sort((a, b) => b.cost - a.cost)
+			.slice(0, 2)
+			.map((c) => c.id);
+		return ids
+			.map(
+				(id, k) =>
+					`<span class="dz-fig ${k ? "r" : "l"}">${artImg(id, "")}</span>`,
+			)
+			.join("");
+	}
+	if (d.kind === "weapon")
+		return `<span class="dz-fig l ic">${gi("crossed-swords")}</span><span class="dz-fig r ic">${gi("bow-arrow")}</span>`;
+	if (d.kind === "mp1" || d.kind === "mp2" || d.kind === "mp3")
+		return `<span class="dz-mp">${d.kind.slice(2)}</span>`;
+	if (d.kind === "brave") return `<span class="dz-q">？</span>`;
+	return "";
+};
+
+/** 扉の間の扉1つ（名前の札・石の台座と渦・説明・選択ボタン） */
+const doorHtml = (d: Door, i: number, cls: Cls): string =>
+	`<div class="ar-door d-${d.kind}${RARE_DOORS.includes(d.kind) ? " rare" : ""}" style="--pc:${PORTAL[d.kind] ?? "#3ad8ff"}">
+		<b class="ar-dname">${esc(doorName(d))}</b>
+		<div class="ar-dais"><i class="dz-base"></i><i class="dz-top"></i><i class="dz-stairs"></i><i class="dz-portal"><i class="dz-swirl">${gi("vortex")}</i></i>${doorDeco(d, cls)}</div>
+		<p>${esc(DOOR_INFO[d.kind].desc)}</p>
+		<button class="ar-sel" data-door="${i}">選択</button>
+	</div>`;
 
 const recordHtml = (run: ArenaRun): string =>
 	`<div class="ar-record"><span class="ar-wins">${Array.from({ length: ARENA_WINS }, (_, k) => `<i class="${k < run.wins ? "on" : ""}">★</i>`).join("")}</span><span class="ar-loss">${Array.from({ length: ARENA_LOSSES }, (_, k) => `<i class="${k < run.losses ? "on" : ""}">✕</i>`).join("")}</span></div>`;
@@ -765,24 +828,35 @@ export const renderArena = (
 		}
 		await sleep(600);
 		if (!live()) return;
-		await whiteIn(300);
+		await toRoom();
+	};
+	/** 白くなって扉の間へ（録画：0.23秒で白くなり、白は2コマ、0.2秒で扉の間が出る） */
+	const toRoom = async (go?: () => void) => {
+		busy = true;
+		await whiteIn(230);
 		if (!live()) return;
+		go?.();
+		save();
 		draw();
-		await whiteOut(400);
+		await sleep(66);
+		await whiteOut(200);
 		busy = false;
 	};
-	/** 扉（か職業）を選んだら白くなり、白がひいて3枚が出る */
-	const throughWhite = async (go: () => void) => {
+	/** 扉の「選択」を押す：ボタンが光り、白くなって0.75秒まち、白がひいて3枚が出る */
+	const openDoor = async (btn: HTMLElement, r: ArenaRun, door: Door) => {
 		busy = true;
 		se.pick();
-		await whiteIn(250);
-		await sleep(550);
+		fx.ring(fx.center(btn), "#8ff6ff", 70, 320);
+		btn.classList.add("on");
+		await sleep(100);
+		await whiteIn(230);
+		await sleep(750);
 		if (!live()) return;
-		go();
+		enterDoor(r, door);
 		save();
-		lead = 250;
+		lead = 370;
 		draw();
-		await whiteOut(180);
+		await whiteOut(200);
 	};
 	const draw = () => {
 		const run = prof.arena;
@@ -813,19 +887,18 @@ export const renderArena = (
 				})
 				.join("")}</div>`;
 		} else if (run.picks.length < ARENA_SIZE) {
-			const k = Math.floor(run.picks.length / PER_DOOR) + 1;
 			if (run.doorOpts) {
-				body = `<h3 class="ar-step">${k}つめの扉をえらんでください</h3>
-				<div class="ar-doors">${run.doorOpts
-					.map(
-						(d, i) =>
-							`<button class="ar-door d-${d.kind}" data-door="${i}"><span class="ar-door-ic">${gi("wooden-door")}</span><b>${esc(doorName(d))}</b><small>${esc(DOOR_INFO[d.kind].desc)}</small></button>`,
-					)
-					.join("")}</div>`;
+				body = `<div class="ar-room">
+					<h3 class="ar-plate">扉の間</h3>
+					<p class="ar-sub">次へ進むための扉をえらんでください。</p>
+					${progressHtml(run)}
+					<div class="ar-doors">${run.doorOpts.map((d, i) => doorHtml(d, i, run.cls as Cls)).join("")}</div>
+				</div>`;
 			} else if (run.door && run.offer) {
 				const brave = run.door.kind === "brave";
 				const hide = fresh ? " ar-hide" : "";
 				body = `<h3 class="ar-step">${esc(doorName(run.door))}　${run.picks.length + 1}/${ARENA_SIZE}枚目<small>${esc(DOOR_INFO[run.door.kind].desc)}</small></h3>
+				${progressHtml(run)}
 				<div class="ar-offer">${run.offer
 					.map((id, i) =>
 						brave
@@ -888,15 +961,15 @@ export const renderArena = (
 			el.onclick = () => {
 				const r = prof.arena;
 				if (!r || busy) return;
-				void throughWhite(() => chooseCls(r, el.dataset.cls as Cls));
+				se.pick();
+				void toRoom(() => chooseCls(r, el.dataset.cls as Cls));
 			};
 		});
 		app.querySelectorAll<HTMLElement>("[data-door]").forEach((el) => {
 			el.onclick = () => {
 				const r = prof.arena;
 				if (!r?.doorOpts || busy) return;
-				const door = r.doorOpts[Number(el.dataset.door)];
-				void throughWhite(() => enterDoor(r, door));
+				void openDoor(el, r, r.doorOpts[Number(el.dataset.door)]);
 			};
 		});
 		// 選んだカードの詳しい中身
