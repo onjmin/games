@@ -3,7 +3,7 @@
 // 名前の帯の色はリーダー（職業）の色。
 
 import { artImg } from "./art";
-import { CARD_LIST, CARD_POOLS, leaderOf } from "./cards";
+import { CARD_LIST, CARD_POOLS, KIN, leaderOf } from "./cards";
 import {
 	type CardDef,
 	card,
@@ -83,6 +83,24 @@ export const cardHtml = (
 	</div>`;
 };
 
+/** 大きなカードの名前の下の行（職業・レアリティ） */
+const bcTypeHtml = (d: CardDef): string => {
+	const r = d.rarity ?? "N";
+	return `<span class="bc-type">${clsName(d)}${d.rarity ? `・<b class="rt rt-${r}">${RAR_LABEL[r]}</b>` : ""}</span>`;
+};
+
+/** 大きなカードの下の種別の札。武器・特技・建物は種別、ユニットは系統があるときだけ「○○系」 */
+const kindName = (d: CardDef): string =>
+	d.type !== "unit" || d.building
+		? typeName(d)
+		: d.kin && d.kin !== "none" && KIN[d.kin]
+			? `${KIN[d.kin].name}系`
+			: "";
+const kindHtml = (d: CardDef): string => {
+	const k = kindName(d);
+	return k ? `<span class="bc-kind">${esc(k)}</span>` : "";
+};
+
 /** 大きなカード（相手の特技の見せ場・手札の拡大・開封） */
 export const bigCardHtml = (d: CardDef, cost = d.cost): string => {
 	const r = d.rarity ?? "N";
@@ -91,8 +109,9 @@ export const bigCardHtml = (d: CardDef, cost = d.cost): string => {
 		<span class="c-cost${cost < d.cost ? " down" : cost > d.cost ? " up" : ""}">${cost}</span>
 		${starsHtml(r)}
 		<span class="bc-name">${esc(d.name)}</span>
-		<span class="bc-type">${clsName(d)}・${typeName(d)}${d.rarity ? `・<b class="rt rt-${r}">${RAR_LABEL[r]}</b>` : ""}</span>
+		${bcTypeHtml(d)}
 		${bcText(cardText(d))}
+		${kindHtml(d)}
 		${statsHtml(d)}
 	</div>`;
 };
@@ -281,8 +300,9 @@ export const unitPeekHtml = (d: CardDef, u: Unit, enemy: boolean): string => {
 			<span class="c-cost">${d.cost}</span>
 			${starsHtml(r)}
 			<span class="bc-name">${esc(d.name)}</span>
-			<span class="bc-type">${clsName(d)}・${typeName(d)}${d.rarity ? `・<b class="rt rt-${r}">${RAR_LABEL[r]}</b>` : ""}</span>
+			${bcTypeHtml(d)}
 			${bcText(text)}
+			${kindHtml(d)}
 			<span class="c-atk${u.atk > (d.atk ?? 0) ? " up" : u.atk < (d.atk ?? 0) ? " down" : ""}">${u.atk}</span>
 			<span class="c-hp${hpCls}">${Math.max(0, u.hp)}</span>
 		</div>
@@ -311,8 +331,9 @@ export const weaponPeekHtml = (
 			<span class="c-cost">${d.cost}</span>
 			${starsHtml(r)}
 			<span class="bc-name">${esc(d.name)}</span>
-			<span class="bc-type">${clsName(d)}・${typeName(d)}${d.rarity ? `・<b class="rt rt-${r}">${RAR_LABEL[r]}</b>` : ""}</span>
+			${bcTypeHtml(d)}
 			${bcText(cardText(d))}
+			${kindHtml(d)}
 			<span class="c-atk${w.atk > (d.atk ?? 0) ? " up" : w.atk < (d.atk ?? 0) ? " down" : ""}">${w.atk}</span>
 			<span class="c-dur">${w.dur}</span>
 		</div>
