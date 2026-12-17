@@ -5907,6 +5907,17 @@ select {
 		radial-gradient(ellipse at 50% 70%, #6a001888, #0000 60%),
 		linear-gradient(#050208, #1a0610);
 }
+/* ピンキーの部屋：ピンクの照明・丸いベッド・鏡の天井 */
+.bg-pink .sc-bg {
+	background:
+		radial-gradient(ellipse 34% 14% at 50% 78%, #ff5fa2, #c21f6a 70%, #0000 72%),
+		radial-gradient(circle at 50% 30%, #ff9ed2aa, #0000 45%),
+		repeating-linear-gradient(90deg, #ffffff14 0 2px, #0000 2px 120px) 0 0 / 100%
+		22% no-repeat,
+		linear-gradient(#e8b4d4 0 22%, #0000 22%),
+		linear-gradient(#0000 70%, #4a0c2c 70%, #2a0418),
+		linear-gradient(#a0306e, #5a1040 70%);
+}
 
 /* ログインボーナス：7日分の枠・今日の枠にスタンプ・案内役のリーダー */
 .login-bonus {

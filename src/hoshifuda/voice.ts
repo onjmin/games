@@ -28,8 +28,7 @@ export interface CardVoice {
 
 const BASE = `${import.meta.env.BASE_URL}hoshifuda/voice/`;
 /** トークンは元のキャラとして数える */
-const ALIAS: Record<string, string> = {
-};
+const ALIAS: Record<string, string> = {};
 const who = (id: string) => ALIAS[id] ?? id;
 
 /** 変身の台詞は、そのあとの全体ダメージで倒れたユニットの死亡ボイスでも切らない */
@@ -102,6 +101,12 @@ export const unitAt = (g: Game | undefined, r: Ref): string | undefined =>
 export const resultVoice = (id: string, foeWon: boolean) => {
 	const v = VOICES[id];
 	say(foeWon ? v?.win : (v?.lose ?? v?.death), PRIO.death);
+};
+
+/** ストーリーの会話で、台詞と同じボイスを鳴らす（kind は summon・transform など） */
+export const lineVoice = (id: string, kind: string) => {
+	const f = VOICES[id]?.[kind as Exclude<keyof CardVoice, "talk">];
+	say(f, PRIO.death);
 };
 
 /** 図鑑で聞く（召喚ボイス） */
