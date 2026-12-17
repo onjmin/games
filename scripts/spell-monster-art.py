@@ -18,11 +18,10 @@ from PIL import Image
 
 # カードid → 素材サイトのモンスターid
 ART = {
-    # 武器のうち、杖・弓・爪・ナイフ・剣・そろばんは scripts/item-art.py（実物の写真）で作る
+    # 武器は剣の姿のモンスター（赤目の魔剣）のほかは scripts/item-art.py（実物の写真）で作る。
+    # 獣や人の絵だと、武器なのにモンスターの札に見える
     "sw_steel": "living_sword",  # 赤目の魔剣
-    "sw_great": "minotaur",  # ミノタウロスの大斧
     "sw_sweep": "gale_funnel",  # 大旋風
-    "sw_maneater": "saber_tooth",  # 人食いの刃
     "pr_raise": "mon-0976-offsetsegment-regrower",  # 蘇生の祈り
     "pr_full_raise": "mon-1004-threefold-regrowth-falsegod",  # 完全なる蘇生
     "bt_seiken": "mon-0889-janiform-threshold-warden",  # 正拳突き
@@ -47,7 +46,6 @@ ART = {
     "th_hand": "crawling_hand",  # 忍びよる手
     "as_omen": "demon_eye",  # 凶星の眼
     "as_collapse": "living_boulder",  # 落ちる魔岩
-    "t_knife": "masked_bandit",  # くすねの小刀
     "t_pot": "cauldron_beast",  # 秘伝の大鍋
 }
 

@@ -28,6 +28,9 @@ ART = {
     "sw_bandit_saber": (f"{MET}/30975.jpg", 150, 30),  # 山賊の曲刀：Sword (Shamshir)（Met 30975）
     "sw_thunder": (f"{MET}/23367.jpg", 135, 30),  # 雷鳴の大剣：Sword（Met 23367）
     "sw_lightning": (f"{MET}/27458.jpg", 135, 30),  # 稲妻の剣：Sword（Met 27458）
+    "sw_maneater": (f"{MET}/31200.jpg", 40, 30),  # 人食いの刃：Saber（Met 31200）。つかが口をあけた獣の頭
+    "sw_great": (f"{MET}/30822.jpg", -30, 30),  # ミノタウロスの大斧：Double-bladed Processional Axe（Met 30822）
+    "t_knife": (f"{MET}/23061.jpg", -135, 30),  # くすねの小刀：Knife Handle (Kozuka)（Met 23061）
     "mc_abacus": (f"{AB}/full9.jpg", 0, 34),  # 商人のそろばん：Abacus Kit（Commons, CC0）
     "mc_gem_abacus": (f"{AB}/full0.jpg", 0, 34),  # 踊る宝石のそろばん："Swiss Army Knife" Abacus（Commons, CC0）
     "mc_mallet_abacus": (f"{AB}/full4.jpg", 0, 40),  # 打ち出のそろばん：Abacus at Soda Hall（Commons, CC0）
