@@ -1627,14 +1627,15 @@ select {
 		background-position: -50% 0;
 	}
 }
-.card.can {
+/* 下のほうのレアリティ（.card.r-R など）も box-shadow を書くので、.hand をつけてそれより強くする */
+.hand .card.can {
 	box-shadow:
 		0 3px 0 #0008,
 		0 0 0 2px #6bff8a,
 		0 0 10px #6bff8a;
 }
 /* MPは足りるが今は使えない（ねらう相手がいない・場がいっぱいなど） */
-.card.afford {
+.hand .card.afford {
 	box-shadow:
 		0 3px 0 #0008,
 		0 0 0 2px #ffd34c;
