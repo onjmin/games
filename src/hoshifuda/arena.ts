@@ -675,44 +675,74 @@ const progressHtml = (run: ArenaRun): string => {
 	return `<div class="ar-prog">${h}</div>`;
 };
 
-/** 扉の台座の渦の色（録画：旅は緑、職業と決意は赤、モシャスは黄、ほかは水色。録画にない扉はこちらで決めた） */
-const PORTAL: Partial<Record<DoorKind, string>> = {
-	travel: "#36f08e",
-	cls: "#ff5a2a",
-	end: "#ff4a2a",
-	moshas: "#ffe03a",
-	joy: "#c9a0ff",
-	happy: "#ff8ad0",
-	brave: "#b070ff",
+/**
+ * 扉ごとの見た目（録画の扉の間を見て写した）
+ * - 枠：ふつうは銅。武器と特技・職業は銀。勇気・モシャス・よろこびは金。5回目に冒険者のカードが出る扉は虹色。
+ * - 台座：ふつうは灰色の石。職業と決意は赤いれんが、よろこびは青、冒険者の扉は緑の草。大きな扉は台座も大きい。
+ * - 渦：ふつうは水色。旅は緑、勇気とモシャスは黄、職業はだいだい、決意は赤。
+ * 録画にない扉は近い扉にあわせた（小さな扉は大きな扉の小さい版、しあわせの扉は冒険者の扉）。
+ */
+const DOOR_LOOK: Partial<
+	Record<DoorKind, { frame?: "ag" | "au" | "rb"; portal?: string }>
+> = {
+	travel: { portal: "#33f07a" },
+	cls: { frame: "ag", portal: "#ff8a10" },
+	weapon: { frame: "ag" },
+	end: { portal: "#ff4a1a" },
+	brave: { frame: "au", portal: "#fff020" },
+	moshas: { frame: "au", portal: "#fff020" },
+	joy: { frame: "au" },
+	happy: { frame: "rb" },
 };
-const RARE_DOORS: DoorKind[] = ["joy", "happy", "brave", "moshas"];
 
-/** 台座のかざり（録画：系統の扉は両わきにその系統のモンスター、武器と特技の扉は武器、MPの扉は渦の上にMPの数） */
+/** 両わきの小さな台にのせる札の絵（強いものから2枚） */
+const figs = (ids: string[], cls = ""): string =>
+	ids
+		.slice(0, 2)
+		.map(
+			(id, k) =>
+				`<span class="dz-fig ${k ? "r" : "l"}${cls}"><i class="dz-pillar"></i>${artImg(id, "")}</span>`,
+		)
+		.join("");
+const unitsOf = (cls: Cls, ok: (c: CardDef) => boolean): string[] =>
+	poolOf(cls)
+		.filter((c) => c.type === "unit" && ok(c))
+		.sort((a, b) => b.cost - a.cost)
+		.map((c) => c.id);
+
+/**
+ * 台座のかざり（録画：系統の扉は両わきの台にその系統のモンスター、武器と特技の扉は棍棒と剣、職業の扉は前に斧と槌、
+ * よろこびの扉は両わきにモンスター、冒険者の扉は両わきに石像、MPの扉は渦の上にMPの数）
+ */
 const doorDeco = (d: Door, cls: Cls): string => {
-	if (d.kind === "kin" && d.kin) {
-		const ids = poolOf(cls)
-			.filter((c) => c.type === "unit" && c.kin === d.kin)
-			.sort((a, b) => b.cost - a.cost)
-			.slice(0, 2)
-			.map((c) => c.id);
-		return ids
-			.map(
-				(id, k) =>
-					`<span class="dz-fig ${k ? "r" : "l"}">${artImg(id, "")}</span>`,
-			)
-			.join("");
+	const ic = (side: string, name: Parameters<typeof gi>[0]) =>
+		`<span class="dz-fig ${side} ic"><i class="dz-pillar"></i>${gi(name)}</span>`;
+	switch (d.kind) {
+		case "kin":
+			return d.kin ? figs(unitsOf(cls, (c) => c.kin === d.kin)) : "";
+		case "weapon":
+			return ic("l", "wood-club") + ic("r", "broadsword");
+		case "cls":
+			return `<span class="dz-tool l">${gi("battle-axe")}</span><span class="dz-tool r">${gi("flat-hammer")}</span>`;
+		case "joy":
+			return figs(unitsOf(cls, (c) => c.rarity === "SR"));
+		case "happy":
+			return figs(
+				unitsOf(cls, (c) => c.rarity === "LR"),
+				" statue",
+			);
+		case "mp1":
+		case "mp2":
+		case "mp3":
+			return `<span class="dz-mp">${d.kind.slice(2)}</span>`;
+		default:
+			return "";
 	}
-	if (d.kind === "weapon")
-		return `<span class="dz-fig l ic">${gi("crossed-swords")}</span><span class="dz-fig r ic">${gi("bow-arrow")}</span>`;
-	if (d.kind === "mp1" || d.kind === "mp2" || d.kind === "mp3")
-		return `<span class="dz-mp">${d.kind.slice(2)}</span>`;
-	if (d.kind === "brave") return `<span class="dz-q">？</span>`;
-	return "";
 };
 
 /** 扉の間の扉1つ（名前の札・石の台座と渦・説明・選択ボタン） */
 const doorHtml = (d: Door, i: number, cls: Cls): string =>
-	`<div class="ar-door d-${d.kind}${RARE_DOORS.includes(d.kind) ? " rare" : ""}" style="--pc:${PORTAL[d.kind] ?? "#3ad8ff"}">
+	`<div class="ar-door d-${d.kind} f-${DOOR_LOOK[d.kind]?.frame ?? "cu"}" style="--pc:${DOOR_LOOK[d.kind]?.portal ?? "#2ad6f5"}">
 		<b class="ar-dname">${esc(doorName(d))}</b>
 		<div class="ar-dais"><i class="dz-base"></i><i class="dz-top"></i><i class="dz-stairs"></i><i class="dz-portal"><i class="dz-swirl">${gi("vortex")}</i></i>${doorDeco(d, cls)}</div>
 		<p>${esc(DOOR_INFO[d.kind].desc)}</p>

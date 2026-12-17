@@ -6632,7 +6632,10 @@ select {
 	margin-top: 14px;
 	width: 100%;
 }
+/* 扉の枠：銅（ふつう）・銀・金・虹（録画の扉の間の色） */
 .ar-door {
+	--fc: #a8604a;
+	--ff: #dba98c;
 	position: relative;
 	display: flex;
 	flex-direction: column;
@@ -6642,17 +6645,34 @@ select {
 	max-width: 240px;
 	padding: 20px 8px 12px;
 	border-radius: 6px;
-	border: 2px solid #b0705a;
-	background: #1c140fcc;
+	border: 2px solid var(--fc);
+	background: #1c1712cc;
 	box-shadow:
 		inset 0 0 0 4px #00000040,
-		inset 0 0 0 5px #b0705a66;
+		inset 0 0 0 5px color-mix(in srgb, var(--fc) 45%, transparent);
 }
-.ar-door.rare {
-	border-color: #e0b84c;
-	box-shadow:
-		inset 0 0 0 4px #00000040,
-		inset 0 0 0 5px #e0b84c88;
+.ar-door.f-ag {
+	--fc: #cfc3dc;
+	--ff: #eef4ff;
+}
+.ar-door.f-au {
+	--fc: #d6b44e;
+	--ff: #f3e27a;
+}
+.ar-door.f-rb {
+	--fc: #b8e8e0;
+	--ff: #a8f0d8;
+	border-radius: 0;
+	border-image: linear-gradient(
+			170deg,
+			#7a6bd7,
+			#6ec8e8 25%,
+			#9be070 50%,
+			#eadc81 70%,
+			#f0a0c0 85%,
+			#7a6bd7
+		)
+		1;
 }
 /* 四すみのかざり */
 .ar-door::before {
@@ -6664,28 +6684,28 @@ select {
 		radial-gradient(
 			circle at 0 0,
 			transparent 7px,
-			#c98a6a 8px 9px,
+			var(--ff) 8px 9px,
 			transparent 10px
 		)
 		0 0 / 16px 16px no-repeat,
 		radial-gradient(
 			circle at 100% 0,
 			transparent 7px,
-			#c98a6a 8px 9px,
+			var(--ff) 8px 9px,
 			transparent 10px
 		)
 		100% 0 / 16px 16px no-repeat,
 		radial-gradient(
 			circle at 0 100%,
 			transparent 7px,
-			#c98a6a 8px 9px,
+			var(--ff) 8px 9px,
 			transparent 10px
 		)
 		0 100% / 16px 16px no-repeat,
 		radial-gradient(
 			circle at 100% 100%,
 			transparent 7px,
-			#c98a6a 8px 9px,
+			var(--ff) 8px 9px,
 			transparent 10px
 		)
 		100% 100% / 16px 16px no-repeat;
@@ -6699,9 +6719,9 @@ select {
 	white-space: nowrap;
 	font-size: 0.78rem;
 	color: #fff;
-	border: 1px solid #8a6a50;
+	border: 1px solid var(--fc);
 	border-radius: 10px 10px 4px 4px;
-	background: linear-gradient(#3a302a, #221a16);
+	background: linear-gradient(#3c3836, #24201e);
 }
 .ar-door p {
 	margin: 0;
@@ -6732,18 +6752,40 @@ select {
 		0 1px 0 #7a6a50,
 		0 0 10px 3px #8ff6ff;
 }
-/* 石の台座：外の段・上の段・前の階段・まんなかの渦 */
+/* 台座：上の面・横の壁・階段・前の石段の色を扉ごとにかえる（録画：ふつうは灰色の石、職業と決意は赤いれんが、よろこびは青、冒険者の扉は草） */
 .ar-dais {
+	--rim: #a8a088;
+	--wall: #8a8474;
+	--step1: #ede4b8;
+	--step2: #b3a87e;
+	--base: #7b85a3;
 	position: relative;
 	width: 86%;
 	aspect-ratio: 1.45;
-	--stone1: #e2d8bf;
-	--stone2: #a89d84;
 }
 .d-cls .ar-dais,
 .d-end .ar-dais {
-	--stone1: #cdb7a0;
-	--stone2: #7e6656;
+	--rim: #c8744e;
+	--wall: #8f4339;
+	--step1: #c0644c;
+	--step2: #7b3b37;
+}
+.d-joy .ar-dais {
+	--rim: #bcc4e0;
+	--wall: #8187ac;
+	--step1: #a8c8ff;
+	--step2: #3269d5;
+}
+.d-happy .ar-dais {
+	--rim: #9ce64a;
+	--wall: #5fa832;
+	--base: #a89060;
+}
+.d-big .ar-dais {
+	transform: scale(1.12);
+}
+.d-small .ar-dais {
+	transform: scale(0.84);
 }
 .ar-dais > i {
 	position: absolute;
@@ -6755,29 +6797,29 @@ select {
 	background:
 		repeating-linear-gradient(0deg, transparent 0 8px, #00000026 8px 9px),
 		linear-gradient(90deg, #0000003a, transparent 18% 82%, #0000003a),
-		linear-gradient(var(--stone1), var(--stone2));
+		linear-gradient(var(--wall) 0 72%, var(--base) 72%);
 }
 .dz-top {
 	inset: 6% 18% 38%;
 	clip-path: polygon(8% 0, 92% 0, 100% 100%, 0 100%);
 	background:
 		linear-gradient(90deg, #0000002a, transparent 14% 86%, #0000002a),
-		linear-gradient(color-mix(in srgb, var(--stone1) 85%, #fff), var(--stone2));
+		linear-gradient(color-mix(in srgb, var(--rim) 80%, #fff), var(--rim));
 }
 .dz-stairs {
 	inset: 54% 38% 0;
 	clip-path: polygon(14% 0, 86% 0, 100% 100%, 0 100%);
 	background: repeating-linear-gradient(
 		180deg,
-		color-mix(in srgb, var(--stone1) 80%, #fff) 0 5px,
-		var(--stone2) 5px 7px
+		var(--step1) 0 5px,
+		var(--step2) 5px 7px
 	);
 }
 .dz-portal {
 	inset: 11% 31% 52%;
 	overflow: hidden;
 	border-radius: 14%;
-	border: 2px solid color-mix(in srgb, var(--stone2) 70%, #000);
+	border: 2px solid color-mix(in srgb, var(--wall) 70%, #000);
 	background: radial-gradient(
 		circle,
 		#fff 0 10%,
@@ -6799,33 +6841,70 @@ select {
 	width: 100%;
 	height: 100%;
 }
-.dz-fig {
+/* 両わきの小さな台と、その上のモンスター・武器 */
+.ar-dais > .dz-fig {
 	position: absolute;
 	top: -6%;
-	width: 26%;
+	width: 31%;
 	aspect-ratio: 1;
+	display: grid;
+	place-items: center;
 }
 .dz-fig.l {
-	left: -4%;
+	left: -10%;
 }
 .dz-fig.r {
-	right: -4%;
+	right: -10%;
+}
+.dz-pillar {
+	position: absolute;
+	left: 6%;
+	right: 6%;
+	bottom: -12%;
+	height: 28%;
+	background: linear-gradient(#cfcabb 0 45%, #8a8474 45%);
+	box-shadow: 0 2px 3px #0006;
 }
 .dz-fig img {
+	position: relative;
 	width: 100%;
 	height: 100%;
 	object-fit: contain;
 	filter: drop-shadow(0 2px 2px #000a);
 }
-.dz-fig.ic {
-	display: grid;
-	place-items: center;
-	font-size: 1.6rem;
-	color: #d8dce4;
+.dz-fig.statue img {
+	filter: grayscale(1) sepia(0.25) brightness(1.2) contrast(0.85)
+		drop-shadow(0 2px 2px #000a);
+}
+.dz-fig.ic .gi,
+.dz-tool .gi {
+	position: relative;
+	width: 80%;
+	height: 80%;
+	color: #dfe2ea;
 	filter: drop-shadow(0 2px 1px #000);
 }
-.dz-mp,
-.dz-q {
+.dz-fig.l.ic .gi {
+	color: #c08848;
+}
+/* 職業の扉：台座の前に斧と槌 */
+.ar-dais > .dz-tool {
+	position: absolute;
+	bottom: 2%;
+	width: 24%;
+	aspect-ratio: 1;
+	display: grid;
+	place-items: center;
+}
+.dz-tool.l {
+	left: 10%;
+	transform: rotate(-35deg);
+}
+.dz-tool.r {
+	right: 10%;
+	transform: rotate(35deg);
+}
+.dz-mp {
 	position: absolute;
 	left: 50%;
 	top: 0;
@@ -6833,15 +6912,14 @@ select {
 	display: grid;
 	place-items: center;
 	width: 24px;
-	height: 26px;
+	height: 27px;
 	font-weight: bold;
 	color: #fff;
-	text-shadow: 0 1px 2px #003;
-	background: linear-gradient(#8fe8ff, #2a7ad8);
+	text-shadow:
+		0 0 2px #024,
+		0 1px 2px #024;
+	background: linear-gradient(#bff4ff, #0cb1ed 55%, #0a78c8) padding-box;
 	clip-path: polygon(50% 0, 100% 22%, 100% 78%, 50% 100%, 0 78%, 0 22%);
-}
-.dz-q {
-	background: linear-gradient(#e0c0ff, #7040c0);
 }
 .ar-offer {
 	flex-wrap: nowrap;
