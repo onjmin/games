@@ -122,6 +122,8 @@ pnpm format     # Biome で整形
 
 星札デュエルのストーリーモードの曲（`public/hoshifuda/bgm/`）は、クッキー☆でおなじみの「ほのぼの神社」（ISAo.さん）とそのアレンジです（`scripts/story-bgm.py`）。アレンジは YouTube の動画から音を取りだしたもの：昼下がりのほのぼの神社（4jEhGQlFDsY）・ほのぼの神社/再調整の人【オルゴール】（ybUTvr6JX7Q）・【ほのぼの神社】和風アレンジ（rh5cTBXpEoY）・クリスマス神社（0ADxvuOTi34）・ひぐらし神社（Nmt6lkIcqgY）・短調神社（FoMkpJePEAY）・世界の終焉を謳うほのぼの神社（LT36QauopzQ）・オーケストラ神社（mQCjypS_xWI）・攻撃戦だ神社（GRrzNddDUlw）・高速戦闘神社（ghr6LNH9tEw）・ラスボス神社（kTkktDhe1Ew）。原曲は【作業用】ほのぼの神社（x2COXt---bw）から。
 
+淫夢・クッキー☆のレジェンドレアを出したときの曲（`public/hoshifuda/bgm/legend/`）は、そのキャラでおなじみの曲を切ったものです（`scripts/legend-bgm.py`）。野獣先輩は「ﾔｼﾞｭｾﾝﾊﾟｲｲｷｽｷﾞﾝｲｸｲｸｱｯｱｯｱｯｱｰﾔﾘﾏｽﾈ」（YAJU&U、モチモチさん、sm43830669）、KBTIT は Nash Music Library の「危機はそこに」、KBTIT（卍解）は同じく「恐怖の大王」、ピンキーは同じく「Impact-38」（デデドン）で、どれも淫夢アルティメットスターターパックの【INM】楽曲から。GO・AKYS・邪剣・夜逝魔衝音は SUPER EUROBEAST（sm44474095 で配られている mp3）の「GO IS GOD」「AKIYOSHI」「KARATE TRICK」。タナトスひでは『ペルソナ3』の「Master of Shadow」（nm5833641）、ビリーは葉加瀬太郎「情熱大陸」（nm3999458）、エア本さんは『星のカービィ スーパーデラックス』の「グルメレース」（YouTube 005b-gzDOdM）。KNN姉貴は KNN 本人が歌った「escape」（sm19791094）、黒KNNは『ロックマンゼロ3』の「Cannon Ball -Mythos Ver.-」（nm11606290）、怒りの日の奏者と化したALCは「クレイジーサイコレズ戦神社」（sm23162519）、ASTK姉貴は ASTK 本人が歌った「磔刑の聖女」（sm29736723）、SWK様は『東方風神録』の「ネイティブフェイス」（sm2633060）、覚醒UDK姉貴は『東方永夜抄』の「恋色マスタースパーク」（sm2847079）、覚醒SIK はやみんさんが歌った「しゅわスパ大作戦☆」（sm22421661）。
+
 ほかの絵・曲・効果音はこのリポジトリのオリジナルです。
 
 ## ライセンス

@@ -39,7 +39,15 @@ import {
 } from "./engine";
 import * as fx from "./fx";
 import { type GiName, gi } from "./icons";
-import { BATTLE_BGM, legendBgm, storyBgm, TITLE_BGM, voices } from "./music";
+import {
+	BATTLE_BGM,
+	legendBgm,
+	legendFiles,
+	legendTheme,
+	storyBgm,
+	TITLE_BGM,
+	voices,
+} from "./music";
 import {
 	applyRank,
 	cpuFor,
@@ -1093,6 +1101,8 @@ const startMatch = async (
 	const myCls = ar?.cls ?? test?.cls ?? dk.cls;
 	const myDeck = ar ? [...ar.picks] : (test?.deck ?? playDeck(dk));
 	warmArt([...myDeck, ...cpuDeck, ...TOKEN_IDS]);
+	// 淫夢・クッキー☆のレジェンドレアのテーマ曲（ファイル）は、出たときすぐ鳴るように先に取っておく
+	preloadBgm(legendFiles([...myDeck, ...cpuDeck, ...TOKEN_IDS]));
 	fx.setSpeed(settings.speed);
 	fx.setRush(false);
 	fx.clearFx();
@@ -2121,6 +2131,9 @@ const play = async (evs: Ev[]): Promise<void> => {
 					const c = clsColor(d);
 					// 変身の台詞（ばけものYUH姉貴への覚醒など）があればそれを鳴らす
 					const said = transformVoice(d.id);
+					// テーマ曲のある姿（KBTIT（卍解）など）に変身したら、BGM もその曲に
+					const m = legendTheme(d.id);
+					if (m) bgm(m, voices(m));
 					if (d.cutin) {
 						// レジェンドレアの変身した姿は、召喚と同じカットインとボイス
 						if (!said) summonVoice(d.id, e.snap, e.ref);
@@ -2379,6 +2392,11 @@ const play = async (evs: Ev[]): Promise<void> => {
 			}
 			case "weapon": {
 				show(e);
+				// レジェンドレアの武器（邪剣・夜逝魔衝音）も、出したら BGM をそのテーマに
+				if (card(e.id).legend) {
+					const m = legendBgm(e.id);
+					bgm(m, voices(m));
+				}
 				const el = elOf({ s: e.side, i: -1 });
 				const p = el ? fx.center(el) : null;
 				if (p) {

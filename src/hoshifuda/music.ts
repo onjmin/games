@@ -349,6 +349,7 @@ export const checkBars = (mml: string): string[] => {
 // レジェンドレアを出すと、その試合の BGM がそのカードのテーマに変わる（後から出たレジェンドレアのテーマで上書き）。
 // 系統の近いレジェンドレアは同じテーマを使う。どれも 8 小節で、旋律・伴奏・低音・持続音の4声。
 // 伴奏と低音は和音の表（構成音3つ）から作る。1小節に和音が2つのときは半分ずつ。
+// 淫夢・クッキー☆のレジェンドレアだけは、キャラごとのテーマ曲（ファイル。下の LEGEND_FILE）。
 
 /** 和音：根音・第3音・第5音（オクターブなし） */
 type Ch = [string, string, string];
@@ -559,69 +560,6 @@ const DARK = theme({
 	gainDb: 13,
 });
 
-/** 野獣先輩：ヘ長調・160BPM。はずむ行進 */
-const YAJUU = theme({
-	tempo: 160,
-	lead: "Violin",
-	leadV: 92,
-	melody: [
-		"o5f8a8o6c8o5a8f4c4",
-		"o5e8g8o6c8o5g8e4c4",
-		"o5d8f8a8o6d8c4o5a4",
-		"o5b-4d4c4e4",
-		"o5f8g8a8b-8o6c4o5a4",
-		"o5g4.a8b-4d4",
-		"o5e8g8b-8o6c8o5b-4g4",
-		"o5f2.r4",
-	],
-	chords: [["F"], ["C"], ["Dm"], ["Bb", "C"], ["F"], ["Gm"], ["C7"], ["F"]],
-	acc: "stab",
-	bass: "march",
-	gainDb: 14,
-});
-
-/** GO：イ短調・152BPM。低音が走りつづける */
-const GO = theme({
-	tempo: 152,
-	lead: "Violin",
-	leadV: 92,
-	melody: [
-		"o5a8a8o6c8o5a8e8a8o6e4",
-		"o6f4.e8c4o5a4",
-		"o5g8b8o6d8o5b8g4d4",
-		"o5g+4.a8b4e4",
-		"o5a8o6c8e8a8g4e4",
-		"o6f4.e8d4o5a4",
-		"o6c4o5a4b4g+4",
-		"o5a2.r4",
-	],
-	chords: [["Am"], ["F"], ["G"], ["E"], ["Am"], ["Dm"], ["F", "E"], ["Am"]],
-	acc: "stab",
-	bass: "drive",
-	gainDb: 14,
-});
-
-/** クッキー☆：ハ長調・168BPM。フルートとハープで明るく */
-const COOKIE = theme({
-	tempo: 168,
-	lead: "Flute",
-	leadV: 84,
-	melody: [
-		"o6c8e8g8e8c4o5g4",
-		"o5b8o6d8g8d8o5b4g4",
-		"o6c8e8a8e8c4o5a4",
-		"o5a8o6c8f8c8o5a4f4",
-		"o6e4.d8c4o5g4",
-		"o6f4d4g4f4",
-		"o6f8e8d8c8d8e8f8d8",
-		"o6c2.r4",
-	],
-	chords: [["C"], ["G"], ["Am"], ["F"], ["C"], ["Dm", "G"], ["F", "G"], ["C"]],
-	acc: "arp",
-	bass: "march",
-	gainDb: 10,
-});
-
 /** レジェンドレアごとのテーマ（ないものは竜のテーマ） */
 const LEGEND_BGM: Record<string, string> = {
 	n_firedrake: DRAGON,
@@ -647,22 +585,45 @@ const LEGEND_BGM: Record<string, string> = {
 	mc_chimera: DARK,
 	th_manticore: DARK,
 	th_nue: DARK,
-	im_yajuu: YAJUU,
-	im_go: GO,
-	ck_knn: COOKIE,
-	ck_alc: COOKIE,
-	ck_metalhsi: COOKIE,
-	ck_blackknn: COOKIE,
-	ck_swk: COOKIE,
-	ck_astk: COOKIE,
-	ck_turikichi: COOKIE,
-	ck_udk2: COOKIE,
-	ck_sik2: COOKIE,
-	im_thanatos: DARK,
-	im_eahon: ARCANE,
-	im_billy: WARRIOR,
 };
-export const legendBgm = (id: string): string => LEGEND_BGM[id] ?? DRAGON;
+
+/**
+ * 淫夢・クッキー☆のレジェンドレアは、そのキャラのテーマ曲（ファイル。public/hoshifuda/bgm/legend/。
+ * scripts/legend-bgm.py が作る。曲の出どころもそこに書いてある）。変身した姿・武器も同じ
+ */
+const LEGEND_FILE: Record<string, string> = {
+	im_yajuu: "yajuu",
+	im_kbtit: "kbtit",
+	im_kbtit2: "kbtit2",
+	im_akys: "akys",
+	im_pinky: "pinky",
+	im_pinky2: "pinky",
+	im_go: "go",
+	im_thanatos: "thanatos",
+	im_billy: "billy",
+	im_eahon: "eahon",
+	im_jaken_full: "jaken",
+	ck_knn: "knn",
+	ck_blackknn: "blackknn",
+	ck_alc: "alc",
+	ck_astk: "astk",
+	ck_swk: "swk",
+	ck_udk2: "udk",
+	ck_sik2: "sik",
+};
+
+/** そのカードのテーマ曲（レジェンドレアでなければ undefined） */
+export const legendTheme = (id: string): string | undefined => {
+	const f = LEGEND_FILE[id];
+	if (f) return `${import.meta.env.BASE_URL}hoshifuda/bgm/legend/${f}.mp3`;
+	return LEGEND_BGM[id];
+};
+/** レジェンドレアのテーマ曲（決まっていないものは竜のテーマ） */
+export const legendBgm = (id: string): string => legendTheme(id) ?? DRAGON;
+/** デッキの札のうち、ファイルのテーマ曲をもつものの URL（試合の前に先に取っておく） */
+export const legendFiles = (ids: string[]): string[] => [
+	...new Set(ids.filter((id) => LEGEND_FILE[id]).map((id) => legendBgm(id))),
+];
 
 // ───────── ストーリー（ほのぼの神社とそのアレンジ） ─────────
 // ストーリーモードだけはファイルの曲（public/hoshifuda/bgm/。scripts/story-bgm.py が作る）。
