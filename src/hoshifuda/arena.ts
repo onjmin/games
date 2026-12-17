@@ -7,10 +7,13 @@
 // - 10勝か3敗でおわり。とちゅうでやめても、おわる（リタイア）まで記録はのこる。
 // - 勝った数で、パックの無料チケットとゴールドがもらえる（ライバルズのメダルは星札にないので、1枚6Gとしてゴールドに足した）。
 // - ライバルズでは相手もほかの闘技場の人だった。星札はCPUが同じやり方でデッキを作る。
+// - 1回に出る3枚はいつも同じレアリティ（録画の95回がすべてそうだった。勇気の扉は1枚ずつ）。
+// - 選ぶときと3枚が出るときの演出は、ライバルズの闘技場の録画をコマごとに見て、順番と長さを写した（RESEARCH.md）。
 
 import { leaderUrl } from "./art";
 import { CARDS, KIN, LEADERS, leaderOf } from "./cards";
-import { type CardDef, type Cls, card } from "./engine";
+import { type CardDef, type Cls, card, type Rarity } from "./engine";
+import * as fx from "./fx";
 import { gi } from "./icons";
 import {
 	alchemyOk,
@@ -177,8 +180,9 @@ const makeOffer = (
 	}
 	const pool = poolOf(cls);
 	const out: string[] = [];
+	const same = rollRarity(door, n);
 	for (let k = 0; k < 3; k++) {
-		const r = rollRarity(door, n);
+		const r = door.kind === "brave" ? rollRarity(door, n) : same;
 		const ok = (d: CardDef) => !out.includes(d.id) && fits(d, door, cls);
 		const cands =
 			[
@@ -381,6 +385,277 @@ const curveHtml = (ids: string[]): string => {
 		.join("")}</div>`;
 };
 
+// ───── 演出 ─────
+// ライバルズの録画（30コマ/秒）で見た流れ：
+// 選ぶ：押した札が白く光る（〜0.25秒）→ほかの2枚が消える（0.13秒）→押した札が黄色くなって黄緑の光の粒にくずれる
+//   →背景だけ（〜0.6秒）→つぎの3枚。押してから1.2秒ほどで出る。
+// 3枚が出る：ノーマルは0.1秒でうすく出るだけ。レアより上は、光の粒が札の形に集まってから札が光って出る。
+//   レアは黄色い光（〜0.4秒）、スーパーレアは白い強い光（〜0.47秒）、
+//   レジェンドレアは虹色の粒のあと、札の中から光の筋が画面いっぱいにのび（0.1秒で最大・0.3秒まで）、
+//   札が白く光ったり消えたりして1秒ほどで落ち着く。札が読めるのは光の筋がひいてから。
+// 扉の切りかわり：背景だけのあと白くなって扉の間へ。扉を選ぶと白いまま少し待って、白がひいて3枚が出る。
+
+const sleep = (t: number) => new Promise<void>((ok) => setTimeout(ok, t));
+/** いちばん新しい闘技場の画面の番号（ホームへもどったら古い画面の演出を止める） */
+let screen = 0;
+/** 出る演出をすませた3枚（同じ3枚を描きなおしたときはくりかえさない） */
+let dealt = "";
+const offerKey = (run: ArenaRun) =>
+	`${run.picks.length}:${run.offer?.join(",") ?? ""}`;
+const RARITY_RANK: Record<Rarity, number> = { N: 0, R: 1, SR: 2, LR: 3 };
+const gone = (a: Animation, el: Element) =>
+	a.finished.then(
+		() => el.remove(),
+		() => el.remove(),
+	);
+const fxDiv = (cls: string, css: string): HTMLElement => {
+	const d = document.createElement("div");
+	d.className = cls;
+	d.style.cssText = css;
+	fx.fxLayer().appendChild(d);
+	return d;
+};
+
+/** 札の形（縁と中）に光の粒が集まってまたたく */
+const sparkleIn = (
+	r: DOMRect,
+	colors: string[],
+	n: number,
+	dur: number,
+	size: [number, number] = [3, 8],
+) => {
+	for (let i = 0; i < n; i++) {
+		let x = Math.random();
+		let y = Math.random();
+		if (i % 2 === 0) {
+			if (Math.random() < 0.5) x = Math.round(x);
+			else y = Math.round(y);
+		}
+		const s = size[0] + Math.random() * (size[1] - size[0]);
+		const d = fxDiv(
+			"ar-spark",
+			`left:${r.left + x * r.width}px;top:${r.top + y * r.height}px;width:${s}px;height:${s}px;--sc:${colors[i % colors.length]}`,
+		);
+		gone(
+			d.animate(
+				[
+					{ opacity: 0, transform: "translate(-50%,-50%) scale(.2)" },
+					{
+						opacity: 1,
+						transform: "translate(-50%,-50%) scale(1.4)",
+						offset: 0.3,
+					},
+					{
+						opacity: 0,
+						transform: `translate(-50%,-50%) translateY(${-6 - Math.random() * 16}px) scale(.5)`,
+					},
+				],
+				{
+					duration: dur * (0.6 + Math.random() * 0.6),
+					delay: Math.random() * dur * 0.35,
+					easing: "ease-out",
+					fill: "backwards",
+				},
+			),
+			d,
+		);
+	}
+};
+
+/** レジェンドレア：札の中から画面いっぱいにのびる光の筋（筋の向き・太さ・色は毎回ちがう） */
+const RAY_COLORS = ["#ffffff", "#fff6c0", "#d8ffe4", "#d0f2ff", "#ffe0f4"];
+const rays = (c: fx.Pt, delay: number) => {
+	const stops: string[] = [];
+	let a = Math.random() * 10;
+	while (a < 360) {
+		const w = 1.5 + Math.random() * 5;
+		const col = RAY_COLORS[Math.floor(Math.random() * RAY_COLORS.length)];
+		stops.push(
+			`transparent ${a}deg`,
+			`${col} ${a + w * 0.4}deg`,
+			`${col} ${a + w * 0.6}deg`,
+			`transparent ${a + w}deg`,
+		);
+		a += w + 6 + Math.random() * 16;
+	}
+	const size = Math.max(innerWidth, innerHeight) * 1.5;
+	const d = fxDiv(
+		"ar-rays",
+		`left:${c.x}px;top:${c.y}px;width:${size}px;height:${size}px;background:radial-gradient(circle,#fff 0 4%,#fffbe0aa 9%,transparent 24%),conic-gradient(${stops.join(",")})`,
+	);
+	gone(
+		d.animate(
+			[
+				{ opacity: 0, transform: "translate(-50%,-50%) scale(.15) rotate(0)" },
+				{
+					opacity: 1,
+					transform: "translate(-50%,-50%) scale(.85) rotate(4deg)",
+					offset: 0.18,
+				},
+				{
+					opacity: 0.9,
+					transform: "translate(-50%,-50%) scale(1) rotate(9deg)",
+					offset: 0.5,
+				},
+				{
+					opacity: 0,
+					transform: "translate(-50%,-50%) scale(1.1) rotate(14deg)",
+				},
+			],
+			{ duration: 560, delay, easing: "ease-out", fill: "backwards" },
+		),
+		d,
+	);
+};
+
+/** 押した札がくずれた黄緑の光の粒（ふわっと上へ散って消える） */
+const motes = (r: DOMRect) => {
+	for (let i = 0; i < 26; i++) {
+		const s = 6 + Math.random() * 12;
+		const d = fxDiv(
+			"ar-mote",
+			`left:${r.left + Math.random() * r.width}px;top:${r.top + (0.15 + Math.random() * 0.8) * r.height}px;width:${s}px;height:${s}px`,
+		);
+		const dx = (Math.random() - 0.5) * 70;
+		const dy = -30 - Math.random() * 90;
+		gone(
+			d.animate(
+				[
+					{ opacity: 0.95, transform: "translate(-50%,-50%) scale(1)" },
+					{
+						opacity: 0,
+						transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.4)`,
+					},
+				],
+				{
+					duration: 450 + Math.random() * 400,
+					delay: Math.random() * 120,
+					easing: "ease-out",
+					fill: "backwards",
+				},
+			),
+			d,
+		);
+	}
+};
+
+/** レアリティごとの出かた（長さはミリ秒。録画のコマ数×33） */
+const APPEAR: Record<
+	Exclude<Rarity, "N">,
+	{
+		sparks: string[];
+		n: number;
+		spark: number;
+		glow: string[];
+		shine: Keyframe[];
+		bright: Keyframe[];
+		dur: number;
+		se: () => void;
+	}
+> = {
+	R: {
+		sparks: ["#fff7a0", "#ffe14c", "#ffffff"],
+		n: 22,
+		spark: 300,
+		glow: ["#ffe95c"],
+		shine: [
+			{ opacity: 0 },
+			{ opacity: 0.9, offset: 0.15 },
+			{ opacity: 0.8, offset: 0.4 },
+			{ opacity: 0 },
+		],
+		bright: [
+			{ filter: "brightness(1.6)" },
+			{ filter: "brightness(1.5)", offset: 0.4 },
+			{ filter: "brightness(1)" },
+		],
+		dur: 420,
+		se: () => se.reveal(),
+	},
+	SR: {
+		sparks: ["#ffffff", "#ffd0f4", "#c8ffe0", "#fff4a0", "#c0e8ff"],
+		n: 34,
+		spark: 380,
+		// 録画では左が青みどり・まんなかが黄・右が桃色がかった白だった
+		glow: ["#e6fff4", "#fff8c0", "#ffe6f6"],
+		shine: [
+			{ opacity: 0 },
+			{ opacity: 1, offset: 0.2 },
+			{ opacity: 1, offset: 0.62 },
+			{ opacity: 0 },
+		],
+		bright: [
+			{ filter: "brightness(2.2)" },
+			{ filter: "brightness(2)", offset: 0.62 },
+			{ filter: "brightness(1)" },
+		],
+		dur: 470,
+		se: () => se.buff(),
+	},
+	LR: {
+		sparks: ["#ffffff", "#ff9ad9", "#9fe8ff", "#ffe14c", "#b0ff9a", "#d0a0ff"],
+		n: 44,
+		spark: 420,
+		glow: ["#ffffff"],
+		// 光の筋がひいたあと、札ごとに白い光がついたり消えたりする
+		shine: [
+			{ opacity: 0 },
+			{ opacity: 1, offset: 0.05 },
+			{ opacity: 1, offset: 0.33 },
+			{ opacity: 0.35, offset: 0.45 },
+			{ opacity: 0.6, offset: 0.55 },
+			{ opacity: 0.2, offset: 0.66 },
+			{ opacity: 0.45, offset: 0.77 },
+			{ opacity: 0.1, offset: 0.88 },
+			{ opacity: 0 },
+		],
+		bright: [
+			{ filter: "brightness(2.4)" },
+			{ filter: "brightness(2.2)", offset: 0.33 },
+			{ filter: "brightness(1.3)", offset: 0.5 },
+			{ filter: "brightness(1)" },
+		],
+		dur: 1000,
+		se: () => se.legend(),
+	},
+};
+
+/** 1枚が出る（r：その札のレアリティ。i：左から何枚目） */
+const cardIn = (el: HTMLElement, r: Rarity, i: number) => {
+	el.classList.remove("ar-hide");
+	if (r === "N") {
+		el.animate([{ opacity: 0 }, { opacity: 1 }], {
+			duration: 100,
+			fill: "backwards",
+		});
+		return;
+	}
+	const a = APPEAR[r];
+	const box = el.getBoundingClientRect();
+	sparkleIn(box, a.sparks, a.n, a.spark);
+	if (r === "LR") {
+		rays({ x: box.left + box.width / 2, y: box.top + box.height * 0.42 }, 20);
+		// 光の筋がひいたあとも細かい光がのこる
+		setTimeout(
+			() => sparkleIn(box, ["#ffffff", "#fff6c0"], 26, 600, [2, 5]),
+			330,
+		);
+	}
+	el.animate([{ opacity: 0 }, { opacity: 1 }], {
+		duration: r === "LR" ? 120 : 70,
+		delay: 33,
+		fill: "backwards",
+		easing: "ease-out",
+	});
+	const delay = 33 + (r === "LR" ? i * 90 : 0);
+	el.animate(a.bright, { duration: a.dur, delay, fill: "backwards" });
+	const sh = el.querySelector<HTMLElement>(".ar-shine");
+	if (sh) {
+		sh.style.setProperty("--gc", a.glow[i % a.glow.length]);
+		sh.animate(a.shine, { duration: a.dur, delay, fill: "backwards" });
+	}
+};
+
 const recordHtml = (run: ArenaRun): string =>
 	`<div class="ar-record"><span class="ar-wins">${Array.from({ length: ARENA_WINS }, (_, k) => `<i class="${k < run.wins ? "on" : ""}">★</i>`).join("")}</span><span class="ar-loss">${Array.from({ length: ARENA_LOSSES }, (_, k) => `<i class="${k < run.losses ? "on" : ""}">✕</i>`).join("")}</span></div>`;
 
@@ -396,8 +671,123 @@ export const renderArena = (
 	let sure = false;
 	let reveal: string | null = null;
 	if (prof.arena && repairRun(prof.arena)) save();
+	const me = ++screen;
+	const live = () => me === screen;
+	/** 演出のあいだは押せない */
+	let busy = false;
+	/** つぎに3枚が出るまでの間（ミリ秒） */
+	let lead = 250;
+	let white: HTMLElement | null = null;
+	const whiteIn = async (ms: number) => {
+		white?.remove();
+		const d = fxDiv("ar-white", "");
+		white = d;
+		await d.animate([{ opacity: 0 }, { opacity: 1 }], {
+			duration: ms,
+			fill: "forwards",
+		}).finished;
+	};
+	const whiteOut = async (ms: number) => {
+		const d = white;
+		white = null;
+		if (!d) return;
+		await d.animate([{ opacity: 1 }, { opacity: 0 }], {
+			duration: ms,
+			fill: "forwards",
+		}).finished;
+		d.remove();
+	};
+	/** 新しい3枚を出す（札は ar-hide でかくしてある） */
+	const appear = async (run: ArenaRun) => {
+		const offer = run.offer as string[];
+		dealt = offerKey(run);
+		busy = true;
+		const wait = lead;
+		lead = 250;
+		await sleep(wait);
+		if (!live()) return;
+		const els = [...app.querySelectorAll<HTMLElement>(".ar-card")];
+		const brave = run.door?.kind === "brave";
+		const rs = offer.map(
+			(id): Rarity => (brave ? "N" : (card(id).rarity ?? "N")),
+		);
+		const top = rs.reduce((a, b) => (RARITY_RANK[b] > RARITY_RANK[a] ? b : a));
+		if (top === "N") se.draw();
+		else APPEAR[top].se();
+		for (const [i, el] of els.entries()) cardIn(el, rs[i], i);
+		// 札が読めるようになったら押せる
+		await sleep({ N: 120, R: 300, SR: 380, LR: 600 }[top]);
+		if (live()) busy = false;
+	};
+	/** 押した札が光ってくずれ、ほかの2枚が消える */
+	const pickFx = async (el: HTMLElement) => {
+		const others = [...app.querySelectorAll<HTMLElement>(".ar-card")].filter(
+			(o) => o !== el,
+		);
+		const sh = el.querySelector<HTMLElement>(".ar-shine");
+		sh?.style.setProperty("--gc", "#fffbe8");
+		sh?.animate([{ opacity: 0 }, { opacity: 1 }], {
+			duration: 230,
+			fill: "forwards",
+		});
+		await el.animate(
+			[
+				{ filter: "brightness(1)", transform: "scale(1)" },
+				{ filter: "brightness(2.3)", transform: "scale(1.03)", offset: 0.4 },
+				{ filter: "brightness(2.3)", transform: "scale(1.03)" },
+			],
+			{ duration: 260, fill: "forwards" },
+		).finished;
+		for (const o of others)
+			o.animate([{ opacity: 1 }, { opacity: 0 }], {
+				duration: 130,
+				fill: "forwards",
+			});
+		sh?.style.setProperty("--gc", "#f4ff5c");
+		await sleep(130);
+		motes(el.getBoundingClientRect());
+		await el.animate(
+			[
+				{ opacity: 1, filter: "brightness(2.3)" },
+				{ opacity: 0, filter: "brightness(2.6)" },
+			],
+			{ duration: 150, fill: "forwards" },
+		).finished;
+	};
+	/** 選んだあと：同じ扉ならつぎの3枚、扉がおわったら白くなって扉の間（かデッキの完成）へ */
+	const afterPick = async (r: ArenaRun, id: string) => {
+		choosePick(r, id);
+		save();
+		if (r.offer) {
+			lead = 660;
+			draw();
+			return;
+		}
+		await sleep(600);
+		if (!live()) return;
+		await whiteIn(300);
+		if (!live()) return;
+		draw();
+		await whiteOut(400);
+		busy = false;
+	};
+	/** 扉（か職業）を選んだら白くなり、白がひいて3枚が出る */
+	const throughWhite = async (go: () => void) => {
+		busy = true;
+		se.pick();
+		await whiteIn(250);
+		await sleep(550);
+		if (!live()) return;
+		go();
+		save();
+		lead = 250;
+		draw();
+		await whiteOut(180);
+	};
 	const draw = () => {
 		const run = prof.arena;
+		const fresh =
+			!!run?.offer && !!run.door && !run.doorOpts && offerKey(run) !== dealt;
 		let body = "";
 		if (result) {
 			body = `<div class="ar-done">
@@ -434,12 +824,13 @@ export const renderArena = (
 					.join("")}</div>`;
 			} else if (run.door && run.offer) {
 				const brave = run.door.kind === "brave";
+				const hide = fresh ? " ar-hide" : "";
 				body = `<h3 class="ar-step">${esc(doorName(run.door))}　${run.picks.length + 1}/${ARENA_SIZE}枚目<small>${esc(DOOR_INFO[run.door.kind].desc)}</small></h3>
 				<div class="ar-offer">${run.offer
 					.map((id, i) =>
 						brave
-							? `<button class="ar-card back" data-pick="${i}"><span class="ob-frame"></span><span class="ob-star">？</span></button>`
-							: `<button class="ar-card" data-pick="${i}">${bigCardHtml(card(id))}</button>`,
+							? `<button class="ar-card back${hide}" data-pick="${i}"><span class="ob-frame"></span><span class="ob-star">？</span><span class="ar-shine"></span></button>`
+							: `<button class="ar-card${hide}" data-pick="${i}">${bigCardHtml(card(id))}<span class="ar-shine"></span></button>`,
 					)
 					.join("")}</div>
 				${reveal ? `<p class="ar-reveal">えらんだカード：<b>${esc(card(reveal).name)}</b></p>` : ""}`;
@@ -476,7 +867,11 @@ export const renderArena = (
 			const el = q(s);
 			if (el) el.onclick = f;
 		};
-		on("#back", back);
+		on("#back", () => {
+			screen++;
+			white?.remove();
+			back();
+		});
 		on("#ok", () => {
 			result = undefined;
 			draw();
@@ -491,47 +886,42 @@ export const renderArena = (
 		});
 		app.querySelectorAll<HTMLElement>("[data-cls]").forEach((el) => {
 			el.onclick = () => {
-				if (!prof.arena) return;
-				chooseCls(prof.arena, el.dataset.cls as Cls);
-				save();
-				se.pick();
-				draw();
+				const r = prof.arena;
+				if (!r || busy) return;
+				void throughWhite(() => chooseCls(r, el.dataset.cls as Cls));
 			};
 		});
 		app.querySelectorAll<HTMLElement>("[data-door]").forEach((el) => {
 			el.onclick = () => {
 				const r = prof.arena;
-				if (!r?.doorOpts) return;
-				enterDoor(r, r.doorOpts[Number(el.dataset.door)]);
-				save();
-				se.pick();
-				draw();
+				if (!r?.doorOpts || busy) return;
+				const door = r.doorOpts[Number(el.dataset.door)];
+				void throughWhite(() => enterDoor(r, door));
 			};
 		});
 		// 選んだカードの詳しい中身
 		app.querySelectorAll<HTMLElement>("[data-info]").forEach((el) => {
 			el.onclick = () => openCardInfo(el.dataset.info as string);
 		});
-		let flipping = false;
 		app.querySelectorAll<HTMLElement>("[data-pick]").forEach((el) => {
 			el.onclick = async () => {
 				const r = prof.arena;
-				if (!r?.offer || flipping) return;
+				if (!r?.offer || busy) return;
+				busy = true;
 				const id = r.offer[Number(el.dataset.pick)];
 				const brave = r.door?.kind === "brave";
 				reveal = brave ? id : null;
+				se.pick();
 				if (brave) {
 					// 勇気の扉：選んだカードだけめくって見せる
-					flipping = true;
 					for (const o of app.querySelectorAll<HTMLElement>("[data-pick]"))
 						if (o !== el) o.classList.add("ar-dim");
-					se.pick();
 					await el.animate(
 						[{ transform: "rotateY(0)" }, { transform: "rotateY(90deg)" }],
 						{ duration: 180, easing: "ease-in", fill: "forwards" },
 					).finished;
 					el.classList.remove("back");
-					el.innerHTML = bigCardHtml(card(id));
+					el.innerHTML = `${bigCardHtml(card(id))}<span class="ar-shine"></span>`;
 					const lr = card(id).rarity === "LR";
 					(lr ? se.legend : se.buff)();
 					el.classList.add(lr ? "ar-got-lr" : "ar-got");
@@ -543,12 +933,12 @@ export const renderArena = (
 						],
 						{ duration: 420, easing: "ease-out", fill: "forwards" },
 					).finished;
-					await new Promise((ok) => setTimeout(ok, 1100));
+					await sleep(1100);
 				}
-				choosePick(r, id);
-				save();
-				if (!brave) se.pick();
-				draw();
+				if (!live()) return;
+				await pickFx(el);
+				if (!live()) return;
+				await afterPick(r, id);
 			};
 		});
 		on("#fight", () => {
@@ -566,6 +956,7 @@ export const renderArena = (
 			sure = false;
 			draw();
 		});
+		if (fresh && run) void appear(run);
 	};
 	draw();
 };

@@ -5940,8 +5940,8 @@ select {
 	background:
 		radial-gradient(ellipse 34% 14% at 50% 78%, #ff5fa2, #c21f6a 70%, #0000 72%),
 		radial-gradient(circle at 50% 30%, #ff9ed2aa, #0000 45%),
-		repeating-linear-gradient(90deg, #ffffff14 0 2px, #0000 2px 120px) 0 0 / 100%
-		22% no-repeat,
+		repeating-linear-gradient(90deg, #ffffff14 0 2px, #0000 2px 120px) 0 0 /
+		100% 22% no-repeat,
 		linear-gradient(#e8b4d4 0 22%, #0000 22%),
 		linear-gradient(#0000 70%, #4a0c2c 70%, #2a0418),
 		linear-gradient(#a0306e, #5a1040 70%);
@@ -6430,7 +6430,13 @@ select {
 	inset: 0;
 	border-radius: inherit;
 	pointer-events: none;
-	background: linear-gradient(115deg, transparent 30%, #ffffff55 45%, #9fe8ff44 52%, transparent 65%);
+	background: linear-gradient(
+		115deg,
+		transparent 30%,
+		#ffffff55 45%,
+		#9fe8ff44 52%,
+		transparent 65%
+	);
 	background-size: 250% 100%;
 	animation: premShine 2.4s linear infinite;
 	mix-blend-mode: screen;
@@ -6716,6 +6722,65 @@ button.di-job {
 }
 .ar-got-lr .card.big {
 	box-shadow: 0 0 24px 6px #ff8a1c;
+}
+/* 闘技場：3枚が出る・選ぶときの光（arena.ts の「演出」） */
+.ar-card.ar-hide {
+	opacity: 0;
+}
+.ar-shine {
+	position: absolute;
+	inset: -8px;
+	z-index: 2;
+	border-radius: 16px;
+	pointer-events: none;
+	opacity: 0;
+	background: radial-gradient(
+		ellipse at 50% 52%,
+		var(--gc, #fff) 0 30%,
+		color-mix(in srgb, var(--gc, #fff) 55%, transparent) 56%,
+		transparent 80%
+	);
+	mix-blend-mode: screen;
+	filter: blur(6px);
+}
+.ar-spark {
+	position: absolute;
+	border-radius: 50%;
+	background: radial-gradient(
+		circle,
+		#fff 0 25%,
+		var(--sc) 48%,
+		transparent 72%
+	);
+	box-shadow: 0 0 7px 2px var(--sc);
+}
+.ar-mote {
+	position: absolute;
+	border-radius: 50%;
+	background: radial-gradient(
+		circle,
+		#fbffd0 0 22%,
+		#d8f04ccc 48%,
+		transparent 72%
+	);
+	filter: blur(1px);
+}
+.ar-rays {
+	position: absolute;
+	border-radius: 50%;
+	-webkit-mask-image: radial-gradient(
+		circle,
+		#000 0 10%,
+		#000b 28%,
+		transparent 60%
+	);
+	mask-image: radial-gradient(circle, #000 0 10%, #000b 28%, transparent 60%);
+	filter: blur(1.5px);
+}
+.ar-white {
+	position: absolute;
+	inset: 0;
+	background: #fff;
 }
 /* 闘技場：選んだカードはタッチで中身を見る */
 .ar-item[data-info] {
