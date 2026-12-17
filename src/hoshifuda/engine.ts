@@ -691,7 +691,7 @@ export class Game {
 
 	canUnitAttack(s: Side, slot: number): boolean {
 		const u = this.p[s].field[slot];
-		if (!u || u.bld || u.frozen || u.asleep || u.atk <= 0) return false;
+		if (!u || u.bld || u.frozen || u.asleep) return false;
 		if (this.calm(u)) return false;
 		if (card(u.id).noAttack && !u.silenced) return false;
 		if (u.attacks >= (this.has(u, "double") ? 2 : 1)) return false;
