@@ -197,8 +197,8 @@ export const EFFECT_MARKS: {
 	{
 		icon: gi("night-sleep"),
 		name: "深い眠り",
-		help: "HPが減っていない間は攻撃できない",
-		has: (d) => !!d.calm,
+		help: "条件がそろうまで攻撃できない",
+		has: (d) => !!d.calm || !!d.needFacing,
 	},
 	{
 		icon: gi("crystal-ball"),

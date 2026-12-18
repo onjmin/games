@@ -57,8 +57,11 @@ ART = {
     "n_rush_kid": "mon-0335-iceboot-penguin",  # とっしんペンギン
     "bt_hunter_fly": "mon-0347-twiglance-stick-insect",  # 狩人ナナフシ
     "mc_diamond_slime": "mon-0574-triridge-shearcrystal-sovereign",  # 金剛の結晶主
-    "mg_snowman": "mon-0859-fleecerim-snowshaker",  # 雪ふるいの魔物
-    "mg_frost_wyvern": "mon-0409-snowtread-flat-ear",  # 氷柱の雪踏み
+    # 低コストの竜（竜を名指しする札の呼ぶ先）
+    "n_recruit": "mon-0845-bellowsbreast-windrunner",  # ふいご胸の子竜
+    "mg_snowman": "mon-0948-hipwall-threatrunner",  # 腰壁の走り竜
+    "mg_frost_wyvern": "mon-0181-lindworm",  # リンドブルム
+    "n_cradle_drake": "mon-0761-aftcradle-motarin",  # ゆりかご尾の子守竜
     "n_star_library": "mon-0619-blank-tally-register",  # 白紙の印字機
     "bt_fist_dojo": "mon-0294-echoport_spire",  # 鼓舞の音孔塔
 }

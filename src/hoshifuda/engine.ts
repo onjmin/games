@@ -200,6 +200,8 @@ export interface CardDef {
 	calm?: boolean;
 	/** 攻撃できない */
 	noAttack?: boolean;
+	/** 正面に敵ユニットがいない間は攻撃できない */
+	needFacing?: boolean;
 	/** 場にいる間、自分の特技で与えるダメージ+N */
 	spellPower?: number;
 	/** 受けるダメージが2倍（場に出たときから） */
@@ -237,7 +239,7 @@ export interface CardDef {
 	aiFront?: number;
 	/** CPUの見つもり：持ち主の次のターンのはじめに、ほかのユニットがみな倒れる（once の効果がまだ起きていない間）。条件つきなら、いまの盤面で起きるか（s は持ち主） */
 	aiWipe?: boolean | ((g: Game, s: Side) => boolean);
-	/** 系統（見た目の似たモンスターのなかま。cards.ts の KIN）。トークン以外のユニットは必須 */
+	/** 系統（モンスターの大きななかま分け。cards.ts の KIN）。トークン以外のユニットは必須 */
 	kin?: string;
 	/** マナレシオの基準をわざと外す理由（scripts/check-cards.ts がこのカードを調べない） */
 	ratioOk?: string;
@@ -698,6 +700,8 @@ export class Game {
 		if (!u || u.bld || u.frozen || u.asleep) return false;
 		if (this.calm(u)) return false;
 		if (card(u.id).noAttack && !u.silenced) return false;
+		if (card(u.id).needFacing && !u.silenced && !this.facing(s, slot))
+			return false;
 		if (u.attacks >= (this.has(u, "double") ? 2 : 1)) return false;
 		if (u.sick && !this.has(u, "haste")) {
 			// 先制：出したターンでも敵ユニットなら攻撃できる

@@ -47,39 +47,11 @@ const text = (c: CardDef): string => c.text ?? "";
 
 /** 系統の特徴をもっているか（cards.ts の KIN と同じ並び） */
 const KIN_TEST: Record<string, (c: CardDef) => boolean> = {
-	dragon: (c) => /召喚時：.*ダメージ/.test(text(c)),
-	bone: (c) => !!c.death,
-	corpse: (c) =>
-		!!c.death ||
-		/自分のリーダーに\d+ダメージ|味方ユニット1体を倒し/.test(text(c)),
-	wolf: (c) => /出す/.test(text(c)),
-	shishin: (c) => /回復/.test(text(c)),
-	baku: (c) => kw(c, "taunt"),
-	bird: (c) => kw(c, "haste"),
-	crow: (c) => /カードを\d+枚引く|ぬすむ/.test(text(c)),
-	bug: (c) => kw(c, "poison"),
-	snake: (c) => kw(c, "poison"),
-	spirit: (c) => !!c.play && /^召喚時：/.test(text(c)),
-	demon: (c) => /MP|コスト/.test(text(c)),
-	holy: (c) => /自分のリーダーを\d+回復/.test(text(c)),
-	rat: (c) => /ぬすむ/.test(text(c)),
 	giant: (c) => (c.atk ?? 0) + (c.hp ?? 0) >= c.cost * 2,
-	oni: (c) => !!c.onAttack || kw(c, "haste") || kw(c, "snipe"),
-	goblin: (c) => kw(c, "haste") || /\+\d+\/\+\d+/.test(text(c)),
-	charge: (c) => kw(c, "haste") || kw(c, "rush"),
-	chimera: (c) => kw(c, "haste"),
-	golem: (c) => kw(c, "taunt"),
-	caravan: (c) => /道具/.test(text(c)),
-	plant: (c) => !!c.turnEnd && /回復/.test(text(c)),
-	vampire: (c) => /自分のリーダーを\d+回復/.test(text(c)),
-	caster: (c) => /ダメージ/.test(text(c)),
-	star: (c) => /占い/.test(text(c)),
-	yokai: (c) => !!c.onSpell || kw(c, "double"),
 	yajuu: (c) => /眠らせ/.test(text(c)),
-	none: () => true,
 };
-for (const k of Object.keys(KIN))
-	if (!KIN_TEST[k]) throw new Error(`KIN_TEST に ${k} がない`);
+// 系統は大きななかま分けなので、数字や効果の決まりがあるものだけ調べる
+for (const k of Object.keys(KIN)) KIN_TEST[k] ??= () => true;
 
 /** 起きる効果をもつか（キーワードや「特技ダメージ+1」のような、いつも効いているだけの能力は数えない） */
 const hasEffect = (c: CardDef): boolean =>
@@ -91,6 +63,7 @@ const hasEffect = (c: CardDef): boolean =>
 		c.anyTurnEnd ||
 		c.tax ||
 		c.calm ||
+		c.needFacing ||
 		c.attacked ||
 		c.shield ||
 		c.healHurts ||
