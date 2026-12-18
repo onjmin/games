@@ -1671,6 +1671,14 @@ select {
 .c-cost.up {
 	color: #ff8a7a;
 }
+/* スキルブーストで上がっている数字（手札の攻撃力・効果の文の「いま」） */
+.card .c-atk.up,
+.num.up {
+	color: #6bff8a;
+}
+.num {
+	font-weight: normal;
+}
 /* レアリティの宝石 */
 .c-gem {
 	--gem: #9aa0b4;

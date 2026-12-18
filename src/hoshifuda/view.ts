@@ -53,12 +53,23 @@ export const richText = (kwList: Kw[], body: string): string => {
 export const cardTextHtml = (d: CardDef): string =>
 	richText(d.kw ?? [], d.text ?? "");
 
+/**
+ * スキルブーストでいま変わっている数字（skill は持ち主がテンションスキルを使った回数）。
+ * 対戦の外（skill なし）では出さない。1回でも使っていれば緑
+ */
+const boostNow = (d: CardDef, skill?: number): string => {
+	const s = skill === undefined ? "" : (d.boostNow?.(skill) ?? "");
+	return s ? `（いま<b class="num${skill ? " up" : ""}">${esc(s)}</b>）` : "";
+};
+
 /** 大きなカードの効果の文（長い文は字を小さくする） */
 const bcText = (
 	d: CardDef,
 	html = cardTextHtml(d),
 	len = cardText(d).length,
-): string => `<span class="bc-text${len > 44 ? " long" : ""}">${html}</span>`;
+	now = "",
+): string =>
+	`<span class="bc-text${len + (now ? 6 : 0) > 44 ? " long" : ""}">${html}${now}</span>`;
 
 export const typeName = (d: CardDef) =>
 	d.building
@@ -88,19 +99,20 @@ const starsHtml = (r: keyof typeof STARS): string =>
 		? `<span class="c-stars" title="${RAR_LABEL[r]}">${"★".repeat(STARS[r])}</span>`
 		: "";
 
-const statsHtml = (d: CardDef): string =>
+const statsHtml = (d: CardDef, skill = 0): string =>
 	d.type === "unit"
-		? `<span class="c-atk">${d.atk}</span><span class="c-hp">${d.hp}</span>`
+		? `<span class="c-atk${skill && d.boostAtk ? " up" : ""}">${(d.atk ?? 0) + skill * (d.boostAtk ?? 0)}</span><span class="c-hp">${d.hp}</span>`
 		: d.type === "weapon"
 			? `<span class="c-atk">${d.atk}</span><span class="c-dur">${d.dur}</span>`
 			: "";
 
-/** 手札・図鑑・デッキのカード */
+/** 手札・図鑑・デッキのカード（skill は対戦中、持ち主がテンションスキルを使った回数） */
 export const cardHtml = (
 	d: CardDef,
 	cost = d.cost,
 	extra = "",
 	attrs = "",
+	skill?: number,
 ): string => {
 	const r = d.rarity ?? "N";
 	return `<div class="card t-${d.type} r-${r}${d.legend ? " legend" : ""} ${extra}" style="--cc:${clsColor(d)}" ${attrs}>
@@ -108,7 +120,7 @@ export const cardHtml = (
 		<span class="c-cost${cost < d.cost ? " down" : cost > d.cost ? " up" : ""}">${cost}</span>
 		${starsHtml(r)}
 		<span class="c-name">${esc(d.name)}</span>
-		${statsHtml(d)}
+		${statsHtml(d, skill)}
 	</div>`;
 };
 
@@ -131,7 +143,11 @@ const kindHtml = (d: CardDef): string => {
 };
 
 /** 大きなカード（相手の特技の見せ場・手札の拡大・開封） */
-export const bigCardHtml = (d: CardDef, cost = d.cost): string => {
+export const bigCardHtml = (
+	d: CardDef,
+	cost = d.cost,
+	skill?: number,
+): string => {
 	const r = d.rarity ?? "N";
 	return `<div class="card big t-${d.type} r-${r}${d.legend ? " legend" : ""}" style="--cc:${clsColor(d)}">
 		<span class="bc-art">${artImg(d.id, "bc-img", !!d.legend)}</span>
@@ -139,9 +155,9 @@ export const bigCardHtml = (d: CardDef, cost = d.cost): string => {
 		${starsHtml(r)}
 		<span class="bc-name">${esc(d.name)}</span>
 		${bcTypeHtml(d)}
-		${bcText(d)}
+		${bcText(d, undefined, undefined, boostNow(d, skill))}
 		${kindHtml(d)}
-		${statsHtml(d)}
+		${statsHtml(d, skill)}
 	</div>`;
 };
 
@@ -298,7 +314,12 @@ const fxHelp = (d: CardDef): string =>
 		.join("");
 
 /** 場のユニットの詳しい中身（タップで出す）：今の攻撃・体力のカードと、状態・キーワードの説明 */
-export const unitPeekHtml = (d: CardDef, u: Unit, enemy: boolean): string => {
+export const unitPeekHtml = (
+	d: CardDef,
+	u: Unit,
+	enemy: boolean,
+	skill?: number,
+): string => {
 	const r = d.rarity ?? "N";
 	const kw = u.silenced ? [] : u.kw;
 	const text = u.silenced
@@ -330,7 +351,7 @@ export const unitPeekHtml = (d: CardDef, u: Unit, enemy: boolean): string => {
 			${starsHtml(r)}
 			<span class="bc-name">${esc(d.name)}</span>
 			${bcTypeHtml(d)}
-			${bcText(d, u.silenced ? esc(text) : richText(kw, d.text ?? ""), text.length)}
+			${bcText(d, u.silenced ? esc(text) : richText(kw, d.text ?? ""), text.length, u.silenced ? "" : boostNow(d, skill))}
 			${kindHtml(d)}
 			<span class="c-atk${u.atk > (d.atk ?? 0) ? " up" : u.atk < (d.atk ?? 0) ? " down" : ""}">${u.atk}</span>
 			<span class="c-hp${hpCls}">${Math.max(0, u.hp)}</span>

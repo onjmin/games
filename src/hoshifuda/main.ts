@@ -1504,6 +1504,7 @@ const render = () => {
 				// MPは足りるが、ねらう相手がいない・場がいっぱいなどで今は使えないカードは黄色のふち（afford）
 				`${vg !== g || !acts.length ? "" : playable(i, acts) ? "can" : vg.costOf(0, h) <= me.mana ? "afford" : ""}${sel ? " sel" : ""}`,
 				`data-h="${i}" ${style}`,
+				me.skillCount,
 			);
 		})
 		.join("");
@@ -1524,7 +1525,7 @@ const render = () => {
 			(mode.m === "hand" && d.type === "unit") ||
 			d.target === "ally" ||
 			d.target === "allyUnit";
-		preview = `<div class="preview${mine ? " up" : ""}">${bigCardHtml(d, g.costOf(0, h))}</div>`;
+		preview = `<div class="preview${mine ? " up" : ""}">${bigCardHtml(d, g.costOf(0, h), g.p[0].skillCount)}</div>`;
 		if (mode.m === "place")
 			infoHtml = `${esc(d.name)}：ねらう相手を選んでください`;
 		else if (!playable(mode.h, acts))
@@ -1552,7 +1553,7 @@ const render = () => {
 		pu &&
 		(mode.m === "attack" || (mode.m === "idle" && pu.uid === peek?.uid))
 	)
-		preview = `<div class="preview peek">${unitPeekHtml(card(pu.id), pu, pr.s === 1)}</div>`;
+		preview = `<div class="preview peek">${unitPeekHtml(card(pu.id), pu, pr.s === 1, vg.p[pr.s].skillCount)}</div>`;
 	// 装備中の武器をタップしたら、その中身を出す
 	const pw = peek?.w ? vg.p[peek.r.s].weapon : null;
 	if (peek?.w && pw && mode.m === "idle")
@@ -2108,7 +2109,13 @@ const play = async (evs: Ev[]): Promise<void> => {
 						const to =
 							d.type === "weapon" ? ptOf({ s: 0, i: -1 }) : (tgt ?? null);
 						// カットインで見せた特技は、カードをもう一度飛ばさない
-						if (!d.cutin) await fx.showCard(bigCardHtml(d), from, 380, to);
+						if (!d.cutin)
+							await fx.showCard(
+								bigCardHtml(d, d.cost, vg.p[0].skillCount),
+								from,
+								380,
+								to,
+							);
 					}
 				} else {
 					const ch = document.querySelectorAll("#board .cpu-hand i")[e.h];
@@ -2121,13 +2128,23 @@ const play = async (evs: Ev[]): Promise<void> => {
 							se.reveal();
 							const to =
 								d.type === "weapon" ? ptOf({ s: 1, i: -1 }) : (tgt ?? null);
-							await fx.showCard(bigCardHtml(d), from, 900, to);
+							await fx.showCard(
+								bigCardHtml(d, d.cost, vg.p[1].skillCount),
+								from,
+								900,
+								to,
+							);
 						}
 					} else if (!d.legend) {
 						// CPUのユニットはカードを見せてから場へ（レジェンドはカットインで見せる）
 						se.reveal();
 						const to = e.slot !== undefined ? ptOf({ s: 1, i: e.slot }) : null;
-						await fx.showCard(bigCardHtml(d), from, 560, to);
+						await fx.showCard(
+							bigCardHtml(d, d.cost, vg.p[1].skillCount),
+							from,
+							560,
+							to,
+						);
 					}
 				}
 				if (d.type === "spell") {

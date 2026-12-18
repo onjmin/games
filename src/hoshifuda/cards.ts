@@ -1092,6 +1092,7 @@ const list: CardDef[] = [
 		hp: 6,
 		icon: "🙏",
 		text: "召喚時：この対戦で倒れた味方ユニット1体をランダムに復活させる。スキルブースト：テンションスキルを使った回数だけ、さらに1体ずつ",
+		boostNow: (n) => `${1 + n}体`,
 		play: (g, c) => {
 			const n = 1 + g.p[c.side].skillCount;
 			for (let k = 0; k < n; k++) if (!g.revive(c.side)) break;
@@ -6208,6 +6209,8 @@ const list: CardDef[] = [
 		hp: 1,
 		icon: "🧶",
 		text: "スキルブースト：召喚時、テンションスキルを使った回数だけ攻撃力+1",
+		boostAtk: 1,
+		boostNow: (n) => `+${n}`,
 		play: (g, c) => {
 			const r = self(g, c);
 			const n = g.p[c.side].skillCount;
@@ -6226,6 +6229,7 @@ const list: CardDef[] = [
 		hp: 5,
 		icon: "🕊️",
 		text: "召喚時：ほかの味方ユニット全員を+1/+1。スキルブースト：さらにテンションスキルを使った回数だけHP+1",
+		boostNow: (n) => `+1/+${1 + n}`,
 		play: (g, c) => {
 			const n = 1 + g.p[c.side].skillCount;
 			for (const r of g.units(c.side)) {
@@ -6246,6 +6250,7 @@ const list: CardDef[] = [
 		atk: 2,
 		hp: 6,
 		boostCost: 1,
+		boostNow: (n) => `-${n}`,
 		icon: "👸",
 		text: "召喚時＆自分のターン開始時：テンション+3、カードを1枚引く。スキルブースト：手札のこのカードのコスト-1",
 		play: (g, c) => {
