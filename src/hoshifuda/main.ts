@@ -3352,14 +3352,8 @@ const playRank = async (
 					duration: fx.ms(260),
 					easing: "ease-in",
 				});
-				fx.burst(fx.center(el), {
-					n: 10,
-					chars: ["★"],
-					colors: ["#8aa0c8", "#fff"],
-					speed: [40, 140],
-					gravity: 300,
-					dur: 700,
-				});
+				// 録画では星が白く光ってから灰色になる（かけらは落ちない）
+				fx.ring(fx.center(el), "#dfe8ff", 60, 380);
 				await pause(400);
 			}
 		}
