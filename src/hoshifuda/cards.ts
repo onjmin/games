@@ -2517,8 +2517,11 @@ const list: CardDef[] = [
 		hp: 6,
 		kw: ["haste"],
 		icon: "🐯",
-		text: "召喚時：相手の手札をランダムに1枚うばう",
-		play: (g, c) => g.snatch(c.side),
+		text: "召喚時：相手の手札から2回ぬすむ",
+		play: (g, c) => {
+			g.stealHand(c.side);
+			g.stealHand(c.side);
+		},
 	},
 
 	// ───────────── 占い師（占いでゆさぶる。占いつきは少し強い） ─────────────

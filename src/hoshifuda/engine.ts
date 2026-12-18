@@ -19,7 +19,7 @@
  *
  * MP：最大MPは毎ターン1増える（10まで）。効果で「このターンだけMPを増やす」「最大MPを増やす（空のMPがふえる）」こともある。
  * 踏み倒し：山札や手札から効果でユニットを出すときは、コストを払わず召喚時の効果も起きない。
- * ぬすむ：相手の山札のランダムなカード1枚のコピーを手札に加える。
+ * ぬすむ：相手の山札（札によっては手札）のランダムなカード1枚のコピーを手札に加える。相手のカードは減らない。
  * 武器：リーダーが攻撃するたびに回数が1へり、0で壊れる。武器の「攻撃時」はリーダーの攻撃で起き、「死亡時」は壊れたときに起きる。
  * コストを変えるユニット（tax）：前列にいる間、おたがいの手札のカードのコストが変わる（costOf）。封印や後列では効かない。
  * 手札に戻す：死亡時の効果は起きず、元のコストのカードとして持ち主の手札に入る（手札がいっぱいなら燃える）。
@@ -346,7 +346,7 @@ export type Ev = (
 	| { k: "trig"; side: Side; id: string; death?: boolean }
 	/** max：最大MPがふえた（でなければこのターンのMP） */
 	| { k: "mana"; side: Side; n: number; max: boolean }
-	/** 手札にカードが加わった（from：deck＝相手の山札からぬすんだ・hand＝相手の手札からうばった） */
+	/** 手札にカードが加わった（from：deck＝相手の山札からぬすんだ・hand＝相手の手札からぬすんだ） */
 	| { k: "give"; side: Side; id: string; from?: "deck" | "hand" }
 	| { k: "cost"; side: Side; n: number }
 	| { k: "attack"; from: Ref; to: Ref }
@@ -1433,12 +1433,10 @@ export class Game {
 		if (id) this.giveHand(s, id, 0, "deck");
 	}
 
-	/** 相手の手札からランダムに1枚うばう */
-	snatch(s: Side): void {
-		const o = this.p[other(s)];
-		if (!o.hand.length) return;
-		const [h] = o.hand.splice(Math.floor(this.rand() * o.hand.length), 1);
-		this.giveHand(s, h.id, 0, "hand");
+	/** 相手の手札のランダムなカード1枚のコピーを手札に加える（相手の手札は減らさない） */
+	stealHand(s: Side): void {
+		const h = this.pick(this.p[other(s)].hand);
+		if (h) this.giveHand(s, h.id, 0, "hand");
 	}
 
 	/** このターンだけMPを増やす */
