@@ -45,8 +45,8 @@ const LOUD: Record<string, Loud> = {
 	DApPoE: [-12.1, -3, 0], // 撃破音
 	n0UqyV: [-24.1, -20.9, 60], // ﾄﾞﾗｸｴ5回復
 	jVuw6M: [-10.8, -0.6, 40], // [ツクール]バフ
-	VocXum: [-17, -7.1, 0], // FF 盾ガード
 	GVcUB2: [-18.8, -0.5, 0], // [Minecraft]石1
+	VocXum: [-17, -7.1, 0], // FF 盾ガード
 	S2cI2P: [-12.9, -0.3, 10], // ガラス
 	nxfqEP: [-5.4, 2.5, 40], // [ツクール]氷系
 	"5gsQbG": [-11.9, -11.9, 0], // [マリオRPG]睡眠
@@ -73,6 +73,7 @@ const LOUD: Record<string, Loud> = {
 	OwFJHF: [-22.2, -11.6, 10], // FF ターン開始時
 	Kyp5z7: [-21.3, -16.7, 0], // 決定
 	HxjVKT: [-22.8, -13.9, 10], // FF カーソル
+	jQjwvm: [-16.1, -0.4, 0], // 大時計
 	VDnXCJ: [-15.3, -6.5, 0], // chimes
 	PQNT0M: [-8.9, 0.9, 0], // 魔法音(炎系)
 	ouzlG6: [-12.8, -7.2, 0], // [マリオRPG]コイン
@@ -266,6 +267,14 @@ export const se = {
 	),
 	tick: def("HxjVKT", "ui", () =>
 		tone({ freq: 1500, dur: 0.03, type: "square", vol: 0.04 }),
+	),
+	/** 持ち時間のカウントダウン（のこり30秒から1秒ごと） */
+	clock: def("jQjwvm", "field", (r) =>
+		tone({ freq: 1500 * r, dur: 0.08, type: "triangle", vol: 0.08 }),
+	),
+	/** 持ち時間のカウントダウン（のこり10秒から。大きくして、高さは呼ぶほうで上げる） */
+	clockLate: def("jQjwvm", "battle", (r) =>
+		tone({ freq: 1500 * r, dur: 0.08, type: "triangle", vol: 0.14 }),
 	),
 	fortune: def("VDnXCJ", "battle", () =>
 		jingle(["a5", "e6", "a6"], 0.07, { type: "sine", vol: 0.15 }),

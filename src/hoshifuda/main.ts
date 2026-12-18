@@ -1336,6 +1336,12 @@ setInterval(() => {
 		return;
 	}
 	if (turnLeft >= LATE_MS) return;
+	// 1秒ごとに時計の音（のこり10秒からは大きく高く）
+	const sec = Math.ceil(turnLeft / 1000);
+	if (sec < Math.ceil(before / 1000)) {
+		if (sec <= 10) se.clockLate(sec <= 5 ? 1.35 : 1.2);
+		else se.clock();
+	}
 	const bar = document.querySelector<HTMLElement>(".turn-bar i");
 	if (!bar) return render();
 	bar.style.setProperty("--left", `${turnLeft / LATE_MS}`);
