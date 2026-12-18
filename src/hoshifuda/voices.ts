@@ -34,7 +34,7 @@ export const VOICES: Record<string, CardVoice> = {
 	ck_sik: { summon: "ck_sik-summon.mp3", attack: "ck_sik-attack.mp3", hurt: "ck_sik-hurt.mp3", death: "ck_sik-death.mp3", lose: "ck_sik-lose.mp3" },
 	ck_alc: { summon: "ck_alc-summon.mp3", attack: "ck_alc-attack.mp3", hurt: "ck_alc-hurt.mp3", death: "ck_alc-death.mp3", effect: "ck_alc-effect.mp3", win: "ck_alc-win.mp3", lose: "ck_alc-lose.mp3", talk: [{ side: "ally", to: "ck_mz", file: "ck_alc-ally-ck_mz.mp3" }, { side: "ally", to: "ck_ru", file: "ck_alc-ally-ck_ru.mp3" }, { side: "ally", to: "ck_sik", file: "ck_alc-ally-ck_sik.mp3" }] },
 	ck_diyusi: { summon: "ck_diyusi-summon.mp3", effect: "ck_diyusi-effect.mp3" },
-	ck_spark: { summon: "ck_spark-summon.mp3" },
+	ck_mspark: { summon: "ck_mspark-summon.mp3" },
 	ck_rest: { summon: "ck_rest-summon.mp3" },
 	im_karate: { summon: "im_karate-summon.mp3" },
 	im_tono: { summon: "im_tono-summon.mp3", attack: "im_tono-attack.mp3", hurt: "im_tono-hurt.mp3", death: "im_tono-death.mp3", talk: [{ side: "ally", to: "im_yajuu", file: "im_tono-ally-im_yajuu.mp3" }] },

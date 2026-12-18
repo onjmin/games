@@ -2004,15 +2004,9 @@ const play = async (evs: Ev[]): Promise<void> => {
 						true,
 					);
 					const aim = tgt ?? ptOf({ s: (1 - e.side) as Side, i: -1 });
-					const leader = ptOf({ s: e.side, i: -1 });
-					if (aim && leader) {
-						if (d.id === "ck_spark") {
-							se.big();
-							await fx.beam(leader, aim);
-						} else {
-							se.hit();
-							await fx.punches(aim);
-						}
+					if (aim) {
+						se.hit();
+						await fx.punches(aim);
 					}
 				}
 				if (e.side === 0) {
@@ -2056,7 +2050,12 @@ const play = async (evs: Ev[]): Promise<void> => {
 				}
 				if (d.type === "spell") {
 					const c = clsColor(d);
-					if (tgt) {
+					const caster = ptOf({ s: e.side, i: -1 });
+					if (d.id === "ck_mspark" && tgt && caster) {
+						// マスタースパーク：自分のリーダーから敵へ太い光の帯
+						se.big();
+						await fx.beam(caster, tgt);
+					} else if (tgt) {
 						fx.ring(tgt, c, 120, 420);
 						fx.burst(tgt, {
 							n: 16,

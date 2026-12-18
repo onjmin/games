@@ -444,6 +444,8 @@ const RENAMED: Record<string, string> = {
 	// 同じ人なので、超早口おばさんにまとめた
 	ck_hayauchi: "ck_hayakuchi",
 	ck_battou: "ck_hayakuchi",
+	// 元ネタに☆つきの別の技はないので、マスタースパークにまとめた
+	ck_spark: "ck_mspark",
 };
 /** 名前を変えたカード。いまもある id（あとで足しなおしたカード）は置きかえない */
 const renamed = (): Record<string, string> =>

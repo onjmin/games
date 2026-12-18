@@ -74,7 +74,6 @@ ART = {
     "ck_rest": f"{CK}/RU/RU_20i_ぷはー_え.png",
     "ck_ru": f"{CK}/RU/RU_50i.png",
     "ck_udk": f"{CK}/UDK/UDK_35i_凛々しい.png",
-    "ck_spark": f"{CK}/UDK/UDK_21i_どけって言ったろ空・・・.png",
     "ck_nyn": f"{CK}/NYN/NYN_22i.png",
     "ck_mz": f"{CK}/MZ/MZ_42i_im4218569_013.png",
     "ck_icg": f"{CK}/ICG/ICG_81i_開いた口が塞がらない.png",

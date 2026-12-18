@@ -167,7 +167,7 @@ VOICE = [
     ("ck_alc", "ally:ck_ru", "Pandora's Box/クッキー☆/★クッキー☆/立教大学前まで/HNS/あ、RIMまたサボリ？.wav"),
     ("ck_alc", "ally:ck_sik", "Pandora's Box/クッキー☆/★クッキー☆/立教大学前まで/HNS/はい、SIK.wav"),
     ("ck_diyusi", "summon", "Pandora's Box/クッキー☆/★クッキー☆/0075大妖精「あっ！・・・どっ、どうも」.wav"),
-    ("ck_spark", "summon", "Pandora's Box/クッキー☆/★クッキー☆☆1期/MZ/マスタースパーク！.wav"),
+    ("ck_mspark", "summon", "Pandora's Box/クッキー☆/★クッキー☆☆1期/MZ/マスタースパーク！.wav"),
     ("ck_rest", "summon", "Pandora's Box/クッキー☆/☆未整理/休憩の日.wav"),
     ("im_yajuu", "effect", "淫夢/簡易版BB・音声スターターパック/迫真空手部feat.遠野/音声/野獣先輩/王道インタビューYJ/やりますね！.mp3"),
     ("im_kmr", "effect", "Pandora's Box/淫夢/空手部準完全版/KMR/あっはいわかりましたwav.wav"),

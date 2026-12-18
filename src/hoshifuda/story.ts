@@ -1229,7 +1229,7 @@ export const STORIES: Story[] = [
 						cls: "mg",
 						level: 1,
 						bg: "forest",
-						deck: ["ck_udk", "ck_spark", "ck_icg"],
+						deck: ["ck_udk", "ck_mspark", "ck_icg"],
 						before: [
 							["", "魔法の森。UDKの家。"],
 							["ck_udk", "オイーッス", "joy %summon"],
@@ -1278,7 +1278,7 @@ export const STORIES: Story[] = [
 						],
 						after: [
 							["ck_udk", "やってくれたなぁおい", "angry"],
-							["ck_udk", "マスタースパーク☆…が、出なかった", "sad"],
+							["ck_udk", "マスタースパーク…が、出なかった", "sad"],
 							["ck_udk", "しかたない、話すよ。ツケも払う", "sad"],
 							[
 								"ck_udk",
@@ -1589,7 +1589,7 @@ export const STORIES: Story[] = [
 						cls: "mg",
 						level: 2,
 						bg: "xmas",
-						deck: ["ck_mz", "ck_spark", "ck_udk", "ck_icg", "ck_ri"],
+						deck: ["ck_mz", "ck_mspark", "ck_udk", "ck_icg", "ck_ri"],
 						before: [
 							["ck_mz", "ち、ちがうよ！ わたしじゃないよ！", "shock"],
 							["ck_azs", "MZ、口からサンタの足が出てるぜ", "angry"],
