@@ -3309,17 +3309,8 @@ select {
 	color: #ffe9a8;
 }
 .rk-banner.bonus::before,
-.rk-banner.bonus::after,
-.rk-banner.down::before,
-.rk-banner.down::after {
+.rk-banner.bonus::after {
 	content: none;
-}
-.rk-banner.down {
-	color: #cfe0ff;
-	text-shadow:
-		0 0 10px #3c6cff,
-		0 2px 0 #0a1a50,
-		0 0 3px #000;
 }
 /* ランクが上がるときの光 */
 .rk-burst {

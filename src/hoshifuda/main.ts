@@ -3186,7 +3186,7 @@ const rankStageHtml = (r: Rank): string =>
  * ランクの結果の演出（録画の流れ）
  * - 勝ち：星がともる →（星がそろったら）「ランクアップ！」の字が横からすべりこむ → 光がはじけて紋章が替わる
  *   → 連勝ボーナスがあれば「連勝ボーナス ★獲得！」の字のあとに星がともる
- * - 負け：星が光ってから消える。段が下がるときは「ランクダウン…」の字のあとに紋章が沈んで替わる（録画に降格の場面はない）
+ * - 負け：星が白く光ってから灰色になる（ライバルズにランクダウンの演出はない）
  */
 const playRank = async (
 	ov: HTMLElement,
@@ -3313,27 +3313,9 @@ const playRank = async (
 				}
 			}
 		} else if (res.down) {
-			await banner("ランクダウン…", "down", 650);
-			se.debuff();
-			fx.screenFlash("#16226a", 600, 0.3);
-			core.animate(
-				[
-					{ transform: "none", opacity: 1, filter: "none" },
-					{
-						transform: "translateY(26px)",
-						opacity: 0,
-						filter: "grayscale(1) brightness(.5)",
-					},
-				],
-				{ duration: fx.ms(420), easing: "ease-in", fill: "forwards" },
-			);
-			await pause(430);
+			// ライバルズにランクダウンの演出はないので、字も光も出さずに今の段へ替えるだけ
 			swap(res.after);
-			for (const a of core.getAnimations()) a.cancel();
-			core.animate([{ transform: "translateY(-18px)", opacity: 0 }, {}], {
-				duration: fx.ms(320),
-				easing: "ease-out",
-			});
+			core.animate([{ opacity: 0 }, {}], { duration: fx.ms(320) });
 			await pause(400);
 		} else if (res.delta < 0) {
 			const el = star(res.before.stars - 1);
