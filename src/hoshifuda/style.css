@@ -5719,7 +5719,8 @@ select {
 	position: absolute;
 	bottom: 0;
 	height: calc(100% - 50px);
-	max-width: 60%;
+	/* 左右それぞれ半分までにおさめる（横に広い絵どうしでも顔が重ならないように） */
+	max-width: 47%;
 	object-fit: contain;
 	object-position: bottom;
 	filter: drop-shadow(0 6px 10px #000c);
