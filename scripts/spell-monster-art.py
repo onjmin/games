@@ -27,6 +27,7 @@ ART = {
 # カードid → Painterly Spell Icons のファイル名（いちばん強い段階の絵）
 ICON = {
     "sw_slash": "slice-orange-3.png",  # 鎌爪の斬撃
+    "t_guard_gem": "light-royal-3.png",  # とらわれの宝玉
     "sw_warcry": "haste-fire-3.png",  # 三管のつのぶえ
     "sw_execute": "slice-sky-3.png",  # 首狩りの一閃
     "sw_fang": "enchant-red-3.png",  # ヴァンパイアの細剣

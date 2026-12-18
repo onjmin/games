@@ -141,12 +141,16 @@ const list: CardDef[] = [
 		kin: "spirit",
 		cost: 1,
 		rarity: "N",
-		atk: 1,
-		hp: 1,
+		atk: 2,
+		hp: 2,
 		icon: "🧚",
-		target: "any",
-		text: "召喚時：1ダメージを与える",
-		play: dmgTarget(1),
+		text: "死亡時：おたがいのリーダーに2ダメージ",
+		death: (g, c) => {
+			g.dmg(leader(c.side), 2);
+			g.dmg(leader(opp(c)), 2);
+		},
+		ratioOk:
+			"ライバルズのことだまつかい（1コスト 2/2・死亡時：お互いのリーダーに2ダメージ）とおなじ数字",
 	},
 	{
 		id: "n_straw",
@@ -298,10 +302,14 @@ const list: CardDef[] = [
 		kin: "dragon",
 		cost: 3,
 		rarity: "N",
-		atk: 3,
-		hp: 3,
-		kw: ["pierce"],
+		atk: 4,
+		hp: 4,
 		icon: "🔱",
+		text: "死亡時：相手の手札に「とらわれの宝玉」を加える",
+		death: (g, c) => g.giveHand(opp(c), "t_guard_gem"),
+		aiValue: -1,
+		ratioOk:
+			"ライバルズのドラゴン（3コスト 5/4・死亡時：相手の手札に王女の愛を加える）にならった。5/4 だと勝率が+7.9上がったので 4/4",
 	},
 	{
 		id: "n_captain",
@@ -737,10 +745,14 @@ const list: CardDef[] = [
 		kin: "human",
 		cost: 1,
 		rarity: "N",
-		atk: 1,
-		hp: 1,
-		kw: ["haste"],
+		atk: 3,
+		hp: 2,
 		icon: "👦",
+		text: "攻撃時：相手はカードを1枚引く",
+		onAttack: (g, c) => g.draw(opp(c), 1),
+		aiValue: -0.5,
+		ratioOk:
+			"ライバルズのニードルマン（1コスト 3/2・攻撃時：相手はカードを1枚引く）とおなじ数字",
 	},
 	{
 		id: "sw_slash",
@@ -6827,6 +6839,17 @@ const list: CardDef[] = [
 		target: "allyUnit",
 		text: "味方ユニット1体のHP+1",
 		play: buffTarget(0, 1),
+	},
+	{
+		id: "t_guard_gem",
+		name: "とらわれの宝玉",
+		cls: "neutral",
+		type: "spell",
+		cost: 1,
+		icon: "💎",
+		token: true,
+		text: "テンション+3",
+		play: (g, c) => g.gainTension(c.side, 3),
 	},
 	{
 		id: "t_pot",
