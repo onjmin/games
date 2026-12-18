@@ -8101,7 +8101,11 @@ button.di-job {
 	gap: 4px;
 }
 .bc-acts .mini {
-	padding: 2px 7px;
+	padding: 2px 5px;
+	font-size: 0.8rem;
+}
+.bc-file {
+	align-self: center;
 	font-size: 0.8rem;
 }
 .bc-del.warn {

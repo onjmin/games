@@ -18,7 +18,7 @@ import { chooseAction, chooseMulligan, LEVEL_NAME, type Level } from "./ai";
 import { arenaCpu, recordArena, renderArena, staleArena } from "./arena";
 import { artImg, artUrl, bigArtUrl, leaderUrl, warmArt } from "./art";
 import { CARD_LIST, DECKS, LEADERS, leaderOf, SKILLS } from "./cards";
-import { renderChannel } from "./channel";
+import { downloadReplay, renderChannel } from "./channel";
 import type { CustomHost } from "./custom";
 import { renderDeck } from "./deck";
 import {
@@ -2789,10 +2789,13 @@ const replayEnd = (broken: boolean) => {
 		<h2 class="rp-end">${broken ? "再生できない" : res}</h2>
 		<p>${broken ? "記録したあとでカードが変わったので、ここから先は再生できない" : `${KIND_NAME[rp.kind]}・${leaderOf(rp.cls[0]).job} vs ${leaderOf(rp.cls[1]).job}・${Math.ceil(g.turn / 2)}ターン${rp.resign ? "・こうさん" : ""}`}</p>
 		<button class="big-btn" id="rp-again">もう一度見る</button>
+		<button class="btn" id="rp-save">${gi("save")} テキストで保存</button>
 		<button class="btn" id="rp-back">戻る</button>
 	</div>`;
 	(ov.querySelector("#rp-again") as HTMLElement).onclick = () =>
 		void watchReplay(rp, w.back);
+	(ov.querySelector("#rp-save") as HTMLElement).onclick = () =>
+		void downloadReplay(rp);
 	(ov.querySelector("#rp-back") as HTMLElement).onclick = () => leaveReplay();
 };
 

@@ -8,16 +8,19 @@
 // 「みんなの対戦」は相手がいないので、CPU（つよい）同士の対戦をこの場で作って見せる（1時間ごとに入れかわる）。
 
 import { chooseAction, chooseMulligan } from "./ai";
-import { CARD_LIST, DECKS, LEADERS } from "./cards";
+import { CARD_LIST, DECKS, LEADERS, leaderOf } from "./cards";
 import {
 	type Action,
 	type Cls,
 	card,
 	Game,
+	KW_NAME,
+	MAX_TENSION,
+	other,
 	type Ref,
 	type Side,
 } from "./engine";
-import { TIERS } from "./save";
+import { sortCards, TIERS } from "./save";
 
 export type ReplayKind = "rank" | "free" | "arena" | "story" | "cpu";
 
@@ -330,10 +333,14 @@ export const cleanReplay = (x: unknown): Replay | null => {
 	};
 };
 
-/** コードをリプレイにもどす（読めなければ null） */
+/**
+ * コードをリプレイにもどす（読めなければ null）。
+ * 書き出したテキスト（replayText）をまるごとわたしてもよい：中の共有コードをさがして読む
+ */
 export const decodeReplay = async (code: string): Promise<Replay | null> => {
-	const c = code.trim();
-	if (!c.startsWith(CODE_HEAD) || c.length > 200_000) return null;
+	if (code.length > 1_000_000) return null;
+	const c = code.match(/HFR1\.[A-Za-z0-9_-]+/)?.[0] ?? "";
+	if (!c || c.length > 200_000) return null;
 	try {
 		const bin = atob(
 			c.slice(CODE_HEAD.length).replace(/-/g, "+").replace(/_/g, "/"),
@@ -427,4 +434,242 @@ export const makeCpu = (cls: Cls): boolean => {
 	s.cpu[cls] = list;
 	saveStore(s);
 	return list.length >= CPU_PER_CLS;
+};
+
+// ───────── テキストに書き出す ─────────
+
+const slotName = (i: number): string =>
+	`${i < 3 ? "前列" : "後列"}${(i % 3) + 1}`;
+
+/** デッキの中身（コストの順。同じカードは枚数をまとめる） */
+const deckLines = (ids: string[]): string[] => {
+	const cnt = new Map<string, number>();
+	for (const id of sortCards(ids)) cnt.set(id, (cnt.get(id) ?? 0) + 1);
+	return [...cnt].map(([id, n]) => {
+		const d = card(id);
+		return `  ${`${d.cost}`.padStart(2)}MP ×${n} ${d.name}`;
+	});
+};
+
+/**
+ * リプレイを、人が読めるテキストにする（対戦のあらまし・両者のデッキ・最初の手札・1手ずつの流れ・共有コード）。
+ * 記録した手をもう一度打ち、ルールが出す出来事（Ev）から文を作る。
+ * カードが変わっていて打てない手が出たら、そこまでを書いて止める。
+ */
+export const replayText = async (rp: Replay): Promise<string> => {
+	const out: string[] = [];
+	const who = (s: Side) => rp.names[s];
+	const lead = (s: Side) => {
+		const l = leaderOf(rp.cls[s]);
+		return `${who(s)}（${l.job} ${l.name}）${rp.ranks[s] ? `・${rp.ranks[s]}` : ""}`;
+	};
+	const d = new Date(rp.at);
+	const p2 = (n: number) => `${n}`.padStart(2, "0");
+	const result =
+		rp.winner === 2
+			? "引き分け"
+			: rp.winner === 3
+				? "両者敗北"
+				: `${who(rp.winner)}の勝ち${rp.resign ? `（${who(0)}がこうさん）` : ""}`;
+	out.push(
+		"星札デュエル 対戦リプレイ",
+		`${KIND_NAME[rp.kind]}　${d.getFullYear()}/${p2(d.getMonth() + 1)}/${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}　${rp.turns}ターン`,
+		`先攻：${lead(rp.first)}`,
+		`後攻：${lead(other(rp.first))}`,
+		`結果：${result}`,
+	);
+	for (const s of [0, 1] as Side[])
+		out.push(
+			"",
+			`【${who(s)}のデッキ】${rp.decks[s].length}枚`,
+			...deckLines(rp.decks[s]),
+		);
+
+	const g = new Game(rp.cls[0], rp.decks[0], rp.cls[1], rp.decks[1], rp.seed);
+	g.setup();
+	const hands = (): string[] =>
+		g.p.map((p) => p.hand.map((h) => card(h.id).name).join("・"));
+	const before = hands();
+	const back = ([0, 1] as Side[]).map((s) =>
+		rp.mull[s].map((i) => card(g.p[s].hand[i]?.id ?? "").name),
+	);
+	for (const s of [1, 0] as Side[]) g.mulligan(s, [...rp.mull[s]]);
+	const after = hands();
+	out.push("", "【最初の手札】");
+	for (const s of [0, 1] as Side[])
+		out.push(
+			`${who(s)}：${before[s]}`,
+			back[s].length
+				? `  交換：${back[s].join("・")} → ${after[s]}`
+				: "  交換なし",
+		);
+
+	/** 出来事の前の盤面（倒れたユニットの名前はここから取る） */
+	let prev = g.clone();
+	const nameAt = (r: Ref, now: Game): string => {
+		if (r.i < 0) return `${who(r.s)}のリーダー`;
+		const u = prev.unitAt(r) ?? now.unitAt(r);
+		return u ? card(u.id).name : "ユニット";
+	};
+	/** 打った手で起きた出来事を文にする */
+	const flush = () => {
+		for (const e of g.events.splice(0)) {
+			const now = e.snap ?? g;
+			const sub = (t: string) => out.push(`    └ ${t}`);
+			switch (e.k) {
+				case "turn": {
+					const p = now.p[e.side];
+					out.push(
+						"",
+						`■ ターン${Math.ceil(now.turn / 2)}　${who(e.side)}（MP${p.maxMana}）　HP ${who(0)} ${now.p[0].hp}・${who(1)} ${now.p[1].hp}`,
+					);
+					break;
+				}
+				case "draw": {
+					const h = now.p[e.side].hand;
+					if (h.length > prev.p[e.side].hand.length)
+						sub(
+							`${who(e.side)}がカードを引いた：${card(h[h.length - 1].id).name}`,
+						);
+					break;
+				}
+				case "dmg": {
+					const u = e.ref.i < 0 ? null : now.unitAt(e.ref);
+					const left = e.ref.i < 0 ? now.p[e.ref.s].hp : u?.hp;
+					sub(
+						`${nameAt(e.ref, now)}に${e.n}ダメージ${left !== undefined ? `（のこりHP${Math.max(0, left)}）` : ""}`,
+					);
+					break;
+				}
+				case "heal":
+					sub(`${nameAt(e.ref, now)}のHPを${e.n}回復`);
+					break;
+				case "die":
+					sub(`${card(e.id).name}が倒れた`);
+					break;
+				case "exile":
+					sub(`${card(e.id).name}が消滅した`);
+					break;
+				case "summon":
+					if (!e.hand)
+						sub(
+							`${who(e.ref.s)}の${slotName(e.ref.i)}に${card(e.id).name}が出た`,
+						);
+					break;
+				case "give":
+					sub(
+						`${who(e.side)}の手札に${card(e.id).name}${e.from === "deck" ? "（相手の山札から）" : e.from === "hand" ? "（相手の手札から）" : ""}`,
+					);
+					break;
+				case "burn":
+					sub(`${who(e.side)}の手札がいっぱいで${card(e.id).name}が燃えた`);
+					break;
+				case "fatigue":
+					sub(`${who(e.side)}は山札がなく${e.n}ダメージ`);
+					break;
+				case "buff":
+					if (e.atk || e.hp)
+						sub(
+							`${nameAt(e.ref, now)}：攻撃${e.atk >= 0 ? "+" : ""}${e.atk}・HP${e.hp >= 0 ? "+" : ""}${e.hp}`,
+						);
+					break;
+				case "kw":
+					sub(`${nameAt(e.ref, now)}に「${KW_NAME[e.kw]}」`);
+					break;
+				case "freeze":
+					sub(`${nameAt(e.ref, now)}がこおった`);
+					break;
+				case "sleep":
+					sub(`${nameAt(e.ref, now)}が眠った`);
+					break;
+				case "silence":
+					sub(`${nameAt(e.ref, now)}の効果が封じられた`);
+					break;
+				case "bounce":
+					sub(`${card(e.id).name}が手札に戻った`);
+					break;
+				case "transform":
+					sub(`${nameAt(e.ref, now)}が${card(e.id).name}に変わった`);
+					break;
+				case "weapon":
+					sub(`${who(e.side)}が${card(e.id).name}を装備`);
+					break;
+				case "fortune":
+					sub(`占い：${e.which === 0 ? "上" : "下"}の効果`);
+					break;
+				case "swap":
+					sub(`${who(e.side)}の前列と後列が入れかわった`);
+					break;
+			}
+			if (e.snap) prev = e.snap;
+		}
+	};
+	/** これから打つ手の文（打つ前の盤面で名前を取る） */
+	const actLine = (a: Action): string => {
+		const s = g.cur;
+		const p = g.p[s];
+		if (a.t === "play") {
+			const h = p.hand[a.h];
+			const c = card(h.id);
+			const to = a.target ? ` → ${nameAt(a.target, g)}` : "";
+			return c.type === "unit"
+				? `${c.name}（${g.costOf(s, h)}MP・${c.atk}/${c.hp}）を${a.slot !== undefined ? slotName(a.slot) : "場"}に出した${to}`
+				: `${c.name}（${g.costOf(s, h)}MP）を使った${to}`;
+		}
+		if (a.t === "attack") {
+			const from =
+				a.from < 0 ? "リーダー" : card(p.field[a.from]?.id ?? "").name;
+			return `${from}が${nameAt(a.to, g)}を攻撃`;
+		}
+		if (a.t === "tension")
+			return p.tension >= MAX_TENSION
+				? `テンションスキル「${g.skillOf(s).name}」${a.target ? ` → ${nameAt(a.target, g)}` : ""}`
+				: "テンションをためた（1MP）";
+		if (a.t === "seisui") return "まほうのせいすい（MP+1）";
+		return "ターン終了";
+	};
+
+	g.start();
+	flush();
+	let broken = false;
+	for (const a of rp.acts) {
+		if (g.winner !== null) break;
+		if (!canApply(g, a)) {
+			broken = true;
+			break;
+		}
+		prev = g.clone();
+		try {
+			out.push(`  ${who(g.cur)}：${actLine(a)}`);
+			g.apply(a);
+		} catch {
+			broken = true;
+			break;
+		}
+		flush();
+	}
+	out.push("");
+	if (broken || (g.winner === null && !rp.resign))
+		out.push(
+			"（記録したあとでカードが変わったので、ここから先は書き出せない）",
+		);
+	else {
+		if (g.winner === null) out.push(`  ${who(0)}：こうさん`);
+		out.push(
+			`■ 結果：${result}　HP ${who(0)} ${rp.resign ? 0 : Math.max(0, g.p[0].hp)}・${who(1)} ${Math.max(0, g.p[1].hp)}`,
+		);
+	}
+	out.push(
+		"",
+		"【共有コード】バトルチャンネルの「読みこみ」で、このリプレイを見られる",
+		await encodeReplay(rp),
+	);
+	return `${out.join("\r\n")}\r\n`;
+};
+
+/** 書き出すファイルの名前 */
+export const replayFileName = (rp: Replay): string => {
+	const d = new Date(rp.at);
+	const p2 = (n: number) => `${n}`.padStart(2, "0");
+	return `hoshifuda-replay-${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}.txt`;
 };

@@ -18,6 +18,8 @@ import {
 	makeCpu,
 	type Replay,
 	removeMine,
+	replayFileName,
+	replayText,
 	saveMine,
 	slotNow,
 } from "./replay";
@@ -57,7 +59,7 @@ const rowHtml = (rp: Replay, k: number, mine: boolean): string => {
 			<div class="bc-mid">
 				<span class="bc-x">VS</span>
 				<button class="bc-watch">観戦</button>
-				<span class="bc-acts"><button class="mini bc-share" title="共有コードをコピー" aria-label="共有">${gi("share")}</button>${mine ? `<button class="mini bc-del" aria-label="削除">×</button>` : ""}</span>
+				<span class="bc-acts"><button class="mini bc-share" title="共有コードをコピー" aria-label="共有">${gi("share")}</button><button class="mini bc-save" title="テキストファイルで保存" aria-label="テキストで保存">${gi("save")}</button>${mine ? `<button class="mini bc-del" aria-label="削除">×</button>` : ""}</span>
 			</div>
 			${sideHtml(rp, 1)}
 		</div>
@@ -74,6 +76,21 @@ const deckHtml = (ids: string[]): string => {
 				`<span class="bc-dc" data-id="${id}">${cardHtml(card(id))}${n > 1 ? `<b>×${n}</b>` : ""}</span>`,
 		)
 		.join("");
+};
+
+/** リプレイをテキストファイルにしてダウンロードする */
+export const downloadReplay = async (rp: Replay): Promise<void> => {
+	// 先頭の BOM は、Windows のメモ帳などで文字化けしないように
+	const blob = new Blob(["\uFEFF", await replayText(rp)], {
+		type: "text/plain;charset=utf-8",
+	});
+	const a = document.createElement("a");
+	a.href = URL.createObjectURL(blob);
+	a.download = replayFileName(rp);
+	document.body.appendChild(a);
+	a.click();
+	a.remove();
+	setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
 };
 
 type Tab = "mine" | Cls;
@@ -162,28 +179,40 @@ export const renderChannel = (
 
 	const showImport = () => {
 		ov().innerHTML = `<div class="modal">
-			<h2>コード入力</h2>
-			<p>もらったリプレイの共有コードをはりつける</p>
+			<h2>リプレイの読みこみ</h2>
+			<p>共有コードか、保存したテキストの中身をはりつける。<br>保存したテキストファイルをえらんでもよい</p>
 			<textarea class="bc-code" rows="4" placeholder="HFR1.…"></textarea>
+			<label class="btn bc-file">テキストファイルをえらぶ<input type="file" id="file" accept=".txt,text/plain" hidden></label>
 			<p class="bc-note" id="msg"></p>
 			<button class="big-btn" id="ok">読みこむ</button>
 			<div class="row"><button class="btn" id="close">やめる</button></div>
 		</div>`;
 		const ta = ov().querySelector("textarea") as HTMLTextAreaElement;
 		(ov().querySelector("#close") as HTMLElement).onclick = close;
-		(ov().querySelector("#ok") as HTMLElement).onclick = async () => {
-			const rp = await decodeReplay(ta.value);
+		const load = async (src: string, ng: string) => {
+			const rp = await decodeReplay(src);
 			if (!rp) {
 				se.ng();
 				const m = ov().querySelector("#msg") as HTMLElement;
-				m.textContent = "このコードは読めない";
+				m.textContent = ng;
 				m.classList.add("on");
 				return;
 			}
-			saveMine(rp);
+			// 自分の対戦としてのこっているものは、そのままにする（共有のしるしで上書きしない）
+			if (!loadMine().some((x) => x.id === rp.id && !x.shared)) saveMine(rp);
 			se.buff();
 			tab = "mine";
 			draw();
+		};
+		(ov().querySelector("#ok") as HTMLElement).onclick = () =>
+			void load(ta.value, "このコードは読めない");
+		const file = ov().querySelector("#file") as HTMLInputElement;
+		file.onchange = async () => {
+			const f = file.files?.[0];
+			if (!f) return;
+			// リプレイのテキストは小さい。大きすぎるファイルは読まない
+			const src = f.size > 1_000_000 ? "" : await f.text();
+			void load(src, "このファイルにはリプレイが入っていない");
 		};
 	};
 
@@ -201,7 +230,7 @@ export const renderChannel = (
 			<header class="dk-top">
 				<button class="mini" id="back">◀ ホーム</button>
 				<span class="dk-title">バトルチャンネル<small>最近の対戦をリプレイで見られる</small></span>
-				<button class="mini" id="import">コード入力</button>
+				<button class="mini" id="import">読みこみ</button>
 			</header>
 			<div class="bc-tabs">
 				<button class="bc-tab${mine ? " on" : ""}" data-tab="mine" title="自分の対戦">${gi("crown")}<small>自分</small></button>
@@ -229,6 +258,10 @@ export const renderChannel = (
 			};
 			(el.querySelector(".bc-share") as HTMLElement).onclick = () =>
 				void showShare(rp);
+			(el.querySelector(".bc-save") as HTMLElement).onclick = () => {
+				se.buff();
+				void downloadReplay(rp);
+			};
 			for (const b of el.querySelectorAll<HTMLElement>(".bc-deck"))
 				b.onclick = () => showDeck(rp, Number(b.dataset.deck) as Side);
 			const del = el.querySelector<HTMLElement>(".bc-del");
