@@ -58,6 +58,7 @@ import {
 	saveMine,
 } from "./replay";
 import {
+	applyJobXp,
 	applyRank,
 	cpuFor,
 	DECK_SIZE,
@@ -67,6 +68,10 @@ import {
 	type GiftItem,
 	giftLimit,
 	giftName,
+	JOB_LV_MAX,
+	type JobResult,
+	jobNeed,
+	jobReward,
 	LEGEND_TIER,
 	LOGIN_REWARDS,
 	loadProfile,
@@ -3363,6 +3368,119 @@ const playRank = async (
 	if (after) after.hidden = false;
 };
 
+const jobPct = (lv: number, xp: number): string =>
+	`${Math.min(100, (xp / jobNeed(lv)) * 100).toFixed(1)}%`;
+const jobNextHtml = (lv: number): string =>
+	lv >= JOB_LV_MAX
+		? "レベルは最大"
+		: `レベル${lv + 1}到達で <b>${esc(giftName(jobReward(lv + 1)))}</b> 獲得！`;
+/** けっか画面の職業経験値（はじめは対戦のまえの数字を見せて、演出でのばす） */
+const jobBoxHtml = (res: JobResult): string => {
+	const l = leaderOf(res.cls);
+	const b = res.before;
+	return `<div class="jx" style="--lc:${l.color}">
+		<div class="jx-head"><small>職業経験値</small><b>${l.job}</b><span>レベル <i class="jx-lv">${b.lv}</i></span></div>
+		<div class="jx-bar"><i style="width:${jobPct(b.lv, b.xp)}"></i></div>
+		<div class="jx-row"><span>次のレベルまで <b class="jx-left">${jobNeed(b.lv) - b.xp}</b>P</span><em class="jx-gain">${res.gain ? `+${res.gain}P` : ""}</em></div>
+		<p class="jx-next">${jobNextHtml(b.lv)}</p>
+	</div>`;
+};
+
+/**
+ * 職業経験値の演出（録画の流れ）
+ * バーがのびて「次のレベルまで」の数字がへる → いっぱいになったらレベルの数字が上がり、
+ * 「レベルアップ！」の字が横からすべりこむ → 次の報酬の行が替わり、のこりの経験値でまたのびる
+ */
+const playJob = async (
+	ov: HTMLElement,
+	res: JobResult,
+	live: () => boolean,
+): Promise<void> => {
+	const box = ov.querySelector<HTMLElement>(".jx");
+	if (!box || !res.gain) return;
+	const q = (s: string) => box.querySelector(s) as HTMLElement;
+	const bar = q(".jx-bar i");
+	const left = q(".jx-left");
+	const pause = async (t: number) => {
+		await fx.wait(t);
+		if (!live() || !box.isConnected) throw new Error("gone");
+	};
+	/** レベル lv のバーを from から to までのばす */
+	const grow = async (lv: number, from: number, to: number) => {
+		const need = jobNeed(lv);
+		const dur = fx.ms(Math.max(350, ((to - from) / need) * 1100));
+		const t0 = performance.now();
+		for (;;) {
+			const k = Math.min(1, (performance.now() - t0) / dur);
+			const x = from + (to - from) * k;
+			bar.style.width = jobPct(lv, x);
+			left.textContent = String(Math.round(need - x));
+			if (k >= 1) break;
+			await new Promise((r) => setTimeout(r, 16));
+			if (!live() || !box.isConnected) throw new Error("gone");
+		}
+	};
+	await pause(300);
+	se.mana();
+	let lv = res.before.lv;
+	let xp = res.before.xp;
+	for (const up of res.ups) {
+		await grow(lv, xp, jobNeed(lv));
+		lv = up.lv;
+		xp = 0;
+		const n = q(".jx-lv");
+		n.textContent = String(lv);
+		n.animate([{ scale: "2.2", color: "#fff" }, {}], {
+			duration: fx.ms(360),
+			easing: "ease-out",
+		});
+		bar.style.width = "0%";
+		left.textContent = String(jobNeed(lv));
+		se.buff();
+		fx.burst(fx.center(n), {
+			n: 14,
+			chars: ["★", "✦"],
+			colors: ["#ffd76a", "#fff"],
+			speed: [60, 200],
+			gravity: 60,
+			dur: 800,
+		});
+		const b = document.createElement("div");
+		b.className = "rk-banner lvup";
+		b.textContent = "レベルアップ！";
+		box.appendChild(b);
+		b.animate(
+			[
+				{ transform: "translateX(-70%)", opacity: 0 },
+				{ transform: "none", opacity: 1 },
+			],
+			{ duration: fx.ms(260), easing: "ease-out", fill: "both" },
+		);
+		await pause(900);
+		b.animate([{ opacity: 1 }, { opacity: 0, transform: "translateX(25%)" }], {
+			duration: fx.ms(200),
+			fill: "both",
+		});
+		// もらった報酬を見せてから、次の報酬に替える
+		const next = q(".jx-next");
+		next.innerHTML = `レベル${lv}の報酬 <b>${esc(giftName(up.item))}</b> 獲得！`;
+		next.animate([{ scale: "1.25", color: "#fff" }, {}], {
+			duration: fx.ms(400),
+			easing: "ease-out",
+		});
+		se.coin();
+		await pause(900);
+		b.remove();
+		next.innerHTML = jobNextHtml(lv);
+	}
+	if (lv < JOB_LV_MAX) await grow(lv, xp, res.after.xp);
+	await pause(500);
+	q(".jx-gain").animate([{ opacity: 1 }, { opacity: 0 }], {
+		duration: fx.ms(400),
+		fill: "forwards",
+	});
+};
+
 const gameOver = async () => {
 	const my = matchId;
 	busy = true;
@@ -3392,6 +3510,11 @@ const gameOver = async () => {
 	const arenaEnd = arenaOn && w !== 2 ? recordArena(prof, win) : null;
 	const arenaRec = arenaEnd ?? prof.arena;
 	const res = ranked && w !== 2 ? applyRank(prof, win) : null;
+	// 職業経験値は勝っても負けてももらえる（オリカのためし打ちではもらえない）
+	const job =
+		w !== null && !testRun
+			? applyJobXp(prof, g.p[0].cls, Math.ceil(g.turn / 2))
+			: null;
 	const st = storyRun;
 	const sReward =
 		st && win ? giveReward(prof, st.story, st.plot, st.index) : null;
@@ -3447,10 +3570,11 @@ const gameOver = async () => {
 		<h2>${w === 2 ? "引き分け" : w === 3 ? "両者敗北" : win ? "勝利！" : "敗北…"}</h2>
 		<p>${st ? `${esc(st.story.title)}「${esc(st.plot.title)}」第${st.index + 1}話` : arenaOn ? `闘技場 ${arenaRec?.wins ?? 0}勝${arenaRec?.losses ?? 0}敗` : ranked ? "ランクマッチ" : "フリー対戦"}・${leaderOf(g.p[0].cls).job} vs ${leaderOf(cpuCls).job}（${LEVEL_NAME[level]}）・${Math.ceil(g.turn / 2)}ターン</p>
 		${rankBlock}
+		${job ? jobBoxHtml(job) : ""}
 		${gold ? `<p class="gold-get"><i class="coin-ic"></i>+${gold}G</p>` : ""}
 		${sReward && st ? `<p class="tier-up sub">はじめてのクリア！<small>報酬：${esc(rewardText(st.story, sReward))}</small></p>` : ""}
 		${arenaEnd ? `<p class="tier-up">闘技場おわり！<small>報酬：パックの無料チケット${arenaEnd.packs}枚・${arenaEnd.gold}G</small></p>` : ""}
-		${(tierUp && res?.reward.gold) || sReward || arenaEnd ? `<p class="gift-note">${gi("present")}報酬はホームのプレゼントに届きました</p>` : ""}
+		${(tierUp && res?.reward.gold) || sReward || arenaEnd || job?.ups.length ? `<p class="gift-note">${gi("present")}報酬はホームのプレゼントに届きました</p>` : ""}
 		${
 			arenaOn
 				? `${arenaEnd ? "" : `<button class="big-btn" id="arena-next">次の対戦</button>`}<button class="btn" id="arena-back">闘技場へ</button>`
@@ -3502,7 +3626,12 @@ const gameOver = async () => {
 		);
 	}
 	// 星がともる・消える、ランクが上がる・下がる演出
-	if (res) void playRank(ov, res, () => my === matchId).catch(() => {});
+	void (async () => {
+		const live = () => my === matchId;
+		if (res) await playRank(ov, res, live);
+		else await fx.wait(900);
+		if (job && live()) await playJob(ov, job, live);
+	})().catch(() => {});
 	const on = (sel: string, f: () => void) => {
 		const b = ov.querySelector(sel) as HTMLElement | null;
 		if (b) b.onclick = f;

@@ -409,6 +409,14 @@ export interface Profile {
 	arenaBest?: number;
 	/** まだ見せていないシーズンの結果発表（見せたら null。とちゅうで閉じても次に開いたときに出す） */
 	seasonEnd?: SeasonEnd | null;
+	/** 職業ごとのレベルと経験値（まだ使っていない職業は入っていない） */
+	jobs?: Partial<Record<Cls, Job>>;
+}
+
+/** 職業レベル（xp はいまのレベルでためた経験値） */
+export interface Job {
+	lv: number;
+	xp: number;
 }
 
 const KEY = "hoshifuda:profile";
@@ -538,8 +546,7 @@ const migrate = (p: Profile): void => {
 		if (p.arena.offer) p.arena.offer = p.arena.offer.map((id) => ren[id] ?? id);
 	}
 	// 消えたカードと、効果で出るだけになったカード（トークン）は捨てる
-	const alive = (id: string) =>
-		CARD_LIST.some((d) => d.id === id && !d.token);
+	const alive = (id: string) => CARD_LIST.some((d) => d.id === id && !d.token);
 	for (const id of Object.keys(p.coll)) if (!alive(id)) delete p.coll[id];
 	for (const dk of p.decks) if (dk) dk.cards = dk.cards.filter(alive);
 	p.fresh = p.fresh.filter(alive);
@@ -844,9 +851,7 @@ export const openPack = (p: Profile, kind: PackKind = "base"): Pull[] => {
 		if (have === 0 && !p.fresh.includes(d.id)) p.fresh.push(d.id);
 		out.push({ id: d.id, rarity, isNew: have === 0, premium: prem });
 	}
-	p.charge[kind] = out.some((x) => x.rarity === "LR")
-		? 0
-		: p.charge[kind] + 1;
+	p.charge[kind] = out.some((x) => x.rarity === "LR") ? 0 : p.charge[kind] + 1;
 	p.packs++;
 	// 確定枠がいつも同じ場所にならないよう、めくる順はばらばらにする
 	return out.sort(() => Math.random() - 0.5);
@@ -947,4 +952,52 @@ export const applyRank = (p: Profile, win: boolean): RankResult => {
 		rewardGifts(res.reward.gold, res.reward.tickets, res.reward.vouchers),
 	);
 	return res;
+};
+
+// ───────── 職業レベル ─────────
+
+export const JOB_LV_MAX = 99;
+/** 次のレベルまでの経験値。録画ではレベル39から40までが3470P、38は残り2411Pでバーが3割ほど（どちらもレベル×89に合う） */
+export const jobNeed = (lv: number): number => lv * 89;
+/**
+ * 1戦でもらえる経験値。録画では勝っても負けても142〜189Pだった。
+ * 何で数字が変わるかは録画から読めなかったので、ここではターン数でふやしている（100〜200P）
+ */
+export const matchXp = (turns: number): number =>
+	Math.min(200, 100 + Math.max(0, turns) * 10);
+export const jobOf = (p: Profile, cls: Cls): Job =>
+	p.jobs?.[cls] ?? { lv: 1, xp: 0 };
+/** そのレベルにとどいたときの報酬（30G。10レベルごとに星札パックの無料チケット1枚） */
+export const jobReward = (lv: number): GiftItem =>
+	lv % 10 === 0
+		? { type: "ticket", pack: "base", n: 1 }
+		: { type: "gold", n: 30 };
+
+export interface JobResult {
+	cls: Cls;
+	before: Job;
+	after: Job;
+	gain: number;
+	/** 上がったレベルと、その報酬 */
+	ups: { lv: number; item: GiftItem }[];
+}
+
+/** 対戦でつかった職業に経験値を入れる（レベルが上がったら報酬をプレゼントに届ける） */
+export const applyJobXp = (p: Profile, cls: Cls, turns: number): JobResult => {
+	const before = { ...jobOf(p, cls) };
+	const j = { ...before };
+	const gain = j.lv >= JOB_LV_MAX ? 0 : matchXp(turns);
+	const ups: JobResult["ups"] = [];
+	const job = LEADERS.find((l) => l.cls === cls)?.job ?? "";
+	j.xp += gain;
+	while (j.lv < JOB_LV_MAX && j.xp >= jobNeed(j.lv)) {
+		j.xp -= jobNeed(j.lv);
+		j.lv++;
+		const item = jobReward(j.lv);
+		ups.push({ lv: j.lv, item });
+		sendGifts(p, `${job} レベル${j.lv}`, [item]);
+	}
+	if (j.lv >= JOB_LV_MAX) j.xp = 0;
+	p.jobs = { ...p.jobs, [cls]: j };
+	return { cls, before, after: j, gain, ups };
 };
