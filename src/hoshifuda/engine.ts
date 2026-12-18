@@ -1524,12 +1524,11 @@ export class Game {
 		this.ev({ k: "bounce", ref: r, id: u.id });
 	}
 
-	/** ユニットを別のユニットに変える（同じマス。出したばかりかどうかはひきつぐ） */
+	/** ユニットを別のユニットに変える（同じマス。ライバルズと同じく出たばかりあつかいで、速攻がなければそのターンは攻撃できない） */
 	transform(r: Ref, id: string): void {
 		const u = this.unitAt(r);
 		if (!u) return;
 		const n = this.makeUnit(id);
-		n.sick = u.sick;
 		this.p[r.s].field[r.i] = n;
 		this.ev({ k: "transform", ref: r, id });
 	}
