@@ -1813,6 +1813,11 @@ select {
 	border-radius: 5px;
 	flex: 1 0 auto;
 }
+/* キーワードと「召喚時」のような条件はだいだい色 */
+.kw {
+	font-weight: normal;
+	color: #ffb14a;
+}
 .bc-text.long {
 	font-size: 0.6rem;
 	line-height: 1.3;
@@ -3044,34 +3049,6 @@ select {
 .rk-stars.big i {
 	font-size: 1.7rem;
 }
-.rk-stars i.gain {
-	animation: stargain 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.4) both;
-	animation-delay: calc(900ms + var(--d) * 0);
-}
-@keyframes stargain {
-	from {
-		transform: scale(3) rotate(-90deg);
-		color: #ffffff2a;
-		text-shadow: none;
-		opacity: 0;
-	}
-}
-.rk-stars i.lost {
-	animation: starlost 0.8s ease-in 0.9s both;
-}
-@keyframes starlost {
-	from {
-		color: #ffd76a;
-		text-shadow: 0 0 8px #ffd76a;
-	}
-	30% {
-		transform: scale(1.4);
-		color: #ffd76a;
-	}
-	to {
-		transform: translateY(10px) scale(0.8);
-	}
-}
 .rk-legend {
 	color: #ff9ad9;
 	text-shadow: 0 0 8px #ff7ad9;
@@ -3273,16 +3250,127 @@ select {
 }
 
 /* 対戦のけっか */
-.rk-result {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	gap: 14px;
-	padding: 8px 12px;
+.rk-stage {
+	position: relative;
+	padding: 6px 12px 12px;
 	border-radius: 12px;
-	text-align: left;
 	background: #0007;
 	border: 1px solid color-mix(in srgb, var(--tc) 55%, transparent);
+}
+.rk-core {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 2px;
+}
+.rk-core .emblem {
+	margin: 14px 0 12px;
+	scale: 1.35;
+}
+/* 星は紋章の下に弧にならぶ */
+.rk-arc {
+	display: flex;
+	justify-content: center;
+	gap: 3px;
+	padding-top: 12px;
+}
+.rk-arc i {
+	margin: 0;
+	font-size: 1.7rem;
+	line-height: 1;
+	transform: translateY(var(--y)) rotate(var(--r));
+}
+/* 横からすべりこむ字（ランクアップ・連勝ボーナス・ランクダウン） */
+.rk-banner {
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: 36px;
+	z-index: 2;
+	font-size: 1.55rem;
+	letter-spacing: 0.06em;
+	white-space: nowrap;
+	color: #fff;
+	text-shadow:
+		0 0 10px #ff9a2a,
+		0 2px 0 #7a3a00,
+		0 0 3px #000;
+	pointer-events: none;
+}
+.rk-banner::before,
+.rk-banner::after {
+	content: "✦";
+	margin: 0 0.3em;
+	color: #ffd76a;
+}
+.rk-banner.bonus {
+	top: 42px;
+	font-size: 1.05rem;
+	color: #ffe9a8;
+}
+.rk-banner.bonus::before,
+.rk-banner.bonus::after,
+.rk-banner.down::before,
+.rk-banner.down::after {
+	content: none;
+}
+.rk-banner.down {
+	color: #cfe0ff;
+	text-shadow:
+		0 0 10px #3c6cff,
+		0 2px 0 #0a1a50,
+		0 0 3px #000;
+}
+/* ランクが上がるときの光 */
+.rk-burst {
+	position: absolute;
+	left: 50%;
+	top: 56px;
+	z-index: 1;
+	width: 0;
+	height: 0;
+	pointer-events: none;
+}
+.rk-burst::before,
+.rk-burst::after {
+	content: "";
+	position: absolute;
+	left: -170px;
+	top: -170px;
+	width: 340px;
+	height: 340px;
+	border-radius: 50%;
+}
+.rk-burst::before {
+	background: repeating-conic-gradient(
+		#ffe9a899 0 5deg,
+		transparent 5deg 17deg
+	);
+	mask: radial-gradient(circle, #000 12%, transparent 68%);
+}
+.rk-burst::after {
+	background: radial-gradient(
+		circle,
+		#fff1c4cc,
+		#ffd98a66 28%,
+		transparent 62%
+	);
+}
+.rk-after {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+.rk-after[hidden] {
+	display: none;
+}
+.rk-after .tier-up,
+.rk-after .tier-down {
+	animation-delay: 0s;
+}
+.rk-note {
+	font-size: 0.78rem;
+	opacity: 0.85;
 }
 .tier-up {
 	font-size: 1.35rem;
@@ -6959,21 +7047,66 @@ select {
 }
 .ar-record {
 	display: flex;
-	flex-direction: column;
-	gap: 4px;
-	font-size: 1.2rem;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 6px 14px;
 }
+.ar-record span {
+	display: flex;
+	align-items: center;
+	gap: 3px;
+}
+.ar-record small {
+	margin-right: 3px;
+	font-size: 0.7rem;
+	opacity: 0.8;
+}
+/* 勝ち負けのます。押したますにスタンプが出る */
 .ar-record i {
+	display: grid;
+	place-items: center;
+	width: 22px;
+	height: 22px;
+	border-radius: 5px;
 	font-style: normal;
-	opacity: 0.25;
+	background: #0b0a1899;
+	box-shadow:
+		inset 0 2px 3px #000a,
+		0 1px 0 #ffffff22;
 }
-.ar-record .ar-wins i.on {
-	opacity: 1;
+.ar-record b {
+	display: grid;
+	place-items: center;
+	width: 20px;
+	height: 20px;
+	border-radius: 50%;
+	font-size: 0.8rem;
+	line-height: 1;
+	font-weight: normal;
+	color: #fff;
+	text-shadow: 0 1px 0 #0008;
+	visibility: hidden;
+}
+.ar-record i.on b {
+	visibility: visible;
+}
+.ar-record .ar-wins b {
+	background: radial-gradient(circle at 35% 30%, #ffb070, #e0452c 60%, #8a1c10);
+	box-shadow: 0 0 6px #ff7a4a;
+}
+.ar-record .ar-loss b {
+	background: radial-gradient(circle at 35% 30%, #9fc4ff, #3a62c8 60%, #1a2a6a);
+	box-shadow: 0 0 6px #5a8cff;
+}
+.ar-now {
+	margin: 0;
+	font-size: 0.8rem;
+}
+.ar-now b {
+	display: inline-block;
+	margin-left: 6px;
+	font-weight: normal;
 	color: var(--gold);
-}
-.ar-record .ar-loss i.on {
-	opacity: 1;
-	color: #ff5c4c;
 }
 .ar-big {
 	font-size: 2rem;

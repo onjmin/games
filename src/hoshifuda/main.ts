@@ -1053,6 +1053,14 @@ if (import.meta.env.DEV)
 	(window as unknown as { hoshifuda: unknown }).hoshifuda = {
 		game: () => g,
 		render: () => render(),
+		/** いまの対戦を勝ち（0）か負け（1）でおわらせる（結果の演出を確かめる） */
+		end: (w: 0 | 1) => {
+			g.winner = w;
+			g.p[w === 0 ? 1 : 0].hp = 0;
+			matchId++;
+			overlay().innerHTML = "";
+			void gameOver();
+		},
 	};
 
 /** 音のボタンの絵（鳴っている・消している） */
@@ -3157,18 +3165,202 @@ const showMenu = () => {
 	};
 };
 
-/** 星の列（ふえた星・へった星にしるしをつける） */
-const resultStars = (res: RankResult): string => {
-	const r = res.after;
+/** けっか画面のランク（紋章の下に星が弧にならぶ） */
+const arcStars = (r: Rank): string => {
 	if (r.tier >= LEGEND_TIER) return starsHtml(r);
 	const n = TIERS[r.tier].stars;
-	const same = !res.up && !res.down;
-	return `<span class="rk-stars big">${Array.from({ length: n }, (_, k) => {
-		const on = k < r.stars;
-		const gained = same && res.delta > 0 && on && k >= r.stars - res.delta;
-		const lost = same && res.delta < 0 && k === r.stars;
-		return `<i class="${on ? "on" : ""}${gained ? " gain" : ""}${lost ? " lost" : ""}" style="--d:${k * 90}ms">★</i>`;
+	return `<span class="rk-stars rk-arc">${Array.from({ length: n }, (_, k) => {
+		const d = k - (n - 1) / 2;
+		return `<i class="${k < r.stars ? "on" : ""}" style="--y:${(-d * d * 3).toFixed(1)}px;--r:${(d * 8).toFixed(1)}deg">★</i>`;
 	}).join("")}</span>`;
+};
+const rankStageHtml = (r: Rank): string =>
+	`${emblemHtml(r.tier)}<b class="rk-name">${rankLabel(r)}</b>${arcStars(r)}`;
+
+/**
+ * ランクの結果の演出（録画の流れ）
+ * - 勝ち：星がともる →（星がそろったら）「ランクアップ！」の字が横からすべりこむ → 光がはじけて紋章が替わる
+ *   → 連勝ボーナスがあれば「連勝ボーナス ★獲得！」の字のあとに星がともる
+ * - 負け：星が光ってから消える。段が下がるときは「ランクダウン…」の字のあとに紋章が沈んで替わる（録画に降格の場面はない）
+ */
+const playRank = async (
+	ov: HTMLElement,
+	res: RankResult,
+	live: () => boolean,
+): Promise<void> => {
+	const stage = ov.querySelector<HTMLElement>(".rk-stage");
+	const core = stage?.querySelector<HTMLElement>(".rk-core");
+	if (!stage || !core) return;
+	/** とちゅうで画面が替わったらやめる */
+	const pause = async (t: number) => {
+		await fx.wait(t);
+		if (!live() || !stage.isConnected) throw new Error("gone");
+	};
+	const star = (k: number) =>
+		core.querySelectorAll<HTMLElement>(".rk-arc i")[k] as
+			| HTMLElement
+			| undefined;
+	const banner = async (text: string, cls: string, hold: number) => {
+		const b = document.createElement("div");
+		b.className = `rk-banner ${cls}`;
+		b.textContent = text;
+		stage.appendChild(b);
+		se.whoosh();
+		b.animate(
+			[
+				{ transform: "translateX(-70%)", opacity: 0 },
+				{ transform: "none", opacity: 1 },
+			],
+			{ duration: fx.ms(260), easing: "ease-out", fill: "both" },
+		);
+		await pause(260 + hold);
+		b.animate([{ opacity: 1 }, { opacity: 0, transform: "translateX(25%)" }], {
+			duration: fx.ms(200),
+			fill: "both",
+		});
+		await pause(200);
+		b.remove();
+	};
+	const light = async (k: number) => {
+		const el = star(k);
+		if (!el) return;
+		el.classList.add("on");
+		se.coin();
+		el.animate(
+			[
+				{ scale: "3", opacity: 0.2, filter: "brightness(1.6)" },
+				{ scale: "1", opacity: 1, filter: "none" },
+			],
+			{ duration: fx.ms(260), easing: "ease-in" },
+		);
+		const c = fx.center(el);
+		fx.ring(c, "#fff6c0", 70, 360);
+		fx.burst(c, {
+			n: 12,
+			chars: ["★", "✦"],
+			colors: [TIERS[res.after.tier].color, "#fff", "#ffd76a"],
+			speed: [60, 180],
+			gravity: 0,
+			dur: 600,
+		});
+		await pause(520);
+	};
+	/** 紋章と星を新しいランクのものに替える */
+	const swap = (r: Rank) => {
+		core.innerHTML = rankStageHtml(r);
+		stage.style.setProperty("--tc", TIERS[r.tier].color);
+	};
+	const rankUp = async (next: Rank) => {
+		await banner("ランクアップ！", "up", 650);
+		const color = TIERS[next.tier].color;
+		(res.tierUp ? se.legend : se.spell)();
+		// 画面ぜんたいの光は目にきついので弱くする
+		fx.screenFlash("#ffd98a", 700, res.tierUp ? 0.22 : 0.14);
+		const b = document.createElement("div");
+		b.className = "rk-burst";
+		stage.appendChild(b);
+		b.animate(
+			[
+				{ scale: "0.1", opacity: 0, rotate: "0deg" },
+				{ scale: "1", opacity: 0.6, offset: 0.35 },
+				{ scale: "1.5", opacity: 0, rotate: "40deg" },
+			],
+			{ duration: fx.ms(900), easing: "ease-out", fill: "both" },
+		);
+		setTimeout(() => b.remove(), fx.ms(950));
+		await pause(300);
+		swap(next);
+		const em = core.querySelector<HTMLElement>(".emblem");
+		if (em) {
+			em.animate([{ scale: "2.2", filter: "brightness(1.5)" }, {}], {
+				duration: fx.ms(420),
+				easing: "cubic-bezier(.2,.9,.3,1.3)",
+			});
+			const c = fx.center(em);
+			fx.ring(c, color, 200, 700);
+			fx.burst(c, {
+				n: res.tierUp ? 40 : 22,
+				chars: ["★", "✦"],
+				colors: [color, "#fff", "#ffd76a"],
+				speed: [100, 320],
+				gravity: 120,
+				dur: 1400,
+			});
+		}
+		await pause(800);
+	};
+	await pause(900);
+	if (res.before.tier < LEGEND_TIER) {
+		if (res.delta > 0) {
+			const bonus = streakBonus(res.after.streak, res.before.tier);
+			let cur: Rank = { ...res.before };
+			let risen = false;
+			for (let i = 0; i < res.delta; i++) {
+				if (i === 1 && bonus > 0)
+					await banner("連勝ボーナス ★獲得！", "bonus", 450);
+				await light(cur.stars);
+				cur.stars++;
+				if (res.up && !risen && cur.stars >= TIERS[cur.tier].stars) {
+					risen = true;
+					cur = { ...res.after, stars: 0 };
+					await rankUp(cur);
+					if (cur.tier >= LEGEND_TIER) break;
+				}
+			}
+		} else if (res.down) {
+			await banner("ランクダウン…", "down", 650);
+			se.debuff();
+			fx.screenFlash("#16226a", 600, 0.3);
+			core.animate(
+				[
+					{ transform: "none", opacity: 1, filter: "none" },
+					{
+						transform: "translateY(26px)",
+						opacity: 0,
+						filter: "grayscale(1) brightness(.5)",
+					},
+				],
+				{ duration: fx.ms(420), easing: "ease-in", fill: "forwards" },
+			);
+			await pause(430);
+			swap(res.after);
+			for (const a of core.getAnimations()) a.cancel();
+			core.animate([{ transform: "translateY(-18px)", opacity: 0 }, {}], {
+				duration: fx.ms(320),
+				easing: "ease-out",
+			});
+			await pause(400);
+		} else if (res.delta < 0) {
+			const el = star(res.before.stars - 1);
+			if (el) {
+				se.hit();
+				el.animate([{}, { scale: "1.6", filter: "brightness(1.6)" }], {
+					duration: fx.ms(240),
+					fill: "forwards",
+				});
+				await pause(240);
+				el.classList.remove("on");
+				el.getAnimations().forEach((a) => {
+					a.cancel();
+				});
+				el.animate([{ scale: "1.6" }, { scale: "1" }], {
+					duration: fx.ms(260),
+					easing: "ease-in",
+				});
+				fx.burst(fx.center(el), {
+					n: 10,
+					chars: ["★"],
+					colors: ["#8aa0c8", "#fff"],
+					speed: [40, 140],
+					gravity: 300,
+					dur: 700,
+				});
+				await pause(400);
+			}
+		}
+	}
+	const after = ov.querySelector<HTMLElement>(".rk-after");
+	if (after) after.hidden = false;
 };
 
 const gameOver = async () => {
@@ -3219,15 +3411,14 @@ const gameOver = async () => {
 	}
 	const ov = overlay();
 	const tierUp = !!res?.tierUp;
+	const note = res
+		? `${res.before.tier >= LEGEND_TIER ? `${res.delta >= 0 ? "+" : ""}${res.delta}pt` : res.delta > 0 ? `星+${res.delta}` : res.delta < 0 ? "星-1" : ""}${streakBonus(res.after.streak, res.before.tier) > 0 && res.delta > 0 ? `<span class="rk-streak">${res.after.streak}連勝ボーナス 星+${streakBonus(res.after.streak, res.before.tier)}</span>` : ""}`
+		: "";
+	// はじめは対戦のまえのランクを見せて、演出で今のランクへ動かす
 	const rankBlock = res
-		? `<div class="rk-result${res.up ? " up" : ""}${res.down ? " down" : ""}" style="--tc:${TIERS[res.after.tier].color}">
-			${emblemHtml(res.after.tier, tierUp ? "pop" : "")}
-			<div class="rk-info">
-				<b class="rk-name">${rankLabel(res.after)}</b>
-				${resultStars(res)}
-				<small>${res.before.tier >= LEGEND_TIER ? `${res.delta >= 0 ? "+" : ""}${res.delta}pt` : res.delta > 0 ? `星+${res.delta}` : res.delta < 0 ? "星-1" : ""}${streakBonus(res.after.streak, res.before.tier) > 0 && res.delta > 0 ? `<span class="rk-streak">${res.after.streak}連勝ボーナス 星+${streakBonus(res.after.streak, res.before.tier)}</span>` : ""}</small>
-			</div>
-		</div>
+		? `<div class="rk-stage" style="--tc:${TIERS[res.before.tier].color}"><div class="rk-core">${rankStageHtml(res.before.tier >= LEGEND_TIER ? res.after : res.before)}</div></div>
+		<div class="rk-after" hidden>
+		${note ? `<small class="rk-note">${note}</small>` : ""}
 		${
 			tierUp
 				? `<p class="tier-up" style="--tc:${TIERS[res.after.tier].color}">ランクアップ！${TIERS[res.after.tier].name}${
@@ -3249,7 +3440,7 @@ const gameOver = async () => {
 					: res.down
 						? `<p class="tier-down">段が下がった…</p>`
 						: ""
-		}`
+		}</div>`
 		: "";
 	ov.innerHTML = `<div class="modal result ${win ? "win" : w === 2 ? "draw" : "lose"}">
 		${win ? `<div class="rays"></div>` : ""}
@@ -3310,45 +3501,15 @@ const gameOver = async () => {
 			fx.ms(500),
 		);
 	}
-	// 星がともる・消える演出
-	if (res) {
-		setTimeout(() => {
-			if (my !== matchId) return;
-			const st = ov.querySelector(".rk-result .gain, .rk-result .lost");
-			if (st) {
-				(res.delta > 0 ? se.coin : se.hit)();
-				fx.burst(fx.center(st), {
-					n: 14,
-					chars: ["★"],
-					colors: [TIERS[res.after.tier].color, "#fff"],
-					speed: [60, 180],
-					gravity: res.delta > 0 ? 0 : 300,
-					dur: 700,
-				});
-			}
-			const em = ov.querySelector(".rk-result .emblem");
-			if (tierUp && em) {
-				se.legend();
-				fx.screenFlash(TIERS[res.after.tier].color, 400, 0.5);
-				fx.ring(fx.center(em), TIERS[res.after.tier].color, 200, 700);
-				fx.burst(fx.center(em), {
-					n: 40,
-					chars: ["★", "✦"],
-					colors: [TIERS[res.after.tier].color, "#fff", "#ffd76a"],
-					speed: [100, 320],
-					gravity: 120,
-					dur: 1400,
-				});
-			}
-		}, fx.ms(900));
-	}
+	// 星がともる・消える、ランクが上がる・下がる演出
+	if (res) void playRank(ov, res, () => my === matchId).catch(() => {});
 	const on = (sel: string, f: () => void) => {
 		const b = ov.querySelector(sel) as HTMLElement | null;
 		if (b) b.onclick = f;
 	};
 	on("#again", () => void startMatch(ranked, testRun, st));
 	on("#arena-next", () => void startMatch(false, undefined, undefined, true));
-	on("#arena-back", () => openArena());
+	on("#arena-back", () => openArena(arenaEnd ?? undefined));
 	on("#home", showHome);
 	on("#replay", () => {
 		if (!myRec) return;

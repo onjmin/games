@@ -35,7 +35,7 @@ import {
 	bigCardHtml,
 	bindSort,
 	cardHtml,
-	cardText,
+	cardTextHtml,
 	clsColor,
 	clsName,
 	compareCards,
@@ -246,7 +246,7 @@ const row = (
 	<div class="wc-text">
 		<i class="wc-cls" style="--lc:${clsColor(d)}">${clsName(d)}</i><b style="color:${clsColor(d)}">${esc(d.name)}</b>${d.rarity ? ` <b class="rt rt-${d.rarity}">${d.rarity}</b>` : ""}
 		<small>${d.cost}MP ${typeName(d)}${d.type === "unit" ? ` ${d.atk}/${d.hp}` : d.type === "weapon" ? ` 攻撃${d.atk}・${d.dur}回` : ""}</small>
-		<p>${esc(cardText(d) || "（効果なし）")}</p>
+		<p>${cardTextHtml(d)}</p>
 	</div>
 </div>`;
 
@@ -266,7 +266,7 @@ const detailHtml = (d: CardDef) => {
 			<div class="pk-side">
 				<div class="pk-st"><i>${clsName(d)}</i><i>${typeName(d)}</i><i>${RARITY_NAME[d.rarity ?? "N"]}</i></div>
 				<p class="pk-hp">${d.cost}MP${stat ? `・${stat}` : ""}</p>
-				<p>${esc(cardText(d) || "（効果なし）")}</p>
+				<p>${cardTextHtml(d)}</p>
 				<p class="wk-pack">${d.token ? "効果で出るカード" : `収録：${esc(pack)}`}</p>
 				${kwHelpHtml(d)}
 				${hasVoice(d.id) ? `<button class="mini wk-voice">▶ ボイス</button>` : ""}

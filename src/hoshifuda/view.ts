@@ -27,9 +27,38 @@ export const cardText = (d: CardDef): string => {
 	return [kws, d.text].filter(Boolean).join("。");
 };
 
+const KW_RE = new RegExp(
+	Object.values(KW_NAME)
+		.sort((a, b) => b.length - a.length)
+		.join("|"),
+	"g",
+);
+/**
+ * 効果の文（キーワードと「召喚時：」のような条件に色をつける）
+ * 録画のカードは、条件とキーワードの名前だけだいだい色で、ほかは白い字
+ */
+export const richText = (kwList: Kw[], body: string): string => {
+	const kw = (s: string) => `<b class="kw">${s}</b>`;
+	const kws = kwList.map((k) => kw(KW_NAME[k])).join("・");
+	const text = esc(body)
+		.replace(
+			/(^|。|／|（)([^：。／（）]{1,24})：/g,
+			(_, a, b) => `${a}${kw(b)}：`,
+		)
+		.replace(/(<b class="kw">[^<]*<\/b>)|([^<]+)/g, (_, tag, plain) =>
+			tag ? tag : (plain as string).replace(KW_RE, (m) => kw(m)),
+		);
+	return [kws, text].filter(Boolean).join("。") || "（効果なし）";
+};
+export const cardTextHtml = (d: CardDef): string =>
+	richText(d.kw ?? [], d.text ?? "");
+
 /** 大きなカードの効果の文（長い文は字を小さくする） */
-const bcText = (t: string): string =>
-	`<span class="bc-text${t.length > 44 ? " long" : ""}">${esc(t || "（効果なし）")}</span>`;
+const bcText = (
+	d: CardDef,
+	html = cardTextHtml(d),
+	len = cardText(d).length,
+): string => `<span class="bc-text${len > 44 ? " long" : ""}">${html}</span>`;
 
 export const typeName = (d: CardDef) =>
 	d.building
@@ -110,7 +139,7 @@ export const bigCardHtml = (d: CardDef, cost = d.cost): string => {
 		${starsHtml(r)}
 		<span class="bc-name">${esc(d.name)}</span>
 		${bcTypeHtml(d)}
-		${bcText(cardText(d))}
+		${bcText(d)}
 		${kindHtml(d)}
 		${statsHtml(d)}
 	</div>`;
@@ -301,7 +330,7 @@ export const unitPeekHtml = (d: CardDef, u: Unit, enemy: boolean): string => {
 			${starsHtml(r)}
 			<span class="bc-name">${esc(d.name)}</span>
 			${bcTypeHtml(d)}
-			${bcText(text)}
+			${bcText(d, u.silenced ? esc(text) : richText(kw, d.text ?? ""), text.length)}
 			${kindHtml(d)}
 			<span class="c-atk${u.atk > (d.atk ?? 0) ? " up" : u.atk < (d.atk ?? 0) ? " down" : ""}">${u.atk}</span>
 			<span class="c-hp${hpCls}">${Math.max(0, u.hp)}</span>
@@ -332,7 +361,7 @@ export const weaponPeekHtml = (
 			${starsHtml(r)}
 			<span class="bc-name">${esc(d.name)}</span>
 			${bcTypeHtml(d)}
-			${bcText(cardText(d))}
+			${bcText(d)}
 			${kindHtml(d)}
 			<span class="c-atk${w.atk > (d.atk ?? 0) ? " up" : w.atk < (d.atk ?? 0) ? " down" : ""}">${w.atk}</span>
 			<span class="c-dur">${w.dur}</span>

@@ -749,8 +749,38 @@ const doorHtml = (d: Door, i: number, cls: Cls): string =>
 		<button class="ar-sel" data-door="${i}">選択</button>
 	</div>`;
 
-const recordHtml = (run: ArenaRun): string =>
-	`<div class="ar-record"><span class="ar-wins">${Array.from({ length: ARENA_WINS }, (_, k) => `<i class="${k < run.wins ? "on" : ""}">★</i>`).join("")}</span><span class="ar-loss">${Array.from({ length: ARENA_LOSSES }, (_, k) => `<i class="${k < run.losses ? "on" : ""}">✕</i>`).join("")}</span></div>`;
+/** さいごに見せた勝ち負け（そこからふえていたら、スタンプを押す） */
+let stampSeen: { wins: number; losses: number } | null = null;
+
+/** 勝ち負けのます（録画とおなじ：勝ちは10ます、負けは3ます。押したますにスタンプ） */
+const recordHtml = (wins: number, losses: number): string => {
+	const row = (n: number, on: number, mark: string) =>
+		Array.from(
+			{ length: n },
+			(_, k) => `<i class="${k < on ? "on" : ""}"><b>${mark}</b></i>`,
+		).join("");
+	return `<div class="ar-record"><span class="ar-wins"><small>勝ち</small>${row(ARENA_WINS, wins, "★")}</span><span class="ar-loss"><small>負け</small>${row(ARENA_LOSSES, losses, "✕")}</span></div>`;
+};
+
+/** スタンプを押す（録画とおなじ：大きくうすく出て、縮みながらますに押される） */
+const stamp = (el: HTMLElement | undefined, color: string) => {
+	const b = el?.querySelector<HTMLElement>("b");
+	if (!el || !b) return;
+	el.classList.add("on");
+	b.animate(
+		[
+			{ scale: "3.4", opacity: 0 },
+			{ scale: "2.8", opacity: 0.55, offset: 0.35 },
+			{ scale: "1", opacity: 1 },
+		],
+		{ duration: fx.ms(420), easing: "ease-in" },
+	);
+	setTimeout(() => {
+		if (!el.isConnected) return;
+		se.land();
+		fx.ring(fx.center(el), color, 64, 340);
+	}, fx.ms(400));
+};
 
 /** 闘技場の画面 */
 export const renderArena = (
@@ -897,6 +927,7 @@ export const renderArena = (
 			body = `<div class="ar-done">
 				<h2>闘技場おわり</h2>
 				<p class="ar-big">${result.wins}勝${result.losses}敗</p>
+				${recordHtml(result.wins, result.losses)}
 				<p>報酬：パックの無料チケット${result.packs}枚・${result.gold}G<br><small>ホームのプレゼントに届きました</small></p>
 				<button class="big-btn" id="ok">OK</button>
 			</div>`;
@@ -939,7 +970,9 @@ export const renderArena = (
 				${reveal ? `<p class="ar-reveal">えらんだカード：<b>${esc(card(reveal).name)}</b></p>` : ""}`;
 			}
 		} else {
-			body = `${recordHtml(run)}
+			const rw = ARENA_REWARD[Math.min(run.wins, ARENA_WINS)];
+			body = `${recordHtml(run.wins, run.losses)}
+			<p class="ar-now">いまの報酬<b>チケット${rw.packs}枚・${rw.gold}G</b></p>
 			<button class="big-btn" id="fight">対戦する<small>${leaderOf(run.cls).job}・${run.wins}勝${run.losses}敗</small></button>
 			<button class="btn${sure ? " warn" : ""}" id="retire">${sure ? "本当にリタイアする" : "リタイア"}</button>`;
 		}
@@ -965,6 +998,35 @@ export const renderArena = (
 			${body}
 			${deck}
 		</div><div id="overlay"></div>`;
+		// 前に見せたときから勝ち負けがふえていたら、そのますにスタンプを押す
+		const shown =
+			result ?? (run && run.picks.length >= ARENA_SIZE ? run : null);
+		const rec = app.querySelector<HTMLElement>(".ar-record");
+		if (shown && rec) {
+			const seen = stampSeen;
+			stampSeen = result ? null : { wins: shown.wins, losses: shown.losses };
+			const newW = !!seen && shown.wins > seen.wins;
+			const newL = !!seen && shown.losses > seen.losses;
+			const cell = (row: string, k: number) =>
+				rec.querySelectorAll<HTMLElement>(`${row} i`)[k];
+			const w = newW ? cell(".ar-wins", shown.wins - 1) : undefined;
+			const l = newL ? cell(".ar-loss", shown.losses - 1) : undefined;
+			for (const el of [w, l]) el?.classList.remove("on");
+			if (w || l)
+				setTimeout(() => {
+					if (!live()) return;
+					stamp(w, "#ffd76a");
+					stamp(l, "#6fa8ff");
+					if (w)
+						app
+							.querySelector(".ar-now b")
+							?.animate([{ scale: "1.5", color: "#fff" }, {}], {
+								duration: fx.ms(450),
+								delay: fx.ms(400),
+								easing: "ease-out",
+							});
+				}, fx.ms(500));
+		} else if (!run) stampSeen = null;
 		const q = (s: string) => app.querySelector(s) as HTMLElement | null;
 		const on = (s: string, f: () => void) => {
 			const el = q(s);
