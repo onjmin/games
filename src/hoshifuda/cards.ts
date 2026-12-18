@@ -120,8 +120,13 @@ const list: CardDef[] = [
 		cost: 1,
 		rarity: "N",
 		atk: 2,
-		hp: 1,
+		hp: 3,
 		icon: "🧔",
+		text: "召喚時：相手はカードを1枚引く",
+		play: (g, c) => g.draw(opp(c), 1),
+		aiValue: -1,
+		ratioOk:
+			"ライバルズのスパイクヘッド（1コスト 2/3・召喚時：相手はカードを1枚引く）とおなじ数字",
 	},
 	{
 		id: "n_imp",
@@ -499,7 +504,7 @@ const list: CardDef[] = [
 		hp: 4,
 		icon: "🧰",
 		text: "死亡時：相手はカードを1枚引く",
-		death: (g, c) => g.draw(c.side === 0 ? 1 : 0, 1),
+		death: (g, c) => g.draw(opp(c), 1),
 		aiValue: -1,
 		ratioOk:
 			"ライバルズのミミック（3コスト 4/4・死亡時：相手はカードを1枚引く）とおなじ数字",
@@ -1996,9 +2001,14 @@ const list: CardDef[] = [
 		kin: "corpse",
 		cost: 2,
 		rarity: "N",
-		atk: 2,
-		hp: 2,
+		atk: 3,
+		hp: 3,
 		icon: "🧟",
+		text: "死亡時：相手のテンション+1",
+		death: (g, c) => g.gainTension(opp(c), 1),
+		aiValue: -0.5,
+		ratioOk:
+			"ライバルズのはえおとこ（2コスト 3/3・死亡時：相手リーダーのテンション+1）とおなじ数字",
 	},
 	{
 		id: "mk_imp",
