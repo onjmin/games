@@ -1,6 +1,7 @@
 // カードとリーダーの絵（public/hoshifuda/ に置いた WebP）。
 // 絵は「無料モンスター素材屋」の素材を切りぬき・縮小したもの（利用条件は public/hoshifuda/MONSTER_MATERIAL_README.txt・READMEの「素材提供」）。
-// 特技は、合うモンスターの絵か「Painterly Spell Icons」のアイコン（scripts/spell-monster-art.py）。
+// 特技は「Painterly Spell Icons」のアイコンか、それを背景にしたモンスターの絵（scripts/spell-monster-art.py）。
+// モンスターや物を切りぬいた絵のままだと、ユニットや武器・防具の札に見えるので使わない。
 // 武器は実物の写真（scripts/item-art.py）か、剣の形のモンスター・アイコン。獣や人の絵はユニットに見えるので使わない。
 // 別のカードに同じ絵はつかわない（scripts/check-cards.ts が調べる）。
 

@@ -43,7 +43,6 @@ ART = {
     "ck_chainsaw": f"{M}/AI/クッキー☆/静画/im11462027/thumb_l.jpg",
     "ck_stone": (f"{M}/AI/クッキー☆/静画/im11581663/thumb_l.jpg", (0.15, 0.05, 0.85, 0.95)),
     "ck_okashi_shop": f"{M}/AI/クッキー☆/静画/im10398226/thumb_l.jpg",
-    "t_ck_chocolate": f"{M}/AI/クッキー☆/静画/im6029882/thumb_l.jpg",
     # ニコニコ本社とKIRINくんは淫夢素材パックの「ニコニコ本社(爆発物)」から（KIRINくんは「自ら逃げることを覚えたKIRINくんBB」の6秒目のコマ）
     "im_nico_hq": f"{INM}/【INM】オブジェクト/ニコニコ本社(爆発物)/本社.png",
     "im_kirin": f"{M}/AI/淫夢/BB/KIRINくん/走るKIRINくん_6秒.png",
@@ -71,7 +70,6 @@ ART = {
     "ck_ri": f"{CK}/RI/RI_09i.png",
     "ck_bnkrg": f"{CK}/BNKRG/BNKRG_27i_立ち_閃き.png",
     "ck_azs": f"{CK}/AZS/AZS_50i.png",
-    "ck_rest": f"{CK}/RU/RU_20i_ぷはー_え.png",
     "ck_ru": f"{CK}/RU/RU_50i.png",
     "ck_udk": f"{CK}/UDK/UDK_35i_凛々しい.png",
     "ck_nyn": f"{CK}/NYN/NYN_22i.png",
@@ -128,14 +126,9 @@ ART = {
     "ck_osni": f"{AIC}/sm24099727/OSNI_立ち.png",
     "ck_ndk": f"{AIC}/sm31733757/NDK_お空.png",
     "ck_hns": f"{CK}/HNS/HNS_23i_ほんへ22_たてなが全身.png",
-    "ck_shrine": f"{CK}/HNS/HNS_00i_ほんへ01_神社閉店.png",
-    "ck_omiyage": f"{CK}/HNS/HNS_02i_ほんへ03_おみやげ.png",
-    "ck_otome": f"{CK}/HNS/HNS_08i_ほんへ09_恋する乙女のパワー.png",
-    "t_ck_cookie": f"{CK}/HNS/HNS_03i_ほんへ04_ブラウニ.png",
     "ck_psr": f"{AIC}/sm29030288/PSR_中指_透過.png",
     "ck_ktk": f"{AIC}/sm23196891/KTK_小悪魔.png",
     "ck_tis": f"{AIC}/sm25027312/TIS_パチュリー.png",
-    "ck_mspark": f"{AIC}/sm27039700/八卦炉.png",
     # 頭がパーンのポーズの絵（ニコニコ大百科「エア本さん」のお絵カキコ oekaki/7054）
     "im_eahon": f"{M}/AI/淫夢/静画/エア本さん_パーン_大百科お絵カキコ7054.png",
     "im_billy": f"{M}/AI/淫夢/BB/sm24936336/ビリー_エアピアノ.png",
@@ -228,6 +221,24 @@ ART["t_ck_stop"] = (SIGN, (0.515, 0.62, 0.616, 0.765))
 ART["t_ck_rock"] = (SIGN, (0.482, 0.211, 0.592, 0.39))
 ART["t_ck_closed"] = (SIGN, (0.012, 0.746, 0.127, 0.923))
 
+# クッキー☆の特技は、透過したキャラの絵ではなく、本編（sm9720246「魔理沙とアリスのクッキーKiss」）で
+# その台詞・その物が出る場面のコマをそのまま使う（下の台詞の枠は切る）
+HON = f"{AIC}/sm9720246/本編_"
+SCENE = {
+    "ck_rest": (f"{HON}休憩の日_35秒.png", (0.12, 0.0, 0.7425, 0.83)),
+    "ck_shrine": (f"{HON}神社閉店の日_41秒.png", (0.15, 0.0, 0.7725, 0.83)),
+    "ck_omiyage": (f"{HON}おみやげ_54秒.png", (0.3775, 0.0, 1.0, 0.83)),
+    "ck_otome": (f"{HON}恋する乙女のパワー_174秒.png", (0.1, 0.0, 0.7225, 0.83)),
+    "ck_mspark": (f"{HON}マスタースパーク_1013.2秒.png", (0.0, 0.08, 0.555, 0.82)),
+    "t_ck_cookie": (f"{HON}クッキー_1281.5秒.png", (0.15, 0.04, 0.85, 0.973)),
+    "t_ck_chocolate": (f"{HON}板チョコ_1032秒.png", (0.4, 0.6, 0.685, 0.98)),
+}
+ART.update(SCENE)
+# 淫夢の特技も、切りぬいた人物をそのまま札にしない（ユニットの札に見える）。
+# 一転攻勢は効果の絵（Painterly Spell Icons・J. W. Bjerk さん・CC-BY 3.0）を背景にして、銃を撃つところにする
+PSI = f"{M}/AI/その他/painterly-spell-icons"
+CAST = {"im_itten": f"{PSI}/p3/explosion-sky-3.png"}
+
 LEGEND = {"im_jaken_full", "im_yajuu", "im_go", "im_akys", "im_kbtit", "im_thanatos", "im_eahon", "im_billy", "ck_knn", "ck_alc", "ck_blackknn", "ck_swk", "ck_astk", "ck_udk2", "ck_sik2", "im_pinky", "im_pinky2"}
 # 細長い全身の絵で、上から何割を縦長のまま使うか（ふつうは幅×1.15で切るので顔だけになる）
 LONG = {"ck_metalhsi": 0.5, "im_kirin": 1.0}
@@ -288,6 +299,16 @@ def tint(im: Image.Image) -> Image.Image:
     return out
 
 
+def cast(fg: Image.Image, back: str, size: int) -> Image.Image:
+    """人物を効果の絵に重ねて、技を放っている絵にする"""
+    bg = ImageEnhance.Brightness(Image.open(back).convert("RGB").resize((size, size), Image.LANCZOS)).enhance(0.8).convert("RGBA")
+    glow = Image.new("RGBA", (size, size), (255, 250, 225, 0))
+    glow.putalpha(fg.getchannel("A").filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.GaussianBlur(size // 50)).point(lambda v: int(v * 0.75)))
+    bg.alpha_composite(glow)
+    bg.alpha_composite(fg)
+    return bg
+
+
 def make(cid: str, src, size: int) -> Image.Image:
     if isinstance(src, tuple):
         src, (l, t, r, b) = src
@@ -296,7 +317,8 @@ def make(cid: str, src, size: int) -> Image.Image:
         im = im.crop((int(l * w), int(t * h), int(r * w), int(b * h)))
     else:
         im = Image.open(src)
-    im = key_out(im, KEY.get(cid))
+    if cid not in SCENE:  # 場面の絵は背景ごと使う
+        im = key_out(im, KEY.get(cid))
     if cid in TINT:
         im = tint(im)
     if cid in FLIP:
@@ -317,6 +339,8 @@ def make(cid: str, src, size: int) -> Image.Image:
     elif cropped:
         im = im.crop((0, 0, w, int(w * 1.15)))
     im.thumbnail((size, size), Image.LANCZOS)
+    if cid in SCENE:  # 場面の絵は札いっぱいに
+        im = im.resize((size, size), Image.LANCZOS)
     # 小さい素材は広げる（動画から切ったコマは人物が小さい）
     if (im.width < size * 0.6 and im.height < size * 0.6) or (cid in UPSCALE and max(im.size) < size):
         s = size * 0.9 / max(im.size)
@@ -325,6 +349,8 @@ def make(cid: str, src, size: int) -> Image.Image:
     x = (size - im.width) // 2
     y = size - im.height if cropped else (size - im.height) // 2
     canvas.paste(im, (x, y), im)
+    if cid in CAST:
+        canvas = cast(canvas, CAST[cid], size)
     if cid in EDGE:
         a = canvas.getchannel("A").filter(ImageFilter.MaxFilter(size // 64 * 2 + 1))
         edge = Image.new("RGBA", canvas.size, (235, 225, 255, 0))

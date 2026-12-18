@@ -2,10 +2,13 @@
 
 合うモンスターがいない特技は、J. W. Bjerk さんの「Painterly Spell Icons」part 1〜4
 （OpenGameArt・CC-BY 3.0）のアイコンを使う。
+モンスターや物の絵をそのまま札にすると、特技ではなくユニットや武器・防具の札に見える。
+特技は BACK のアイコンを背景にして、技を放っている絵にする（武器の sw_steel だけはそのまま）。
 
     python scripts/spell-monster-art.py <モンスター素材フォルダ> <アイコンのzipを展開したフォルダ> [カードid,カードid,...]
 
-モンスター素材フォルダには素材サイトの 256/512px の透過PNG（<モンスターid>.png）を置く。
+モンスター素材フォルダには素材サイトの 256/512px の透過PNG（<モンスターid>.png）を置く
+（D:/音MAD素材/AI/モンスター/特技、アイコンは D:/音MAD素材/AI/その他/painterly-spell-icons）。
 public/hoshifuda/card/<カードid>.webp（256px）に書き出す。
 ユニットで使っているモンスターは選ばない（同じ絵は check-cards.ts がはじく）。
 """
@@ -14,7 +17,7 @@ import glob
 import os
 import sys
 
-from PIL import Image
+from PIL import Image, ImageEnhance, ImageFilter
 
 # カードid → 素材サイトのモンスターid
 ART = {
@@ -82,6 +85,36 @@ ICON = {
     "t_ice": "ice-blue-3.png",  # 氷塊
 }
 
+# 特技のカードid → 背景にする Painterly Spell Icons のファイル名（ICON で使っていないもの）
+BACK = {
+    "sw_sweep": "wind-sky-3.png",
+    "pr_raise": "heal-jade-3.png",
+    "pr_full_raise": "heal-royal-3.png",
+    "bt_seiken": "beam-red-3.png",
+    "bt_pull": "wind-blue-3.png",
+    "bt_sweep_leg": "air-burst-jade-3.png",
+    "mg_tome": "runes-magenta-3.png",
+    "mg_fireball": "lighting-fire-3.png",
+    "mg_storm": "lightning-blue-3.png",
+    "mg_meteor": "needles-royal-3.png",
+    "mg_inferno": "needles-fire-3.png",
+    "pr_light": "heal-sky-3.png",
+    "pr_holyshield": "protect-royal-3.png",
+    "pr_purify": "shielding-spirit-3.png",
+    "pr_bless": "light-royal-3.png",
+    "pr_judgement": "beam-royal-3.png",
+    "pr_doom": "horror-eerie-3.png",
+    "mk_spark": "lightning-orange-3.png",
+    "mk_offering": "shielding-fire-3.png",
+    "mk_bats": "rip-magenta-3.png",
+    "mk_gate": "light-eerie-3.png",
+    "mc_feed": "leaf-jade-3.png",
+    "th_hand": "fog-blue-3.png",
+    "as_omen": "lightning-magenta-3.png",
+    "as_collapse": "rock-royal-3.png",
+    "t_pot": "fog-acid-3.png",
+}
+
 SIZE, PAD = 256, 5
 OUT = os.path.join(os.path.dirname(__file__), "..", "public", "hoshifuda", "card")
 
@@ -98,15 +131,34 @@ def make(src: str) -> Image.Image:
     return canvas
 
 
+def cast(fg: Image.Image, back: str) -> Image.Image:
+    """効果の絵を背景にして、モンスターや物を少し小さく重ねる（ふちを光らせて背景から浮かせる）"""
+    bg = Image.open(back).convert("RGB").resize((SIZE, SIZE), Image.LANCZOS)
+    bg = ImageEnhance.Brightness(bg).enhance(0.8).convert("RGBA")
+    n = round(SIZE * 0.8)
+    fg = fg.resize((n, n), Image.LANCZOS)
+    layer = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+    layer.paste(fg, ((SIZE - n) // 2, (SIZE - n) // 2), fg)
+    a = layer.getchannel("A")
+    glow = Image.new("RGBA", (SIZE, SIZE), (255, 250, 225, 0))
+    glow.putalpha(a.filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.GaussianBlur(5)).point(lambda v: int(v * 0.75)))
+    bg.alpha_composite(glow)
+    bg.alpha_composite(layer)
+    return bg.convert("RGB")
+
+
 if __name__ == "__main__":
     src_dir = sys.argv[1]
     only = set(sys.argv[3].split(",")) if len(sys.argv) > 3 else None
+    files = {os.path.basename(p): p for p in glob.glob(os.path.join(glob.escape(sys.argv[2]), "**", "*.png"), recursive=True) if "MACOSX" not in p}
     for cid, mid in ART.items():
         if only and cid not in only:
             continue
-        make(os.path.join(src_dir, mid + ".png")).save(os.path.join(OUT, cid + ".webp"), "WEBP", quality=88, method=6)
+        im = make(os.path.join(src_dir, mid + ".png"))
+        if cid in BACK:
+            im = cast(im, files[BACK[cid]])
+        im.save(os.path.join(OUT, cid + ".webp"), "WEBP", quality=88, method=6)
         print(cid)
-    files = {os.path.basename(p): p for p in glob.glob(os.path.join(glob.escape(sys.argv[2]), "**", "*.png"), recursive=True) if "MACOSX" not in p}
     for cid, name in ICON.items():
         if only and cid not in only:
             continue
