@@ -22,21 +22,21 @@ ART = {
     # 獣や人の絵だと、武器なのにモンスターの札に見える
     "sw_steel": "living_sword",  # 赤目の魔剣
     "sw_sweep": "gale_funnel",  # 大旋風
-    "pr_raise": "mon-0976-offsetsegment-regrower",  # 蘇生の祈り
-    "pr_full_raise": "mon-1004-threefold-regrowth-falsegod",  # 完全なる蘇生
+    "pr_raise": "mon-0976-offsetsegment-regrower",  # ムクリ
+    "pr_full_raise": "mon-1004-threefold-regrowth-falsegod",  # ムクリオン
     "bt_seiken": "mon-0889-janiform-threshold-warden",  # 正拳突き
     "bt_pull": "mon-0470-twinend-knotdragger",  # たぐり寄せの縄
     "bt_sweep_leg": "mon-0899-whitecrown-zhuyan",  # 足払い
     "mg_tome": "living_book",  # しゃべる魔導書
-    "mg_fireball": "will_o_wisp",  # 青い鬼火
-    "mg_storm": "thunder_cloud",  # 雷雲
+    "mg_fireball": "will_o_wisp",  # ホノ
+    "mg_storm": "thunder_cloud",  # ピシャラ
     "mg_meteor": "crystal_spirit",  # 降りそそぐ星晶
-    "mg_inferno": "fire_elemental",  # 溶岩の怒り
-    "pr_light": "water_elemental",  # いやしの泉
+    "mg_inferno": "fire_elemental",  # ホノガドン
+    "pr_light": "water_elemental",  # ナオラ
     "pr_holyshield": "cursed_shield",  # 生きた大盾
     "pr_purify": "cursed_mirror",  # 封じの鏡
     "pr_bless": "pegasus",  # ペガサスの祝福
-    "pr_judgement": "angel",  # 裁きの天秤
+    "pr_judgement": "angel",  # ゼツ
     "pr_doom": "living_bell",  # 終わりの鐘
     "mk_spark": "gremlin",  # 火打ちの小鬼
     "mk_offering": "haunted_candelabrum",  # 生贄の燭台
@@ -76,7 +76,7 @@ ICON = {
     "t_bell": "protect-sky-3.png",  # 守りの鈴
     "sw_meteor_slash": "beam-orange-3.png",  # 流星一閃
     "n_heaven_judge": "light-sky-3.png",  # 天の裁き
-    "mg_mana_burst": "explosion-magenta-3.png",  # マナの大解放
+    "mg_mana_burst": "explosion-magenta-3.png",  # カラドーン
     "mk_devour": "horror-red-3.png",  # はらわた喰らい
     "mg_ice_cage": "ice-jade-3.png",  # 凍てつく檻
     "t_ice": "ice-blue-3.png",  # 氷塊

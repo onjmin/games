@@ -1034,7 +1034,7 @@ const list: CardDef[] = [
 	},
 	{
 		id: "pr_raise",
-		name: "蘇生の祈り",
+		name: "ムクリ",
 		cls: "pr",
 		type: "spell",
 		cost: 4,
@@ -1045,7 +1045,7 @@ const list: CardDef[] = [
 	},
 	{
 		id: "pr_full_raise",
-		name: "完全なる蘇生",
+		name: "ムクリオン",
 		cls: "pr",
 		type: "spell",
 		cost: 6,
@@ -1300,7 +1300,7 @@ const list: CardDef[] = [
 	// ───────────── 魔法使い（ダメージの特技。ユニットは少し弱い） ─────────────
 	{
 		id: "mg_fireball",
-		name: "青い鬼火",
+		name: "ホノ",
 		cls: "mg",
 		type: "spell",
 		cost: 0,
@@ -1371,7 +1371,7 @@ const list: CardDef[] = [
 	},
 	{
 		id: "mg_storm",
-		name: "雷雲",
+		name: "ピシャラ",
 		cls: "mg",
 		type: "spell",
 		cost: 4,
@@ -1417,7 +1417,7 @@ const list: CardDef[] = [
 	},
 	{
 		id: "mg_inferno",
-		name: "溶岩の怒り",
+		name: "ホノガドン",
 		cls: "mg",
 		type: "spell",
 		cost: 4,
@@ -1489,7 +1489,7 @@ const list: CardDef[] = [
 		atk: 5,
 		hp: 5,
 		icon: "🧞",
-		text: "召喚時：コスト0の「青い鬼火」を3枚手札に加える",
+		text: "召喚時：コスト0の「ホノ」を3枚手札に加える",
 		play: (g, c) => {
 			for (let k = 0; k < 3; k++) g.giveHand(c.side, "mg_fireball");
 		},
@@ -1498,7 +1498,7 @@ const list: CardDef[] = [
 	// ───────────── 僧侶（回復とにおうだち。HPが高く攻撃が低い） ─────────────
 	{
 		id: "pr_light",
-		name: "いやしの泉",
+		name: "ナオラ",
 		cls: "pr",
 		type: "spell",
 		cost: 1,
@@ -1593,7 +1593,7 @@ const list: CardDef[] = [
 	},
 	{
 		id: "pr_judgement",
-		name: "裁きの天秤",
+		name: "ゼツ",
 		cls: "pr",
 		type: "spell",
 		cost: 5,
@@ -6113,7 +6113,7 @@ const list: CardDef[] = [
 	},
 	{
 		id: "mg_mana_burst",
-		name: "マナの大解放",
+		name: "カラドーン",
 		cls: "mg",
 		type: "spell",
 		cost: 10,
