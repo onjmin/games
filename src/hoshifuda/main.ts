@@ -18,6 +18,7 @@ import { chooseAction, chooseMulligan, LEVEL_NAME, type Level } from "./ai";
 import { arenaCpu, recordArena, renderArena, staleArena } from "./arena";
 import { artImg, artUrl, bigArtUrl, leaderUrl, warmArt } from "./art";
 import { CARD_LIST, DECKS, LEADERS, leaderOf, SKILLS } from "./cards";
+import { renderChannel } from "./channel";
 import type { CustomHost } from "./custom";
 import { renderDeck } from "./deck";
 import {
@@ -49,6 +50,13 @@ import {
 	TITLE_BGM,
 	voices,
 } from "./music";
+import {
+	canApply,
+	KIND_NAME,
+	newReplay,
+	type Replay,
+	saveMine,
+} from "./replay";
 import {
 	applyRank,
 	cpuFor,
@@ -749,6 +757,7 @@ const openGifts = () => {
 
 const showHome = () => {
 	matchId++;
+	watching = null;
 	fx.clearFx();
 	bgm(TITLE_BGM, voices(TITLE_BGM));
 	// 毎月シーズンがかわり、ランクがもどる
@@ -783,6 +792,7 @@ const showHome = () => {
 			<button class="tile" id="free"><span class="tile-ic">${gi("sword-clash")}</span>フリー対戦</button>
 			<button class="tile" id="arena"><span class="tile-ic">${gi("arena")}</span>闘技場${prof.arena ? `<i class="badge">${prof.arena.cls && prof.arena.picks.length >= 30 ? `${prof.arena.wins}勝${prof.arena.losses}敗` : "デッキ作り"}</i>` : ""}</button>
 			<button class="tile" id="wiki"><span class="tile-ic">${gi("scroll-unfurled")}</span>図鑑・ルール</button>
+			<button class="tile wide" id="channel"><span class="tile-ic">${gi("tv")}</span>バトルチャンネル<small>対戦のリプレイを見る</small></button>
 		</div>
 		<div class="row small">
 			<label>演出 <select id="spd">
@@ -805,6 +815,7 @@ const showHome = () => {
 	q("#free").onclick = pickFree;
 	q("#gift").onclick = openGifts;
 	q("#arena").onclick = () => openArena();
+	q("#channel").onclick = () => openChannel();
 	q("#story").onclick = () => openStory();
 	q("#usedeck").onclick = openDeck;
 	// ログインボーナスはメイン画面を見せてから少しおいて出す（そのあいだに別の画面へ移ったら出さない）。
@@ -1008,6 +1019,26 @@ let ranked = false;
 let storyRun: StoryRun | undefined;
 /** 闘技場の対戦（デッキは闘技場でえらんだ30枚） */
 let arenaOn = false;
+/** いまの対戦の記録（おわったらバトルチャンネルにのこす。オリカのテスト対戦は記録しない） */
+let rec: Replay | null = null;
+/** 見ているリプレイ（対戦中は null）。見ているあいだは busy のままで、手は記録どおりに進む */
+let watching: { rp: Replay; back: () => void; paused: boolean } | null = null;
+/** リプレイのはやさ（演出の時間にかける数） */
+const WATCH_SPEEDS = [1, 0.55, 0.25];
+let watchSpeed = 0;
+/** 盤面に出す名前（リプレイは記録の名前） */
+const whoName = (s: Side): string =>
+	watching ? watching.rp.names[s] : s === 0 ? "あなた" : "CPU";
+/** 相手がリーダーの絵ではなくキャラの絵のとき（ストーリーの敵。リプレイでも同じ絵にする） */
+const foeOf = (): { art: string; name: string } | null => {
+	if (watching)
+		return watching.rp.foe
+			? { art: watching.rp.foe, name: watching.rp.names[1] }
+			: null;
+	if (!storyRun) return null;
+	const ch = chapterOf(storyRun);
+	return { art: ch.foe, name: foeName(ch) };
+};
 /** 対戦ごとにふえる番号（こうさん・やりなおしのあと、前の対戦の演出やCPUが動かないように） */
 let matchId = 0;
 /** さいごに描いたMP・HP・テンション（へった／ふえたところだけ動かす） */
@@ -1071,6 +1102,7 @@ const startMatch = async (
 	matchId++;
 	peek = null;
 	const my = matchId;
+	watching = null;
 	ranked = rk;
 	testRun = test;
 	storyRun = st;
@@ -1109,10 +1141,25 @@ const startMatch = async (
 	fx.setSpeed(settings.speed);
 	fx.setRush(false);
 	fx.clearFx();
-	g = new Game(myCls, myDeck, cpuCls, cpuDeck, (Math.random() * 2 ** 32) >>> 0);
+	const seed = (Math.random() * 2 ** 32) >>> 0;
+	g = new Game(myCls, myDeck, cpuCls, cpuDeck, seed);
 	g.setup();
 	if (test) putInHand(g, test.hand);
-	g.mulligan(1, chooseMulligan(g, 1));
+	const cpuMull = chooseMulligan(g, 1);
+	rec = test
+		? null
+		: newReplay({
+				kind: arenaOn ? "arena" : st ? "story" : rk ? "rank" : "free",
+				cls: [myCls, cpuCls],
+				decks: [myDeck, cpuDeck],
+				names: ["あなた", st ? foeName(chapterOf(st)) : "CPU"],
+				ranks: [rk ? rankLabel(prof.rank) : "", `CPU（${LEVEL_NAME[level]}）`],
+				foe: st ? chapterOf(st).foe : undefined,
+				seed,
+				first: g.first,
+			});
+	if (rec) rec.mull[1] = [...cpuMull];
+	g.mulligan(1, cpuMull);
 	vg = g;
 	wallSeen = new Set();
 	wallPend.clear();
@@ -1350,6 +1397,7 @@ setInterval(() => {
 const barHtml = (s: Side, tgt: boolean, acts: Action[]): string => {
 	const p = vg.p[s];
 	const l = leaderOf(p.cls);
+	const foe = s === 1 ? foeOf() : null;
 	const atk = vg.leaderAtk(s);
 	const live = !busy && g.cur === 0 && vg === g;
 	const ready = s === 0 && live && g.canLeaderAttack(0);
@@ -1380,20 +1428,20 @@ const barHtml = (s: Side, tgt: boolean, acts: Action[]): string => {
 		: "";
 	const leader = `<div class="leader${tgt ? " tgt" : ""}${ready ? " ready" : ""}${sel ? " sel" : ""}${p.tempAtk > 0 ? " fired" : ""}" data-s="${s}" data-i="-1" style="--lc:${l.color}">
 		<span class="l-ring"></span>
-		<span class="l-face c-${p.cls}"><img class="l-img${s === 1 && storyRun ? " foe" : ""}" src="${s === 1 && storyRun ? artUrl(chapterOf(storyRun).foe) : leaderUrl(p.cls)}" alt="" draggable="false"></span>
+		<span class="l-face c-${p.cls}"><img class="l-img${foe ? " foe" : ""}" src="${foe ? artUrl(foe.art) : leaderUrl(p.cls)}" alt="" draggable="false"></span>
 		<span class="l-hp${hpCls}">${Math.max(0, p.hp)}</span>
 		${atk > 0 ? `<span class="l-atk">${atk}</span>` : ""}
 		${p.weapon ? `<span class="l-weapon" title="${esc(card(p.weapon.id).name)}">${artImg(p.weapon.id, "w-img")}<b>${p.weapon.dur}</b></span>` : ""}
 	</div>`;
 	const stats = `<div class="stats">
-		<div class="who">${s === 0 ? "あなた" : "CPU"}　${l.job} ${s === 1 && storyRun ? esc(foeName(chapterOf(storyRun))) : l.name} ${wall}</div>
+		<div class="who">${watching ? `${esc(whoName(s))}　${l.job}${foe ? "" : ` ${l.name}`}` : `${whoName(s)}　${l.job} ${foe ? esc(foe.name) : l.name}`} ${wall}</div>
 		<div class="mana"><span>MP ${p.mana}/${p.maxMana}</span>${gems}</div>
 		<div class="tension${p.tension >= MAX_TENSION ? " full" : ""}"><span>テンション</span>${tens}</div>
 		${extrasHtml(s)}
 	</div>
 	<div class="deck" data-deck="${s}" title="山札"><span class="deck-back"></span><b>${p.deck.length}</b></div>`;
 	let btns = "";
-	if (s === 0) {
+	if (s === 0 && !watching) {
 		const full = p.tension >= MAX_TENSION;
 		const tOk = live && acts.some((a) => a.t === "tension");
 		const endOk = live;
@@ -1498,13 +1546,17 @@ const render = () => {
 		preview = `<div class="preview peek">${weaponPeekHtml(card(pw.id), pw, peek.r.s === 1)}</div>`;
 	if (mode.m === "skill")
 		infoHtml = `「${esc(g.skillOf(0).name)}」：ねらう相手を選んでください`;
-	if (busy && g?.cur === 1 && !fx.rush)
+	if (busy && g?.cur === 1 && !fx.rush && !watching)
 		infoBtns += `<span class="skip-hint">タップではやおくり</span>`;
 	board.innerHTML = `
 		<div class="arena" style="--c0:${leaderOf(vg.p[0].cls).color};--c1:${leaderOf(vg.p[1].cls).color}"><span class="mote"></span><span class="mote"></span><span class="mote"></span><span class="mote"></span><span class="mote"></span><span class="mote"></span></div>
 		<div class="top">
 			<button class="mini" id="menu">≡</button>
-			<button class="mini auto-btn${auto ? " on" : ""}" id="auto" aria-pressed="${auto}">オート${auto ? " ON" : ""}</button>
+${
+	watching
+		? `<span class="rp-tag">リプレイ</span><button class="mini rp-btn${watching.paused ? " on" : ""}" id="rp-pause">${watching.paused ? "▶ 再生" : "❙❙ 止める"}</button><button class="mini rp-btn" id="rp-speed">はやさ ×${watchSpeed + 1}</button>`
+		: `<button class="mini auto-btn${auto ? " on" : ""}" id="auto" aria-pressed="${auto}">オート${auto ? " ON" : ""}</button>`
+}
 			<div class="cpu-hand">${cpuHand}</div>
 			<div class="turn-no">ターン${Math.max(1, Math.ceil(vg.turn / 2))}</div>
 		</div>
@@ -1581,13 +1633,23 @@ const bind = () => {
 	});
 	on("menu", showMenu);
 	on("auto", toggleAuto);
+	on("rp-pause", () => {
+		if (!watching) return;
+		watching.paused = !watching.paused;
+		render();
+	});
+	on("rp-speed", () => {
+		watchSpeed = (watchSpeed + 1) % WATCH_SPEEDS.length;
+		fx.setSpeed(WATCH_SPEEDS[watchSpeed]);
+		render();
+	});
 	board.onpointerdown = (e) => {
 		// はやおくりは、相手のターンになってすこしたってから、何もない所をタップしたときだけ
 		// （ターン終了の押しなおしや、ユニット・カードを見るタップではやおくりしない）
 		const t = e.target as HTMLElement;
 		if (t.closest("[data-h],[data-s],button,select,.preview")) return;
 		if (performance.now() - busySince < 800) return;
-		if (busy && g.cur === 1 && !fx.rush) {
+		if (busy && g.cur === 1 && !fx.rush && !watching) {
 			fx.setRush(true);
 			const h = board.querySelector(".skip-hint");
 			h?.remove();
@@ -1836,6 +1898,7 @@ const act = async (a: Action) => {
 	busy = true;
 	busySince = performance.now();
 	render();
+	rec?.acts.push(structuredClone(a));
 	g.apply(a);
 	await play(g.events.splice(0));
 	if (my !== matchId) return;
@@ -1961,7 +2024,7 @@ const play = async (evs: Ev[]): Promise<void> => {
 				if (mine) turnLeft = TURN_MS;
 				(mine ? se.turn : se.enemyTurn)();
 				void fx.bannerFx(
-					mine ? "あなたのターン" : "CPUのターン",
+					`${whoName(e.side)}のターン`,
 					mine ? "#ffd76a" : "#ff7a6a",
 					`ターン${Math.ceil((e.snap?.turn ?? 1) / 2)}`,
 				);
@@ -2455,10 +2518,10 @@ const play = async (evs: Ev[]): Promise<void> => {
 				const l = leaderOf(p.cls);
 				se.skill();
 				// ストーリーの相手は、そのキャラの絵と名前でカットインする
-				const foe = e.side === 1 && storyRun ? chapterOf(storyRun) : null;
+				const foe = e.side === 1 ? foeOf() : null;
 				await fx.skillCutin(
-					`<img class="sc-img${foe ? " foe" : ""}" src="${foe ? artUrl(foe.foe) : leaderUrl(p.cls)}" alt="">`,
-					`${l.job} ${foe ? foeName(foe) : l.name}`,
+					`<img class="sc-img${foe ? " foe" : ""}" src="${foe ? artUrl(foe.art) : leaderUrl(p.cls)}" alt="">`,
+					`${l.job} ${foe ? foe.name : l.name}`,
 					e.name,
 					l.color,
 					e.side === 0,
@@ -2657,27 +2720,173 @@ const play = async (evs: Ev[]): Promise<void> => {
 
 // ───────── CPUのターン ─────────
 
-const describeCpuAction = (a: Action): string => {
-	const p = g.p[1];
+/** これから打つ手の説明（s：打つ側。リプレイでは下側の手にも出す） */
+const describeCpuAction = (a: Action, s: Side = 1): string => {
+	const p = g.p[s];
+	const who = esc(whoName(s));
 	if (a.t === "play") {
 		const h = p.hand[a.h];
-		return `CPU：${describe(card(h.id), g.costOf(1, h))}`;
+		return `${who}：${describe(card(h.id), g.costOf(s, h))}`;
 	}
 	if (a.t === "attack") {
 		const name =
-			a.from < 0 ? "リーダー" : card((g.p[1].field[a.from] as Unit).id).name;
+			a.from < 0 ? "リーダー" : card((p.field[a.from] as Unit).id).name;
 		const to =
-			a.to.i < 0 ? "あなたのリーダー" : card((g.unitAt(a.to) as Unit).id).name;
-		return `CPU：<b>${esc(name)}</b> が <b>${esc(to)}</b> を攻撃！`;
+			a.to.i < 0
+				? `${esc(whoName(a.to.s))}のリーダー`
+				: esc(card((g.unitAt(a.to) as Unit).id).name);
+		return `${who}：<b>${esc(name)}</b> が <b>${to}</b> を攻撃！`;
 	}
 	if (a.t === "tension") {
-		const sk = g.skillOf(1);
+		const sk = g.skillOf(s);
 		return p.tension >= MAX_TENSION
-			? `CPU：テンションスキル「${esc(sk.name)}」<br>${esc(sk.text)}`
-			: "CPU：テンションをためた";
+			? `${who}：テンションスキル「${esc(sk.name)}」<br>${esc(sk.text)}`
+			: `${who}：テンションをためた`;
 	}
-	if (a.t === "seisui") return "CPU：まほうのせいすい（MP+1）";
-	return "CPU：ターン終了";
+	if (a.t === "seisui") return `${who}：まほうのせいすい（MP+1）`;
+	return `${who}：ターン終了`;
+};
+
+// ───────── リプレイ（バトルチャンネル） ─────────
+
+const openChannel = (tab?: Parameters<typeof renderChannel>[5]) => {
+	matchId++;
+	watching = null;
+	fx.clearFx();
+	fx.setSpeed(settings.speed);
+	bgm(TITLE_BGM, voices(TITLE_BGM));
+	renderChannel(
+		app,
+		prof,
+		saveProf,
+		showHome,
+		(rp, again) => void watchReplay(rp, again),
+		tab,
+	);
+};
+
+/** リプレイを止めているあいだ待つ（やめたら false） */
+const replayGate = async (my: number): Promise<boolean> => {
+	while (my === matchId && watching?.paused)
+		await new Promise((r) => setTimeout(r, 120));
+	return my === matchId;
+};
+
+/** リプレイを見おわった・とちゅうで止まったときの画面 */
+const replayEnd = (broken: boolean) => {
+	const w = watching;
+	if (!w) return;
+	const rp = w.rp;
+	bgm(null);
+	const res =
+		g.winner === 2
+			? "引き分け"
+			: g.winner === 3
+				? "両者敗北"
+				: `${esc(rp.names[g.winner === 0 ? 0 : 1])}の勝ち`;
+	const ov = overlay();
+	ov.innerHTML = `<div class="modal result ${broken ? "draw" : "win"}">
+		<h2 class="rp-end">${broken ? "再生できない" : res}</h2>
+		<p>${broken ? "記録したあとでカードが変わったので、ここから先は再生できない" : `${KIND_NAME[rp.kind]}・${leaderOf(rp.cls[0]).job} vs ${leaderOf(rp.cls[1]).job}・${Math.ceil(g.turn / 2)}ターン${rp.resign ? "・こうさん" : ""}`}</p>
+		<button class="big-btn" id="rp-again">もう一度見る</button>
+		<button class="btn" id="rp-back">戻る</button>
+	</div>`;
+	(ov.querySelector("#rp-again") as HTMLElement).onclick = () =>
+		void watchReplay(rp, w.back);
+	(ov.querySelector("#rp-back") as HTMLElement).onclick = () => leaveReplay();
+};
+
+/** リプレイをやめて、もとの画面へ */
+const leaveReplay = () => {
+	const w = watching;
+	if (!w) return;
+	matchId++;
+	watching = null;
+	fx.clearFx();
+	fx.setSpeed(settings.speed);
+	w.back();
+};
+
+/** リプレイを見る：記録した種で同じ対戦をはじめ、記録した手を順に打つ */
+const watchReplay = async (rp: Replay, back: () => void) => {
+	matchId++;
+	const my = matchId;
+	rec = null;
+	peek = null;
+	ranked = false;
+	testRun = undefined;
+	storyRun = undefined;
+	arenaOn = false;
+	watching = { rp, back, paused: false };
+	cpuCls = rp.cls[1];
+	const ids = [...rp.decks[0], ...rp.decks[1], ...TOKEN_IDS];
+	warmArt(ids);
+	preloadBgm(legendFiles(ids));
+	fx.setSpeed(WATCH_SPEEDS[watchSpeed]);
+	fx.setRush(false);
+	fx.clearFx();
+	g = new Game(rp.cls[0], rp.decks[0], rp.cls[1], rp.decks[1], rp.seed);
+	g.setup();
+	g.mulligan(1, [...rp.mull[1]]);
+	vg = g;
+	wallSeen = new Set();
+	wallPend.clear();
+	shown.mana = [0, 0];
+	shown.hp = [START_HP, START_HP];
+	shown.tension = [g.p[0].tension, g.p[1].tension];
+	mode = { m: "idle" };
+	busy = true;
+	busySince = performance.now();
+	info = "";
+	app.innerHTML = `<div class="board" id="board"></div><div id="overlay"></div>`;
+	bgm(BATTLE_BGM, voices(BATTLE_BGM));
+	render();
+	await vsIntro();
+	if (my !== matchId) return;
+	await coinToss();
+	if (my !== matchId) return;
+	g.mulligan(0, [...rp.mull[0]]);
+	render();
+	g.start();
+	await play(g.events.splice(0));
+	let broken = false;
+	for (const a of rp.acts) {
+		if (!(await replayGate(my))) return;
+		if (g.winner !== null) break;
+		// カードが変わっていて打てない手が出たら、そこで止める
+		if (!canApply(g, a)) {
+			broken = true;
+			break;
+		}
+		info = describeCpuAction(a, g.cur);
+		render();
+		await fx.wait(a.t === "end" ? 560 : 320);
+		if (!(await replayGate(my))) return;
+		try {
+			g.apply(a);
+		} catch {
+			broken = true;
+			break;
+		}
+		await play(g.events.splice(0));
+	}
+	if (my !== matchId) return;
+	info = "";
+	if (!broken && g.winner === null && rp.resign) {
+		g.winner = 1;
+		g.p[0].hp = 0;
+	}
+	if (g.winner === null) broken = true;
+	vg = g;
+	render();
+	if (!broken)
+		for (const s of [0, 1] as Side[]) {
+			if (g.p[s].hp > 0) continue;
+			const el = elOf({ s, i: -1 });
+			if (el) await fx.leaderBreak(el, leaderOf(g.p[s].cls).color);
+		}
+	if (my !== matchId) return;
+	replayEnd(broken);
 };
 
 const cpuTurn = async () => {
@@ -2693,12 +2902,14 @@ const cpuTurn = async () => {
 		info = describeCpuAction(a);
 		render();
 		if (a.t === "end") await fx.wait(300);
+		rec?.acts.push(structuredClone(a));
 		g.apply(a);
 		await play(g.events.splice(0));
 		if (my !== matchId) return;
 	}
 	// 念のため：手が多すぎたらターンを終える
 	if (g.cur === 1 && g.winner === null) {
+		rec?.acts.push({ t: "end" });
 		g.apply({ t: "end" });
 		await play(g.events.splice(0));
 	}
@@ -2712,9 +2923,20 @@ const vsIntro = async () => {
 	const ov = overlay();
 	const me = leaderOf(g.p[0].cls);
 	const op = leaderOf(g.p[1].cls);
+	const foe = foeOf();
+	const rp = watching?.rp;
+	// リプレイでは、記録の名前とランクを出す
+	const whoOp = rp
+		? `${esc(rp.names[1])}${rp.ranks[1] && rp.names[1] !== "CPU" ? `（${esc(rp.ranks[1])}）` : rp.ranks[1] ? `・${esc(rp.ranks[1])}` : ""}`
+		: storyRun
+			? `${esc(storyRun.plot.title)} 第${storyRun.index + 1}話`
+			: `CPU（${LEVEL_NAME[level]}）`;
+	const whoMe = rp
+		? `${esc(rp.names[0])}${rp.ranks[0] ? `（${esc(rp.ranks[0])}）` : ""}`
+		: "あなた";
 	ov.innerHTML = `<div class="vs">
-		<div class="vs-side vs-op" style="--lc:${op.color}"><img class="vs-img${storyRun ? " foe" : ""}" src="${storyRun ? artUrl(chapterOf(storyRun).foe) : leaderUrl(op.cls)}" alt=""><span class="vs-name">${op.job}<b>${storyRun ? esc(foeName(chapterOf(storyRun))) : op.name}</b></span><span class="vs-who">${storyRun ? `${esc(storyRun.plot.title)} 第${storyRun.index + 1}話` : `CPU（${LEVEL_NAME[level]}）`}</span>${ranked ? `<span class="vs-rank">${rankLabel(prof.rank)}</span>` : ""}</div>
-		<div class="vs-side vs-me" style="--lc:${me.color}"><img class="vs-img" src="${leaderUrl(me.cls)}" alt=""><span class="vs-name">${me.job}<b>${me.name}</b></span><span class="vs-who">あなた</span></div>
+		<div class="vs-side vs-op" style="--lc:${op.color}"><img class="vs-img${foe ? " foe" : ""}" src="${foe ? artUrl(foe.art) : leaderUrl(op.cls)}" alt=""><span class="vs-name">${op.job}<b>${foe ? esc(foe.name) : op.name}</b></span><span class="vs-who">${whoOp}</span>${ranked ? `<span class="vs-rank">${rankLabel(prof.rank)}</span>` : ""}</div>
+		<div class="vs-side vs-me" style="--lc:${me.color}"><img class="vs-img" src="${leaderUrl(me.cls)}" alt=""><span class="vs-name">${me.job}<b>${me.name}</b></span><span class="vs-who">${whoMe}</span></div>
 		<div class="vs-text">VS</div>
 	</div>`;
 	const q = (s: string) => ov.querySelector(s) as HTMLElement;
@@ -2798,9 +3020,10 @@ const coinToss = async () => {
 		gravity: 0,
 		dur: 600,
 	});
+	const who = esc(whoName(0));
 	(ov.querySelector(".coin-text") as HTMLElement).innerHTML = first
-		? "あなたが <b>先攻</b>！"
-		: "あなたは <b>後攻</b>（テンション2・まほうのせいすいつき）";
+		? `${who}が <b>先攻</b>！`
+		: `${who}は <b>後攻</b>（テンション2・まほうのせいすいつき）`;
 	await fx.wait(1300);
 	ov.innerHTML = "";
 };
@@ -2868,6 +3091,7 @@ const showMulligan = () => {
 		});
 		(ov.querySelector("#ok") as HTMLElement).onclick = async () => {
 			const my = matchId;
+			if (rec) rec.mull[0] = [...swap];
 			g.mulligan(0, [...swap]);
 			ov.innerHTML = "";
 			vg = g;
@@ -2885,15 +3109,23 @@ const showMulligan = () => {
 
 const showMenu = () => {
 	const ov = overlay();
+	// リプレイ中は、メニューを開いているあいだ止める
+	const w = watching;
+	const wasPaused = !!w?.paused;
+	if (w) w.paused = true;
 	ov.innerHTML = `<div class="modal">
-		<h2>メニュー</h2>
+		<h2>${w ? "リプレイ" : "メニュー"}</h2>
 		<button class="big-btn" id="back">つづける</button>
 		<button class="btn" id="rules">図鑑・ルール</button>
 		<button class="btn" id="mute">${muteLabel()}</button>
-		<button class="btn" id="quit">こうさんする</button>
+		<button class="btn" id="quit">${w ? "見るのをやめる" : "こうさんする"}</button>
 	</div>`;
 	(ov.querySelector("#back") as HTMLElement).onclick = () => {
 		ov.innerHTML = "";
+		if (w) {
+			w.paused = wasPaused;
+			render();
+		}
 	};
 	(ov.querySelector("#rules") as HTMLElement).onclick = () => {
 		const box = document.createElement("div");
@@ -2910,8 +3142,10 @@ const showMenu = () => {
 		mute.innerHTML = muteLabel();
 	};
 	(ov.querySelector("#quit") as HTMLElement).onclick = () => {
+		if (w) return leaveReplay();
 		// こうさんは負け（ランクマッチなら星もへる）
 		if (g.winner !== null) return;
+		if (rec) rec.resign = true;
 		g.winner = 1;
 		g.p[0].hp = 0;
 		matchId++;
@@ -2942,6 +3176,16 @@ const gameOver = async () => {
 	render();
 	const w = g.winner;
 	const win = w === 0;
+	// リプレイをバトルチャンネルにのこす
+	let myRec: Replay | null = null;
+	if (rec && w !== null) {
+		rec.winner = w;
+		rec.turns = Math.ceil(g.turn / 2);
+		rec.at = Date.now();
+		saveMine(rec);
+		myRec = rec;
+		rec = null;
+	}
 	// 記録・ゴールド・ランク
 	// 両者敗北（おたがいのリーダーのHPが同時に0）はどちらの負けにもなる
 	if (w === 0) prof.win++;
@@ -3022,6 +3266,7 @@ const gameOver = async () => {
 						: `<button class="big-btn" id="again">もう一度</button><button class="btn" id="story-back">ストーリーへ</button>`
 					: `<button class="big-btn" id="again">次の対戦</button><button class="btn" id="home">ホームへ</button>`
 		}
+		${myRec ? `<button class="btn" id="replay">${gi("tv")} この対戦のリプレイを見る</button>` : ""}
 	</div>`;
 	const h = ov.querySelector("h2") as HTMLElement;
 	h.animate(
@@ -3102,6 +3347,14 @@ const gameOver = async () => {
 	on("#arena-next", () => void startMatch(false, undefined, undefined, true));
 	on("#arena-back", () => openArena());
 	on("#home", showHome);
+	on("#replay", () => {
+		if (!myRec) return;
+		// 見おわったら、この対戦のあとに行くはずだった画面へ
+		const wasArena = arenaOn;
+		void watchReplay(myRec, () =>
+			wasArena ? openArena() : st ? openStory(st) : showHome(),
+		);
+	});
 	on("#story-back", () => openStory(st));
 	on("#story-next", () => {
 		if (!st) return;
