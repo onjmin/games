@@ -2380,8 +2380,8 @@ const list: CardDef[] = [
 		hp: 2,
 		kw: ["stealth"],
 		icon: "🐦‍⬛",
-		text: "死亡時：ぬすむ",
-		death: (g, c) => g.steal(c.side),
+		text: "召喚時：ぬすむ",
+		play: (g, c) => g.steal(c.side),
 	},
 	{
 		id: "th_skunk",
@@ -2422,9 +2422,8 @@ const list: CardDef[] = [
 		hp: 3,
 		kw: ["stealth"],
 		icon: "🥷",
-		text: "攻撃時：ぬすむ",
-		aiValue: 1,
-		onAttack: (g, c) => g.steal(c.side),
+		text: "召喚時：ぬすむ",
+		play: (g, c) => g.steal(c.side),
 	},
 	{
 		id: "th_scorpion",
