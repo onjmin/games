@@ -223,7 +223,7 @@ export interface Rank {
 	pts: number;
 	/** このシーズン（YYYY-MM。毎月かわる） */
 	season: string;
-	/** このシーズンに上がったいちばん上のランク（それより下のランクには落ちない。ダイヤモンドはのぞく） */
+	/** このシーズンに上がったいちばん上のランク（ランクの到達報酬をはじめての1回だけにするのに使う） */
 	top: number;
 	/** このシーズンのランクマッチの勝ち・負け（シーズンの結果発表に出す。0勝0敗なら結果発表はしない） */
 	sWin: number;
@@ -355,9 +355,8 @@ export interface RankResult {
 	after: Rank;
 	/** ふえた（へった）星の数 */
 	delta: number;
-	/** 段・ランクが上がった／下がった */
+	/** 段・ランクが上がった */
 	up: boolean;
-	down: boolean;
 	/** 新しいランク（ブロンズ→シルバーなど）になった */
 	tierUp: boolean;
 	reward: { gold: number; tickets: Tickets; vouchers: number };
@@ -881,7 +880,6 @@ export const applyRank = (p: Profile, win: boolean): RankResult => {
 		after: r,
 		delta: 0,
 		up: false,
-		down: false,
 		tierUp: false,
 		reward: { gold: 0, tickets: noTickets(), vouchers: 0 },
 	};
@@ -911,7 +909,7 @@ export const applyRank = (p: Profile, win: boolean): RankResult => {
 				const top = r.top;
 				if (promote(r)) {
 					res.tierUp = true;
-					// 報酬は、そのシーズンにはじめて上がったときだけ（ダイヤモンドから落ちて戻ったときはなし）
+					// 報酬は、そのシーズンにはじめて上がったときだけ
 					if (r.tier > top) {
 						// 引換券はレジェンドに上がったときだけ（月に1枚）
 						if (r.tier === LEGEND_TIER) res.reward.vouchers++;
@@ -930,19 +928,8 @@ export const applyRank = (p: Profile, win: boolean): RankResult => {
 		} else if (r.stars > 0) {
 			r.stars--;
 			res.delta = -1;
-		} else if (r.sub < SUBS) {
-			r.sub++;
-			r.stars = TIERS[r.tier].stars - 1;
-			res.delta = -1;
-			res.down = true;
-		} else if (r.tier === DIAMOND_TIER) {
-			// ダイヤモンドだけは下のランク（プラチナ1）に落ちる。ほかはこのシーズンに上がったランクより下には落ちない
-			r.tier = PLATINUM_TIER;
-			r.sub = 1;
-			r.stars = TIERS[r.tier].stars - 1;
-			res.delta = -1;
-			res.down = true;
 		}
+		// 星がないときに負けても、段もランクも下がらない
 	}
 	p.best = Math.max(p.best, r.tier);
 	r.peak = Math.max(r.peak, rankOrd(r.tier, r.sub));

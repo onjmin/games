@@ -3186,7 +3186,7 @@ const rankStageHtml = (r: Rank): string =>
  * ランクの結果の演出（録画の流れ）
  * - 勝ち：星がともる →（星がそろったら）「ランクアップ！」の字が横からすべりこむ → 光がはじけて紋章が替わる
  *   → 連勝ボーナスがあれば「連勝ボーナス ★獲得！」の字のあとに星がともる
- * - 負け：星が白く光ってから灰色になる（ライバルズにランクダウンの演出はない）
+ * - 負け：星が白く光ってから灰色になる（ライバルズにランクダウンはない）
  */
 const playRank = async (
 	ov: HTMLElement,
@@ -3312,11 +3312,6 @@ const playRank = async (
 					if (cur.tier >= LEGEND_TIER) break;
 				}
 			}
-		} else if (res.down) {
-			// ライバルズにランクダウンの演出はないので、字も光も出さずに今の段へ替えるだけ
-			swap(res.after);
-			core.animate([{ opacity: 0 }, {}], { duration: fx.ms(320) });
-			await pause(400);
 		} else if (res.delta < 0) {
 			const el = star(res.before.stars - 1);
 			if (el) {
@@ -3536,9 +3531,7 @@ const gameOver = async () => {
 					}</p>`
 				: res.up
 					? `<p class="tier-up sub">段が上がった！</p>`
-					: res.down
-						? `<p class="tier-down">段が下がった…</p>`
-						: ""
+					: ""
 		}</div>`
 		: "";
 	ov.innerHTML = `<div class="modal result ${win ? "win" : w === 2 ? "draw" : "lose"}">
@@ -3601,7 +3594,7 @@ const gameOver = async () => {
 			fx.ms(500),
 		);
 	}
-	// 星がともる・消える、ランクが上がる・下がる演出
+	// 星がともる・消える、ランクが上がる演出
 	void (async () => {
 		const live = () => my === matchId;
 		if (res) await playRank(ov, res, live);

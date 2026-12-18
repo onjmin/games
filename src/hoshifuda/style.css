@@ -3436,8 +3436,7 @@ select {
 .rk-after[hidden] {
 	display: none;
 }
-.rk-after .tier-up,
-.rk-after .tier-down {
+.rk-after .tier-up {
 	animation-delay: 0s;
 }
 .rk-note {
@@ -3461,11 +3460,6 @@ select {
 .tier-up.sub {
 	font-size: 1.05rem;
 	color: var(--gold);
-}
-.tier-down {
-	color: #ff9a9a;
-	font-size: 0.9rem;
-	animation: tierup 0.4s ease-out 1.1s both;
 }
 @keyframes tierup {
 	from {
