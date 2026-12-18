@@ -40,6 +40,7 @@ import {
 import * as fx from "./fx";
 import { type GiName, gi } from "./icons";
 import {
+	ARENA_BGM,
 	BATTLE_BGM,
 	legendBgm,
 	legendFiles,
@@ -871,6 +872,8 @@ const openDeck = () => renderDeck(app, prof, saveProf, showHome);
 const openArena = (result?: Parameters<typeof renderArena>[5]) => {
 	const stale = staleArena(prof);
 	saveProf();
+	// 闘技場は試合のあいだ以外、闘技場の曲
+	bgm(ARENA_BGM, voices(ARENA_BGM));
 	renderArena(
 		app,
 		prof,

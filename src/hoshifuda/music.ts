@@ -110,6 +110,7 @@ const build = (tempo: number, tracks: Track[], gainDb = 0): string => {
 // |--------|----------|----------------|--------|
 // | 対戦   | -37.4    | -28.1 dBFS     | +14.4  |
 // | タイトル | -33.2  | -25.6 dBFS     | +10.2  |
+// | 闘技場 | -37.5    | -28.4 dBFS     | +14.5  |
 // レジェンドレアのテーマ（下）は測っていない。同じ楽器の曲にあわせて、ヴァイオリンの曲は +13〜14、フルートの曲は +10 にしてある。
 
 /** 和音を8分で刻む（8分休みをはさんで n 回） */
@@ -327,6 +328,129 @@ export const TITLE_BGM = build(
 		},
 	],
 	10.2,
+);
+
+// ───────── 闘技場 ─────────
+// 変ロ長調・116BPM・16小節。試合の前の、にぎやかな行進曲。闘技場の画面（試合のあいだはのぞく）で鳴る。
+// 付点のリズムのヴァイオリンに、チェンバロの刻み・チェロの4分の歩み・ホルンの持続音。
+// 前半は C7→F の半終止、後半は E♭→F7 から主和音へ。最後の小節は F7 で頭へもどる。
+// B♭ | F | Gm | E♭ F | B♭ | Cm F | B♭ Gm | C7 F ‖ E♭ | B♭ | Cm | F | Gm | E♭ F7 | B♭ F | B♭ F7
+
+const AC = {
+	Bb: "[o4dfb-]",
+	F: "[o4cfa]",
+	F7: "[o4ce-fa]",
+	Gm: "[o4dgb-]",
+	Eb: "[o4e-gb-]",
+	Cm: "[o4ce-g]",
+	C7: "[o4cegb-]",
+};
+type ACK = keyof typeof AC;
+const ARENA_CHORDS: ACK[][] = [
+	["Bb"],
+	["F"],
+	["Gm"],
+	["Eb", "F"],
+	["Bb"],
+	["Cm", "F"],
+	["Bb", "Gm"],
+	["C7", "F"],
+	["Eb"],
+	["Bb"],
+	["Cm"],
+	["F"],
+	["Gm"],
+	["Eb", "F7"],
+	["Bb", "F"],
+	["Bb", "F7"],
+];
+
+export const ARENA_BGM = build(
+	116,
+	[
+		{
+			inst: "Violin",
+			v: 90,
+			rev: 30,
+			eqhi: -3,
+			bars: [
+				"o5f4.d8b-4f4",
+				"o5a8.g16f8.g16a4f4",
+				"o5b-4.a8g4d4",
+				"o5e-8.f16g8.e-16f8.g16a8.f16",
+				"o5b-4.f8d8f8b-8o6d8",
+				"o6e-8.d16c8.o5b-16a4f4",
+				"o5d8.e-16f8.d16g8.f16e-8.d16",
+				"o5e8.f16g8.b-16a2",
+				"o6e-4.d8c8o5b-8g8b-8",
+				"o5f4.g8f8e-8d8f8",
+				"o5g8.f16e-8.f16g4o6c4",
+				"o5a8.b-16o6c8.d16c4o5a4",
+				"o5b-4.a8g8a8b-8o6d8",
+				"o6e-8.d16c8.o5b-16a8.b-16o6c8.e-16",
+				"o6d4o5b-4o6c8.o5b-16a8.g16",
+				"o5b-4d4f8r8f8e-8",
+			],
+		},
+		{
+			inst: "Harpsichord",
+			v: 34,
+			rev: 24,
+			eqhi: -5,
+			bars: ARENA_CHORDS.map((cs) =>
+				cs.map((c) => stab(AC[c], 4 / cs.length)).join(""),
+			),
+		},
+		{
+			inst: "Cello",
+			v: 82,
+			rev: 20,
+			eqhi: -6,
+			bars: [
+				"o2b-4o3d4f4d4",
+				"o2f4a4o3c4o2a4",
+				"o2g4b-4o3d4o2b-4",
+				"o2e-4g4f4a4",
+				"o2b-4o3d4f4d4",
+				"o2c4g4f4o3c4",
+				"o2b-4o3d4o2g4b-4",
+				"o2c4e4f2",
+				"o2e-4g4b-4g4",
+				"o2d4f4b-4f4",
+				"o2c4e-4g4e-4",
+				"o2f4a4o3c4o2a4",
+				"o2g4b-4o3d4o2b-4",
+				"o2e-4b-4f4o3c4",
+				"o2b-4o3d4o2f4a4",
+				"o2b-4f4b-4a4",
+			],
+		},
+		{
+			inst: "French Horn",
+			v: 40,
+			rev: 40,
+			eqhi: -6,
+			bars: [
+				"o4d1",
+				"o4c1",
+				"o4d1",
+				"o3b-2o4c2",
+				"o4d1",
+				"o4c1",
+				"o4d2o3b-2",
+				"o4c1",
+				"o4e-1",
+				"o4d1",
+				"o4e-1",
+				"o4c1",
+				"o4d1",
+				"o4e-2c2",
+				"o4d2c2",
+				"o4d2c2",
+			],
+		},
+	],
+	14.5,
 );
 
 /** 小節の長さが192ステップでないものを返す（開発用） */
