@@ -130,12 +130,14 @@ const bcTypeHtml = (d: CardDef): string => {
 	return `<span class="bc-type">${clsName(d)}${d.rarity ? `・<b class="rt rt-${r}">${RAR_LABEL[r]}</b>` : ""}</span>`;
 };
 
-/** 大きなカードの下の種別の札。武器・特技・建物は種別、ユニットは系統があるときだけ「○○系」 */
+/** 大きなカードの下の種別の札。武器・特技・建物は種別、ユニットは系統があるときだけ「○○系」（クッキー☆は「○○族」） */
 const kindName = (d: CardDef): string =>
 	d.type !== "unit" || d.building
 		? typeName(d)
 		: d.kin && d.kin !== "none" && KIN[d.kin]
-			? `${KIN[d.kin].name}系`
+			? KIN[d.kin].name.endsWith("族")
+				? KIN[d.kin].name
+				: `${KIN[d.kin].name}系`
 			: "";
 const kindHtml = (d: CardDef): string => {
 	const k = kindName(d);
