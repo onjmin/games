@@ -782,6 +782,12 @@ const stamp = (el: HTMLElement | undefined, color: string) => {
 	}, fx.ms(400));
 };
 
+/** いまの職業（扉の間とカードえらびに出す） */
+const clsNowHtml = (cls: Cls): string => {
+	const l = leaderOf(cls);
+	return `<p class="ar-clsnow" style="--lc:${l.color}"><img src="${leaderUrl(cls)}" alt=""><small>職業</small><b>${l.job}</b>${esc(l.name)}</p>`;
+};
+
 /** 闘技場の画面 */
 export const renderArena = (
 	app: HTMLElement,
@@ -951,6 +957,7 @@ export const renderArena = (
 			if (run.doorOpts) {
 				body = `<div class="ar-room">
 					<h3 class="ar-plate">扉の間</h3>
+					${clsNowHtml(run.cls)}
 					<p class="ar-sub">次へ進むための扉をえらんでください。</p>
 					${progressHtml(run)}
 					<div class="ar-doors">${run.doorOpts.map((d, i) => doorHtml(d, i, run.cls as Cls)).join("")}</div>
@@ -959,6 +966,7 @@ export const renderArena = (
 				const brave = run.door.kind === "brave";
 				const hide = fresh ? " ar-hide" : "";
 				body = `<h3 class="ar-step">${esc(doorName(run.door))}　${run.picks.length + 1}/${ARENA_SIZE}枚目<small>${esc(DOOR_INFO[run.door.kind].desc)}</small></h3>
+				${clsNowHtml(run.cls)}
 				${progressHtml(run)}
 				<div class="ar-offer">${run.offer
 					.map((id, i) =>

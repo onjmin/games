@@ -7111,6 +7111,37 @@ select {
 	margin: 0;
 	font-size: 0.85rem;
 }
+/* いまの職業 */
+.ar-clsnow {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	width: fit-content;
+	margin: 0 auto;
+	padding: 2px 12px 2px 3px;
+	border-radius: 999px;
+	font-size: 0.8rem;
+	background: #0b0a18cc;
+	border: 1px solid color-mix(in srgb, var(--lc) 70%, transparent);
+}
+.ar-clsnow img {
+	width: 28px;
+	height: 28px;
+	border-radius: 50%;
+	object-fit: cover;
+	object-position: 50% 0;
+	border: 1px solid var(--lc);
+}
+.ar-clsnow small {
+	font-size: 0.65rem;
+	opacity: 0.75;
+}
+.ar-clsnow b {
+	font-weight: normal;
+	color: var(--lc);
+	text-shadow: 0 1px 0 #000;
+}
 .ar-record {
 	display: flex;
 	flex-wrap: wrap;
