@@ -40,7 +40,8 @@ ART = {
     "im_akagi_realty": f"{INM}/【INM】オブジェクト/カーリー関係/_職場淫猥白書9赤城不動産編/143000円の家の窓BB.png",
     "ck_honobono_shrine": f"{M}/AI/クッキー☆/静画/im10744921/thumb_l.jpg",
     "ck_rikkyo": f"{M}/AI/クッキー☆/静画/im10746165/thumb_l.jpg",
-    "ck_chainsaw": f"{M}/AI/クッキー☆/静画/im11462027/thumb_l.jpg",
+    # 武器の札なので、持っている人ではなくチェーンソーのところだけを切る
+    "ck_chainsaw": (f"{M}/AI/クッキー☆/静画/im11462027/thumb_l.jpg", (0.02, 0.08, 0.655, 0.54)),
     "ck_stone": (f"{M}/AI/クッキー☆/静画/im11581663/thumb_l.jpg", (0.15, 0.05, 0.85, 0.95)),
     "ck_okashi_shop": f"{M}/AI/クッキー☆/静画/im10398226/thumb_l.jpg",
     # ニコニコ本社とKIRINくんは淫夢素材パックの「ニコニコ本社(爆発物)」から（KIRINくんは「自ら逃げることを覚えたKIRINくんBB」の6秒目のコマ）
@@ -246,6 +247,8 @@ LONG = {"ck_metalhsi": 0.5, "im_kirin": 1.0}
 UPSCALE = {"im_emt", "im_pinky"}
 # 暗い色が札の背景と同化するので、白っぽいふちどりをつける
 EDGE = {"im_jaken_full"}
+# 切りぬいたあとに消すところ（切った絵の中の割合）。チェーンソーの右上に入る帽子のつば
+ERASE = {"ck_chainsaw": (0.8, 0.0, 1.0, 0.4)}
 # 上から何割を使うか（立ち絵の上半身だけにしたいもの）
 TOP = {"im_cyclops": 0.5, "im_nikuoja": 0.6, "im_mahiro": 0.5}
 
@@ -319,6 +322,9 @@ def make(cid: str, src, size: int) -> Image.Image:
         im = Image.open(src)
     if cid not in SCENE:  # 場面の絵は背景ごと使う
         im = key_out(im, KEY.get(cid))
+    if cid in ERASE:
+        l, t, r, b = ERASE[cid]
+        im.paste((0, 0, 0, 0), (int(l * im.width), int(t * im.height), int(r * im.width), int(b * im.height)))
     if cid in TINT:
         im = tint(im)
     if cid in FLIP:
