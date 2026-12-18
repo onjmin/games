@@ -488,12 +488,12 @@ const rays = (c: fx.Pt, delay: number) => {
 			[
 				{ opacity: 0, transform: "translate(-50%,-50%) scale(.15) rotate(0)" },
 				{
-					opacity: 1,
+					opacity: 0.4,
 					transform: "translate(-50%,-50%) scale(.85) rotate(4deg)",
 					offset: 0.18,
 				},
 				{
-					opacity: 0.9,
+					opacity: 0.32,
 					transform: "translate(-50%,-50%) scale(1) rotate(9deg)",
 					offset: 0.5,
 				},
@@ -539,7 +539,10 @@ const motes = (r: DOMRect) => {
 	}
 };
 
-/** レアリティごとの出かた（長さはミリ秒。録画のコマ数×33） */
+/**
+ * レアリティごとの出かた（長さはミリ秒。録画のコマ数×33）
+ * 録画は札がまっ白になるほど光るが、目に痛いので光は弱くしてある（ついたり消えたりもさせない）
+ */
 const APPEAR: Record<
 	Exclude<Rarity, "N">,
 	{
@@ -560,13 +563,13 @@ const APPEAR: Record<
 		glow: ["#ffe95c"],
 		shine: [
 			{ opacity: 0 },
-			{ opacity: 0.9, offset: 0.15 },
-			{ opacity: 0.8, offset: 0.4 },
+			{ opacity: 0.35, offset: 0.15 },
+			{ opacity: 0.3, offset: 0.4 },
 			{ opacity: 0 },
 		],
 		bright: [
-			{ filter: "brightness(1.6)" },
-			{ filter: "brightness(1.5)", offset: 0.4 },
+			{ filter: "brightness(1.25)" },
+			{ filter: "brightness(1.2)", offset: 0.4 },
 			{ filter: "brightness(1)" },
 		],
 		dur: 420,
@@ -580,13 +583,13 @@ const APPEAR: Record<
 		glow: ["#e6fff4", "#fff8c0", "#ffe6f6"],
 		shine: [
 			{ opacity: 0 },
-			{ opacity: 1, offset: 0.2 },
-			{ opacity: 1, offset: 0.62 },
+			{ opacity: 0.4, offset: 0.2 },
+			{ opacity: 0.4, offset: 0.62 },
 			{ opacity: 0 },
 		],
 		bright: [
-			{ filter: "brightness(2.2)" },
-			{ filter: "brightness(2)", offset: 0.62 },
+			{ filter: "brightness(1.35)" },
+			{ filter: "brightness(1.3)", offset: 0.62 },
 			{ filter: "brightness(1)" },
 		],
 		dur: 470,
@@ -597,22 +600,17 @@ const APPEAR: Record<
 		n: 22,
 		spark: 420,
 		glow: ["#ffffff"],
-		// 光の筋がひいたあと、札ごとに白い光がついたり消えたりする
+		// 光の筋がひいたあと、札の光はゆっくり消える
 		shine: [
 			{ opacity: 0 },
-			{ opacity: 1, offset: 0.05 },
-			{ opacity: 1, offset: 0.33 },
-			{ opacity: 0.35, offset: 0.45 },
-			{ opacity: 0.6, offset: 0.55 },
-			{ opacity: 0.2, offset: 0.66 },
-			{ opacity: 0.45, offset: 0.77 },
-			{ opacity: 0.1, offset: 0.88 },
+			{ opacity: 0.45, offset: 0.08 },
+			{ opacity: 0.4, offset: 0.33 },
 			{ opacity: 0 },
 		],
 		bright: [
-			{ filter: "brightness(2.4)" },
-			{ filter: "brightness(2.2)", offset: 0.33 },
-			{ filter: "brightness(1.3)", offset: 0.5 },
+			{ filter: "brightness(1.4)" },
+			{ filter: "brightness(1.35)", offset: 0.33 },
+			{ filter: "brightness(1.15)", offset: 0.5 },
 			{ filter: "brightness(1)" },
 		],
 		dur: 1000,
@@ -855,15 +853,15 @@ export const renderArena = (
 		);
 		const sh = el.querySelector<HTMLElement>(".ar-shine");
 		sh?.style.setProperty("--gc", "#fffbe8");
-		sh?.animate([{ opacity: 0 }, { opacity: 1 }], {
+		sh?.animate([{ opacity: 0 }, { opacity: 0.4 }], {
 			duration: 230,
 			fill: "forwards",
 		});
 		await el.animate(
 			[
 				{ filter: "brightness(1)", transform: "scale(1)" },
-				{ filter: "brightness(2.3)", transform: "scale(1.03)", offset: 0.4 },
-				{ filter: "brightness(2.3)", transform: "scale(1.03)" },
+				{ filter: "brightness(1.35)", transform: "scale(1.03)", offset: 0.4 },
+				{ filter: "brightness(1.35)", transform: "scale(1.03)" },
 			],
 			{ duration: 260, fill: "forwards" },
 		).finished;
@@ -877,8 +875,8 @@ export const renderArena = (
 		motes(el.getBoundingClientRect());
 		await el.animate(
 			[
-				{ opacity: 1, filter: "brightness(2.3)" },
-				{ opacity: 0, filter: "brightness(2.6)" },
+				{ opacity: 1, filter: "brightness(1.35)" },
+				{ opacity: 0, filter: "brightness(1.4)" },
 			],
 			{ duration: 150, fill: "forwards" },
 		).finished;
@@ -896,7 +894,7 @@ export const renderArena = (
 		if (!live()) return;
 		await toRoom();
 	};
-	/** 白くなって扉の間へ（録画：0.23秒で白くなり、白は2コマ、0.2秒で扉の間が出る） */
+	/** 幕がおりて扉の間へ（録画：0.23秒で白くなり、白は2コマ、0.2秒で扉の間が出る。白い画面は目に痛いので、暗い幕にしてある） */
 	const toRoom = async (go?: () => void) => {
 		busy = true;
 		await whiteIn(230);

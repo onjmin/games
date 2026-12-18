@@ -7369,10 +7369,11 @@ button.di-job {
 	);
 	mask-image: radial-gradient(circle, #000 0 10%, #000b 28%, transparent 60%);
 }
+/* 画面を替えるときの幕。録画はまっ白だが、目に痛いので暗い色にしてある */
 .ar-white {
 	position: absolute;
 	inset: 0;
-	background: #fff;
+	background: radial-gradient(circle at 50% 45%, #3a3260, #14102a 70%);
 }
 /* 闘技場：選んだカードはタッチで中身を見る */
 .ar-item[data-info] {
