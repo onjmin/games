@@ -2571,9 +2571,8 @@ const list: CardDef[] = [
 		atk: 2,
 		hp: 3,
 		icon: "⭐",
-		text: "死亡時：占い（カードを1枚引く／ランダムな敵1体に2ダメージ）",
-		aiValue: 0.8,
-		death: (g, c) =>
+		text: "召喚時：占い（カードを1枚引く／ランダムな敵1体に2ダメージ）",
+		play: (g, c) =>
 			g.fortune(c, draw(1), (g2, c2) => {
 				const r = randomEnemy(g2, c2, true);
 				if (r) g2.dmg(r, 2);
