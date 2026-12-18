@@ -130,6 +130,8 @@ ART = {
     "ck_psr": f"{AIC}/sm29030288/PSR_中指_透過.png",
     "ck_ktk": f"{AIC}/sm23196891/KTK_小悪魔.png",
     "ck_tis": f"{AIC}/sm25027312/TIS_パチュリー.png",
+    # アリス役のTIS姉貴は「アリス大佐BB_10連発」（sm28431089）のボスチェアのコマ。ALCTISのBB素材でいちばん見られている
+    "ck_alctis": (f"{AIC}/sm28431089/ALCTIS_ボスチェア_46.9秒.png", (0.29, 0.0, 0.63, 0.68)),
     # 頭がパーンのポーズの絵（ニコニコ大百科「エア本さん」のお絵カキコ oekaki/7054）
     "im_eahon": f"{M}/AI/淫夢/静画/エア本さん_パーン_大百科お絵カキコ7054.png",
     "im_billy": f"{M}/AI/淫夢/BB/sm24936336/ビリー_エアピアノ.png",
@@ -180,7 +182,8 @@ ART = {
     "ck_shisou": f"{AIC}/sm33049106/死相姉貴_立ち.png",
     "ck_rk": f"{AIC}/sm34674566/RK_立ち_透過.png",
     "ck_msrmznm": f"{AIC}/sm23745838/ZNM_宣伝看板.png",
-    "ck_aik": f"{AIC}/sm30987050/AIK_歩く.png",
+    # AIK姉貴は咲夜役（クッキー☆☆二期）の姿。「AIKとりゅーがBB」（sm31130304）のコマ。ふちの黒い線を切る
+    "ck_aik": (f"{AIC}/sm31130304/AIK咲夜_両手_74.3秒.png", (0.004, 0.004, 0.996, 0.996)),
     "ck_atud": f"{AIC}/sm26943146/ATUD_料理.png",
     "ck_hzn": f"{AIC}/sm22809956/HZN_透過.png",
     "ck_rudaikon": f"{AIC}/sm30531820/RU大根_透過.png",

@@ -84,6 +84,7 @@ export const VOICES: Record<string, CardVoice> = {
 	ck_darkri: { summon: "ck_darkri-summon.mp3", attack: "ck_darkri-attack.mp3", hurt: "ck_darkri-hurt.mp3", death: "ck_darkri-death.mp3", effect: "ck_darkri-effect.mp3" },
 	ck_ktk: { summon: "ck_ktk-summon.mp3", attack: "ck_ktk-attack.mp3", hurt: "ck_ktk-hurt.mp3", death: "ck_ktk-death.mp3", effect: "ck_ktk-effect.mp3" },
 	ck_tis: { summon: "ck_tis-summon.mp3", attack: "ck_tis-attack.mp3", hurt: "ck_tis-hurt.mp3", death: "ck_tis-death.mp3", effect: "ck_tis-effect.mp3" },
+	ck_alctis: { summon: "ck_alctis-summon.mp3", attack: "ck_alctis-attack.mp3", hurt: "ck_alctis-hurt.mp3", death: "ck_alctis-death.mp3", effect: "ck_alctis-effect.mp3" },
 	ck_psr: { summon: "ck_psr-summon.mp3", attack: "ck_psr-attack.mp3", hurt: "ck_psr-hurt.mp3", death: "ck_psr-death.mp3" },
 	ck_hayakuchi: { summon: "ck_hayakuchi-summon.mp3", attack: "ck_hayakuchi-attack.mp3", hurt: "ck_hayakuchi-hurt.mp3", death: "ck_hayakuchi-death.mp3" },
 	ck_krkntn: { summon: "ck_krkntn-summon.mp3", attack: "ck_krkntn-attack.mp3", hurt: "ck_krkntn-hurt.mp3", death: "ck_krkntn-death.mp3", effect: "ck_krkntn-effect.mp3" },

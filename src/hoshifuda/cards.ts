@@ -5465,12 +5465,34 @@ const list: CardDef[] = [
 		},
 	},
 	{
+		// アリス役のTIS姉貴（クッキー☆☆一期の「アリス大佐」）。ALC一派の首領
+		id: "ck_alctis",
+		name: "ALCTIS",
+		set: "cookie",
+		cls: "neutral",
+		type: "unit",
+		kin: "alc",
+		cost: 4,
+		rarity: "R",
+		atk: 4,
+		hp: 5,
+		icon: "🪑",
+		text: "召喚時：ほかのALC族の味方ユニット全員に+1/+1",
+		play: (g, c) => {
+			for (const r of g.units(c.side)) {
+				const u = g.unitAt(r);
+				if (u && u.uid !== c.uid && CARDS[u.id]?.kin === "alc")
+					g.buff(r, 1, 1);
+			}
+		},
+	},
+	{
 		id: "ck_tis",
 		name: "TIS姉貴",
 		set: "cookie",
 		cls: "mg",
 		type: "unit",
-		kin: "alc",
+		kin: "none",
 		cost: 4,
 		rarity: "R",
 		atk: 3,
