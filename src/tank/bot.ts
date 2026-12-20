@@ -1221,10 +1221,24 @@ export const presetTank = new WeakMap<Tank, string>();
 const picked = new WeakMap<Tank, Master>();
 /**
  * なりすまし。順位表の上にいる人の名前と戦車をまねて入ってくる（main.ts の addFake）。
- * 腕前はふつうのCPUで、達人の名前でも達人の動きはしない。
+ * 腕前はまねた相手と関係なく、なりすます人のもの。ふつうの人が多いが、達人（pro）や
+ * チーター（cheat）がなりすますこともある。
  * id はまねる戦車、stay はその戦車のまま進化しないか
  */
-export const fakes = new WeakMap<Tank, { id: string; stay: boolean }>();
+export const fakes = new WeakMap<
+	Tank,
+	{ id: string; stay: boolean; as?: "pro" | "cheat" }
+>();
+/** 達人・チーターがなりすましたときの戦い方（育ちきったときの戦車で決まる） */
+const FAKE_STYLE: Record<string, Style> = {
+	overlord: "overlord",
+	factory: "overlord",
+	annihilator: "cannon",
+	hybrid: "cannon",
+	ranger: "seer",
+	predator: "seer",
+	stalker: "seer",
+};
 /** そのCPUが達人なら、その設定 */
 const masterOf = (t: Tank): Master | undefined => {
 	if (fakes.has(t)) return undefined;
@@ -1803,7 +1817,7 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 		// 入ってきたときのレベルが低い人の一部は突進者、ほかの一部はタックラー
 		const roll = (): Style =>
 			copy
-				? "normal"
+				? (fake?.as && FAKE_STYLE[copy.path.at(-1) ?? ""]) || "normal"
 				: t.level <= 12 && Math.random() < 0.12
 					? "rammer"
 					: Math.random() < 0.08
@@ -1822,7 +1836,21 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 						? "normal"
 						: (presetStyle.get(t) ?? roll());
 		const L =
-			LEVELS[m ? (m.cheat ? 6 : m.legend ? 5 : Math.min(4, skill + 2)) : skill];
+			LEVELS[
+				m
+					? m.cheat
+						? 6
+						: m.legend
+							? 5
+							: Math.min(4, skill + 2)
+					: fake?.as === "cheat"
+						? 6
+						: fake?.as === "pro"
+							? Math.min(4, skill + 2)
+							: skill
+			];
+		/** 達人の腕前で動く（達人と、達人・チーターのなりすまし） */
+		const pro = !!m || !!fake?.as;
 		const q: Quirk = m
 			? "none"
 			: sq?.m.camper
@@ -1830,16 +1858,16 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 				: role && role !== "mob"
 					? "none"
 					: (presetQuirk.get(t) ?? rollQuirk());
-		const p = persona(L, !!m);
+		const p = persona(L, pro);
 		tweak(p, q);
 		const build = presetBuild.get(t) ?? (w.duel ? m?.build : m?.crowdBuild);
 		br = new Brain(
 			p,
 			style,
-			!!m,
+			pro,
 			m?.path ?? sq?.m.path ?? undefined,
 			build,
-			!!m || skill === 2,
+			pro || skill === 2,
 			m?.plan ?? copy,
 		);
 		br.quirk = q;
@@ -1851,10 +1879,10 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 		// あえて選ぶ人）。達人と組の人は決まった戦車を使う
 		if (!m && !sq && !fake && style === "normal" && Math.random() < STAY_RATE)
 			br.stay = STAY_TIERS[Math.floor(Math.random() * STAY_TIERS.length)];
-		br.cheat = !!m?.cheat;
+		br.cheat = !!m?.cheat || fake?.as === "cheat";
 		// スクリプトで動かすので、キーボードの8方向でなくなめらかに動く
 		if (br.cheat) p.keys = false;
-		br.sharp = !!m || skill === 2;
+		br.sharp = pro || skill === 2;
 		br.tune =
 			presetTune.get(t) ??
 			(fake ? TUNE : masterTune(t.name, m?.legend ? m.path.at(-1) : undefined));

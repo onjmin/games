@@ -459,9 +459,10 @@ const FAKE_SCORE = 50000;
 /**
  * なりすましを1人入れる。順位表の上位3人（自分もCPUも）から、点の高い人ほど選ばれやすく、
  * その名前と戦車をまねて低いレベルで入ってくる。同じ名前のなりすましは1人まで。
- * まねる相手がいなければ null
+ * まねる相手がいなければ null。
+ * なりすます人はふつうの人が多いが、強い人・達人・チーターのこともある（as で決められる）
  */
-const addFake = (): Tank | null => {
+const addFake = (as?: "normal" | "strong" | "pro" | "cheat"): Tank | null => {
 	const live = world.tanks.filter((t) => !t.dead);
 	const top = live
 		.filter(
@@ -481,11 +482,25 @@ const addFake = (): Tank | null => {
 		return r <= 0;
 	});
 	if (!src) return null;
-	const t = addBot(false, src.name, 1 + Math.floor(16 * Math.random() ** 2));
+	const r2 = Math.random();
+	const who =
+		as ??
+		(r2 < 0.6 ? "normal" : r2 < 0.8 ? "strong" : r2 < 0.94 ? "pro" : "cheat");
+	const top2 = who === "pro" || who === "cheat";
+	// 達人とチーターは育つのが速いので、ほかの達人と同じく高めのレベルで入ってくる
+	const t = addBot(
+		false,
+		src.name,
+		top2
+			? 20 + Math.floor(26 * Math.random() ** 0.7)
+			: 1 + Math.floor(16 * Math.random() ** 2),
+	);
+	if (who === "strong") skills.set(t, 2);
 	fakes.set(t, {
 		id: src.defId,
 		// 相手が初期・中間の戦車のまま育ちきっていれば、同じ戦車で止まる
 		stay: src.def.tier < 3 && src.level >= 45,
+		as: top2 ? who : undefined,
 	});
 	return t;
 };
