@@ -9,6 +9,7 @@ import {
 	botName,
 	botThink,
 	brainOf,
+	fakes,
 	isPro,
 	masterTank,
 	type NameOrigin,
@@ -451,6 +452,44 @@ const addBot = (start: boolean, name?: string, level?: number): Tank => {
 	return t;
 };
 
+/** 途中から入るCPUのうち、なりすましの割合 */
+const FAKE_RATE = 0.04;
+/** この点より上の人が、なりすましにまねられる */
+const FAKE_SCORE = 50000;
+/**
+ * なりすましを1人入れる。順位表の上位3人（自分もCPUも）から、点の高い人ほど選ばれやすく、
+ * その名前と戦車をまねて低いレベルで入ってくる。同じ名前のなりすましは1人まで。
+ * まねる相手がいなければ null
+ */
+const addFake = (): Tank | null => {
+	const live = world.tanks.filter((t) => !t.dead);
+	const top = live
+		.filter(
+			(t) =>
+				t.name &&
+				!t.boss &&
+				!t.closer &&
+				!fakes.has(t) &&
+				t.score >= FAKE_SCORE,
+		)
+		.sort((a, b) => b.score - a.score)
+		.slice(0, 3)
+		.filter((t) => !live.some((o) => fakes.has(o) && o.name === t.name));
+	let r = Math.random() * top.reduce((a, t) => a + t.score, 0);
+	const src = top.find((t) => {
+		r -= t.score;
+		return r <= 0;
+	});
+	if (!src) return null;
+	const t = addBot(false, src.name, 1 + Math.floor(16 * Math.random() ** 2));
+	fakes.set(t, {
+		id: src.defId,
+		// 相手が初期・中間の戦車のまま育ちきっていれば、同じ戦車で止まる
+		stay: src.def.tier < 3 && src.level >= 45,
+	});
+	return t;
+};
+
 const setBodyClass = () => {
 	document.body.classList.toggle("title", state === "title");
 	document.body.classList.toggle("dead", state === "dead");
@@ -561,7 +600,7 @@ const refill = (alive: number) => {
 	respawnAt = respawnAt.filter((f) => {
 		if (world.frame < f) return true;
 		if (world.mode === "sandbox") addLegend();
-		else addBot(false);
+		else if (Math.random() >= FAKE_RATE || !addFake()) addBot(false);
 		return false;
 	});
 };
@@ -1297,6 +1336,8 @@ if (import.meta.env.DEV)
 				if (style) presetStyle.set(t, style);
 				return t;
 			},
+			addFake,
+			fakes,
 			styleOf,
 			quirkOf,
 			brainOf,

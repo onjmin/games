@@ -1219,8 +1219,15 @@ export const playTest: Partial<Master> = {};
 /** 確かめ用：そのレジェンドの戦車を、はじめて考える前に決めておく */
 export const presetTank = new WeakMap<Tank, string>();
 const picked = new WeakMap<Tank, Master>();
+/**
+ * なりすまし。順位表の上にいる人の名前と戦車をまねて入ってくる（main.ts の addFake）。
+ * 腕前はふつうのCPUで、達人の名前でも達人の動きはしない。
+ * id はまねる戦車、stay はその戦車のまま進化しないか
+ */
+export const fakes = new WeakMap<Tank, { id: string; stay: boolean }>();
 /** そのCPUが達人なら、その設定 */
 const masterOf = (t: Tank): Master | undefined => {
+	if (fakes.has(t)) return undefined;
 	const m = MASTERS[t.name];
 	if (m) return m;
 	let v = picked.get(t);
@@ -1789,13 +1796,19 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 	let br = brains.get(t);
 	if (!br) {
 		const m = masterOf(t);
+		// なりすましは、まねる戦車を通る育て方から選ぶ
+		const fake = fakes.get(t);
+		const copies = fake ? PLANS.filter((q) => q.path.includes(fake.id)) : [];
+		const copy = copies[Math.floor(Math.random() * copies.length)];
 		// 入ってきたときのレベルが低い人の一部は突進者、ほかの一部はタックラー
 		const roll = (): Style =>
-			t.level <= 12 && Math.random() < 0.12
-				? "rammer"
-				: Math.random() < 0.08
-					? "tackler"
-					: "normal";
+			copy
+				? "normal"
+				: t.level <= 12 && Math.random() < 0.12
+					? "rammer"
+					: Math.random() < 0.08
+						? "tackler"
+						: "normal";
 		// 組の人は、役目で戦車と戦い方が決まる
 		const sq = squadOf(t);
 		const role = sq?.m.role;
@@ -1827,15 +1840,16 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 			m?.path ?? sq?.m.path ?? undefined,
 			build,
 			!!m || skill === 2,
-			m?.plan,
+			m?.plan ?? copy,
 		);
 		br.quirk = q;
 		br.legend = !!m?.legend;
 		br.hold = m?.hold ?? [];
 		if (m?.stay !== undefined) br.stay = m.stay;
+		if (fake && copy && fake.stay) br.stay = TANK[fake.id].tier;
 		// 初期・中間の戦車のままハイスコアを目指す人（縛りプレイや、砲が少ないぶん一発が重い戦車を
 		// あえて選ぶ人）。達人と組の人は決まった戦車を使う
-		if (!m && !sq && style === "normal" && Math.random() < STAY_RATE)
+		if (!m && !sq && !fake && style === "normal" && Math.random() < STAY_RATE)
 			br.stay = STAY_TIERS[Math.floor(Math.random() * STAY_TIERS.length)];
 		br.cheat = !!m?.cheat;
 		// スクリプトで動かすので、キーボードの8方向でなくなめらかに動く
@@ -1843,7 +1857,7 @@ export const botThink = (t: Tank, w: World, skill: Skill): void => {
 		br.sharp = !!m || skill === 2;
 		br.tune =
 			presetTune.get(t) ??
-			masterTune(t.name, m?.legend ? m.path.at(-1) : undefined);
+			(fake ? TUNE : masterTune(t.name, m?.legend ? m.path.at(-1) : undefined));
 		brains.set(t, br);
 		grow(t, br, true);
 		br.aimA = t.angle;
