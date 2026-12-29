@@ -3338,10 +3338,10 @@ const list: CardDef[] = [
 		atk: 3,
 		hp: 3,
 		icon: "😁",
-		text: "召喚時：「淫夢之一太刀」（2/2）を装備する",
+		text: "召喚時：「淫夢之一太刀」（2/1）を装備する",
 		play: (g, c) => g.equip(c.side, "im_ichitachi"),
 	},
-	// YMN姉貴の「淫夢の人たち」から（淫夢三大ウェポンの1つ）。虐待おじさんが召喚時に装備する
+	// YMN姉貴の「淫夢の人たち」から。語録に漢字を当てた剣の総称でもあるので、壊れるとそのどれかになる。虐待おじさんが召喚時に装備する
 	{
 		id: "im_ichitachi",
 		name: "淫夢之一太刀",
@@ -3351,14 +3351,24 @@ const list: CardDef[] = [
 		cost: 3,
 		rarity: "R",
 		atk: 2,
-		dur: 2,
+		dur: 1,
 		icon: "🗡️",
-		text: "攻撃時：味方の淫夢拡張パックのユニット1体につき、このターンのリーダーの攻撃力+1（淫夢の人たち）",
-		onAttack: (g, c) => {
-			const n = g
-				.units(c.side)
-				.filter((r) => CARDS[g.unitAt(r)?.id ?? ""]?.set === "inmu").length;
-			g.p[c.side].tempAtk += n;
+		text: "死亡時：「邪剣・夜逝魔衝音」をのぞく、淫夢拡張パックのランダムな剣を装備する。ハズレの「木刀「秀」」（1/1）もまじる（淫夢の人たち）",
+		// 次に出る剣のぶん
+		aiValue: 2.5,
+		death: (g, c) => {
+			const id = g.pick(
+				Object.values(CARDS)
+					.filter(
+						(d) =>
+							d.set === "inmu" &&
+							d.type === "weapon" &&
+							d.id !== "im_ichitachi" &&
+							d.id !== "im_jaken_full",
+					)
+					.map((d) => d.id),
+			);
+			if (id) g.equip(c.side, id);
 		},
 	},
 	{
@@ -4736,6 +4746,19 @@ const list: CardDef[] = [
 			if (!c.target || !g.units(c.side).length) return;
 			g.dmg(c.target, g.leaderAtk(c.side));
 		},
+	},
+	// 淫夢之一太刀のハズレ。「ぼくひで」の当て字で、本物の刀にまじる木刀
+	{
+		id: "t_im_bokuto",
+		name: "木刀「秀」",
+		set: "inmu",
+		cls: "sw",
+		type: "weapon",
+		cost: 1,
+		atk: 1,
+		dur: 1,
+		icon: "🪵",
+		token: true,
 	},
 	{
 		id: "t_im_ojisan",

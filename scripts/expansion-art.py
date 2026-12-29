@@ -58,6 +58,8 @@ ART = {
     "im_chiguri": f"{INM}/一軍その４/おじさんまとめ/おじさん素材/刀おじさん/刀１４.png",
     "im_zenkai": f"{M}/AI/淫夢/BB/sm32954992/漸灰_12秒.png",
     # 双打『陽』は決まった絵がないので、刀１４の刀を2本交差させる。本当日本刀は「歩くRRM姉貴GB+α」（sm30949580）の22秒目に出る刀
+    # 木刀「秀」（淫夢之一太刀のハズレ）は決まった絵がないので、木刀の写真（Wikimedia Commons の Ironwood bokken・JackPotte さん・CC BY-SA 3.0）
+    "t_im_bokuto": f"{M}/AI/その他/木刀/Ironwood_bokken.png",
     "im_souda": f"{INM}/一軍その４/おじさんまとめ/おじさん素材/刀おじさん/刀１４.png",
     "ck_katana": f"{AIC}/sm30949580/本当日本刀_22秒.png",
     "im_ojisan": f"{INM}/一軍その４/おじさんまとめ/おじさん素材/虐待おじさん_立ち.png",
@@ -248,7 +250,7 @@ ART.update(SCENE)
 # 淫夢の特技も、切りぬいた人物をそのまま札にしない（ユニットの札に見える）。
 # 一転攻勢は効果の絵（Painterly Spell Icons・J. W. Bjerk さん・CC-BY 3.0）を背景にして、銃を撃つところにする
 PSI = f"{M}/AI/その他/painterly-spell-icons"
-CAST = {"im_itten": f"{PSI}/p3/explosion-sky-3.png", "im_chiguri": f"{PSI}/p3/horror-red-2.png", "im_zenkai": f"{PSI}/p1/fireball-red-3.png", "im_souda": f"{PSI}/p3/explosion-orange-3.png", "ck_katana": f"{PSI}/p3/explosion-magenta-2.png"}
+CAST = {"im_itten": f"{PSI}/p3/explosion-sky-3.png", "im_chiguri": f"{PSI}/p3/horror-red-2.png", "im_zenkai": f"{PSI}/p1/fireball-red-3.png", "im_souda": f"{PSI}/p3/explosion-orange-3.png", "ck_katana": f"{PSI}/p3/explosion-magenta-2.png", "t_im_bokuto": f"{PSI}/p3/explosion-sky-3.png"}
 
 LEGEND = {"im_jaken_full", "im_yajuu", "im_go", "im_akys", "im_kbtit", "im_thanatos", "im_eahon", "im_billy", "ck_knn", "ck_alc", "ck_blackknn", "ck_swk", "ck_astk", "ck_udk2", "ck_sik2", "im_pinky", "im_pinky2"}
 # 細長い全身の絵で、上から何割を縦長のまま使うか（ふつうは幅×1.15で切るので顔だけになる）
@@ -330,6 +332,7 @@ SWORD = {
 
 
 SWORD["im_souda"] = (SWORD["im_chiguri"][0], -45)
+SWORD["t_im_bokuto"] = ([(76, 256), (100, 228), (200, 204), (600, 154), (1000, 112), (1400, 84), (1800, 64), (2200, 50), (2430, 50), (2464, 66), (2464, 100), (2440, 118), (2100, 126), (1840, 134), (1780, 132), (1400, 150), (1000, 180), (600, 222), (200, 262), (84, 276)], 45)
 SWORD["ck_katana"] = (None, -45)  # 緑の背景を抜くだけ
 # 札の中での刀の太さ（柄から何割までを切るか）
 KATANA_CUT = 0.72
@@ -367,7 +370,7 @@ def sword(cid: str, src: str) -> Image.Image:
     im.putalpha(ImageChops.multiply(alpha, mask))
     im = im.crop(im.getchannel("A").getbbox())
     # 札は小さいので、柄から刃の途中までを大きく切る
-    l, t, r, b = {"im_chiguri": (0, 0.1, 1, 0.68), "im_zenkai": (0.36, 0.3, 1, 1), "im_souda": (0, 0, 1, 0.8)}[cid]
+    l, t, r, b = {"im_chiguri": (0, 0.1, 1, 0.68), "im_zenkai": (0.36, 0.3, 1, 1), "im_souda": (0, 0, 1, 0.8), "t_im_bokuto": (0.5, 0, 1, 1)}[cid]
     im = im.crop((int(l * im.width), int(t * im.height), int(r * im.width), int(b * im.height)))
     if cid == "im_chiguri":
         # 血を吸った刀：刃を赤くそめる
@@ -377,6 +380,12 @@ def sword(cid: str, src: str) -> Image.Image:
         im.paste(red.crop((0, 72, im.width, im.height)), (0, 72))
         im = im.rotate(turn, Image.BICUBIC, expand=True)
         im = glow(im, (200, 0, 20))
+    elif cid == "t_im_bokuto":
+        # 黒い木なので、明るい木の色にする
+        a = im.getchannel("A")
+        wood = ImageOps.colorize(ImageOps.autocontrast(ImageOps.grayscale(im.convert("RGB")), cutoff=1), black=(96, 54, 22), mid=(184, 122, 62), white=(240, 200, 140))
+        wood.putalpha(a)
+        im = glow(wood.rotate(turn, Image.BICUBIC, expand=True), (255, 240, 200))
     elif cid == "im_souda":
         im = im.rotate(turn, Image.BICUBIC, expand=True)
         two = im.transpose(Image.FLIP_LEFT_RIGHT)
