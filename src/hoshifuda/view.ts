@@ -62,6 +62,13 @@ const boostNow = (d: CardDef, skill?: number): string => {
 	return s ? `（いま<b class="num${skill ? " up" : ""}">${esc(s)}</b>）` : "";
 };
 
+/** スキルブーストで変わる数字を、効果の文の中で今の数字にする（緑） */
+const boostBody = (d: CardDef, html: string, skill?: number): string => {
+	if (!skill || !d.boostText) return html;
+	const [from, to] = d.boostText(skill);
+	return html.replace(esc(from), () => `<b class="num up">${esc(to)}</b>`);
+};
+
 /** 大きなカードの効果の文（長い文は字を小さくする） */
 const bcText = (
 	d: CardDef,
@@ -157,7 +164,7 @@ export const bigCardHtml = (
 		${starsHtml(r)}
 		<span class="bc-name">${esc(d.name)}</span>
 		${bcTypeHtml(d)}
-		${bcText(d, undefined, undefined, boostNow(d, skill))}
+		${bcText(d, boostBody(d, cardTextHtml(d), skill), undefined, boostNow(d, skill))}
 		${kindHtml(d)}
 		${statsHtml(d, skill)}
 	</div>`;
@@ -355,7 +362,7 @@ export const unitPeekHtml = (
 			${starsHtml(r)}
 			<span class="bc-name">${esc(d.name)}</span>
 			${bcTypeHtml(d)}
-			${bcText(d, u.silenced ? esc(text) : richText(kw, d.text ?? ""), text.length, u.silenced ? "" : boostNow(d, skill))}
+			${bcText(d, u.silenced ? esc(text) : boostBody(d, richText(kw, d.text ?? ""), skill), text.length, u.silenced ? "" : boostNow(d, skill))}
 			${kindHtml(d)}
 			<span class="c-atk${u.atk > (d.atk ?? 0) ? " up" : u.atk < (d.atk ?? 0) ? " down" : ""}">${u.atk}</span>
 			<span class="c-hp${hpCls}">${Math.max(0, u.hp)}</span>

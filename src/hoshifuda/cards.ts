@@ -566,8 +566,8 @@ const list: CardDef[] = [
 		atk: 1,
 		hp: 3,
 		icon: "🦎",
-		text: "死亡時：ランダムなコスト1の竜1体をこのマスに出す。スキルブースト：出す竜のコスト+1",
-		boostNow: (n) => `コスト${1 + n}`,
+		text: "死亡時：ランダムなコスト1の竜1体をこのマスに出す。スキルブースト：1回につき、出す竜のコスト+1",
+		boostText: (n) => ["コスト1", `コスト${1 + n}`],
 		aiValue: 1,
 		death: (g, c) => {
 			const pool = CARD_LIST.filter(
@@ -1169,8 +1169,8 @@ const list: CardDef[] = [
 		atk: 3,
 		hp: 6,
 		icon: "🙏",
-		text: "召喚時：この対戦で倒れた味方ユニット1体をランダムに復活させる。スキルブースト：復活させる数+1",
-		boostNow: (n) => `${1 + n}体`,
+		text: "召喚時：この対戦で倒れた味方ユニット1体をランダムに復活させる。スキルブースト：1回につき、さらに1体",
+		boostText: (n) => ["1体", `${1 + n}体`],
 		play: (g, c) => {
 			const n = 1 + g.p[c.side].skillCount;
 			for (let k = 0; k < n; k++) if (!g.revive(c.side)) break;
@@ -6427,7 +6427,7 @@ const list: CardDef[] = [
 		atk: 1,
 		hp: 1,
 		icon: "🧶",
-		text: "スキルブースト：召喚時、テンションスキルを使った回数だけ攻撃力+1",
+		text: "スキルブースト：1回につき、召喚時の攻撃力+1",
 		boostAtk: 1,
 		boostNow: (n) => `+${n}`,
 		play: (g, c) => {
@@ -6447,8 +6447,8 @@ const list: CardDef[] = [
 		atk: 5,
 		hp: 5,
 		icon: "🕊️",
-		text: "召喚時：ほかの味方ユニット全員を+1/+1。スキルブースト：さらにHP+1",
-		boostNow: (n) => `+1/+${1 + n}`,
+		text: "召喚時：ほかの味方ユニット全員を+1/+1。スキルブースト：1回につき、さらにHP+1",
+		boostText: (n) => ["+1/+1", `+1/+${1 + n}`],
 		play: (g, c) => {
 			const n = 1 + g.p[c.side].skillCount;
 			for (const r of g.units(c.side)) {
@@ -6471,7 +6471,7 @@ const list: CardDef[] = [
 		boostCost: 1,
 		boostNow: (n) => `-${n}`,
 		icon: "👸",
-		text: "召喚時＆自分のターン開始時：テンション+3、カードを1枚引く。スキルブースト：手札のこのカードのコスト-1",
+		text: "召喚時＆自分のターン開始時：テンション+3、カードを1枚引く。スキルブースト：1回につき、手札のこのカードのコスト-1",
 		play: (g, c) => {
 			g.gainTension(c.side, 3);
 			g.draw(c.side, 1);
