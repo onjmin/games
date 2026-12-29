@@ -1121,7 +1121,8 @@ export class Game {
 			if (!this.canLeaderAttack(s)) return;
 			p.leaderAttacks++;
 			p.leaderAttackTotal = (p.leaderAttackTotal ?? 0) + 1;
-			const w = p.weapon ? card(p.weapon.id) : null;
+			const held = p.weapon;
+			const w = held ? card(held.id) : null;
 			if (w?.onAttack) {
 				this.source = w.id;
 				w.onAttack(this, { side: s, target: to });
@@ -1141,9 +1142,10 @@ export class Game {
 				this.source = w.id;
 				w.afterAttack(this, { side: s, target: to });
 			}
-			if (p.weapon) {
-				p.weapon.dur--;
-				if (p.weapon.dur <= 0) this.breakWeapon(s);
+			// 攻撃の途中で別の武器に替わったら、新しい武器の回数は減らさない
+			if (held && p.weapon === held) {
+				held.dur--;
+				if (held.dur <= 0) this.breakWeapon(s);
 			}
 		} else {
 			const u = p.field[from];
@@ -1314,7 +1316,8 @@ export class Game {
 
 	buff(r: Ref, atk: number, hp: number): void {
 		const u = this.unitAt(r);
-		if (!u) return;
+		// もう倒れているユニットは、強化で生き返らない
+		if (!u || u.hp <= 0) return;
 		u.atk = Math.max(0, u.atk + atk);
 		u.hp += hp;
 		u.maxHp += hp;
@@ -1647,6 +1650,8 @@ export class Game {
 		if (at === undefined) return null;
 		this.p[r.s].field[r.i] = null;
 		u.sick = true;
+		// 元の持ち主のターンに攻撃した回数は数えない（速攻・先制ならすぐ攻撃できる）
+		u.attacks = 0;
 		f[at] = u;
 		const to: Ref = { s, i: at };
 		this.ev({ k: "move", from: r, to, steal: true });
