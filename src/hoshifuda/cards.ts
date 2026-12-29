@@ -4840,7 +4840,7 @@ const list: CardDef[] = [
 		atk: 2,
 		hp: 3,
 		icon: "🍊",
-		text: "召喚時：ランダムなキーワード能力を1つ得る",
+		text: "召喚時：におうだち・速攻・貫通・ねらい撃ち・2回攻撃・ステルス・毒のうち、ランダムに1つを得る",
 		play: (g, c) => {
 			const me = self(g, c);
 			const k = g.pick<Kw>([
