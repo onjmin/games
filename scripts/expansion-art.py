@@ -57,6 +57,9 @@ ART = {
     # 炎刃『漸灰』は「淫夢之一太刀大百科 炎刃漸灰」（sm32954992）の12秒目に出る刀。どちらも sword() で刀だけを切る
     "im_chiguri": f"{INM}/一軍その４/おじさんまとめ/おじさん素材/刀おじさん/刀１４.png",
     "im_zenkai": f"{M}/AI/淫夢/BB/sm32954992/漸灰_12秒.png",
+    # 双打『陽』は決まった絵がないので、刀１４の刀を2本交差させる。本当日本刀は「歩くRRM姉貴GB+α」（sm30949580）の22秒目に出る刀
+    "im_souda": f"{INM}/一軍その４/おじさんまとめ/おじさん素材/刀おじさん/刀１４.png",
+    "ck_katana": f"{AIC}/sm30949580/本当日本刀_22秒.png",
     "im_ojisan": f"{INM}/一軍その４/おじさんまとめ/おじさん素材/虐待おじさん_立ち.png",
     # 植木鉢くんから出る虐待おじさんは「高い植木鉢を壊されてカンカンなおじさんBB」（sm25585889）の1秒目のコマ
     "t_im_ojisan": (f"{M}/AI/淫夢/BB/sm25585889/ガチギレおじさん_1秒.png", (0.35, 0.0, 1.0, 0.8)),
@@ -245,7 +248,7 @@ ART.update(SCENE)
 # 淫夢の特技も、切りぬいた人物をそのまま札にしない（ユニットの札に見える）。
 # 一転攻勢は効果の絵（Painterly Spell Icons・J. W. Bjerk さん・CC-BY 3.0）を背景にして、銃を撃つところにする
 PSI = f"{M}/AI/その他/painterly-spell-icons"
-CAST = {"im_itten": f"{PSI}/p3/explosion-sky-3.png", "im_chiguri": f"{PSI}/p3/horror-red-2.png", "im_zenkai": f"{PSI}/p1/fireball-red-3.png"}
+CAST = {"im_itten": f"{PSI}/p3/explosion-sky-3.png", "im_chiguri": f"{PSI}/p3/horror-red-2.png", "im_zenkai": f"{PSI}/p1/fireball-red-3.png", "im_souda": f"{PSI}/p3/explosion-orange-3.png", "ck_katana": f"{PSI}/p3/explosion-magenta-2.png"}
 
 LEGEND = {"im_jaken_full", "im_yajuu", "im_go", "im_akys", "im_kbtit", "im_thanatos", "im_eahon", "im_billy", "ck_knn", "ck_alc", "ck_blackknn", "ck_swk", "ck_astk", "ck_udk2", "ck_sik2", "im_pinky", "im_pinky2"}
 # 細長い全身の絵で、上から何割を縦長のまま使うか（ふつうは幅×1.15で切るので顔だけになる）
@@ -326,8 +329,29 @@ SWORD = {
 }
 
 
+SWORD["im_souda"] = (SWORD["im_chiguri"][0], -45)
+SWORD["ck_katana"] = (None, -45)  # 緑の背景を抜くだけ
+# 札の中での刀の太さ（柄から何割までを切るか）
+KATANA_CUT = 0.72
+
+
+def glow(im: Image.Image, color) -> Image.Image:
+    """刀のまわりに光をつける"""
+    pad = Image.new("RGBA", (im.width + 40, im.height + 40), (0, 0, 0, 0))
+    pad.paste(im, (20, 20))
+    out = Image.new("RGBA", pad.size, (*color, 0))
+    out.putalpha(pad.getchannel("A").filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(7)).point(lambda v: int(v * 0.8)))
+    out.alpha_composite(pad)
+    return out
+
+
 def sword(cid: str, src: str) -> Image.Image:
     """持っている人や背景を外して、刀だけにする"""
+    if cid == "ck_katana":
+        im = key_out(Image.open(src))
+        im = im.crop(im.getchannel("A").getbbox())
+        im = im.crop((0, 0, int(im.width * KATANA_CUT), im.height))
+        return glow(im.rotate(-45, Image.BICUBIC, expand=True), (255, 190, 205))
     im = Image.open(src).convert("RGBA")
     line, turn = SWORD[cid]
     mask = Image.new("L", im.size, 0)
@@ -343,7 +367,7 @@ def sword(cid: str, src: str) -> Image.Image:
     im.putalpha(ImageChops.multiply(alpha, mask))
     im = im.crop(im.getchannel("A").getbbox())
     # 札は小さいので、柄から刃の途中までを大きく切る
-    l, t, r, b = {"im_chiguri": (0, 0.1, 1, 0.68), "im_zenkai": (0.36, 0.3, 1, 1)}[cid]
+    l, t, r, b = {"im_chiguri": (0, 0.1, 1, 0.68), "im_zenkai": (0.36, 0.3, 1, 1), "im_souda": (0, 0, 1, 0.8)}[cid]
     im = im.crop((int(l * im.width), int(t * im.height), int(r * im.width), int(b * im.height)))
     if cid == "im_chiguri":
         # 血を吸った刀：刃を赤くそめる
@@ -352,12 +376,12 @@ def sword(cid: str, src: str) -> Image.Image:
         red.putalpha(a)
         im.paste(red.crop((0, 72, im.width, im.height)), (0, 72))
         im = im.rotate(turn, Image.BICUBIC, expand=True)
-        pad = Image.new("RGBA", (im.width + 40, im.height + 40), (0, 0, 0, 0))
-        pad.paste(im, (20, 20))
-        glow = Image.new("RGBA", pad.size, (200, 0, 20, 0))
-        glow.putalpha(pad.getchannel("A").filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(7)).point(lambda v: int(v * 0.8)))
-        glow.alpha_composite(pad)
-        im = glow
+        im = glow(im, (200, 0, 20))
+    elif cid == "im_souda":
+        im = im.rotate(turn, Image.BICUBIC, expand=True)
+        two = im.transpose(Image.FLIP_LEFT_RIGHT)
+        two.alpha_composite(im)
+        im = glow(two, (255, 225, 120))
     return im
 
 

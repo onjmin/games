@@ -4719,6 +4719,24 @@ const list: CardDef[] = [
 			}
 		},
 	},
+	// MURの「そうだよ（便乗）」。相方と一緒に打つ
+	{
+		id: "im_souda",
+		name: "双打『陽』",
+		set: "inmu",
+		cls: "bt",
+		type: "weapon",
+		cost: 3,
+		rarity: "SR",
+		atk: 2,
+		dur: 2,
+		icon: "☀️",
+		text: "リーダーがこの武器で攻撃したあと：味方ユニットがいれば、攻撃した相手にもう1度、リーダーの攻撃力と同じダメージ（そうだよ）",
+		afterAttack: (g, c) => {
+			if (!c.target || !g.units(c.side).length) return;
+			g.dmg(c.target, g.leaderAtk(c.side));
+		},
+	},
 	{
 		id: "t_im_ojisan",
 		name: "虐待おじさん",
@@ -6167,6 +6185,23 @@ const list: CardDef[] = [
 		afterAttack: (g, c) => {
 			const w = g.p[c.side].weapon;
 			if (w && c.target && c.target.i >= 0) w.atk++;
+		},
+	},
+	// 日本刀を持ったRRM姉貴（「本当に本当」から）。モデルのへし切長谷部は、棚ごと圧し切った刀なので貫通
+	{
+		id: "ck_katana",
+		name: "本当日本刀",
+		set: "cookie",
+		cls: "sw",
+		type: "weapon",
+		cost: 3,
+		rarity: "SR",
+		atk: 3,
+		dur: 2,
+		icon: "🗡️",
+		text: "攻撃時：このターン、リーダーに貫通をつける（お覚悟を。）",
+		onAttack: (g, c) => {
+			g.p[c.side].tempPierce = true;
 		},
 	},
 	{
