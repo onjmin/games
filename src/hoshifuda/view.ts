@@ -194,6 +194,7 @@ export const EFFECT_MARKS: {
 				d.onSpell ||
 				d.allySummon ||
 				d.leaderHurt ||
+				d.hurt ||
 				d.tax
 			),
 	},

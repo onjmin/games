@@ -65,6 +65,7 @@ const hasEffect = (c: CardDef): boolean =>
 		c.calm ||
 		c.needFacing ||
 		c.attacked ||
+		c.hurt ||
 		c.shield ||
 		c.healHurts ||
 		c.magnet ||

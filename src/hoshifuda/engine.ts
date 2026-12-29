@@ -216,6 +216,8 @@ export interface CardDef {
 	noGuard?: boolean;
 	/** 攻撃されたとき（攻撃と反撃のあと、生きていれば。c.side は持ち主） */
 	attacked?: Effect;
+	/** ダメージを受けて生き残ったとき（ダメージのイベントのあと。c.side は持ち主） */
+	hurt?: Effect;
 	/** 場にいる間、味方 r が受けるダメージの上限（me はこのユニット。null なら変えない） */
 	shield?: (g: Game, me: Ref, r: Ref) => number | null;
 	/** 場にいる間、おたがいの回復は、回復するはずだった数のダメージになる */
@@ -1257,6 +1259,10 @@ export class Game {
 				this.ev({ k: "poisoned", ref: r });
 			}
 		}
+		if (u.hp > 0 && !u.silenced && card(u.id).hurt)
+			this.fire(r.s, u.id, () =>
+				card(u.id).hurt?.(this, { side: r.s, uid: u.uid, slot: r.i }),
+			);
 		return n;
 	}
 

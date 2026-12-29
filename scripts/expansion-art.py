@@ -124,6 +124,8 @@ ART = {
     "ck_yuh": f"{AIC}/sm27950438/YUH_立ち_透過.png",
     "ck_nisenyn": f"{AIC}/sm30759198/偽NYN_立ち.png",
     "ck_krkntn": f"{AIC}/sm28381046/KRKNTN_氷.png",
+    # 「歩くRRM姉貴GB+α」（sm30949580）の31秒目、刀を抜いたところ
+    "ck_rrm2": (f"{AIC}/sm30949580/RRM_抜刀_31秒.png", (0.272, 0.013, 0.672, 0.723)),
     "ck_esk": f"{AIC}/sm23080052/ESK_立ち.png",
     "ck_ornhsi": f"{AIC}/sm32706391/ORNHSI_火を噴く.png",
     "ck_kofji": f"{AIC}/sm33866250/kofji_サックス.png",

@@ -4999,6 +4999,7 @@ const list: CardDef[] = [
 		id: "ck_rrm",
 		name: "RRM姉貴",
 		set: "cookie",
+		chara: "rrm",
 		cls: "as",
 		type: "unit",
 		kin: "rim",
@@ -5016,6 +5017,29 @@ const list: CardDef[] = [
 					for (const r of g2.units(c2.side)) g2.buff(r, 1, 1);
 				},
 			),
+	},
+	// 日本刀を持ったRRM姉貴（怒らせると怖い女性剣豪）
+	{
+		id: "ck_rrm2",
+		name: "RRM姉貴（お覚悟を。）",
+		set: "cookie",
+		chara: "rrm",
+		cls: "sw",
+		type: "unit",
+		kin: "rim",
+		cost: 4,
+		rarity: "SR",
+		atk: 3,
+		hp: 4,
+		icon: "🗡️",
+		text: "はじめてダメージを受けて生き残ったとき：「本刀『日本刀』」（3/2）を装備する",
+		aiValue: 1,
+		hurt: (g, c) => {
+			const u = g.p[c.side].field[c.slot ?? -1];
+			if (!u || u.used) return;
+			u.used = true;
+			g.equip(c.side, "ck_katana");
+		},
 	},
 	{
 		id: "ck_diyusi",
@@ -5275,18 +5299,15 @@ const list: CardDef[] = [
 		atk: 3,
 		hp: 3,
 		icon: "🗡️",
-		text: "場にいる間：HPがいちばん低いほかの味方ユニットが受けるダメージは1までになる",
-		aiValue: 1,
-		shield: (g, me, r) => {
-			if (r.s !== me.s || r.i === me.i) return null;
-			const hp = (x: { s: 0 | 1; i: number }) => g.unitAt(x)?.hp ?? 99;
-			const low = Math.min(
-				...g
-					.units(me.s)
-					.filter((x) => x.i !== me.i)
-					.map(hp),
-			);
-			return hp(r) <= low ? 1 : null;
+		text: "召喚時：装備している武器の攻撃力+1、回数+1",
+		// 武器がなければ、CPUはなるべく持っておく
+		aiValue: -0.5,
+		play: (g, c) => {
+			const w = g.p[c.side].weapon;
+			if (!w) return;
+			w.atk++;
+			w.dur++;
+			g.ev({ k: "weapon", side: c.side, id: w.id });
 		},
 	},
 	{
@@ -6076,16 +6097,18 @@ const list: CardDef[] = [
 		set: "cookie",
 		cls: "sw",
 		type: "unit",
-		kin: "yajuu",
+		kin: "rim",
 		cost: 6,
 		rarity: "LR",
 		atk: 5,
 		hp: 6,
 		kw: ["pierce"],
 		icon: "👹",
-		text: "召喚時：敵ユニット全員を眠らせる",
+		text: "召喚時：「淫夢之一太刀」（3/2）を装備する",
 		play: (g, c) => {
-			for (const r of g.units(opp(c))) g.sleep(r);
+			g.equip(c.side, "im_ichitachi");
+			const w = g.p[c.side].weapon;
+			if (w) w.atk++;
 		},
 	},
 	{
