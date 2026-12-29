@@ -57,7 +57,7 @@ type Tab = "rule" | "field" | "kw" | "leader" | "cards" | "pack";
 const TABS: [Tab, string][] = [
 	["rule", "きほん"],
 	["field", "盤面"],
-	["kw", "キーワード"],
+	["kw", "キーワード能力"],
 	["leader", "リーダー"],
 	["cards", "カード"],
 	["pack", "パック・ランク"],
@@ -162,7 +162,7 @@ const WORDS: [string, string][] = [
 		"魔法使いが敵の空きマスに出す 0/5。攻撃できず、ブロック・ウォールにならない。おたがいのターン終了時に1ダメージを受ける",
 	],
 	["消滅", "場からいなくなる。死亡時の効果は起きない"],
-	["封印", "キーワードと効果を消す"],
+	["封印", "キーワード能力と効果を消す"],
 	["占い", "2つの効果のどちらかが起きる"],
 	[
 		"ぬすむ",
@@ -174,12 +174,12 @@ const WORDS: [string, string][] = [
 ];
 
 const kwHtml = () =>
-	`<h3>キーワード</h3><dl class="kw-list">${(Object.keys(KW_NAME) as Kw[])
+	`<h3>キーワード能力</h3><dl class="kw-list">${(Object.keys(KW_NAME) as Kw[])
 		.map(
 			(k) => `<dt>${kwIcon(k)} ${KW_NAME[k]}</dt><dd>${esc(KW_HELP[k])}</dd>`,
 		)
 		.join("")}</dl>
-	<h3>効果のアイコン</h3><p>場のユニットには、キーワードのほかに効果の種類のアイコンもつく。</p><dl class="kw-list">${EFFECT_MARKS.map((e) => `<dt>${fxIcon(e)} ${e.name}</dt><dd>${esc(e.help)}</dd>`).join("")}</dl>
+	<h3>効果のアイコン</h3><p>場のユニットには、キーワード能力のほかに効果の種類のアイコンもつく。</p><dl class="kw-list">${EFFECT_MARKS.map((e) => `<dt>${fxIcon(e)} ${e.name}</dt><dd>${esc(e.help)}</dd>`).join("")}</dl>
 	<h3>カードの言葉</h3><dl class="kw-list">${WORDS.map(([w, h]) => `<dt>${w}</dt><dd>${h}</dd>`).join("")}</dl>`;
 
 const leaderHtml = () =>

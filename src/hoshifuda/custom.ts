@@ -753,7 +753,7 @@ const HELP = `
 <dt>cls</dt><dd>neutral（共通）・sw・mg・pr・bt・mk・mc・th・as（日本語の職業名でもよい）</dd>
 <dt>rarity</dt><dd>N・R・SR・LR。LRは召喚時にカットインが入る</dd>
 <dt>cost / atk / hp / dur</dt><dd>MP・攻撃力・HP・武器の使える回数</dd>
-<dt>kw</dt><dd>キーワード。におうだち・速攻・貫通・ねらい撃ち・2回攻撃・ステルス・毒・メタルボディ</dd>
+<dt>kw</dt><dd>キーワード能力。におうだち・速攻・貫通・ねらい撃ち・2回攻撃・ステルス・毒・メタルボディ</dd>
 <dt>target</dt><dd>使うときに選ぶ相手。enemy・enemyUnit・enemyFrontUnit・damagedEnemyUnit・ally・allyUnit・anyUnit・any</dd>
 <dt>play / death / turnStart / turnEnd / attack / spell</dt><dd>召喚時（特技は使ったとき）・死亡時・自分のターン開始時・自分のターン終了時・攻撃時・自分が特技を使うたびの効果。命令の配列</dd>
 <dt>text</dt><dd>説明文。書かなければ効果から作る</dd>
@@ -767,7 +767,7 @@ const HELP = `
 <dl class="kw-list">
 <dt>dmg / heal</dt><dd>to に n ダメージ／n 回復</dd>
 <dt>buff</dt><dd>to に +atk/+hp</dd>
-<dt>kw</dt><dd>to にキーワード kw をつける</dd>
+<dt>kw</dt><dd>to にキーワード能力 kw をつける</dd>
 <dt>freeze / sleep / silence / kill</dt><dd>to を次のターン攻撃不能にする／眠らせる（ダメージで目を覚ます）／封印する／倒す</dd>
 <dt>draw</dt><dd>カードを n 枚引く（side: "enemy" で相手）</dd>
 <dt>summon</dt><dd>id のユニットを n 体出す（id はオリカのidか、カード名）</dd>
