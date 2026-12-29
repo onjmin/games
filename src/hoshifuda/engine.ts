@@ -227,6 +227,8 @@ export interface CardDef {
 	onAttack?: Effect;
 	/** 武器：リーダーがこの武器で攻撃したあと（ダメージのあと。c.target は攻撃した相手。倒したかは g.unitAt(c.target) の hp で見る） */
 	afterAttack?: Effect;
+	/** 武器：装備している間、自分のリーダーがダメージを受けるたび（数字がダメージと同時に変わるよう、ダメージのイベントの前に働く） */
+	leaderHurt?: Effect;
 	/** 自分が特技を使うたび（特技の効果のあと） */
 	onSpell?: Effect;
 	/** ほかの味方ユニットが出るたび（c.target は出たユニットのマス） */
@@ -1212,6 +1214,7 @@ export class Game {
 		if (r.i < 0) {
 			const p = this.p[r.s];
 			p.hp -= n;
+			if (p.weapon) card(p.weapon.id).leaderHurt?.(this, { side: r.s });
 			this.ev({ k: "dmg", ref: r, n });
 			return n;
 		}

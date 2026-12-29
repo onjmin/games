@@ -193,6 +193,7 @@ export const EFFECT_MARKS: {
 				d.anyTurnEnd ||
 				d.onSpell ||
 				d.allySummon ||
+				d.leaderHurt ||
 				d.tax
 			),
 	},

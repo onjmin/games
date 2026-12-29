@@ -9,7 +9,7 @@ public/hoshifuda/card/<id>.webp（レジェンドレアは big/<id>.webp も）�
 
 import os
 
-from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageOps
+from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageOps
 
 M = "D:/音MAD素材"
 INM = f"{M}/淫夢/淫夢アルティメットスターターパック2024ver1.1"
@@ -53,6 +53,10 @@ ART = {
     # 邪剣・夜逝魔衝音は、野獣先輩BB作成キットのおまけの刀を暗い紫にしたもの
     "im_jaken_full": f"{INM}/一軍その１/野獣先輩まとめ/野獣先輩素材/野獣先輩BB作成キット/おまけ/刀.png",
     "im_seiken": (f"{M}/AI/淫夢/静画/im5417664/thumb_l.jpg", (0.0, 0.0, 0.75, 0.75)),
+    # 夜雨『血繰』は虐待おじさんの刀（「刀を持つおじさん画像19枚」sm29197810 の刀１４。投稿者が「妖刀・夜銘『血繰』」と書いている）。
+    # 炎刃『漸灰』は「淫夢之一太刀大百科 炎刃漸灰」（sm32954992）の12秒目に出る刀。どちらも sword() で刀だけを切る
+    "im_chiguri": f"{INM}/一軍その４/おじさんまとめ/おじさん素材/刀おじさん/刀１４.png",
+    "im_zenkai": f"{M}/AI/淫夢/BB/sm32954992/漸灰_12秒.png",
     "im_ojisan": f"{INM}/一軍その４/おじさんまとめ/おじさん素材/虐待おじさん_立ち.png",
     # 植木鉢くんから出る虐待おじさんは「高い植木鉢を壊されてカンカンなおじさんBB」（sm25585889）の1秒目のコマ
     "t_im_ojisan": (f"{M}/AI/淫夢/BB/sm25585889/ガチギレおじさん_1秒.png", (0.35, 0.0, 1.0, 0.8)),
@@ -241,7 +245,7 @@ ART.update(SCENE)
 # 淫夢の特技も、切りぬいた人物をそのまま札にしない（ユニットの札に見える）。
 # 一転攻勢は効果の絵（Painterly Spell Icons・J. W. Bjerk さん・CC-BY 3.0）を背景にして、銃を撃つところにする
 PSI = f"{M}/AI/その他/painterly-spell-icons"
-CAST = {"im_itten": f"{PSI}/p3/explosion-sky-3.png"}
+CAST = {"im_itten": f"{PSI}/p3/explosion-sky-3.png", "im_chiguri": f"{PSI}/p3/horror-red-2.png", "im_zenkai": f"{PSI}/p1/fireball-red-3.png"}
 
 LEGEND = {"im_jaken_full", "im_yajuu", "im_go", "im_akys", "im_kbtit", "im_thanatos", "im_eahon", "im_billy", "ck_knn", "ck_alc", "ck_blackknn", "ck_swk", "ck_astk", "ck_udk2", "ck_sik2", "im_pinky", "im_pinky2"}
 # 細長い全身の絵で、上から何割を縦長のまま使うか（ふつうは幅×1.15で切るので顔だけになる）
@@ -315,15 +319,59 @@ def cast(fg: Image.Image, back: str, size: int) -> Image.Image:
     return bg
 
 
+# 刀だけを切る線（もとの絵の座標）と、ななめに置くための回転
+SWORD = {
+    "im_chiguri": ([(861, 148), (878, 148), (878, 253), (892, 253), (892, 272), (945, 560), (945, 680), (900, 680), (853, 272), (853, 253), (861, 253)], -52),
+    "im_zenkai": ([(208, 44), (314, 86), (414, 139), (506, 199), (520, 200), (532, 204), (530, 216), (546, 222), (642, 290), (626, 322), (590, 300), (524, 254), (514, 252), (500, 256), (494, 246), (500, 230), (490, 228), (398, 176), (302, 119)], 0),
+}
+
+
+def sword(cid: str, src: str) -> Image.Image:
+    """持っている人や背景を外して、刀だけにする"""
+    im = Image.open(src).convert("RGBA")
+    line, turn = SWORD[cid]
+    mask = Image.new("L", im.size, 0)
+    ImageDraw.Draw(mask).polygon(line, fill=255)
+    if cid == "im_zenkai":
+        # 灰色の背景との差を濃さにする（赤い光はうすく残る）
+        r, g, b = im.convert("RGB").split()
+        gray = Image.new("L", im.size, 127)
+        diff = ImageChops.lighter(ImageChops.lighter(ImageChops.difference(r, gray), ImageChops.difference(g, gray)), ImageChops.difference(b, gray))
+        alpha = diff.point(lambda v: max(0, min(255, (v - 12) * 3)))
+    else:
+        alpha = im.getchannel("A")
+    im.putalpha(ImageChops.multiply(alpha, mask))
+    im = im.crop(im.getchannel("A").getbbox())
+    # 札は小さいので、柄から刃の途中までを大きく切る
+    l, t, r, b = {"im_chiguri": (0, 0.1, 1, 0.68), "im_zenkai": (0.36, 0.3, 1, 1)}[cid]
+    im = im.crop((int(l * im.width), int(t * im.height), int(r * im.width), int(b * im.height)))
+    if cid == "im_chiguri":
+        # 血を吸った刀：刃を赤くそめる
+        a = im.getchannel("A")
+        red = ImageOps.colorize(ImageOps.grayscale(im.convert("RGB")), black=(30, 0, 4), mid=(190, 16, 28), white=(255, 215, 205))
+        red.putalpha(a)
+        im.paste(red.crop((0, 72, im.width, im.height)), (0, 72))
+        im = im.rotate(turn, Image.BICUBIC, expand=True)
+        pad = Image.new("RGBA", (im.width + 40, im.height + 40), (0, 0, 0, 0))
+        pad.paste(im, (20, 20))
+        glow = Image.new("RGBA", pad.size, (200, 0, 20, 0))
+        glow.putalpha(pad.getchannel("A").filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(7)).point(lambda v: int(v * 0.8)))
+        glow.alpha_composite(pad)
+        im = glow
+    return im
+
+
 def make(cid: str, src, size: int) -> Image.Image:
-    if isinstance(src, tuple):
+    if cid in SWORD:
+        im = sword(cid, src)
+    elif isinstance(src, tuple):
         src, (l, t, r, b) = src
         im = Image.open(src).convert("RGBA")
         w, h = im.size
         im = im.crop((int(l * w), int(t * h), int(r * w), int(b * h)))
     else:
         im = Image.open(src)
-    if cid not in SCENE:  # 場面の絵は背景ごと使う
+    if cid not in SCENE and cid not in SWORD:  # 場面の絵は背景ごと使う
         im = key_out(im, KEY.get(cid))
     if cid in ERASE:
         l, t, r, b = ERASE[cid]

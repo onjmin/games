@@ -4676,6 +4676,49 @@ const list: CardDef[] = [
 			if (r) g.dmg(r, 2);
 		},
 	},
+	// 淫夢之一太刀シリーズ（語録に漢字を当てて刀の名前にするネタ）。ひでの「やめちくり」。ダメージを負い悶絶するたびに切れ味を増す
+	{
+		id: "im_chiguri",
+		name: "夜雨『血繰』",
+		set: "inmu",
+		cls: "sw",
+		type: "weapon",
+		cost: 2,
+		rarity: "SR",
+		atk: 1,
+		dur: 3,
+		icon: "🩸",
+		text: "自分のリーダーがダメージを受けるたび：この武器の攻撃力+1（やめちくり）",
+		leaderHurt: (g, c) => {
+			const w = g.p[c.side].weapon;
+			if (w) w.atk++;
+		},
+	},
+	// AKYSの「エンジン全開」。炎熱系最強で、近くにいるだけで灰になる
+	{
+		id: "im_zenkai",
+		name: "炎刃『漸灰』",
+		set: "inmu",
+		cls: "sw",
+		type: "weapon",
+		cost: 5,
+		rarity: "SR",
+		atk: 4,
+		dur: 2,
+		icon: "🔥",
+		text: "攻撃時：攻撃する敵ユニットと、そのとなりのマス（左右と前後）にいる敵ユニットに2ダメージ（エンジン全開）",
+		// 1回の攻撃で何体も焼くぶん（ないとCPUは手札に抱えたままにする）
+		aiValue: 4,
+		onAttack: (g, c) => {
+			const t = c.target;
+			if (!t || t.i < 0) return;
+			for (const r of g.units(t.s)) {
+				const lane = Math.abs((r.i % 3) - (t.i % 3));
+				const row = r.i < 3 === t.i < 3 ? 0 : 1;
+				if (lane + row <= 1) g.dmg(r, 2);
+			}
+		},
+	},
 	{
 		id: "t_im_ojisan",
 		name: "虐待おじさん",
