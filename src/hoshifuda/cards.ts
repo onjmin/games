@@ -91,6 +91,16 @@ const KARATE_CLUB = [
 	"im_kmr2",
 	"im_akys",
 ];
+/** 淫夢之一太刀が壊れたときの剣（木刀「秀」はハズレ） */
+const INMU_SWORDS = [
+	"im_jaken",
+	"im_jaken_full",
+	"im_seiken",
+	"im_chiguri",
+	"im_zenkai",
+	"im_souda",
+	"t_im_bokuto",
+];
 /** DIYUSI の交通標識（手札に加わる安い特技） */
 const SIGNS = ["t_ck_stop", "t_ck_closed", "t_ck_rock"];
 
@@ -100,6 +110,7 @@ export const CARD_POOLS: [string, string[]][] = [
 	["ランダムな武術", ARTS],
 	["ランダムな交通標識", SIGNS],
 	["迫真空手部", KARATE_CLUB],
+	["淫夢拡張パックのランダムな剣", INMU_SWORDS],
 ];
 
 const list: CardDef[] = [
@@ -555,7 +566,7 @@ const list: CardDef[] = [
 		atk: 1,
 		hp: 3,
 		icon: "🦎",
-		text: "死亡時：ランダムなコスト1の竜1体をこのマスに出す。スキルブースト：テンションスキルを使った回数だけ、出す竜のコスト+1",
+		text: "死亡時：ランダムなコスト1の竜1体をこのマスに出す。スキルブースト：出す竜のコスト+1",
 		boostNow: (n) => `コスト${1 + n}`,
 		aiValue: 1,
 		death: (g, c) => {
@@ -961,7 +972,7 @@ const list: CardDef[] = [
 		atk: 3,
 		dur: 2,
 		icon: "🐯",
-		text: "リーダーがこの武器で敵ユニットを倒すたび：敵リーダーに1ダメージ",
+		text: "敵ユニットを倒すたび：敵リーダーに1ダメージ",
 		afterAttack: (g, c) => {
 			const u = c.target && c.target.i >= 0 ? g.unitAt(c.target) : null;
 			if (u && u.hp <= 0) g.dmg(leader(opp(c)), 1);
@@ -977,7 +988,7 @@ const list: CardDef[] = [
 		atk: 5,
 		dur: 2,
 		icon: "🌩️",
-		text: "リーダーがこの武器で攻撃したあと：ランダムな敵1体に3ダメージ",
+		text: "攻撃後：ランダムな敵1体に3ダメージ",
 		afterAttack: (g, c) => {
 			const r = randomEnemy(g, c, true);
 			if (r) g.dmg(r, 3);
@@ -1011,7 +1022,7 @@ const list: CardDef[] = [
 		atk: 2,
 		dur: 2,
 		icon: "🧮",
-		text: "リーダーがこの武器で敵ユニットを倒すたび：ランダムな道具を1枚手札に加える",
+		text: "敵ユニットを倒すたび：ランダムな道具を1枚手札に加える",
 		afterAttack: (g, c) => {
 			const u = c.target && c.target.i >= 0 ? g.unitAt(c.target) : null;
 			if (u && u.hp <= 0) giveItem(g, c, 1);
@@ -1040,7 +1051,7 @@ const list: CardDef[] = [
 		atk: 2,
 		dur: 3,
 		icon: "🔨",
-		text: "リーダーがこの武器で攻撃したあと：ランダムな道具を1枚手札に加える",
+		text: "攻撃後：ランダムな道具を1枚手札に加える",
 		afterAttack: (g, c) => giveItem(g, c, 1),
 	},
 	{
@@ -1053,7 +1064,7 @@ const list: CardDef[] = [
 		atk: 1,
 		dur: 3,
 		icon: "🪄",
-		text: "リーダーがこの武器で攻撃したあと：味方ユニット全員を1回復",
+		text: "攻撃後：味方ユニット全員を1回復",
 		afterAttack: (g, c) => {
 			for (const r of g.units(c.side)) g.heal(r, 1);
 		},
@@ -1082,7 +1093,7 @@ const list: CardDef[] = [
 		dur: 3,
 		icon: "🦅",
 		guard: 99,
-		text: "反撃ダメージを受けない。リーダーがこの武器で攻撃したあと：攻撃した敵ユニットを、同じ列の前列と後列で入れかえる",
+		text: "反撃ダメージを受けない。攻撃後：攻撃した敵ユニットを、前列と後列で入れかえる",
 		afterAttack: (g, c) => {
 			const u = c.target && c.target.i >= 0 ? g.unitAt(c.target) : null;
 			if (u && u.hp > 0 && c.target) g.swapLane(c.target);
@@ -1131,7 +1142,7 @@ const list: CardDef[] = [
 		atk: 2,
 		dur: 2,
 		icon: "🪵",
-		text: "リーダーがこの武器で攻撃したあと：この対戦で倒れたコスト2以下の味方ユニット1体をランダムに復活させる",
+		text: "攻撃後：この対戦で倒れたコスト2以下の味方ユニット1体をランダムに復活させる",
 		afterAttack: (g, c) => void g.revive(c.side, (d) => d.cost <= 2),
 	},
 	{
@@ -1144,7 +1155,7 @@ const list: CardDef[] = [
 		atk: 3,
 		dur: 3,
 		icon: "🪄",
-		text: "リーダーがこの武器で攻撃したあと：この対戦で倒れた味方ユニット1体をランダムに復活させる",
+		text: "攻撃後：この対戦で倒れた味方ユニット1体をランダムに復活させる",
 		afterAttack: (g, c) => void g.revive(c.side),
 	},
 	{
@@ -1158,7 +1169,7 @@ const list: CardDef[] = [
 		atk: 3,
 		hp: 6,
 		icon: "🙏",
-		text: "召喚時：この対戦で倒れた味方ユニット1体をランダムに復活させる。スキルブースト：テンションスキルを使った回数だけ、さらに1体ずつ",
+		text: "召喚時：この対戦で倒れた味方ユニット1体をランダムに復活させる。スキルブースト：復活させる数+1",
 		boostNow: (n) => `${1 + n}体`,
 		play: (g, c) => {
 			const n = 1 + g.p[c.side].skillCount;
@@ -1629,7 +1640,7 @@ const list: CardDef[] = [
 		rarity: "R",
 		icon: "🕊️",
 		target: "enemyUnit",
-		text: "敵ユニット1体を封印する（キーワードと効果をすべて消す）",
+		text: "敵ユニット1体を封印する",
 		play: (g, c) => {
 			if (c.target) g.silence(c.target);
 		},
@@ -3199,7 +3210,7 @@ const list: CardDef[] = [
 		rarity: "N",
 		icon: "👊",
 		target: "enemyFrontUnit",
-		text: "敵の前列のユニット1体に3ダメージ。味方に迫真空手部（野獣先輩・MUR・KMR・AKYS。覚醒した姿もふくむ）がいれば4ダメージ",
+		text: "敵の前列のユニット1体に3ダメージ。味方に迫真空手部がいれば4ダメージ",
 		play: (g, c) => {
 			if (!c.target) return;
 			const club = g
@@ -3316,7 +3327,7 @@ const list: CardDef[] = [
 		hp: 4,
 		kw: ["metal"],
 		icon: "🥋",
-		text: "召喚時：「迫真空手」を1枚手札に加える。ほかの味方の迫真空手部（野獣先輩・MUR・KMR。覚醒した姿もふくむ）すべてに+2/+2",
+		text: "召喚時：「迫真空手」を1枚手札に加える。ほかの味方の迫真空手部すべてに+2/+2",
 		play: (g, c) => {
 			g.giveHand(c.side, "im_karate");
 			for (const r of g.units(c.side)) {
@@ -3353,21 +3364,11 @@ const list: CardDef[] = [
 		atk: 2,
 		dur: 2,
 		icon: "🗡️",
-		text: "死亡時：真の姿を現す。淫夢拡張パックのランダムな剣を装備する（ハズレの「木刀「秀」」1/1もまじる）",
+		text: "死亡時：真の姿を現す。淫夢拡張パックのランダムな剣を装備する",
 		// 次に出る剣のぶん
 		aiValue: 2.5,
 		death: (g, c) => {
-			const id = g.pick(
-				Object.values(CARDS)
-					.filter(
-						(d) =>
-							d.set === "inmu" &&
-							d.type === "weapon" &&
-							d.id !== "im_ichitachi",
-					)
-					.map((d) => d.id),
-			);
-			if (id) g.equip(c.side, id);
+			g.equip(c.side, g.pick(INMU_SWORDS) as string);
 		},
 	},
 	{
@@ -3847,7 +3848,7 @@ const list: CardDef[] = [
 		atk: 2,
 		hp: 3,
 		icon: "🕴️",
-		text: "召喚時：敵ユニット1体を封印する（キーワードと効果をすべて消す）",
+		text: "召喚時：敵ユニット1体を封印する",
 		target: "enemyUnit",
 		play: (g, c) => {
 			if (c.target) g.silence(c.target);
@@ -4142,7 +4143,7 @@ const list: CardDef[] = [
 		atk: 1,
 		hp: 4,
 		icon: "⚖️",
-		text: "召喚時：敵ユニット1体を封印する（キーワードと効果をすべて消す）",
+		text: "召喚時：敵ユニット1体を封印する",
 		target: "enemyUnit",
 		play: (g, c) => {
 			if (c.target) g.silence(c.target);
@@ -4542,7 +4543,7 @@ const list: CardDef[] = [
 		hp: 2,
 		icon: "🏺",
 		noAttack: true,
-		text: "攻撃できない。となりのマス（左右と前後）に味方ユニットが出るたび：自分に1ダメージ。死亡時：「虐待おじさん」（3/3）を出す",
+		text: "攻撃できない。となりのマスに味方ユニットが出るたび：自分に1ダメージ。死亡時：「虐待おじさん」（3/3）を出す",
 		allySummon: (g, c) => {
 			const me = self(g, c);
 			if (!me || !c.target) return;
@@ -4641,7 +4642,7 @@ const list: CardDef[] = [
 		atk: 2,
 		dur: 2,
 		icon: "🌙",
-		text: "リーダーがこの武器で攻撃したあと：ランダムな敵ユニット1体を眠らせる",
+		text: "攻撃後：ランダムな敵ユニット1体を眠らせる",
 		afterAttack: (g, c) => {
 			const r = g.pick(g.units(opp(c)));
 			if (r) g.sleep(r);
@@ -4659,7 +4660,7 @@ const list: CardDef[] = [
 		atk: 4,
 		dur: 3,
 		icon: "🌑",
-		text: "リーダーがこの武器で攻撃した敵ユニットは倒れる（逝）。リーダーがこの武器で攻撃したあと：敵ユニット全員を眠らせる（夜）",
+		text: "攻撃後：攻撃した敵ユニットを倒し、敵ユニット全員を眠らせる",
 		afterAttack: (g, c) => {
 			if (c.target && c.target.i >= 0) {
 				const u = g.unitAt(c.target);
@@ -4679,7 +4680,7 @@ const list: CardDef[] = [
 		atk: 3,
 		dur: 2,
 		icon: "🌕",
-		text: "リーダーがこの武器で攻撃したあと：ランダムな敵の前列のユニット1体に2ダメージ（正拳突き）",
+		text: "攻撃後：ランダムな敵の前列のユニット1体に2ダメージ",
 		afterAttack: (g, c) => {
 			const r = g.pick(g.units(opp(c)).filter((x) => x.i < 3));
 			if (r) g.dmg(r, 2);
@@ -4697,7 +4698,7 @@ const list: CardDef[] = [
 		atk: 1,
 		dur: 3,
 		icon: "🩸",
-		text: "自分のリーダーがダメージを受けるたび：この武器の攻撃力+1（やめちくり）",
+		text: "自分のリーダーがダメージを受けるたび：この武器の攻撃力+1",
 		leaderHurt: (g, c) => {
 			const w = g.p[c.side].weapon;
 			if (w) w.atk++;
@@ -4715,7 +4716,7 @@ const list: CardDef[] = [
 		atk: 4,
 		dur: 2,
 		icon: "🔥",
-		text: "攻撃時：攻撃する敵ユニットと、そのとなりのマス（左右と前後）にいる敵ユニットに2ダメージ（エンジン全開）",
+		text: "攻撃時：攻撃する敵ユニットと、そのとなりの敵ユニットに2ダメージ",
 		// 1回の攻撃で何体も焼くぶん（ないとCPUは手札に抱えたままにする）
 		aiValue: 4,
 		onAttack: (g, c) => {
@@ -4740,7 +4741,7 @@ const list: CardDef[] = [
 		atk: 2,
 		dur: 2,
 		icon: "☀️",
-		text: "リーダーがこの武器で攻撃したあと：味方ユニットがいれば、攻撃した相手にもう1度、リーダーの攻撃力と同じダメージ（そうだよ）",
+		text: "攻撃後：味方ユニットがいれば、同じ相手にもう1度、リーダーの攻撃力ぶんのダメージ",
 		afterAttack: (g, c) => {
 			if (!c.target || !g.units(c.side).length) return;
 			g.dmg(c.target, g.leaderAtk(c.side));
@@ -4839,7 +4840,7 @@ const list: CardDef[] = [
 		atk: 2,
 		hp: 3,
 		icon: "🍊",
-		text: "召喚時：ランダムなキーワード（におうだち・速攻・貫通・ねらい撃ち・2回攻撃・ステルス・毒）を1つ得る（食べた物で能力が変わる）",
+		text: "召喚時：ランダムなキーワードを1つ得る",
 		play: (g, c) => {
 			const me = self(g, c);
 			const k = g.pick<Kw>([
@@ -5925,7 +5926,7 @@ const list: CardDef[] = [
 		atk: 5,
 		hp: 5,
 		icon: "🌞",
-		text: "召喚時：呪いの歌を歌う。ほかのユニット全員（味方も）を「石像」（0/2・攻撃できない）に変える",
+		text: "召喚時：ほかのユニット全員（味方も）を「石像」（0/2・攻撃できない）に変える",
 		play: (g, c) => {
 			for (const side of [0, 1] as const)
 				for (const r of g.units(side))
@@ -5962,7 +5963,7 @@ const list: CardDef[] = [
 		atk: 4,
 		hp: 6,
 		icon: "🐸",
-		text: "場にいる間：おたがいのリーダーとユニットの回復は、回復するはずだった数のダメージになる。召喚時：敵ユニット全員と敵リーダーを3回復する",
+		text: "場にいる間：回復はすべて、同じ数のダメージになる。召喚時：敵ユニット全員と敵リーダーを3回復",
 		healHurts: true,
 		play: (g, c) => {
 			const o = c.side === 0 ? 1 : 0;
@@ -6039,7 +6040,7 @@ const list: CardDef[] = [
 		atk: 2,
 		hp: 3,
 		icon: "🌸",
-		text: "召喚時：味方の場に淫夢拡張パックのユニットがいれば、カードを2枚引く（ホモとノンケの力が合わさる）",
+		text: "召喚時：味方の場に淫夢拡張パックのユニットがいれば、カードを2枚引く",
 		play: (g, c) => {
 			const inmu = g
 				.units(c.side)
@@ -6060,7 +6061,7 @@ const list: CardDef[] = [
 		atk: 3,
 		hp: 3,
 		icon: "🦊",
-		text: "召喚時：ランダムな敵ユニット1体が、ほかのランダムな敵ユニット1体に攻撃力ぶんのダメージを与える（狂わせる）",
+		text: "召喚時：ランダムな敵ユニット1体が、ほかのランダムな敵ユニット1体に攻撃力ぶんのダメージを与える",
 		play: (g, c) => {
 			const es = g.units(opp(c));
 			const a = g.pick(es);
@@ -6183,7 +6184,7 @@ const list: CardDef[] = [
 		dur: 2,
 		icon: "🪨",
 		target: "enemyUnit",
-		text: "装備したとき：えらんだ敵ユニットと同じ列（前列か後列）にいる敵ユニット全員に1ダメージ",
+		text: "装備したとき：えらんだ敵ユニットのいる列（前列か後列）の敵ユニット全員に1ダメージ",
 		play: (g, c) => {
 			if (!c.target) return;
 			const front = c.target.i < 3;
@@ -6203,7 +6204,7 @@ const list: CardDef[] = [
 		dur: 3,
 		icon: "🪚",
 		guard: 1,
-		text: "反撃ダメージ-1。リーダーがこの武器で敵ユニットを攻撃したあと：この武器の攻撃力+1",
+		text: "反撃ダメージ-1。敵ユニットを攻撃したあと：この武器の攻撃力+1",
 		afterAttack: (g, c) => {
 			const w = g.p[c.side].weapon;
 			if (w && c.target && c.target.i >= 0) w.atk++;
@@ -6221,7 +6222,7 @@ const list: CardDef[] = [
 		atk: 3,
 		dur: 2,
 		icon: "🗡️",
-		text: "攻撃時：このターン、リーダーに貫通をつける（お覚悟を。）",
+		text: "攻撃時：このターン、リーダーに貫通をつける",
 		onAttack: (g, c) => {
 			g.p[c.side].tempPierce = true;
 		},
@@ -6423,7 +6424,7 @@ const list: CardDef[] = [
 		atk: 5,
 		hp: 5,
 		icon: "🕊️",
-		text: "召喚時：ほかの味方ユニット全員を+1/+1。スキルブースト：さらにテンションスキルを使った回数だけHP+1",
+		text: "召喚時：ほかの味方ユニット全員を+1/+1。スキルブースト：さらにHP+1",
 		boostNow: (n) => `+1/+${1 + n}`,
 		play: (g, c) => {
 			const n = 1 + g.p[c.side].skillCount;
@@ -6661,7 +6662,7 @@ const list: CardDef[] = [
 		atk: 0,
 		hp: 3,
 		icon: "🏘️",
-		text: "建物。手札にある間、自分のターンが終わるたびにこのカードのコスト-1（売れ残り）。自分のターン終了時：手札のカードすべてのコスト-2（家賃の値下げ交渉）。耐久値-1",
+		text: "建物。手札で自分のターン終了時：このカードのコスト-1。場で自分のターン終了時：手札のカードすべてのコスト-2。耐久値-1",
 		turnEnd: (g, c) => {
 			g.discount(c.side, 2, () => true);
 			const r = self(g, c);
@@ -6727,7 +6728,7 @@ const list: CardDef[] = [
 		atk: 0,
 		hp: 2,
 		icon: "💥",
-		text: "建物。自分のターン終了時：耐久値-1。壊れたとき：爆発してほかのユニット全員（味方も）に4ダメージ",
+		text: "建物。自分のターン終了時：耐久値-1。壊れたとき：ほかのユニット全員に4ダメージ",
 		// 爆発は味方も巻きこむので、敵のユニットのほうが多いときだけ出す
 		aiWait: (g, s) => {
 			const n = (x: 0 | 1) =>
@@ -6773,7 +6774,7 @@ const list: CardDef[] = [
 		atk: 0,
 		hp: 2,
 		icon: "🧁",
-		text: "建物。材料はほとんど売り切れ（ないです）。自分のターン終了時：耐久値-1。壊れたとき：残っていた「板チョコ」を2枚手札に加える",
+		text: "建物。自分のターン終了時：耐久値-1。壊れたとき：「板チョコ」を2枚手札に加える",
 		turnEnd: (g, c) => {
 			const r = self(g, c);
 			if (r) g.wear(r, 1);
