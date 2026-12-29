@@ -164,6 +164,11 @@ export interface CardDef {
 	boostNow?: (n: number) => string;
 	/** スキルブースト：テンションスキルを n 回使ったとき、効果の文のどこ（はじめの1か所）がどう変わるか。対戦中はその数字で出す */
 	boostText?: (n: number) => [from: string, to: string];
+	/**
+	 * 手札にあるとき、いまの場で変わる数字。swap は効果の文のはじめの1か所をおきかえ、now は文のうしろに「（いま…）」と出す。
+	 * 変わらないときは null（特技ダメージ+N は、ここで足さなくても表示に入る）
+	 */
+	liveText?: (g: Game, s: Side) => LiveText | null;
 	/** スキルブースト：テンションスキルを使った回数1回につき、召喚時に上がる攻撃力（手札の数字に出す） */
 	boostAtk?: number;
 	/** 手札にある間、自分のターンが終わるたびにこのカードのコストがこれだけ下がる */
@@ -255,6 +260,11 @@ export interface CardDef {
 	cutin?: boolean;
 	bigArt?: string;
 	voice?: string;
+}
+
+export interface LiveText {
+	swap?: [from: string, to: string];
+	now?: string;
 }
 
 export interface SkillDef {

@@ -1525,7 +1525,7 @@ const render = () => {
 			(mode.m === "hand" && d.type === "unit") ||
 			d.target === "ally" ||
 			d.target === "allyUnit";
-		preview = `<div class="preview${mine ? " up" : ""}">${bigCardHtml(d, g.costOf(0, h), g.p[0].skillCount)}</div>`;
+		preview = `<div class="preview${mine ? " up" : ""}">${bigCardHtml(d, g.costOf(0, h), g.p[0].skillCount, [g, 0])}</div>`;
 		if (mode.m === "place")
 			infoHtml = `${esc(d.name)}：ねらう相手を選んでください`;
 		else if (!playable(mode.h, acts))

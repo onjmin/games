@@ -600,6 +600,10 @@ const list: CardDef[] = [
 		icon: "🦇",
 		target: "enemyUnit",
 		text: "召喚時：敵ユニット1体に2ダメージ。ほかの竜の味方がいれば4ダメージ",
+		liveText: (g, s) =>
+			hasKin(g, { side: s }, "dragon")
+				? { swap: ["2ダメージ", "4ダメージ"] }
+				: null,
 		play: (g, c) => {
 			if (c.target) g.dmg(c.target, hasKin(g, c, "dragon") ? 4 : 2);
 		},
@@ -875,6 +879,8 @@ const list: CardDef[] = [
 		rarity: "LR",
 		// ライバルズの戦士のアトラス（攻撃時：このターン中味方リーダーの攻撃力分攻撃力が上がる）
 		text: "攻撃時：このターン、自分のリーダーの攻撃力ぶん自分の攻撃力+",
+		liveText: (g, s) =>
+			g.leaderAtk(s) ? { now: `+${g.leaderAtk(s)}` } : null,
 		onAttack: (g, c) => {
 			const me = self(g, c);
 			const n = g.leaderAtk(c.side);
@@ -1373,6 +1379,7 @@ const list: CardDef[] = [
 		rarity: "R",
 		icon: "📜",
 		text: "カードを1枚引く。武器を装備していれば、さらに1枚引く",
+		liveText: (g, s) => (g.p[s].weapon ? { now: "2枚" } : null),
 		play: (g, c) => g.draw(c.side, g.p[c.side].weapon ? 2 : 1),
 	},
 
@@ -1938,6 +1945,10 @@ const list: CardDef[] = [
 		icon: "💥",
 		target: "enemy",
 		text: "敵1体に2ダメージ。このターンにこれより前に使った特技1枚につき、さらに2ダメージ",
+		liveText: (g, s) =>
+			g.p[s].spells
+				? { swap: ["2ダメージ", `${2 + g.p[s].spells * 2}ダメージ`] }
+				: null,
 		play: (g, c) => {
 			if (c.target) g.dmg(c.target, 2 + g.p[c.side].spells * 2);
 		},
@@ -3211,6 +3222,10 @@ const list: CardDef[] = [
 		icon: "👊",
 		target: "enemyFrontUnit",
 		text: "敵の前列のユニット1体に3ダメージ。味方に迫真空手部がいれば4ダメージ",
+		liveText: (g, s) =>
+			g.units(s).some((r) => KARATE_CLUB.includes(g.unitAt(r)?.id ?? ""))
+				? { swap: ["3ダメージ", "4ダメージ"] }
+				: null,
 		play: (g, c) => {
 			if (!c.target) return;
 			const club = g
@@ -3306,6 +3321,12 @@ const list: CardDef[] = [
 		icon: "📼",
 		target: "allyUnit",
 		text: "味方ユニット1体に+2/+1。さらに、味方の淫夢拡張パックのユニット1体につき+1/+1",
+		liveText: (g, s) => {
+			const n = g
+				.units(s)
+				.filter((r) => CARDS[g.unitAt(r)?.id ?? ""]?.set === "inmu").length;
+			return n ? { swap: ["+2/+1", `+${n + 2}/+${n + 1}`] } : null;
+		},
 		play: (g, c) => {
 			if (!c.target) return;
 			const n = g
@@ -3517,6 +3538,8 @@ const list: CardDef[] = [
 		icon: "🔄",
 		target: "allyUnit",
 		text: "味方ユニット1体に+1/+1。自分のリーダーのHPが相手より少なければ、かわりに+3/+3",
+		liveText: (g, s) =>
+			g.p[s].hp < g.p[s === 0 ? 1 : 0].hp ? { swap: ["+1/+1", "+3/+3"] } : null,
 		play: (g, c) => {
 			if (!c.target) return;
 			const n = g.p[c.side].hp < g.p[opp(c)].hp ? 3 : 1;
@@ -3604,6 +3627,13 @@ const list: CardDef[] = [
 		hp: 2,
 		icon: "🕶️",
 		text: "召喚時：手札の特技1枚につき自分に+1/+1（2回まで）",
+		liveText: (g, s) => {
+			const n = Math.min(
+				2,
+				g.p[s].hand.filter((h) => CARDS[h.id]?.type === "spell").length,
+			);
+			return n ? { now: `+${n}/+${n}` } : null;
+		},
 		play: (g, c) => {
 			const me = self(g, c);
 			const n = g.p[c.side].hand.filter(
@@ -3669,6 +3699,10 @@ const list: CardDef[] = [
 		hp: 3,
 		icon: "⚰️",
 		text: "召喚時：ほかの味方ユニットを全員倒し、1体につき自分に+2/+3",
+		liveText: (g, s) => {
+			const n = g.units(s).length;
+			return n ? { now: `+${2 * n}/+${3 * n}` } : null;
+		},
 		aiValue: 1,
 		// 倒す味方が2体そろうまで出さない
 		aiWait: (g, s) => g.units(s).filter((r) => !g.unitAt(r)?.bld).length < 2,
@@ -6296,6 +6330,10 @@ const list: CardDef[] = [
 		icon: "🌠",
 		target: "enemyUnit",
 		text: "必殺技。敵ユニット1体に3ダメージ。この対戦でリーダーが攻撃した回数ぶん+1ダメージ。与えたダメージぶん自分のリーダーを回復",
+		liveText: (g, s) => {
+			const n = g.p[s].leaderAttackTotal ?? 0;
+			return n ? { swap: ["3ダメージ", `${3 + n}ダメージ`] } : null;
+		},
 		play: (g, c) => {
 			if (!c.target) return;
 			const n = g.dmg(c.target, 3 + (g.p[c.side].leaderAttackTotal ?? 0));

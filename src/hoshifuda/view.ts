@@ -10,7 +10,9 @@ import {
 	KW_HELP,
 	KW_ICON,
 	KW_NAME,
+	type Game,
 	type Kw,
+	type Side,
 	type Unit,
 } from "./engine";
 import { gi } from "./icons";
@@ -62,11 +64,34 @@ const boostNow = (d: CardDef, skill?: number): string => {
 	return s ? `（いま<b class="num${skill ? " up" : ""}">${esc(s)}</b>）` : "";
 };
 
-/** スキルブーストで変わる数字を、効果の文の中で今の数字にする（緑） */
-const boostBody = (d: CardDef, html: string, skill?: number): string => {
-	if (!skill || !d.boostText) return html;
-	const [from, to] = d.boostText(skill);
-	return html.replace(esc(from), () => `<b class="num up">${esc(to)}</b>`);
+/** 手札のカードの、いまの場（だれの手札か） */
+export type Live = [g: Game, s: Side];
+const UP = (s: string): string => `\u0001${s}\u0002`;
+/**
+ * 効果の文の数字を、いまの数字にする（緑）。スキルブースト・場の条件（liveText）・特技ダメージ+N。
+ * 「さらに○ダメージ」「+○ダメージ」は足すぶんの説明なので、特技ダメージ+N を足さない
+ */
+const nowBody = (d: CardDef, kw: Kw[], skill?: number, live?: Live): string => {
+	let text = d.text ?? "";
+	if (skill && d.boostText) {
+		const [from, to] = d.boostText(skill);
+		text = text.replace(from, () => UP(to));
+	}
+	const swap = live && d.liveText?.(...live)?.swap;
+	if (swap) text = text.replace(swap[0], () => UP(swap[1]));
+	const pow = live && d.type === "spell" ? live[0].spellPower(live[1]) : 0;
+	if (pow)
+		text = text.replace(/(?<!さらに|\+|\d)(\d+)(?=ダメージ)/g, (_, n) =>
+			UP(`${Number(n) + pow}`),
+		);
+	return richText(kw, text)
+		.replaceAll("\u0001", '<b class="num up">')
+		.replaceAll("\u0002", "</b>");
+};
+/** 文のうしろの「（いま…）」 */
+const liveNow = (d: CardDef, live?: Live): string => {
+	const s = live && d.liveText?.(...live)?.now;
+	return s ? `（いま<b class="num up">${esc(s)}</b>）` : "";
 };
 
 /** 大きなカードの効果の文（長い文は字を小さくする） */
@@ -156,6 +181,7 @@ export const bigCardHtml = (
 	d: CardDef,
 	cost = d.cost,
 	skill?: number,
+	live?: Live,
 ): string => {
 	const r = d.rarity ?? "N";
 	return `<div class="card big t-${d.type} r-${r}${d.legend ? " legend" : ""}" style="--cc:${clsColor(d)}">
@@ -164,7 +190,7 @@ export const bigCardHtml = (
 		${starsHtml(r)}
 		<span class="bc-name">${esc(d.name)}</span>
 		${bcTypeHtml(d)}
-		${bcText(d, boostBody(d, cardTextHtml(d), skill), undefined, boostNow(d, skill))}
+		${bcText(d, nowBody(d, d.kw ?? [], skill, live), undefined, boostNow(d, skill) + liveNow(d, live))}
 		${kindHtml(d)}
 		${statsHtml(d, skill)}
 	</div>`;
@@ -362,7 +388,7 @@ export const unitPeekHtml = (
 			${starsHtml(r)}
 			<span class="bc-name">${esc(d.name)}</span>
 			${bcTypeHtml(d)}
-			${bcText(d, u.silenced ? esc(text) : boostBody(d, richText(kw, d.text ?? ""), skill), text.length, u.silenced ? "" : boostNow(d, skill))}
+			${bcText(d, u.silenced ? esc(text) : nowBody(d, kw, skill), text.length, u.silenced ? "" : boostNow(d, skill))}
 			${kindHtml(d)}
 			<span class="c-atk${u.atk > (d.atk ?? 0) ? " up" : u.atk < (d.atk ?? 0) ? " down" : ""}">${u.atk}</span>
 			<span class="c-hp${hpCls}">${Math.max(0, u.hp)}</span>
