@@ -4724,7 +4724,7 @@ const list: CardDef[] = [
 		id: "im_souda",
 		name: "双打『陽』",
 		set: "inmu",
-		cls: "bt",
+		cls: "sw",
 		type: "weapon",
 		cost: 3,
 		rarity: "SR",
