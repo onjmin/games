@@ -11,6 +11,7 @@ import type {
 	Game,
 	Kw,
 	Ref,
+	Side,
 	SkillDef,
 	Unit,
 } from "./engine";
@@ -22,6 +23,14 @@ const hasKin = (g: Game, c: Ctx, kin: string): boolean =>
 	g.p[c.side].field.some(
 		(u) => u && !u.bld && u.uid !== c.uid && CARDS[u.id]?.kin === kin,
 	);
+/** 場にそのカードのユニットがいるか */
+const has = (g: Game, s: Side, ...ids: string[]): boolean =>
+	g.units(s).some((r) => ids.includes(g.unitAt(r)?.id ?? ""));
+/** 手札で、条件を満たしているあいだ、効果の文のその部分を緑にする */
+const litIf =
+	(text: string, ok: (g: Game, s: Side) => boolean): CardDef["liveText"] =>
+	(g, s) =>
+		ok(g, s) ? { swap: [text, text] } : null;
 const self = (g: Game, c: Ctx): Ref | null =>
 	c.uid !== undefined ? g.findUid(c.uid) : null;
 const dmgAllEnemyUnits = (g: Game, c: Ctx, n: number) => {
@@ -879,8 +888,7 @@ const list: CardDef[] = [
 		rarity: "LR",
 		// ライバルズの戦士のアトラス（攻撃時：このターン中味方リーダーの攻撃力分攻撃力が上がる）
 		text: "攻撃時：このターン、自分のリーダーの攻撃力ぶん自分の攻撃力+",
-		liveText: (g, s) =>
-			g.leaderAtk(s) ? { now: `+${g.leaderAtk(s)}` } : null,
+		liveText: (g, s) => (g.leaderAtk(s) ? { now: `+${g.leaderAtk(s)}` } : null),
 		onAttack: (g, c) => {
 			const me = self(g, c);
 			const n = g.leaderAtk(c.side);
@@ -921,6 +929,10 @@ const list: CardDef[] = [
 		hp: 6,
 		icon: "🪓",
 		text: "召喚時：武器をもっていれば攻撃+2・回数+1。なければ「赤目の魔剣」を装備する",
+		liveText: litIf(
+			"武器をもっていれば攻撃+2・回数+1",
+			(g, s) => !!g.p[s].weapon,
+		),
 		play: (g, c) => {
 			const p = g.p[c.side];
 			if (p.weapon) {
@@ -3815,6 +3827,9 @@ const list: CardDef[] = [
 		hp: 2,
 		icon: "😤",
 		text: "召喚時：味方の場にKBTITがいれば、+2/+2（堕ちたな）",
+		liveText: litIf("味方の場にKBTITがいれば、+2/+2", (g, s) =>
+			has(g, s, "im_kbtit", "im_kbtit2"),
+		),
 		play: (g, c) => {
 			const kb = g
 				.units(c.side)
@@ -3932,6 +3947,9 @@ const list: CardDef[] = [
 		hp: 3,
 		icon: "🗣️",
 		text: "召喚時：味方に関東クレーマーがいれば、敵1体に2ダメージ",
+		liveText: litIf("味方に関東クレーマーがいれば、敵1体に2ダメージ", (g, s) =>
+			has(g, s, "im_kanto"),
+		),
 		target: "enemy",
 		play: (g, c) => {
 			if (
@@ -4015,6 +4033,9 @@ const list: CardDef[] = [
 		kw: ["metal"],
 		icon: "🦾",
 		text: "召喚時：味方に超人サイバーZがいれば、自分に+2/+2",
+		liveText: litIf("味方に超人サイバーZがいれば、自分に+2/+2", (g, s) =>
+			has(g, s, "im_cyberz"),
+		),
 		play: (g, c) => {
 			const me = self(g, c);
 			if (me && g.units(c.side).some((r) => g.unitAt(r)?.id === "im_cyberz"))
@@ -5162,6 +5183,9 @@ const list: CardDef[] = [
 		hp: 2,
 		icon: "🎸",
 		text: "召喚時：味方にMURかMUR閣下がいれば、自分に+1/+1",
+		liveText: litIf("味方にMURかMUR閣下がいれば、自分に+1/+1", (g, s) =>
+			has(g, s, "im_mur", "im_murkakka"),
+		),
 		play: (g, c) => {
 			const me = self(g, c);
 			const bro = g
@@ -5620,8 +5644,7 @@ const list: CardDef[] = [
 		play: (g, c) => {
 			for (const r of g.units(c.side)) {
 				const u = g.unitAt(r);
-				if (u && u.uid !== c.uid && CARDS[u.id]?.kin === "alc")
-					g.buff(r, 1, 1);
+				if (u && u.uid !== c.uid && CARDS[u.id]?.kin === "alc") g.buff(r, 1, 1);
 			}
 		},
 	},
@@ -5862,6 +5885,9 @@ const list: CardDef[] = [
 		// ニコニコでは Web姉貴・kofji姉貴の友達として出ることが多い
 		icon: "👻",
 		text: "召喚時：味方の場にWeb姉貴かkofji姉貴がいれば、+1/+1",
+		liveText: litIf("味方の場にWeb姉貴かkofji姉貴がいれば、+1/+1", (g, s) =>
+			has(g, s, "ck_web", "ck_kofji"),
+		),
 		play: (g, c) => {
 			const friend = g
 				.units(c.side)
@@ -6056,6 +6082,9 @@ const list: CardDef[] = [
 		hp: 2,
 		icon: "🍶",
 		text: "召喚時：味方にRU姉貴がいれば、自分に+1/+1",
+		liveText: litIf("味方にRU姉貴がいれば、自分に+1/+1", (g, s) =>
+			has(g, s, "ck_ru"),
+		),
 		play: (g, c) => {
 			const me = self(g, c);
 			if (me && g.units(c.side).some((r) => g.unitAt(r)?.id === "ck_ru"))
@@ -6096,6 +6125,11 @@ const list: CardDef[] = [
 		hp: 3,
 		icon: "🌸",
 		text: "召喚時：味方の場に淫夢拡張パックのユニットがいれば、カードを2枚引く",
+		liveText: litIf(
+			"味方の場に淫夢拡張パックのユニットがいれば、カードを2枚引く",
+			(g, s) =>
+				g.units(s).some((r) => CARDS[g.unitAt(r)?.id ?? ""]?.set === "inmu"),
+		),
 		play: (g, c) => {
 			const inmu = g
 				.units(c.side)
@@ -7072,14 +7106,20 @@ export const KIN: Record<string, { name: string; trait: string }> = {
 	human: { name: "人型", trait: "ゴブリン・ドワーフ・エルフ・術者" },
 	yajuu: { name: "野獣", trait: "敵を眠らせる" },
 	karate: { name: "空手", trait: "淫夢：迫真空手部（まりストのTYPE）" },
-	sadist: { name: "サディスト", trait: "淫夢：責める側の男優（まりストのTYPE）" },
+	sadist: {
+		name: "サディスト",
+		trait: "淫夢：責める側の男優（まりストのTYPE）",
+	},
 	debu: { name: "デブ", trait: "淫夢：中年・野郎系の男優（まりストのTYPE）" },
 	kuso: { name: "糞", trait: "淫夢：糞の出る作品・投稿（まりストのTYPE）" },
 	rikkyo: { name: "立教", trait: "淫夢：第一章の3人（まりストのTYPE）" },
 	kuzu: { name: "屑", trait: "淫夢：ひどいことをする役（まりストのTYPE）" },
 	kagami: { name: "鑑", trait: "淫夢：人間の鑑（まりストのTYPE）" },
 	hero: { name: "ヒーロー", trait: "淫夢：サイバーZなど（まりストのTYPE）" },
-	fuhyo: { name: "風評被害", trait: "淫夢：ホモビと関係ないのに巻きこまれた人（まりストのTYPE）" },
+	fuhyo: {
+		name: "風評被害",
+		trait: "淫夢：ホモビと関係ないのに巻きこまれた人（まりストのTYPE）",
+	},
 	rim: { name: "RIM族", trait: "クッキー☆：霊夢役（RIM一族）" },
 	udk: { name: "UDK族", trait: "クッキー☆：魔理沙役（UDK一族）" },
 	alc: { name: "ALC族", trait: "クッキー☆：アリス役（ALC一派）" },
