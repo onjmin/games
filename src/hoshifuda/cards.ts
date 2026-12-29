@@ -6213,7 +6213,7 @@ const list: CardDef[] = [
 	// 日本刀を持ったRRM姉貴（「本当に本当」から）。モデルのへし切長谷部は、棚ごと圧し切った刀なので貫通
 	{
 		id: "ck_katana",
-		name: "本当日本刀",
+		name: "本刀『日本刀』",
 		set: "cookie",
 		cls: "sw",
 		type: "weapon",
